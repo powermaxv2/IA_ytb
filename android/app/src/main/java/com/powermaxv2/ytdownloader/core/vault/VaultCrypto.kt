@@ -1,5 +1,9 @@
 package com.powermaxv2.ytdownloader.core.vault
 
+import uniffi.gulp_core.FfiException
+import uniffi.gulp_core.vaultOpen
+import uniffi.gulp_core.vaultPbkdf2Sha256
+import uniffi.gulp_core.vaultSeal
 import java.io.ByteArrayOutputStream
 import java.io.DataInputStream
 import java.io.EOFException
@@ -9,14 +13,9 @@ import java.io.OutputStream
 import java.io.PushbackInputStream
 import java.nio.ByteBuffer
 import java.security.GeneralSecurityException
-import java.security.NoSuchAlgorithmException
 import java.security.SecureRandom
-import java.security.spec.InvalidKeySpecException
 import javax.crypto.Cipher
-import javax.crypto.Mac
-import javax.crypto.SecretKeyFactory
 import javax.crypto.spec.GCMParameterSpec
-import javax.crypto.spec.PBEKeySpec
 import javax.crypto.spec.SecretKeySpec
 
 // The Coffre-fort's cryptography, plain JVM (tested off the phone). Every file of the vault is AES-256-GCM:
@@ -45,74 +44,43 @@ object VaultCrypto {
     fun randomBytes(n: Int): ByteArray = ByteArray(n).also(random::nextBytes)
 
     /**
-     * PBKDF2-HMAC-SHA256 of [code]. Android 8+ (and the JVM) have it built in; Android 7 does not, so it falls back on
-     * the same algorithm written out (same bytes either way, see the tests).
+     * PBKDF2-HMAC-SHA256 of [code] via the Gulp Rust core (identical across all Android API levels).
      */
     fun deriveKey(code: String, salt: ByteArray, iterations: Int = ITERATIONS): ByteArray {
         require(iterations > 0)
-        return try {
-            val spec = PBEKeySpec(code.toCharArray(), salt, iterations, KEY_BYTES * 8)
-            try {
-                SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).encoded
-            } finally {
-                spec.clearPassword()
-            }
-        } catch (_: NoSuchAlgorithmException) {
-            pbkdf2(code.toByteArray(Charsets.UTF_8), salt, iterations, KEY_BYTES)
-        } catch (_: InvalidKeySpecException) {
-            pbkdf2(code.toByteArray(Charsets.UTF_8), salt, iterations, KEY_BYTES)
-        }
+        return pbkdf2(code.toByteArray(Charsets.UTF_8), salt, iterations, KEY_BYTES)
     }
 
-    /** PBKDF2 (RFC 8018) with HMAC-SHA256, written out. */
+    /** PBKDF2 (RFC 8018) with HMAC-SHA256, delegated to the Gulp Rust core. */
     internal fun pbkdf2(password: ByteArray, salt: ByteArray, iterations: Int, length: Int): ByteArray {
         require(password.isNotEmpty()) { "empty code" }
-        val mac = Mac.getInstance("HmacSHA256")
-        mac.init(SecretKeySpec(password, "HmacSHA256"))
-        val hLen = mac.macLength
-        val out = ByteArray(length)
-        val u = ByteArray(hLen)
-        val t = ByteArray(hLen)
-        var block = 1
-        var offset = 0
-        while (offset < length) {
-            mac.update(salt)
-            mac.update(ByteBuffer.allocate(4).putInt(block).array())
-            mac.doFinal(u, 0)
-            u.copyInto(t)
-            repeat(iterations - 1) {
-                mac.update(u)
-                mac.doFinal(u, 0)
-                for (i in 0 until hLen) t[i] = (t[i].toInt() xor u[i].toInt()).toByte()
-            }
-            val n = minOf(hLen, length - offset)
-            t.copyInto(out, offset, 0, n)
-            offset += n
-            block++
+        require(iterations > 0)
+        require(length >= 0)
+        return try {
+            vaultPbkdf2Sha256(password, salt, iterations.toUInt(), length.toUInt())
+        } catch (e: FfiException) {
+            throw IllegalArgumentException(e.message, e)
         }
-        return out
     }
 
     // MARK: - Small blobs (the wrapped key, the index, the thumbnails)
 
     /** [plain] sealed with [key]: a random nonce followed by the ciphertext and its tag. */
-    fun seal(key: ByteArray, plain: ByteArray, aad: ByteArray = ByteArray(0)): ByteArray {
-        val iv = randomBytes(IV_BYTES)
-        val cipher = gcm(Cipher.ENCRYPT_MODE, key, iv)
-        cipher.updateAAD(aad)
-        return iv + cipher.doFinal(plain)
+    fun seal(key: ByteArray, plain: ByteArray, aad: ByteArray = ByteArray(0)): ByteArray = try {
+        vaultSeal(key, plain, aad)
+    } catch (e: FfiException) {
+        throw IllegalArgumentException(e.message, e)
     }
 
     /** Opens what [seal] made; [WrongCodeException] when the key or the [aad] do not match, or the bytes changed. */
-    fun open(key: ByteArray, sealed: ByteArray, aad: ByteArray = ByteArray(0)): ByteArray {
-        if (sealed.size < IV_BYTES + TAG_BYTES) throw VaultCorruptException("sealed blob too short")
-        val cipher = gcm(Cipher.DECRYPT_MODE, key, sealed.copyOfRange(0, IV_BYTES))
-        cipher.updateAAD(aad)
-        return try {
-            cipher.doFinal(sealed, IV_BYTES, sealed.size - IV_BYTES)
-        } catch (_: GeneralSecurityException) {
-            throw WrongCodeException()
-        }
+    fun open(key: ByteArray, sealed: ByteArray, aad: ByteArray = ByteArray(0)): ByteArray = try {
+        vaultOpen(key, sealed, aad)
+    } catch (_: FfiException.WrongCode) {
+        throw WrongCodeException()
+    } catch (e: FfiException.Corrupt) {
+        throw VaultCorruptException(e.detail, e)
+    } catch (e: FfiException) {
+        throw VaultCorruptException(e.message ?: "vault open failed", e)
     }
 
     // MARK: - Files, in chunks

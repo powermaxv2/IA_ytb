@@ -7,3 +7,5 @@ local.properties
 captures/
 .idea/
 *.iml
+app/src/main/jniLibs/
+app/src/main/java/uniffi/

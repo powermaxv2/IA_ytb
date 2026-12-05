@@ -77,6 +77,16 @@ android {
     testOptions {
         unitTests {
             isIncludeAndroidResources = true
+            all {
+                val rustLibDir = System.getenv("GULP_RUST_LIB_DIR")?.takeIf { path -> path.isNotBlank() }
+                    ?: listOf("../rust/target/release", "../rust/target/debug")
+                        .map { path -> rootProject.file(path) }
+                        .firstOrNull { dir -> dir.exists() }
+                        ?.absolutePath
+                if (rustLibDir != null) {
+                    it.systemProperty("jna.library.path", rustLibDir)
+                }
+            }
         }
     }
 
@@ -116,6 +126,8 @@ dependencies {
     implementation("com.tom-roush:pdfbox-android:2.0.27.0")
     // Vocaux en texte: offline speech recognition (Vosk / Kaldi, Apache-2.0; pulls JNA 5.18.1, Apache-2.0).
     implementation("com.alphacephei:vosk-android:0.3.75")
+    // UniFFI Kotlin bindings for the Gulp Rust core (Apache-2.0).
+    implementation("net.java.dev.jna:jna:5.18.1@aar")
 
     // yt-dlp + Python + FFmpeg + QuickJS packaged for Android.
     implementation("io.github.junkfood02.youtubedl-android:library:0.18.1")
@@ -123,6 +135,7 @@ dependencies {
 
     // Screenshot tests of the three interfaces (src/test, Robolectric + Roborazzi).
     testImplementation("junit:junit:4.13.2")
+    testImplementation("net.java.dev.jna:jna:5.18.1")
     testImplementation("org.robolectric:robolectric:4.14.1")
     testImplementation("io.github.takahirom.roborazzi:roborazzi:1.32.2")
     testImplementation("io.github.takahirom.roborazzi:roborazzi-compose:1.32.2")

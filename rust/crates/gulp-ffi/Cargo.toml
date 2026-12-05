@@ -1,0 +1,21 @@
+[package]
+name = "gulp-ffi"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+name = "gulp_core"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+gulp-chat.workspace = true
+gulp-foundation.workspace = true
+gulp-handy.workspace = true
+gulp-imaging.workspace = true
+gulp-media.workspace = true
+gulp-security.workspace = true
+gulp-text.workspace = true
+thiserror.workspace = true
+uniffi.workspace = true

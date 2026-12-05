@@ -22,3 +22,6 @@
 -keep class org.vosk.** { *; }
 -dontwarn java.awt.**
 -dontwarn com.sun.jna.**
+
+# Gulp Rust core (UniFFI): JNA binds uniffi.** structs, callbacks, and native functions by name.
+-keep class uniffi.** { *; }
