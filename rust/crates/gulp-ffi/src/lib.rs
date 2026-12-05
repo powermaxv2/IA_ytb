@@ -23,45 +23,45 @@ uniffi::setup_scaffolding!();
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error, uniffi::Error)]
 pub enum FfiError {
     /// Vault code or key did not match (or sealed blob authentication failed).
-    #[error("{message}")]
-    WrongCode { message: String },
+    #[error("{detail}")]
+    WrongCode { detail: String },
     /// Malformed, truncated, or tampered binary container/stream.
-    #[error("{message}")]
-    Corrupt { message: String },
+    #[error("{detail}")]
+    Corrupt { detail: String },
     /// Image format is not a supported strippable JPEG/PNG/WebP container.
-    #[error("{message}")]
-    NotStrippable { message: String },
+    #[error("{detail}")]
+    NotStrippable { detail: String },
     /// Input exceeded a configured safety byte limit.
-    #[error("{message}")]
-    FileTooLarge { message: String },
+    #[error("{detail}")]
+    FileTooLarge { detail: String },
     /// Invalid caller argument or malformed user input.
-    #[error("{message}")]
-    InvalidInput { message: String },
+    #[error("{detail}")]
+    InvalidInput { detail: String },
     /// Failed to parse structured data (JSON, CSV, metadata, etc.).
-    #[error("{message}")]
-    ParseError { message: String },
+    #[error("{detail}")]
+    ParseError { detail: String },
     /// Unsupported file format, media container, or scheme.
-    #[error("{message}")]
-    UnsupportedFormat { message: String },
+    #[error("{detail}")]
+    UnsupportedFormat { detail: String },
     /// Rejected due to a security invariant (path traversal, non-HTTPS URL, etc.).
-    #[error("{message}")]
-    SecurityViolation { message: String },
+    #[error("{detail}")]
+    SecurityViolation { detail: String },
     /// Filesystem or stream I/O failure.
-    #[error("{message}")]
-    Io { message: String },
+    #[error("{detail}")]
+    Io { detail: String },
 }
 
 impl From<GulpError> for FfiError {
     fn from(err: GulpError) -> Self {
         match err {
-            GulpError::InvalidInput(message) => Self::InvalidInput { message },
-            GulpError::ParseError(message) => Self::ParseError { message },
+            GulpError::InvalidInput(detail) => Self::InvalidInput { detail },
+            GulpError::ParseError(detail) => Self::ParseError { detail },
             GulpError::FileTooLarge { .. } => Self::FileTooLarge {
-                message: err.to_string(),
+                detail: err.to_string(),
             },
-            GulpError::UnsupportedFormat(message) => Self::UnsupportedFormat { message },
-            GulpError::SecurityViolation(message) => Self::SecurityViolation { message },
-            GulpError::Io(message) => Self::Io { message },
+            GulpError::UnsupportedFormat(detail) => Self::UnsupportedFormat { detail },
+            GulpError::SecurityViolation(detail) => Self::SecurityViolation { detail },
+            GulpError::Io(detail) => Self::Io { detail },
         }
     }
 }
@@ -70,39 +70,39 @@ impl From<VaultError> for FfiError {
     fn from(err: VaultError) -> Self {
         match err {
             VaultError::WrongCode => Self::WrongCode {
-                message: "wrong code".to_string(),
+                detail: "wrong code".to_string(),
             },
-            VaultError::Corrupt(message) => Self::Corrupt { message },
-            VaultError::InvalidInput(message) | VaultError::AlreadyExists(message) => {
-                Self::InvalidInput { message }
+            VaultError::Corrupt(detail) => Self::Corrupt { detail },
+            VaultError::InvalidInput(detail) | VaultError::AlreadyExists(detail) => {
+                Self::InvalidInput { detail }
             }
-            VaultError::Io(message) => Self::Io { message },
+            VaultError::Io(detail) => Self::Io { detail },
         }
     }
 }
 
 impl From<DocumentError> for FfiError {
     fn from(err: DocumentError) -> Self {
-        Self::ParseError { message: err.0 }
+        Self::ParseError { detail: err.0 }
     }
 }
 
 impl From<DocumentTextError> for FfiError {
     fn from(err: DocumentTextError) -> Self {
-        Self::ParseError { message: err.0 }
+        Self::ParseError { detail: err.0 }
     }
 }
 
 impl From<NotStrippable> for FfiError {
     fn from(err: NotStrippable) -> Self {
-        Self::NotStrippable { message: err.0 }
+        Self::NotStrippable { detail: err.0 }
     }
 }
 
 impl From<std::io::Error> for FfiError {
     fn from(err: std::io::Error) -> Self {
         Self::Io {
-            message: err.to_string(),
+            detail: err.to_string(),
         }
     }
 }

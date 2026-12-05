@@ -1,6 +1,7 @@
 package com.powermaxv2.ytdownloader.core.files
 
-import java.util.Locale
+import uniffi.gulp_core.mimeFromExtension
+import uniffi.gulp_core.mimeResolve
 
 /**
  * MIME types by extension, for when Android's MimeTypeMap (or the app that shared a file) does not know one.
@@ -28,11 +29,8 @@ object MimeTypes {
     )
 
     /** MIME type of a file name from its extension, or null when unknown. */
-    fun fromName(name: String): String? = byExtension[SafeNames.extensionOf(name)]
+    fun fromName(name: String): String? = mimeFromExtension(SafeNames.extensionOf(name))
 
     /** A usable type: [mime] unless it is missing or the generic octet-stream, then the extension's, then octet-stream. */
-    fun resolve(mime: String?, name: String): String {
-        val given = mime?.trim()?.lowercase(Locale.ROOT)?.substringBefore(';')?.takeIf { it.isNotEmpty() && it != OCTET_STREAM && '/' in it }
-        return given ?: fromName(name) ?: OCTET_STREAM
-    }
+    fun resolve(mime: String?, name: String): String = mimeResolve(mime, name)
 }

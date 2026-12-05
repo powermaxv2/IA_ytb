@@ -121,7 +121,7 @@ pub fn whatsapp_parse_message_count(text: String) -> Option<u64> {
 #[uniffi::export]
 pub fn whatsapp_analyze_text(text: String) -> Result<FfiChatSummary, FfiError> {
     let messages = whatsapp_parser::parse(&text).ok_or_else(|| FfiError::ParseError {
-        message: "Impossible de reconnaître cet export WhatsApp.".to_string(),
+        detail: "Impossible de reconnaître cet export WhatsApp.".to_string(),
     })?;
     let stats = ChatStats::of(&messages)?;
     let stats_json = stats.to_json()?;

@@ -1,5 +1,7 @@
 package com.powermaxv2.ytdownloader.core.readaloud
 
+import uniffi.gulp_core.FfiException
+import uniffi.gulp_core.wavJoinFiles
 import java.io.File
 import java.io.IOException
 import java.io.RandomAccessFile
@@ -92,6 +94,26 @@ object WavJoin {
      */
     fun join(parts: List<File>, output: File, gapMs: Int = 0, checkpoint: (() -> Unit)? = null): WavInfo {
         require(parts.isNotEmpty()) { "Aucun morceau" }
+        if (checkpoint == null) {
+            return try {
+                val info = wavJoinFiles(parts.map { it.absolutePath }, output.absolutePath, gapMs)
+                WavInfo(
+                    format = WavFormat(info.encoding, info.channels, info.sampleRate, info.bitsPerSample),
+                    dataOffset = info.dataOffset,
+                    dataSize = info.dataSize,
+                )
+            } catch (e: FfiException) {
+                val msg = when (e) {
+                    is FfiException.Io -> e.detail
+                    is FfiException.InvalidInput -> e.detail
+                    is FfiException.UnsupportedFormat -> e.detail
+                    is FfiException.Corrupt -> e.detail
+                    is FfiException.ParseException -> e.detail
+                    else -> e.message ?: "Erreur WAV"
+                }
+                throw IOException(msg, e)
+            }
+        }
         val infos = parts.map(::read)
         val format = infos.first().format
         if (format.encoding != PCM) throw IOException("Format audio de la voix non pris en charge (${format.encoding})")
@@ -105,7 +127,7 @@ object WavJoin {
             // 8-bit PCM is unsigned: its silence is 128, not 0.
             val silence = ByteArray(gap.toInt()) { if (format.bitsPerSample == 8) 0x80.toByte() else 0 }
             parts.forEachIndexed { i, part ->
-                checkpoint?.invoke()
+                checkpoint.invoke()
                 if (i > 0 && gap > 0) out.write(silence)
                 val info = infos[i]
                 RandomAccessFile(part, "r").use { input ->

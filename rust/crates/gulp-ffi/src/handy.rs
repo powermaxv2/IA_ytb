@@ -259,10 +259,10 @@ pub fn units_convert(
     ingredient: FfiIngredient,
 ) -> Result<f64, FfiError> {
     let from = units::unit(&from_id).ok_or_else(|| FfiError::InvalidInput {
-        message: format!("unknown source unit: {from_id}"),
+        detail: format!("unknown source unit: {from_id}"),
     })?;
     let to = units::unit(&to_id).ok_or_else(|| FfiError::InvalidInput {
-        message: format!("unknown target unit: {to_id}"),
+        detail: format!("unknown target unit: {to_id}"),
     })?;
     Ok(units::convert(value, from, to, ingredient.into()))
 }

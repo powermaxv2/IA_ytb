@@ -2,10 +2,10 @@ package com.powermaxv2.ytdownloader.core.preview
 
 // The contents of a ZIP archive as the Aperçu lists them: never extracted, names checked for tricks. Pure.
 
+import uniffi.gulp_core.zipDisplay
+import uniffi.gulp_core.zipReadCentralDirectory
+import uniffi.gulp_core.zipWarning
 import java.io.File
-import java.io.IOException
-import java.io.RandomAccessFile
-import java.nio.charset.Charset
 
 /** One entry as the ZIP central directory gives it. Sizes are -1 when unknown. */
 data class ZipEntryInfo(val name: String, val size: Long, val compressedSize: Long, val isDirectory: Boolean)
@@ -65,16 +65,7 @@ object ZipNames {
      * parent folder jumps (".."), absolute paths ("/etc/…", "C:\…"), backslashes (Windows separators that some
      * tools follow), control characters, absurd length or depth.
      */
-    fun warning(name: String): String? {
-        if (name.length > MAX_NAME_CHARS) return "Nom anormalement long (${name.length} caractères)"
-        if (name.count { it == '/' } > MAX_DEPTH) return "Dossiers imbriqués anormalement profond"
-        if (name.any { it.code < 0x20 || it.code == 0x7F }) return "Caractères de contrôle dans le nom"
-        if (name.startsWith("/") || name.startsWith("\\")) return "Chemin absolu"
-        if (name.length >= 2 && name[0].isLetter() && name[1] == ':') return "Chemin absolu (lecteur Windows)"
-        if (name.split('/', '\\').any { it == ".." }) return "Remonte hors du dossier (..)"
-        if ('\\' in name) return "Séparateurs Windows (\\)"
-        return null
-    }
+    fun warning(name: String): String? = zipWarning(name)
 
     /**
      * Whether a ZipException [message] is Android's refusal of a dangerous entry name ("Invalid zip entry path: …",
@@ -83,10 +74,7 @@ object ZipNames {
     fun isPathRefusal(message: String?): Boolean = message?.contains("Invalid zip entry path") == true
 
     /** [name] made safe to draw: control characters become "\uFFFD", at most [MAX_LABEL_CHARS] characters. */
-    fun display(name: String): String = buildString(minOf(name.length, MAX_LABEL_CHARS + 1)) {
-        for (c in name.take(MAX_LABEL_CHARS)) append(if (c.code < 0x20 || c.code == 0x7F) '\uFFFD' else c)
-        if (name.length > MAX_LABEL_CHARS) append('…')
-    }
+    fun display(name: String): String = zipDisplay(name)
 
     /** A folder or file of the tree being built. */
     private class Node(val name: String, var isDirectory: Boolean) {
@@ -198,98 +186,18 @@ object ZipCentralDirectory {
     /** Entries read (at most the cap) and the count the archive declares. */
     class Result(val entries: List<ZipEntryInfo>, val totalEntries: Int)
 
-    private const val EOCD = 0x06054b50L
-    private const val ZIP64_LOCATOR = 0x07064b50L
-    private const val ZIP64_EOCD = 0x06064b50L
-    private const val CENTRAL = 0x02014b50L
-    private const val EOCD_SIZE = 22
-    private const val CENTRAL_SIZE = 46
-
-    /** Longest name read, in bytes: anything longer is flagged as abnormally long anyway ([ZipNames.warning]). */
-    private const val MAX_NAME_BYTES = 4 * ZipNames.MAX_NAME_CHARS + 4
-
     /** The entries of [file], at most [maxEntries], or null when it is not a ZIP this reader understands. */
-    fun read(file: File, maxEntries: Int = ZipNames.MAX_ENTRIES): Result? = try {
-        RandomAccessFile(file, "r").use { read(it, maxEntries) }
-    } catch (e: IOException) {
-        null
-    }
-
-    private fun read(raf: RandomAccessFile, maxEntries: Int): Result? {
-        val length = raf.length()
-        if (length < EOCD_SIZE) return null
-        // The end record is in the last 22 bytes, plus a comment of at most 65 535 bytes.
-        val tailSize = minOf(length, (EOCD_SIZE + 0xFFFF).toLong()).toInt()
-        val tail = ByteArray(tailSize)
-        raf.seek(length - tailSize)
-        raf.readFully(tail)
-        var at = tailSize - EOCD_SIZE
-        while (at >= 0 && u32(tail, at) != EOCD) at--
-        if (at < 0) return null
-        val eocdPos = length - tailSize + at
-        var total = u16(tail, at + 10).toLong()
-        var cdSize = u32(tail, at + 12)
-        var cdOffset = u32(tail, at + 16)
-        if (total == 0xFFFFL || cdSize == 0xFFFFFFFFL || cdOffset == 0xFFFFFFFFL) {
-            // ZIP64: the locator sits just before the end record and points at the ZIP64 end record.
-            if (eocdPos < 20) return null
-            val locator = ByteArray(20)
-            raf.seek(eocdPos - 20)
-            raf.readFully(locator)
-            if (u32(locator, 0) != ZIP64_LOCATOR) return null
-            val z64 = u64(locator, 8)
-            if (z64 < 0 || z64 + 56 > length) return null
-            val record = ByteArray(56)
-            raf.seek(z64)
-            raf.readFully(record)
-            if (u32(record, 0) != ZIP64_EOCD) return null
-            total = u64(record, 32)
-            cdSize = u64(record, 40)
-            cdOffset = u64(record, 48)
-        }
-        if (total < 0 || cdSize < 0 || cdOffset < 0 || cdOffset > length || cdSize > length - cdOffset) return null
-        val end = cdOffset + cdSize
-        val count = minOf(total, maxEntries.toLong()).toInt()
-        val entries = ArrayList<ZipEntryInfo>(minOf(count, 1024))
-        val header = ByteArray(CENTRAL_SIZE)
-        var pos = cdOffset
-        for (i in 0 until count) {
-            if (pos + CENTRAL_SIZE > end) break
-            raf.seek(pos)
-            raf.readFully(header)
-            if (u32(header, 0) != CENTRAL) return null
-            val flags = u16(header, 8)
-            val compressed = u32(header, 20)
-            val size = u32(header, 24)
-            val nameLength = u16(header, 28)
-            val extraLength = u16(header, 30)
-            val commentLength = u16(header, 32)
-            if (pos + CENTRAL_SIZE + nameLength > end) return null
-            val nameBytes = ByteArray(minOf(nameLength, MAX_NAME_BYTES))
-            raf.readFully(nameBytes)
-            val name = String(nameBytes, if ((flags and 0x0800) != 0) Charsets.UTF_8 else legacyCharset)
-            entries.add(
-                ZipEntryInfo(
-                    name = name,
-                    // 0xFFFFFFFF: the real size is in a ZIP64 extra field; shown as unknown.
-                    size = if (size == 0xFFFFFFFFL) -1 else size,
-                    compressedSize = if (compressed == 0xFFFFFFFFL) -1 else compressed,
-                    isDirectory = name.endsWith("/"),
-                ),
+    fun read(file: File, maxEntries: Int = ZipNames.MAX_ENTRIES): Result? {
+        if (maxEntries < 0) return null
+        val res = zipReadCentralDirectory(file.absolutePath, maxEntries.toUInt()) ?: return null
+        val entries = res.entries.map { e ->
+            ZipEntryInfo(
+                name = e.name,
+                size = e.size,
+                compressedSize = e.compressedSize,
+                isDirectory = e.isDirectory,
             )
-            pos += CENTRAL_SIZE.toLong() + nameLength + extraLength + commentLength
         }
-        val declared = total.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
-        return Result(entries, maxOf(declared, entries.size))
+        return Result(entries, res.totalEntries.toInt())
     }
-
-    /** Names without the UTF-8 flag are in the old DOS code page (what ZIP tools write by default). */
-    private val legacyCharset: Charset = runCatching { Charset.forName("IBM437") }.getOrDefault(Charsets.ISO_8859_1)
-
-    private fun u16(b: ByteArray, i: Int): Int = (b[i].toInt() and 0xFF) or ((b[i + 1].toInt() and 0xFF) shl 8)
-
-    private fun u32(b: ByteArray, i: Int): Long = (u16(b, i).toLong()) or (u16(b, i + 2).toLong() shl 16)
-
-    /** Negative when the top bit is set (no real archive is that big): callers reject it. */
-    private fun u64(b: ByteArray, i: Int): Long = u32(b, i) or (u32(b, i + 4) shl 32)
 }

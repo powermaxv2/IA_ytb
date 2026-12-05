@@ -130,12 +130,15 @@ if [[ "$DO_BINDINGS" -eq 1 ]]; then
   fi
   echo "==> Generating UniFFI Kotlin bindings into $KT_OUT_DIR"
   mkdir -p "$KT_OUT_DIR"
-  cargo run --manifest-path "$RUST_DIR/Cargo.toml" -p uniffi-bindgen -- \
-    generate \
-    --library "$HOST_RLIB" \
-    --language kotlin \
-    --no-format \
-    --out-dir "$KT_OUT_DIR"
+  (
+    cd "$RUST_DIR"
+    cargo run -p uniffi-bindgen -- \
+      generate \
+      --library "$HOST_RLIB" \
+      --language kotlin \
+      --no-format \
+      --out-dir "$KT_OUT_DIR"
+  )
 fi
 
 if [[ "$DO_ANDROID" -eq 1 ]]; then

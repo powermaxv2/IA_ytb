@@ -1,5 +1,7 @@
 package com.powermaxv2.ytdownloader.core.wipe
 
+import uniffi.gulp_core.FfiException
+import uniffi.gulp_core.metaStripBytes
 import java.io.ByteArrayOutputStream
 import java.util.zip.CRC32
 
@@ -30,11 +32,17 @@ object MetaStrip {
     }
 
     /** [data] cleaned; [exif] (an APP1 payload "Exif\0\0…" from [ExifWriter]) is written back when given. */
-    fun strip(data: ByteArray, exif: ByteArray? = null): ByteArray = when (formatOf(data)) {
-        Format.JPEG -> jpeg(data, exif)
-        Format.PNG -> png(data, exif?.let(::tiffOf))
-        Format.WEBP -> webp(data, exif?.let(::tiffOf))
-        null -> throw NotStrippable("Ce fichier n'est pas une photo JPEG, PNG ou WebP.")
+    fun strip(data: ByteArray, exif: ByteArray? = null): ByteArray {
+        if (exif != null && formatOf(data) == Format.JPEG) {
+            require(exif.size + 2 <= 0xFFFF) { "EXIF trop long" }
+        }
+        return try {
+            metaStripBytes(data, exif)
+        } catch (e: FfiException.NotStrippable) {
+            throw NotStrippable(e.detail)
+        } catch (e: FfiException) {
+            throw NotStrippable(e.message ?: "Ce fichier n'est pas une photo JPEG, PNG ou WebP.")
+        }
     }
 
     // MARK: - JPEG

@@ -15,7 +15,7 @@ use crate::FfiError;
 
 fn key_array(key: &[u8]) -> Result<[u8; KEY_BYTES], FfiError> {
     key.try_into().map_err(|_| FfiError::InvalidInput {
-        message: format!("expected {KEY_BYTES}-byte AES-256 key, got {}", key.len()),
+        detail: format!("expected {KEY_BYTES}-byte AES-256 key, got {}", key.len()),
     })
 }
 

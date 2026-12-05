@@ -68,7 +68,7 @@ pub fn waveform_buckets(
 ) -> Result<Vec<f32>, FfiError> {
     if times_us.len() != peaks.len() {
         return Err(FfiError::InvalidInput {
-            message: format!(
+            detail: format!(
                 "times_us length ({}) != peaks length ({})",
                 times_us.len(),
                 peaks.len()
@@ -92,11 +92,11 @@ pub fn capture_sharpness(argb: Vec<u32>, width: u32, height: u32) -> Result<f64,
     let expected = (width as usize)
         .checked_mul(height as usize)
         .ok_or_else(|| FfiError::InvalidInput {
-            message: "frame dimensions overflow".to_string(),
+            detail: "frame dimensions overflow".to_string(),
         })?;
     if argb.len() != expected {
         return Err(FfiError::InvalidInput {
-            message: format!(
+            detail: format!(
                 "expected {width}×{height} ({expected}) pixels, got {}",
                 argb.len()
             ),

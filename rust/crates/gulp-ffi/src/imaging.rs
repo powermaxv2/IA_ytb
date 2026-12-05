@@ -60,11 +60,11 @@ pub fn photo_dhash(pixels: Vec<u32>, width: u32, height: u32) -> Result<u64, Ffi
     let expected = (width as usize)
         .checked_mul(height as usize)
         .ok_or_else(|| FfiError::InvalidInput {
-            message: "image dimensions overflow".to_string(),
+            detail: "image dimensions overflow".to_string(),
         })?;
     if width == 0 || height == 0 || pixels.len() != expected {
         return Err(FfiError::InvalidInput {
-            message: format!(
+            detail: format!(
                 "expected {width}×{height} ({expected}) pixels, got {}",
                 pixels.len()
             ),

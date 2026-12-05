@@ -1,11 +1,15 @@
 package com.powermaxv2.ytdownloader.core.password
 
+import uniffi.gulp_core.FfiPasswordMode
+import uniffi.gulp_core.FfiPasswordOptions
+import uniffi.gulp_core.FfiSeparator
+import uniffi.gulp_core.passwordCheck
+import uniffi.gulp_core.passwordCrackTime
+import uniffi.gulp_core.passwordGenerate
+import uniffi.gulp_core.passwordWordCount
 import java.security.SecureRandom
 import java.util.Random
-import kotlin.math.abs
 import kotlin.math.log2
-import kotlin.math.max
-import kotlin.math.pow
 
 // The Générateur de mots de passe, without Android: random passwords, passphrases of French words and PIN codes drawn
 // from a SecureRandom, their strength in bits, and an estimate for a password the user types in. Pure: tests run on
@@ -103,13 +107,52 @@ object Passwords {
     /** Guesses per second of an attacker with graphics cards against a fast hash (the pessimistic case). */
     const val GUESSES_PER_SECOND = 1e10
 
-    val wordCount: Int get() = WordList.words.size
+    val wordCount: Int get() = passwordWordCount().toInt()
 
     /** The generator of the app. One per process is enough; SecureRandom is thread safe. */
     val secure: Random by lazy { SecureRandom() }
 
+    private fun PasswordMode.toFfi(): FfiPasswordMode = when (this) {
+        PasswordMode.RANDOM -> FfiPasswordMode.RANDOM
+        PasswordMode.PASSPHRASE -> FfiPasswordMode.PASSPHRASE
+        PasswordMode.PIN -> FfiPasswordMode.PIN
+        PasswordMode.CHECK -> FfiPasswordMode.CHECK
+    }
+
+    private fun FfiPasswordMode.toKotlin(): PasswordMode = when (this) {
+        FfiPasswordMode.RANDOM -> PasswordMode.RANDOM
+        FfiPasswordMode.PASSPHRASE -> PasswordMode.PASSPHRASE
+        FfiPasswordMode.PIN -> PasswordMode.PIN
+        FfiPasswordMode.CHECK -> PasswordMode.CHECK
+    }
+
+    private fun Separator.toFfi(): FfiSeparator = when (this) {
+        Separator.DASH -> FfiSeparator.DASH
+        Separator.DOT -> FfiSeparator.DOT
+        Separator.UNDERSCORE -> FfiSeparator.UNDERSCORE
+        Separator.SPACE -> FfiSeparator.SPACE
+    }
+
+    private fun PasswordOptions.toFfi(): FfiPasswordOptions = FfiPasswordOptions(
+        length = length.coerceAtLeast(0).toUInt(),
+        lower = lower,
+        upper = upper,
+        digits = digits,
+        symbols = symbols,
+        avoidAmbiguous = avoidAmbiguous,
+        words = words.coerceAtLeast(0).toUInt(),
+        separator = separator.toFfi(),
+        capitalize = capitalize,
+        addNumber = addNumber,
+        pinLength = pinLength.coerceAtLeast(0).toUInt(),
+    )
+
     /** A new password for [mode] ([PasswordMode.CHECK] makes nothing: random mode then). */
     fun generate(mode: PasswordMode, options: PasswordOptions, random: Random = secure): GeneratedPassword {
+        if (random === secure) {
+            val generated = passwordGenerate(mode.toFfi(), options.toFfi())
+            return GeneratedPassword(generated.text, generated.bits, generated.mode.toKotlin())
+        }
         val o = options.normalized()
         return when (mode) {
             PasswordMode.PASSPHRASE -> passphrase(o, random)
@@ -131,6 +174,7 @@ object Passwords {
 
     /** Characters drawn one by one from the chosen kinds, with at least one of each kind, then shuffled. */
     fun randomPassword(options: PasswordOptions, random: Random = secure): GeneratedPassword {
+        if (random === secure) return generate(PasswordMode.RANDOM, options, random)
         val o = options.normalized()
         val classes = classes(o)
         val pool = classes.joinToString("")
@@ -144,6 +188,7 @@ object Passwords {
 
     /** [PasswordOptions.words] words of the list, maybe capitalized, with a number glued to one of them. */
     fun passphrase(options: PasswordOptions, random: Random = secure): GeneratedPassword {
+        if (random === secure) return generate(PasswordMode.PASSPHRASE, options, random)
         val o = options.normalized()
         val list = WordList.words
         val words = MutableList(o.words) { list[random.nextInt(list.size)] }
@@ -159,6 +204,7 @@ object Passwords {
 
     /** [length] digits, never all the same nor a straight run (1234, 9876): those are tried first. */
     fun pin(length: Int, random: Random = secure): GeneratedPassword {
+        if (random === secure) return generate(PasswordMode.PIN, PasswordOptions(pinLength = length), random)
         val n = length.coerceIn(MIN_PIN, MAX_PIN)
         var code: String
         do {
@@ -186,79 +232,15 @@ object Passwords {
 
     /** Rough strength of a password typed by the user: pool size × length, minus repeats, runs and known words. */
     fun check(password: String): Checked {
-        if (password.isEmpty()) return Checked(0.0, emptyList())
-        val folded = password.lowercase()
-        val tips = mutableListOf<String>()
-        if (folded in COMMON || folded.trimEnd { it.isDigit() || it in "!.?" } in COMMON) {
-            return Checked(4.0, listOf("C'est l'un des mots de passe les plus utilisés : il est essayé en premier."), common = true)
-        }
-        var pool = 0
-        if (password.any { it.isLowerCase() }) pool += 26
-        if (password.any { it.isUpperCase() }) pool += 26
-        if (password.any { it.isDigit() }) pool += 10
-        if (password.any { it in SYMBOLS || it in " \"'\\/()[]{}<>|`" }) pool += 33
-        // Accents, emoji and other letters outside ASCII: guessers rarely try them.
-        if (password.any { it.code > 127 }) pool += 60
-
-        // Effective length: a character that repeats the one before, or continues a run (abc, 321), counts for little.
-        var effective = 0.0
-        password.forEachIndexed { i, c ->
-            effective += when {
-                i == 0 -> 1.0
-                c == password[i - 1] -> 0.2
-                abs(c - password[i - 1]) == 1 -> 0.35
-                else -> 1.0
-            }
-        }
-        var bits = effective * log2(max(pool, 2).toDouble())
-
-        // A word of the list, or a known password, inside: the guesser tries those as one piece.
-        val inside = (COMMON + KEYBOARD).filter { it.length >= 4 && it in folded }
-        if (inside.isNotEmpty()) {
-            val longest = inside.maxBy { it.length }
-            bits -= longest.length * log2(max(pool, 2).toDouble()) - 10
-            tips += "Évite « $longest » : il fait partie des listes que les pirates essaient."
-        }
-        bits = bits.coerceAtLeast(1.0)
-
-        if (password.length < 12) tips += "Allonge-le : 12 caractères au moins, 16 c'est mieux."
-        val kinds = listOf(password.any { it.isLowerCase() }, password.any { it.isUpperCase() }, password.any { it.isDigit() }, password.any { !it.isLetterOrDigit() }).count { it }
-        if (kinds < 3) tips += "Mélange minuscules, majuscules, chiffres et symboles."
-        if (effective < password.length - 1.5) tips += "Évite les répétitions et les suites (aaa, 1234, abcd)."
-        if (Strength.of(bits) >= Strength.STRONG && tips.isEmpty()) tips += "Bien. Garde-le pour un seul site."
-        return Checked(bits, tips.distinct())
+        val checked = passwordCheck(password)
+        return Checked(bits = checked.bits, tips = checked.tips, common = checked.common)
     }
 
     /** How long a guesser needs on average for [bits] bits of chance, in French ("3 jours", "des siècles"). */
-    fun crackTime(bits: Double): String {
-        if (bits <= 0) return "instantané"
-        // On average half of the tries: 2^(bits − 1).
-        val seconds = 2.0.pow(bits - 1) / GUESSES_PER_SECOND
-        val minute = 60.0
-        val hour = 60 * minute
-        val day = 24 * hour
-        val year = 365.25 * day
-        return when {
-            seconds < 1 -> "instantané"
-            seconds < minute -> plural(seconds, "seconde")
-            seconds < hour -> plural(seconds / minute, "minute")
-            seconds < day -> plural(seconds / hour, "heure")
-            seconds < 31 * day -> plural(seconds / day, "jour")
-            seconds < year -> "${(seconds / (30.4 * day)).toInt()} mois"
-            seconds < 1_000 * year -> plural(seconds / year, "an")
-            seconds < 1e6 * year -> "des milliers d'années"
-            seconds < 1e9 * year -> "des millions d'années"
-            else -> "des milliards d'années"
-        }
-    }
+    fun crackTime(bits: Double): String = passwordCrackTime(bits)
 
     /** Bits shown to the user, rounded down ("128 bits"). */
     fun bitsText(bits: Double): String = "${bits.toInt()} bits"
-
-    private fun plural(value: Double, unit: String): String {
-        val n = value.toLong().coerceAtLeast(1)
-        return if (n > 1) "$n ${unit}s" else "1 $unit"
-    }
 
     /** Most used passwords (French and worldwide lists), lowercase. */
     private val COMMON = setOf(
