@@ -33,6 +33,7 @@ import androidx.compose.material.icons.rounded.Quickreply
 import androidx.compose.material.icons.rounded.RecordVoiceOver
 import androidx.compose.material.icons.rounded.RingVolume
 import androidx.compose.material.icons.rounded.Slideshow
+import androidx.compose.material.icons.rounded.SmartDisplay
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material.icons.rounded.TextFormat
@@ -92,6 +93,7 @@ import com.powermaxv2.ytdownloader.ui.tools.voice.VoiceTool
 import com.powermaxv2.ytdownloader.ui.tools.watermark.WatermarkTool
 import com.powermaxv2.ytdownloader.ui.tools.wipe.EraserIcon
 import com.powermaxv2.ytdownloader.ui.tools.wipe.WipeTool
+import com.powermaxv2.ytdownloader.ui.tools.ytplayer.YouTubePlayerTool
 
 // Gulp is a hub: the home screen lists the tools, each tool is a full screen of its own.
 // Adding a tool = one entry in ToolRegistry.tools and one composable for its screen.
@@ -244,6 +246,9 @@ object ToolRegistry {
 
     /** Lecture à voix haute: a text (typed, pasted or from a file) read by the phone's voice, and saved as audio. */
     const val READ_ALOUD = "read-aloud"
+
+    /** Lecteur YouTube: search and watch YouTube videos directly inside Gulp (quality, speed, fullscreen, chapters). */
+    const val YT_PLAYER = "yt-player"
 
     private fun comingSoon(slot: Int) = GulpTool(
         id = "soon-$slot",
@@ -604,7 +609,15 @@ object ToolRegistry {
             icon = Icons.Rounded.Timer,
             screen = { vm -> TimerTool(vm) },
         ),
-        comingSoon(45),
+        GulpTool(
+            id = YT_PLAYER,
+            name = "Lecteur YouTube",
+            tagline = "Cherche et regarde des vidéos YouTube directement dans Gulp : qualité au choix, vitesse, plein écran et chapitres.",
+            tags = listOf("YouTube", "Sans compte", "Plein écran"),
+            icon = Icons.Rounded.SmartDisplay,
+            screen = { vm -> YouTubePlayerTool(vm) },
+        ),
+        comingSoon(46),
     )
 
     val available: List<GulpTool> get() = tools.filter { it.available }

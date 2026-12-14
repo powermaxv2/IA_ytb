@@ -83,6 +83,7 @@ object ToolCategories {
         ToolRegistry.PASSWORDS to ToolCategory.HANDY,
         ToolRegistry.COLOR_PICKER to ToolCategory.HANDY,
         ToolRegistry.TIMER to ToolCategory.HANDY,
+        ToolRegistry.YT_PLAYER to ToolCategory.MEDIA,
     )
 
     /** Extra words people may type to find a tool (synonyms, formats, sites), on top of its name, tagline and tags. */
@@ -125,6 +126,7 @@ object ToolCategories {
         ToolRegistry.PASSWORDS to "mot de passe generateur securite aleatoire phrase secrete",
         ToolRegistry.COLOR_PICKER to "couleur pipette hex rgb palette teinte peinture",
         ToolRegistry.TIMER to "minuteur chrono chronometre compte rebours temps cuisson sport tours",
+        ToolRegistry.YT_PLAYER to "youtube ytb regarder visionner lecteur video stream chaine recherche plein ecran chapitres",
     )
 
     /** Words that file a tool missing from [byId] in a category (checked in this order). */

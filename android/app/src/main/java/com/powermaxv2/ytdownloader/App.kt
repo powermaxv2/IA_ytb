@@ -24,6 +24,7 @@ import com.powermaxv2.ytdownloader.core.status.StatusController
 import com.powermaxv2.ytdownloader.core.trim.TrimController
 import com.powermaxv2.ytdownloader.core.voice.VoiceController
 import com.powermaxv2.ytdownloader.core.wipe.WipeController
+import com.powermaxv2.ytdownloader.core.ytplayer.YouTubePlayerController
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -83,6 +84,9 @@ class App : Application() {
 
     /** The Diaporama's photos and work, kept the same way (a video being made survives leaving its screen). */
     val slideshow: SlideController by lazy { SlideController(this, scope, engine) }
+
+    /** The Lecteur YouTube's search results, resolved streams and watch history, kept across screens. */
+    val ytPlayer: YouTubePlayerController by lazy { YouTubePlayerController(this, scope, engine) }
 
     /** True while the main screen is visible (Android only lets a visible app open the install confirmation). */
     @Volatile

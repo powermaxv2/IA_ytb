@@ -207,6 +207,20 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         selectTab(value)
     }
 
+    /** Sends a URL from another tool (e.g. Lecteur YouTube) straight into the downloader and analyzes it. */
+    fun openInDownloader(url: String) {
+        val pane = Links.normalize(url)?.let(::paneFor) ?: youtube
+        pane.urlText = url
+        show(pane)
+        analyze(pane)
+    }
+
+    /** Opens Lecteur YouTube directly on a YouTube video (e.g. from the Téléchargeur vidéo card). */
+    fun openInYouTubePlayer(url: String, titleHint: String? = null) {
+        openTool(ToolRegistry.YT_PLAYER)
+        app.ytPlayer.openVideo(url, titleHint = titleHint)
+    }
+
     /** Back to the last link tab (from the empty Files screen). */
     fun openLinkTab() {
         selectTab(

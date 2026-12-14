@@ -52,6 +52,7 @@ import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material.icons.rounded.SmartDisplay
 import androidx.compose.material.icons.rounded.Subtitles
 import androidx.compose.material.icons.rounded.VideoLibrary
 import androidx.compose.material.icons.rounded.ViewCarousel
@@ -93,6 +94,7 @@ import com.powermaxv2.ytdownloader.ui.skin.SkinHeader
 import com.powermaxv2.ytdownloader.ui.skin.SkinLinkCard
 import com.powermaxv2.ytdownloader.ui.skin.SkinRecentDownload
 import com.powermaxv2.ytdownloader.ui.skin.SkinVideoCard
+import com.powermaxv2.ytdownloader.ui.tools.convert.SideButton
 
 /** Content of the YouTube, Instagram and Autres tabs: each has its own link field and result. */
 @Composable
@@ -132,7 +134,17 @@ fun LinkScreen(vm: MainViewModel, pane: LinkPane, contentPadding: PaddingValues)
                 is Phase.Loading -> LoadingCard(phase.platform)
                 is Phase.Failed -> ErrorCard(phase.message, onRetry = { vm.analyze(pane) })
                 is Phase.Ready -> when (val media = phase.media) {
-                    is MediaInfo.Video -> SkinVideoCard(media.info, media.sourceUrl, vm)
+                    is MediaInfo.Video -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        SkinVideoCard(media.info, media.sourceUrl, vm)
+                        if (Links.platform(media.sourceUrl) == Platform.YOUTUBE) {
+                            SideButton(
+                                text = "Regarder dans Gulp",
+                                icon = Icons.Rounded.SmartDisplay,
+                                modifier = Modifier.fillMaxWidth(),
+                                onClick = { vm.openInYouTubePlayer(media.sourceUrl, media.info.title) },
+                            )
+                        }
+                    }
                     is MediaInfo.Playlist -> PlaylistCard(media.info, vm)
                     is MediaInfo.Photos -> PhotosCard(media.post, vm)
                 }
