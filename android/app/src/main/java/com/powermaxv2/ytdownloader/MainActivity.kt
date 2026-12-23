@@ -14,6 +14,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.core.content.IntentCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.powermaxv2.ytdownloader.core.warranty.WarrantyStore
 import com.powermaxv2.ytdownloader.ui.AppRoot
 import com.powermaxv2.ytdownloader.ui.MainViewModel
 import com.powermaxv2.ytdownloader.ui.Tab
@@ -106,6 +107,11 @@ class MainActivity : ComponentActivity() {
             ACTION_APP_UPDATE -> if (intent.component?.className == UPDATE_ENTRY) viewModel.startAppUpdate()
             // From a Minuteur et chrono notification: only opens the tool.
             ACTION_OPEN_TIMERS -> viewModel.openTool(ToolRegistry.TIMER)
+            // Only from our own reminder (non-exported alias); the card's id is checked, then looked up among the cards.
+            ACTION_OPEN_WARRANTY -> if (intent.component?.className == WARRANTY_ENTRY) {
+                intent.data?.schemeSpecificPart?.takeIf(WarrantyStore::isId)?.let(App.instance.warranties::open)
+                viewModel.openTool(ToolRegistry.WARRANTIES)
+            }
         }
     }
 
@@ -121,6 +127,11 @@ class MainActivity : ComponentActivity() {
         const val ACTION_SHOW_DOWNLOADS = "com.powermaxv2.ytdownloader.SHOW_DOWNLOADS"
         const val ACTION_APP_UPDATE = "com.powermaxv2.ytdownloader.APP_UPDATE"
         const val ACTION_OPEN_TIMERS = "com.powermaxv2.ytdownloader.OPEN_TIMERS"
+
+        const val ACTION_OPEN_WARRANTY = "com.powermaxv2.ytdownloader.OPEN_WARRANTY"
+
+        /** Non-exported activity-alias that an end-of-warranty reminder opens. */
+        const val WARRANTY_ENTRY = "com.powermaxv2.ytdownloader.WarrantyEntry"
 
         /** activity-alias of the manifest that the update notification opens. */
         const val UPDATE_ENTRY = "com.powermaxv2.ytdownloader.UpdateEntry"

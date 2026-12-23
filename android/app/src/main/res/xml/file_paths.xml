@@ -5,4 +5,9 @@
     <cache-path name="work" path="gulp-work/" />
     <!-- Mon dossier: where the camera app writes a photo, nothing else of the draft. -->
     <files-path name="shots" path="dossier/shots/" />
+     (cacheDir/gulp-work, wiped at every launch), and the folder where the camera app writes a receipt's photo for
+     Tickets et garanties (emptied as soon as the photo is taken in). -->
+<paths>
+    <cache-path name="work" path="gulp-work/" />
+    <files-path name="ticket-shots" path="warranties/shots/" />
 </paths>
