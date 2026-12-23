@@ -112,7 +112,7 @@ fun PreviewTool(vm: MainViewModel) {
 
     // A file can arrive while the tool is already open (Partager → Aperçu avec Gulp): keyed on the URI.
     LaunchedEffect(vm.pendingFile) {
-        vm.consumePendingFile()?.let { open(it) }
+        vm.consumePendingFile(ToolRegistry.PREVIEW)?.let { open(it) }
     }
     LaunchedEffect(request) {
         val r = request ?: return@LaunchedEffect

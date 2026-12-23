@@ -77,6 +77,15 @@ android {
     testOptions {
         unitTests {
             isIncludeAndroidResources = true
+            // Robolectric downloads its Android jars itself, outside Gradle's cache, and Maven Central sometimes
+            // refuses the CI runners: take them from Google's mirror of Maven Central.
+            all {
+                it.systemProperty("robolectric.dependency.repo.id", "google-maven-central-mirror")
+                it.systemProperty(
+                    "robolectric.dependency.repo.url",
+                    "https://maven-central.storage-download.googleapis.com/maven2",
+                )
+            }
         }
     }
 

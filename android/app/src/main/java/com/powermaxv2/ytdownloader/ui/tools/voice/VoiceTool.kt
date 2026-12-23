@@ -76,6 +76,7 @@ import com.powermaxv2.ytdownloader.ui.LocalAccent
 import com.powermaxv2.ytdownloader.ui.MainViewModel
 import com.powermaxv2.ytdownloader.ui.Palette
 import com.powermaxv2.ytdownloader.ui.bounceClick
+import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
 import com.powermaxv2.ytdownloader.ui.shimmer
 import com.powermaxv2.ytdownloader.ui.skin.LocalSkin
 import com.powermaxv2.ytdownloader.ui.staggeredEntrance
@@ -116,7 +117,7 @@ fun VoiceTool(vm: MainViewModel) {
     val context = LocalContext.current
 
     LaunchedEffect(vm.pendingFile) {
-        val uri = vm.consumePendingFile() ?: return@LaunchedEffect
+        val uri = vm.consumePendingFile(ToolRegistry.VOICE_TEXT) ?: return@LaunchedEffect
         if (!controller.pick(uri)) vm.toast("Une transcription est en cours : attends-la ou annule-la.", success = false)
     }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->

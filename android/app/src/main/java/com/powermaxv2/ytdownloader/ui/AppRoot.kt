@@ -95,18 +95,19 @@ fun AppRoot(vm: MainViewModel) {
                     Box(Modifier.fillMaxSize()) {
                         SkinBackground()
                         AnimatedContent(
-                            targetState = vm.place,
+                            // The tool too: "Envoyer vers" goes straight from one tool to another.
+                            targetState = vm.place to vm.toolId.takeIf { vm.place == Place.TOOL },
                             transitionSpec = {
                                 // Into a tool: the home screen grows past the viewer while the tool comes up from
                                 // slightly smaller, like walking through a door; out of it: the reverse.
-                                val forward = targetState.ordinal > initialState.ordinal
+                                val forward = targetState.first.ordinal >= initialState.first.ordinal
                                 val enter = scaleIn(spring(dampingRatio = 0.86f, stiffness = 320f), initialScale = if (forward) 0.9f else 1.08f) +
                                     fadeIn(tween(260, delayMillis = 60))
                                 val exit = scaleOut(tween(260), targetScale = if (forward) 1.08f else 0.92f) + fadeOut(tween(200))
                                 enter togetherWith exit
                             },
                             label = "hub",
-                        ) { place ->
+                        ) { (place, toolId) ->
                             when (place) {
                                 Place.HOME -> HomeScreen(vm, insets)
                                 Place.SETTINGS -> SettingsScreen(
@@ -114,7 +115,7 @@ fun AppRoot(vm: MainViewModel) {
                                     PaddingValues(top = insets.calculateTopPadding() + 16.dp, bottom = insets.calculateBottomPadding() + 32.dp),
                                 )
                                 Place.TOOL -> {
-                                    val tool = ToolRegistry.find(vm.toolId)
+                                    val tool = toolId?.let(ToolRegistry::find)
                                     if (tool?.screen != null) tool.screen.invoke(vm) else HomeScreen(vm, insets)
                                 }
                             }

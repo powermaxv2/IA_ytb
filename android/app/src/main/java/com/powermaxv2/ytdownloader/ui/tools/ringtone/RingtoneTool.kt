@@ -75,6 +75,7 @@ import com.powermaxv2.ytdownloader.ui.LocalAccent
 import com.powermaxv2.ytdownloader.ui.MainViewModel
 import com.powermaxv2.ytdownloader.ui.Palette
 import com.powermaxv2.ytdownloader.ui.bounceClick
+import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
 import com.powermaxv2.ytdownloader.ui.shimmer
 import com.powermaxv2.ytdownloader.ui.skin.LocalSkin
 import com.powermaxv2.ytdownloader.ui.staggeredEntrance
@@ -127,7 +128,7 @@ fun RingtoneTool(vm: MainViewModel) {
     val context = LocalContext.current
 
     LaunchedEffect(vm.pendingFile) {
-        val uri = vm.consumePendingFile() ?: return@LaunchedEffect
+        val uri = vm.consumePendingFile(ToolRegistry.RINGTONES) ?: return@LaunchedEffect
         if (!controller.pick(uri)) vm.toast("Une coupe est en cours : attendez-la ou annulez-la.", success = false)
     }
     // Back from "Modifier les paramètres système": the sound is set if the user allowed it. The preview stops

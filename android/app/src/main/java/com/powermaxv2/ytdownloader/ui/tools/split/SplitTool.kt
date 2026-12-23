@@ -79,12 +79,14 @@ import com.powermaxv2.ytdownloader.ui.LocalAccent
 import com.powermaxv2.ytdownloader.ui.MainViewModel
 import com.powermaxv2.ytdownloader.ui.Palette
 import com.powermaxv2.ytdownloader.ui.bounceClick
+import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
 import com.powermaxv2.ytdownloader.ui.shimmer
 import com.powermaxv2.ytdownloader.ui.skin.LocalSkin
 import com.powermaxv2.ytdownloader.ui.skin.LocalTokens
 import com.powermaxv2.ytdownloader.ui.staggeredEntrance
 import com.powermaxv2.ytdownloader.ui.tools.DoneHeader
 import com.powermaxv2.ytdownloader.ui.tools.FileDropZone
+import com.powermaxv2.ytdownloader.ui.tools.SendTo
 import com.powermaxv2.ytdownloader.ui.tools.ToolErrorCard
 import com.powermaxv2.ytdownloader.ui.tools.ToolScaffold
 import com.powermaxv2.ytdownloader.ui.tools.compress.Hint
@@ -127,7 +129,7 @@ fun SplitTool(vm: MainViewModel) {
     val context = LocalContext.current
 
     LaunchedEffect(vm.pendingFile) {
-        val uri = vm.consumePendingFile() ?: return@LaunchedEffect
+        val uri = vm.consumePendingFile(ToolRegistry.STATUS_SPLIT) ?: return@LaunchedEffect
         if (!controller.pick(uri)) vm.toast("Une découpe est en cours : attendez-la ou annulez-la.", success = false)
     }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
@@ -475,6 +477,7 @@ private fun DoneStep(phase: SplitPhase.Done, actions: SplitActions) {
         saved.take(PARTS_SHOWN).forEachIndexed { i, file -> SavedRow(i, n, file) }
         if (n > PARTS_SHOWN) MoreParts(n - PARTS_SHOWN)
     }
+    SendTo(saved)
     MainButton(
         "Poster sur WhatsApp",
         subtitle = "Choisis « Mon statut » : ils partent dans l'ordre",

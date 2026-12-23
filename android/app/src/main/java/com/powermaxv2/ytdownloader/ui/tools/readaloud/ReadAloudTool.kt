@@ -74,6 +74,7 @@ import com.powermaxv2.ytdownloader.ui.shimmer
 import com.powermaxv2.ytdownloader.ui.skin.LocalSkin
 import com.powermaxv2.ytdownloader.ui.staggeredEntrance
 import com.powermaxv2.ytdownloader.ui.tools.DoneHeader
+import com.powermaxv2.ytdownloader.ui.tools.SendTo
 import com.powermaxv2.ytdownloader.ui.tools.ToolErrorCard
 import com.powermaxv2.ytdownloader.ui.tools.ToolScaffold
 import com.powermaxv2.ytdownloader.ui.tools.compress.Hint
@@ -439,6 +440,7 @@ private fun ExportBlock(state: ReadAloudUiState, actions: ReadAloudActions) {
                     Column(Modifier.fillMaxWidth().toolCard().padding(horizontal = 16.dp, vertical = 20.dp)) {
                         DoneHeader("Audio enregistré", "${export.saved.name} · ${SpeechText.duration(export.seconds)}\ndans Musique › Gulp")
                     }
+                    SendTo(listOf(export.saved))
                     MainButton("Partager l'audio", icon = Icons.Rounded.Share) { actions.onShare(export.saved) }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         SideButton("Écouter", Icons.Rounded.Headphones, Modifier.weight(1f)) { actions.onOpen(export.saved) }

@@ -72,11 +72,13 @@ import com.powermaxv2.ytdownloader.core.resize.WeightGoal
 import com.powermaxv2.ytdownloader.ui.LocalAccent
 import com.powermaxv2.ytdownloader.ui.MainViewModel
 import com.powermaxv2.ytdownloader.ui.Palette
+import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
 import com.powermaxv2.ytdownloader.ui.shimmer
 import com.powermaxv2.ytdownloader.ui.skin.LocalSkin
 import com.powermaxv2.ytdownloader.ui.staggeredEntrance
 import com.powermaxv2.ytdownloader.ui.tools.DoneHeader
 import com.powermaxv2.ytdownloader.ui.tools.FileDropZone
+import com.powermaxv2.ytdownloader.ui.tools.SendTo
 import com.powermaxv2.ytdownloader.ui.tools.ToolErrorCard
 import com.powermaxv2.ytdownloader.ui.tools.ToolScaffold
 import com.powermaxv2.ytdownloader.ui.tools.compress.GainCounter
@@ -122,6 +124,11 @@ fun ResizeTool(vm: MainViewModel) {
     val state by controller.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
 
+    // "Envoyer vers" from another tool.
+    LaunchedEffect(vm.pendingFile) {
+        val uris = vm.consumePendingFiles(ToolRegistry.IMAGE_RESIZER).ifEmpty { return@LaunchedEffect }
+        if (!controller.pick(uris)) vm.toast("Un redimensionnement est en cours : attendez-le ou annulez-le.", success = false)
+    }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         if (uris.isNotEmpty() && !controller.pick(uris)) vm.toast("Un redimensionnement est en cours.", success = false)
     }
@@ -524,6 +531,7 @@ private fun DoneStep(phase: ResizePhase.Done, actions: ResizeActions) {
                 .padding(horizontal = 8.dp),
         )
     }
+    SendTo(saved)
     MainButton(
         if (count > 1) "Partager les $count photos" else "Partager la photo",
         icon = Icons.Rounded.Share,

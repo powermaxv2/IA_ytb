@@ -67,12 +67,14 @@ import com.powermaxv2.ytdownloader.ui.LocalAccent
 import com.powermaxv2.ytdownloader.ui.MainViewModel
 import com.powermaxv2.ytdownloader.ui.Palette
 import com.powermaxv2.ytdownloader.ui.bounceClick
+import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
 import com.powermaxv2.ytdownloader.ui.shimmer
 import com.powermaxv2.ytdownloader.ui.skin.LocalSkin
 import com.powermaxv2.ytdownloader.ui.skin.LocalTokens
 import com.powermaxv2.ytdownloader.ui.staggeredEntrance
 import com.powermaxv2.ytdownloader.ui.tools.DoneHeader
 import com.powermaxv2.ytdownloader.ui.tools.FileDropZone
+import com.powermaxv2.ytdownloader.ui.tools.SendTo
 import com.powermaxv2.ytdownloader.ui.tools.ToolErrorCard
 import com.powermaxv2.ytdownloader.ui.tools.ToolScaffold
 import com.powermaxv2.ytdownloader.ui.tools.compress.Hint
@@ -111,6 +113,11 @@ fun SpeedTool(vm: MainViewModel) {
     val controller = remember { SpeedController.shared }
     val state by controller.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    // "Envoyer vers" from another tool.
+    LaunchedEffect(vm.pendingFile) {
+        val uri = vm.consumePendingFile(ToolRegistry.VIDEO_SPEED) ?: return@LaunchedEffect
+        if (!controller.pick(uri)) vm.toast("Une vidéo est en cours : attendez-la ou annulez-la.", success = false)
+    }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri != null && !controller.pick(uri)) vm.toast("Une vidéo est en cours : attendez-la ou annulez-la.", success = false)
     }
@@ -409,6 +416,7 @@ private fun DoneStep(state: SpeedUiState, phase: SpeedPhase.Done, actions: Speed
             DurationBars(it.durationMs, phase.durationMs)
         }
     }
+    SendTo(listOf(phase.saved))
     MainButton("Ouvrir", icon = Icons.Rounded.OpenInNew, modifier = Modifier.staggeredEntrance(1, baseDelay = 200)) { actions.onOpen(phase.saved) }
     Row(Modifier.fillMaxWidth().staggeredEntrance(2, baseDelay = 200), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         SideButton("Partager", Icons.Rounded.Share, Modifier.weight(1f)) { actions.onShare(phase.saved) }

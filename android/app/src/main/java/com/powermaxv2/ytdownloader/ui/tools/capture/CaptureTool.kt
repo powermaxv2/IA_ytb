@@ -69,11 +69,13 @@ import com.powermaxv2.ytdownloader.ui.LocalAccent
 import com.powermaxv2.ytdownloader.ui.MainViewModel
 import com.powermaxv2.ytdownloader.ui.Palette
 import com.powermaxv2.ytdownloader.ui.bounceClick
+import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
 import com.powermaxv2.ytdownloader.ui.shimmer
 import com.powermaxv2.ytdownloader.ui.skin.LocalSkin
 import com.powermaxv2.ytdownloader.ui.staggeredEntrance
 import com.powermaxv2.ytdownloader.ui.tools.DoneHeader
 import com.powermaxv2.ytdownloader.ui.tools.FileDropZone
+import com.powermaxv2.ytdownloader.ui.tools.SendTo
 import com.powermaxv2.ytdownloader.ui.tools.ToolErrorCard
 import com.powermaxv2.ytdownloader.ui.tools.ToolScaffold
 import com.powermaxv2.ytdownloader.ui.tools.compress.Hint
@@ -120,7 +122,7 @@ fun CaptureTool(vm: MainViewModel) {
     val context = LocalContext.current
 
     LaunchedEffect(vm.pendingFile) {
-        val uri = vm.consumePendingFile() ?: return@LaunchedEffect
+        val uri = vm.consumePendingFile(ToolRegistry.FRAME_GRAB) ?: return@LaunchedEffect
         if (!controller.pick(uri)) vm.toast("Une capture est en cours : attendez-la ou annulez-la.", success = false)
     }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
@@ -420,6 +422,7 @@ private fun DoneStep(phase: CapturePhase.Done, actions: CaptureActions) {
             }
         }
     }
+    SendTo(phase.saved)
     MainButton("Ouvrir", icon = Icons.Rounded.OpenInNew, modifier = Modifier.staggeredEntrance(1, baseDelay = 200)) { phase.saved.firstOrNull()?.let(actions.onOpen) }
     Row(Modifier.fillMaxWidth().staggeredEntrance(2, baseDelay = 200), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         SideButton("Partager", Icons.Rounded.Share, Modifier.weight(1f)) { actions.onShare(phase.saved) }

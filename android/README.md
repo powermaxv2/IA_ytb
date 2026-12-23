@@ -28,6 +28,15 @@ Version Android (APK) de YT Downloader : télécharge depuis **YouTube**, **Inst
   par onglet), **Papier** (clair, typographie magazine) et **Terminal** (console vert fluo). Polices embarquées sous
   licence libre OFL : Bricolage Grotesque, JetBrains Mono et Archivo Black
 
+## Envoyer vers
+
+Sous le résultat d'un outil, Gulp propose jusqu'à trois outils pour la suite, ouverts d'un toucher avec le fichier
+(ou les fichiers) qui vient d'être enregistré : un scan se signe, reçoit un filigrane ou s'allège ; une vidéo se coupe,
+s'allège ou devient un GIF. Dans la liste des téléchargements, l'étoile à côté de **Partager** ouvre les mêmes choix.
+Les règles (type de fichier, nombre de fichiers, allers-retours inutiles) sont dans `ui/hub/NextTools.kt`. Un outil
+proposé là doit prendre ses fichiers avec `MainViewModel.consumePendingFile(s)`. Sur Android 9 et avant, la rangée
+n'apparaît pas si le téléphone ne donne pas d'adresse `content://` au fichier enregistré.
+
 ## Vu, répondu (depuis 1.10.0)
 
 Analyse d'une discussion **WhatsApp** exportée : qui répond le plus vite ? Dans WhatsApp, discussion ›

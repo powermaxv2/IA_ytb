@@ -93,6 +93,7 @@ import com.powermaxv2.ytdownloader.ui.skin.LocalSkin
 import com.powermaxv2.ytdownloader.ui.skin.LocalTokens
 import com.powermaxv2.ytdownloader.ui.staggeredEntrance
 import com.powermaxv2.ytdownloader.ui.tools.FileDropZone
+import com.powermaxv2.ytdownloader.ui.tools.SendTo
 import com.powermaxv2.ytdownloader.ui.tools.ToolScaffold
 
 const val CONVERTER_TITLE = "Convertisseur"
@@ -125,7 +126,7 @@ fun ConverterTool(vm: MainViewModel) {
 
     // A file can arrive while the tool is already open (Partager → Convertir avec Gulp): keyed on the URI.
     LaunchedEffect(vm.pendingFile) {
-        val uri = vm.consumePendingFile() ?: return@LaunchedEffect
+        val uri = vm.consumePendingFile(ToolRegistry.CONVERTER) ?: return@LaunchedEffect
         if (!controller.pick(listOf(uri))) vm.toast("Une conversion est en cours : attendez-la ou annulez-la.", success = false)
     }
 
@@ -384,6 +385,7 @@ private fun DoneStep(state: ConverterUiState, phase: ConvertPhase.Done, actions:
             }
         }
     }
+    SendTo(saved)
     if (first != null) {
         MainButton("Ouvrir", icon = Icons.Rounded.OpenInNew, modifier = Modifier.staggeredEntrance(1, baseDelay = 200)) { actions.onOpen(first) }
         Row(Modifier.fillMaxWidth().staggeredEntrance(2, baseDelay = 200), horizontalArrangement = Arrangement.spacedBy(10.dp)) {

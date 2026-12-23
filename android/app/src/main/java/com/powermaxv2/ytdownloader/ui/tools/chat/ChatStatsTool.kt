@@ -57,6 +57,7 @@ import com.powermaxv2.ytdownloader.core.chat.WeekdayNames
 import com.powermaxv2.ytdownloader.ui.LocalAccent
 import com.powermaxv2.ytdownloader.ui.MainViewModel
 import com.powermaxv2.ytdownloader.ui.Palette
+import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
 import com.powermaxv2.ytdownloader.ui.shakeOnAppear
 import com.powermaxv2.ytdownloader.ui.shimmer
 import com.powermaxv2.ytdownloader.ui.skin.LocalSkin
@@ -105,7 +106,7 @@ fun ChatStatsTool(vm: MainViewModel) {
 
     // A file can arrive while the tool is already open (Partager → Gulp): keyed on the URI.
     LaunchedEffect(vm.pendingFile) {
-        vm.consumePendingFile()?.let { open(it) }
+        vm.consumePendingFile(ToolRegistry.CHAT_STATS)?.let { open(it) }
     }
     LaunchedEffect(request) {
         val r = request ?: return@LaunchedEffect

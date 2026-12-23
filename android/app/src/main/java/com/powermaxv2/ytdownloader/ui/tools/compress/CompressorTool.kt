@@ -81,12 +81,14 @@ import com.powermaxv2.ytdownloader.ui.Palette
 import com.powermaxv2.ytdownloader.ui.SuccessBurst
 import com.powermaxv2.ytdownloader.ui.TileGrid
 import com.powermaxv2.ytdownloader.ui.bounceClick
+import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
 import com.powermaxv2.ytdownloader.ui.shakeOnAppear
 import com.powermaxv2.ytdownloader.ui.shimmer
 import com.powermaxv2.ytdownloader.ui.skin.LocalSkin
 import com.powermaxv2.ytdownloader.ui.skin.LocalTokens
 import com.powermaxv2.ytdownloader.ui.staggeredEntrance
 import com.powermaxv2.ytdownloader.ui.tools.FileDropZone
+import com.powermaxv2.ytdownloader.ui.tools.SendTo
 import com.powermaxv2.ytdownloader.ui.tools.ToolScaffold
 import com.powermaxv2.ytdownloader.ui.tools.convert.BlockLabel
 import com.powermaxv2.ytdownloader.ui.tools.convert.FormatTile
@@ -129,8 +131,8 @@ fun CompressorTool(vm: MainViewModel) {
     val context = LocalContext.current
 
     LaunchedEffect(vm.pendingFile) {
-        val uri = vm.consumePendingFile() ?: return@LaunchedEffect
-        if (!controller.pick(listOf(uri))) vm.toast("Une compression est en cours : attendez-la ou annulez-la.", success = false)
+        val uris = vm.consumePendingFiles(ToolRegistry.COMPRESSOR).ifEmpty { return@LaunchedEffect }
+        if (!controller.pick(uris)) vm.toast("Une compression est en cours : attendez-la ou annulez-la.", success = false)
     }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
@@ -593,6 +595,7 @@ private fun DoneStep(state: CompressorUiState, phase: CompressPhase.Done, action
             }
         }
     }
+    SendTo(saved)
     saved.firstOrNull()?.let { first ->
         MainButton("Ouvrir", icon = Icons.Rounded.OpenInNew, modifier = Modifier.staggeredEntrance(1, baseDelay = 200)) { actions.onOpen(first) }
     }

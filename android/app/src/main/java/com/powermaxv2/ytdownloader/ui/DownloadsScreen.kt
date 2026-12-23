@@ -34,6 +34,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ContentPaste
 import androidx.compose.material.icons.rounded.DeleteOutline
@@ -69,7 +70,11 @@ import com.powermaxv2.ytdownloader.core.Fmt
 import com.powermaxv2.ytdownloader.core.JobState
 import com.powermaxv2.ytdownloader.core.MediaExporter
 import com.powermaxv2.ytdownloader.core.SavedFile
+import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
 import com.powermaxv2.ytdownloader.ui.skin.LocalTokens
+import com.powermaxv2.ytdownloader.ui.tools.LocalSendTarget
+import com.powermaxv2.ytdownloader.ui.tools.SendTarget
+import com.powermaxv2.ytdownloader.ui.tools.SendTo
 
 @Composable
 fun DownloadsScreen(vm: MainViewModel, contentPadding: PaddingValues) {
@@ -216,7 +221,9 @@ private fun DownloadRow(job: DownloadJob, vm: MainViewModel, modifier: Modifier 
         previous = job.state
     }
 
-    CompositionLocalProvider(LocalAccent provides LocalTokens.current.accentFor(job.platform)) {
+    var sending by remember { mutableStateOf(false) }
+    val target = remember(vm) { SendTarget.of(vm, ToolRegistry.DOWNLOADER) }
+    CompositionLocalProvider(LocalAccent provides LocalTokens.current.accentFor(job.platform), LocalSendTarget provides target) {
         Column(
             modifier
                 .fillMaxWidth()
@@ -290,6 +297,13 @@ private fun DownloadRow(job: DownloadJob, vm: MainViewModel, modifier: Modifier 
                         job.outputs.firstOrNull()?.let { first ->
                             TonalButton("Ouvrir", Icons.Rounded.PlayArrow, compact = true) { openFile(context, first, vm) }
                             TonalButton("Partager", Icons.Rounded.Share, compact = true) { shareFiles(context, job.outputs, vm) }
+                            IconCircleButton(
+                                Icons.Rounded.AutoAwesome,
+                                size = 36.dp,
+                                shape = RoundedCornerShape(12.dp),
+                                tint = LocalAccent.current.start,
+                                contentDescription = if (sending) "Masquer Envoyer vers" else "Envoyer vers un autre outil",
+                            ) { sending = !sending }
                         }
                     } else {
                         TonalButton("Réessayer", Icons.Rounded.Refresh, compact = true) { vm.downloads.retry(job.id) }
@@ -304,6 +318,11 @@ private fun DownloadRow(job: DownloadJob, vm: MainViewModel, modifier: Modifier 
                     ) { vm.downloads.remove(job.id) }
                 }
             }
+            AnimatedVisibility(
+                visible = sending && job.state == JobState.DONE,
+                enter = expandVertically() + fadeIn(),
+                exit = shrinkVertically() + fadeOut(),
+            ) { SendTo(job.outputs) }
         }
     }
 }

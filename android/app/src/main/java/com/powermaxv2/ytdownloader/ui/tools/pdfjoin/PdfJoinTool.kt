@@ -67,11 +67,13 @@ import com.powermaxv2.ytdownloader.core.pdfjoin.JoinUiState
 import com.powermaxv2.ytdownloader.core.pdfjoin.SplitMode
 import com.powermaxv2.ytdownloader.ui.MainViewModel
 import com.powermaxv2.ytdownloader.ui.Palette
+import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
 import com.powermaxv2.ytdownloader.ui.shimmer
 import com.powermaxv2.ytdownloader.ui.skin.LocalSkin
 import com.powermaxv2.ytdownloader.ui.skin.LocalTokens
 import com.powermaxv2.ytdownloader.ui.staggeredEntrance
 import com.powermaxv2.ytdownloader.ui.tools.FileDropZone
+import com.powermaxv2.ytdownloader.ui.tools.SendTo
 import com.powermaxv2.ytdownloader.ui.tools.ToolErrorCard
 import com.powermaxv2.ytdownloader.ui.tools.ToolScaffold
 import com.powermaxv2.ytdownloader.ui.tools.compress.Hint
@@ -122,8 +124,10 @@ fun PdfJoinTool(vm: MainViewModel) {
     val context = LocalContext.current
 
     LaunchedEffect(vm.pendingFile) {
-        val uri = vm.consumePendingFile() ?: return@LaunchedEffect
-        if (!controller.add(listOf(uri))) vm.toast("Un PDF est en cours d'écriture : attendez-le ou annulez-le.", success = false)
+        val uris = vm.consumePendingFiles(ToolRegistry.PDF_JOIN).ifEmpty { return@LaunchedEffect }
+        // A finished PDF is over: the files sent start a new one. Pages still being arranged are kept.
+        if (controller.state.value.phase is JoinPhase.Done) controller.reset()
+        if (!controller.add(uris)) vm.toast("Un PDF est en cours d'écriture : attendez-le ou annulez-le.", success = false)
     }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
@@ -453,6 +457,7 @@ private fun DoneStep(phase: JoinPhase.Done, thumbs: Map<Long, ImageBitmap>, acti
             modifier = Modifier.padding(horizontal = 8.dp),
         )
     }
+    SendTo(saved)
     if (single) {
         MainButton("Ouvrir le PDF", icon = Icons.Rounded.OpenInNew, modifier = Modifier.staggeredEntrance(1, baseDelay = 200)) { actions.onOpen(saved.first()) }
         Row(Modifier.fillMaxWidth().staggeredEntrance(2, baseDelay = 200), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
