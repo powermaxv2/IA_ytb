@@ -12,6 +12,7 @@ import com.powermaxv2.ytdownloader.core.cleaner.CleanerController
 import com.powermaxv2.ytdownloader.core.compress.CompressorController
 import com.powermaxv2.ytdownloader.core.convert.ConverterController
 import com.powermaxv2.ytdownloader.core.files.LaunchSweep
+import com.powermaxv2.ytdownloader.core.dossier.DossierController
 import com.powermaxv2.ytdownloader.core.files.WorkDir
 import com.powermaxv2.ytdownloader.core.pdfjoin.JoinController
 import com.powermaxv2.ytdownloader.core.rename.RenameController
@@ -88,6 +89,9 @@ class App : Application() {
 
     /** The Lecteur YouTube's search results, resolved streams and watch history, kept across screens. */
     val ytPlayer: YouTubePlayerController by lazy { YouTubePlayerController(this, scope, engine) }
+
+    /** Mon dossier's draft and work, kept the same way (the draft itself is also on disk). */
+    val dossier: DossierController by lazy { DossierController(this, scope) }
 
     /** True while the main screen is visible (Android only lets a visible app open the install confirmation). */
     @Volatile
