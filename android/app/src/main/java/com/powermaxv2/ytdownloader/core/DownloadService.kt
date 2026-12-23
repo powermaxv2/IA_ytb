@@ -25,6 +25,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
@@ -183,10 +184,12 @@ class DownloadService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var observing = false
     private var lastNotify = 0L
+    private var lastStartId = 0
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        lastStartId = startId
         val downloads = App.instance.downloads
         val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC else 0
         val started = runCatching {
@@ -196,14 +199,20 @@ class DownloadService : Service() {
             stopSelf()
             return START_NOT_STICKY
         }
+        // The download may already be over by the time Android delivers the start.
+        if (downloads.jobs.value.none { it.isActive }) {
+            stopIfIdle()
+            return START_NOT_STICKY
+        }
         if (!observing) {
             observing = true
             scope.launch {
                 downloads.jobs.collectLatest { jobs ->
                     if (jobs.none { it.isActive }) {
-                        ServiceCompat.stopForeground(this@DownloadService, ServiceCompat.STOP_FOREGROUND_REMOVE)
-                        stopSelf()
-                    } else if (canUpdate() && SystemClock.elapsedRealtime() - lastNotify > 500) {
+                        stopIfIdle()
+                    } else if (canUpdate()) {
+                        // At most two updates a second; a newer state replaces the one that is waiting.
+                        delay(lastNotify + 500 - SystemClock.elapsedRealtime())
                         lastNotify = SystemClock.elapsedRealtime()
                         runCatching {
                             NotificationManagerCompat.from(this@DownloadService)
@@ -214,6 +223,15 @@ class DownloadService : Service() {
             }
         }
         return START_NOT_STICKY
+    }
+
+    /**
+     * Stops, unless another start is on its way: a plain `stopSelf()` would destroy the service before that one could
+     * call `startForeground`, which Android punishes with a crash.
+     */
+    private fun stopIfIdle() {
+        ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
+        stopSelfResult(lastStartId)
     }
 
     private fun canUpdate(): Boolean =

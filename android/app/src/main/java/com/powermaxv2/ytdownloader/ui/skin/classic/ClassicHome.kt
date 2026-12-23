@@ -63,6 +63,7 @@ import com.powermaxv2.ytdownloader.ui.hub.bob
 import com.powermaxv2.ytdownloader.ui.hub.nudgeRight
 import com.powermaxv2.ytdownloader.ui.hub.readyText
 import com.powermaxv2.ytdownloader.ui.hub.upcomingText
+import com.powermaxv2.ytdownloader.ui.rememberEntrance
 import com.powermaxv2.ytdownloader.ui.shimmer
 import com.powermaxv2.ytdownloader.ui.skin.LocalTokens
 import com.powermaxv2.ytdownloader.ui.staggeredEntrance
@@ -103,7 +104,7 @@ fun ClassicHomeHeader(ready: Int, upcoming: Int, onSettings: () -> Unit) {
 /** A word that springs up from below the line, [index] × 90 ms after the screen appears; [brush] paints it. */
 @Composable
 private fun RisingWord(word: String, index: Int, brush: Brush?) {
-    val rise = remember { Animatable(0f) }
+    val rise = rememberEntrance()
     LaunchedEffect(Unit) {
         delay(80L + index * 90L)
         rise.animateTo(1f, spring(dampingRatio = 0.62f, stiffness = 260f))

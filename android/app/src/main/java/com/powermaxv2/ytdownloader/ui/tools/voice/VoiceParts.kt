@@ -35,6 +35,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
@@ -86,23 +87,34 @@ internal fun VoiceWave(
     live: Boolean = false,
     height: Float = 56f,
 ) {
+    val shown = animateFloatAsState(progress.coerceIn(0f, 1f), spring(dampingRatio = 0.9f, stiffness = 90f), label = "voiceWaveProgress")
+    WaveBars(bars, modifier, { shown.value }, { progress in 0.001f..0.999f }, live, height)
+}
+
+/** The drawing of [VoiceWave]: [shown] and [playhead] are read at each frame, while drawing only. */
+@Composable
+private fun WaveBars(bars: List<Float>, modifier: Modifier, shown: () -> Float, playhead: () -> Boolean, live: Boolean, height: Float) {
     val accent = LocalAccent.current
     val skin = LocalSkin.current
     val dim = Palette.TextPrimary.copy(alpha = if (skin == Skin.PAPER) 0.16f else 0.14f)
-    val transition = rememberInfiniteTransition(label = "voiceWave")
-    val phase by transition.animateFloat(0f, (2 * PI).toFloat(), infiniteRepeatable(tween(900, easing = LinearEasing)), label = "voiceWavePhase")
-    val shown by animateFloatAsState(progress.coerceIn(0f, 1f), spring(dampingRatio = 0.9f, stiffness = 90f), label = "voiceWaveProgress")
+    // No clock when nothing plays: a list of recordings would otherwise be redrawn all the time.
+    val phase = if (live) {
+        rememberInfiniteTransition(label = "voiceWave")
+            .animateFloat(0f, (2 * PI).toFloat(), infiniteRepeatable(tween(900, easing = LinearEasing)), label = "voiceWavePhase")
+    } else {
+        null
+    }
     val brush = if (skin == Skin.CLASSIC) accent.horizontal() else Brush.horizontalGradient(listOf(accent.start, accent.start))
     Canvas(modifier.fillMaxWidth().height(height.dp)) {
         if (bars.isEmpty()) return@Canvas
         val n = bars.size
         val gap = size.width / n
         val w = (gap * if (skin == Skin.TERMINAL) 0.8f else 0.56f).coerceAtLeast(1.5f)
-        val head = shown * size.width
+        val head = shown() * size.width
         bars.forEachIndexed { i, v ->
             val x = i * gap + (gap - w) / 2
             val near = abs(x - head) < gap * 3
-            val dance = if (live && near) (0.55f + 0.45f * abs(sin(phase + i * 0.8f))) else 1f
+            val dance = if (phase != null && near) (0.55f + 0.45f * abs(sin(phase.value + i * 0.8f))) else 1f
             val h = (v * dance * size.height).coerceAtLeast(w)
             val top = (size.height - h) / 2
             val heard = x + w / 2 <= head
@@ -120,12 +132,14 @@ internal fun VoiceWave(
                 drawRoundRect(dim, Offset(x, top), Size(w, h), CornerRadius(w / 2))
             }
         }
-        if (progress in 0.001f..0.999f) {
+        if (playhead()) {
             drawLine(accent.start, Offset(head, 0f), Offset(head, size.height), strokeWidth = 2.dp.toPx(), cap = StrokeCap.Round)
             drawCircle(accent.start, 4.dp.toPx(), Offset(head, 0f))
         }
     }
 }
+
+private val BUBBLE_WORDS = listOf("Salut", "!", "Je", "serai", "là", "vers", "20", "h,", "garde-moi", "une", "place", "🍿")
 
 /**
  * The loop of the idle screen: a WhatsApp-like voice bubble plays, its bars fly up and settle as words in a text
@@ -137,16 +151,23 @@ internal fun BubbleToText(modifier: Modifier = Modifier) {
     val skin = LocalSkin.current
     val terminal = skin == Skin.TERMINAL
     val transition = rememberInfiniteTransition(label = "bubbleToText")
-    val t by transition.animateFloat(
+    val t = transition.animateFloat(
         0f,
         1f,
         infiniteRepeatable(tween(4_200, easing = LinearEasing), RepeatMode.Restart),
         label = "bubbleToTextT",
     )
-    val words = listOf("Salut", "!", "Je", "serai", "là", "vers", "20", "h,", "garde-moi", "une", "place", "🍿")
-    val play = (t / 0.35f).coerceIn(0f, 1f)
-    val write = ((t - 0.3f) / 0.5f).coerceIn(0f, 1f)
-    val shownWords = (write * words.size).toInt()
+    val words = BUBBLE_WORDS
+    val play = { (t.value / 0.35f).coerceIn(0f, 1f) }
+    // Whole words written so far (-1: the text bubble is not there yet), recomposed once per word.
+    val written by remember(t) {
+        derivedStateOf {
+            val write = ((t.value - 0.3f) / 0.5f).coerceIn(0f, 1f)
+            if (write > 0f) (write * words.size).toInt() else -1
+        }
+    }
+    val playing by remember(t) { derivedStateOf { play() in 0.01f..0.99f } }
+    val wave = remember { sampleWave(3, 28) }
     val bubbleShape = RoundedCornerShape(18.dp, 18.dp, 18.dp, 4.dp)
     val textShape = RoundedCornerShape(18.dp, 18.dp, 4.dp, 18.dp)
     val voiceColor = if (skin == Skin.PAPER) Color(0xFFDCF8C6) else Palette.TextPrimary.copy(alpha = 0.08f)
@@ -170,13 +191,13 @@ internal fun BubbleToText(modifier: Modifier = Modifier) {
                 Icon(Icons.Rounded.PlayArrow, contentDescription = null, tint = Palette.OnAccent, modifier = Modifier.size(20.dp))
             }
             Spacer(Modifier.width(8.dp))
-            VoiceWave(sampleWave(3, 28), Modifier.weight(1f), progress = play, live = play in 0.01f..0.99f, height = 28f)
+            WaveBars(wave, Modifier.weight(1f), play, { play() in 0.001f..0.999f }, live = playing, height = 28f)
             Spacer(Modifier.width(8.dp))
             Text("0:07", color = Palette.TextSecondary, fontSize = 11.sp, fontFamily = if (terminal) FontFamily.Monospace else null)
         }
         // The text it becomes.
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-            val appear by animateFloatAsState(if (write > 0f) 1f else 0f, spring(dampingRatio = 0.6f, stiffness = 300f), label = "bubbleAppear")
+            val appear by animateFloatAsState(if (written >= 0) 1f else 0f, spring(dampingRatio = 0.6f, stiffness = 300f), label = "bubbleAppear")
             Box(
                 Modifier
                     .graphicsLayer {
@@ -190,9 +211,9 @@ internal fun BubbleToText(modifier: Modifier = Modifier) {
                     .padding(horizontal = 14.dp, vertical = 10.dp)
                     .width(230.dp),
             ) {
-                val text = words.take(shownWords.coerceAtLeast(1)).joinToString(" ").replace(" !", " !").replace(" ,", ",")
+                val text = words.take(written.coerceAtLeast(1)).joinToString(" ").replace(" !", " !").replace(" ,", ",")
                 Text(
-                    (if (terminal) "> " else "") + text + if (write < 1f) " ▍" else "",
+                    (if (terminal) "> " else "") + text + if (written < words.size) " ▍" else "",
                     color = Palette.OnAccent,
                     fontSize = 14.sp,
                     lineHeight = 19.sp,

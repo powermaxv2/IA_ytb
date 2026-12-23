@@ -246,10 +246,11 @@ internal fun CodePlaceholder(text: String) {
         Icon(
             Icons.Rounded.QrCode2,
             contentDescription = null,
-            tint = accent.copy(alpha = breath),
+            tint = accent,
             modifier = Modifier
                 .size(64.dp)
                 .graphicsLayer {
+                    alpha = breath
                     scaleX = 0.9f + breath * 0.12f
                     scaleY = 0.9f + breath * 0.12f
                 },

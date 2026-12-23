@@ -44,6 +44,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -362,7 +363,8 @@ fun FilePickButton(
 
 /**
  * The look of [FilePickButton] without the picker (screenshot tests, or a custom action): a card with a dashed
- * outline that keeps marching around, an icon that bobs, and a springy press.
+ * outline that keeps marching around, an icon that bobs, and a springy press. The moving values go down as
+ * [State] and are only read while drawing: the screen around is not recomposed at each frame.
  */
 @Composable
 fun FileDropZone(
@@ -375,7 +377,7 @@ fun FileDropZone(
 ) {
     val skin = LocalSkin.current
     val transition = rememberInfiniteTransition(label = "dropZone")
-    val march by transition.animateFloat(0f, 1f, infiniteRepeatable(tween(1600, easing = LinearEasing)), label = "dropMarch")
+    val march = transition.animateFloat(0f, 1f, infiniteRepeatable(tween(1600, easing = LinearEasing)), label = "dropMarch")
     val base = modifier
         .fillMaxWidth()
         .staggeredEntrance(2, baseDelay = 160)
@@ -387,8 +389,8 @@ fun FileDropZone(
         .bounceClick(enabled = enabled, pressedScale = 0.96f, onClick = onClick)
     when (skin) {
         Skin.CLASSIC -> {
-            val spin by transition.animateFloat(0f, 1f, infiniteRepeatable(tween(7000, easing = LinearEasing)), label = "dropSpin")
-            val glow by transition.animateFloat(0.10f, 0.26f, infiniteRepeatable(tween(1800, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "dropGlow")
+            val spin = transition.animateFloat(0f, 1f, infiniteRepeatable(tween(7000, easing = LinearEasing)), label = "dropSpin")
+            val glow = transition.animateFloat(0.10f, 0.26f, infiniteRepeatable(tween(1800, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "dropGlow")
             ClassicDropZone(title, hint, icon, march, spin, glow, base)
         }
         Skin.PAPER -> PaperDropZone(title, hint, icon, march, base)
@@ -401,7 +403,7 @@ private const val DASH = 14f
 private const val GAP = 10f
 
 @Composable
-private fun ClassicDropZone(title: String, hint: String?, icon: ImageVector, march: Float, spin: Float, glow: Float, modifier: Modifier) {
+private fun ClassicDropZone(title: String, hint: String?, icon: ImageVector, march: State<Float>, spin: State<Float>, glow: State<Float>, modifier: Modifier) {
     val accent = LocalAccent.current
     val radius = LocalTokens.current.cardRadius
     Column(
@@ -410,10 +412,10 @@ private fun ClassicDropZone(title: String, hint: String?, icon: ImageVector, mar
             .background(Palette.Surface)
             .drawBehind {
                 // Accent haze from the top, breathing.
-                drawRect(Brush.verticalGradient(listOf(accent.start.copy(alpha = glow), Color.Transparent)))
+                drawRect(Brush.verticalGradient(listOf(accent.start.copy(alpha = glow.value), Color.Transparent)))
                 // Dashed outline: the dashes march, and the red → orange gradient turns slowly around the card.
                 val w = 2.dp.toPx()
-                val angle = spin * 2f * PI.toFloat()
+                val angle = spin.value * 2f * PI.toFloat()
                 val r = size.maxDimension / 2
                 val c = center
                 val brush = Brush.linearGradient(
@@ -426,7 +428,7 @@ private fun ClassicDropZone(title: String, hint: String?, icon: ImageVector, mar
                     topLeft = Offset(w / 2, w / 2),
                     size = Size(size.width - w, size.height - w),
                     cornerRadius = CornerRadius(radius.toPx()),
-                    style = Stroke(w, pathEffect = PathEffect.dashPathEffect(floatArrayOf(DASH, GAP), -march * (DASH + GAP))),
+                    style = Stroke(w, pathEffect = PathEffect.dashPathEffect(floatArrayOf(DASH, GAP), -march.value * (DASH + GAP))),
                 )
             }
             .heightIn(min = 200.dp)
@@ -461,7 +463,7 @@ private fun ClassicDropZone(title: String, hint: String?, icon: ImageVector, mar
 }
 
 @Composable
-private fun PaperDropZone(title: String, hint: String?, icon: ImageVector, march: Float, modifier: Modifier) {
+private fun PaperDropZone(title: String, hint: String?, icon: ImageVector, march: State<Float>, modifier: Modifier) {
     val accent = LocalAccent.current.start
     val ink = Palette.TextPrimary
     val radius = LocalTokens.current.cardRadius
@@ -477,7 +479,7 @@ private fun PaperDropZone(title: String, hint: String?, icon: ImageVector, march
                     topLeft = Offset(inset, inset),
                     size = Size(size.width - inset * 2, size.height - inset * 2),
                     cornerRadius = CornerRadius((radius - 8.dp).toPx().coerceAtLeast(0f)),
-                    style = Stroke(w, pathEffect = PathEffect.dashPathEffect(floatArrayOf(DASH, GAP), -march * (DASH + GAP))),
+                    style = Stroke(w, pathEffect = PathEffect.dashPathEffect(floatArrayOf(DASH, GAP), -march.value * (DASH + GAP))),
                 )
             }
             .heightIn(min = 200.dp)
@@ -514,7 +516,7 @@ private fun PaperDropZone(title: String, hint: String?, icon: ImageVector, march
 }
 
 @Composable
-private fun TerminalDropZone(title: String, hint: String?, icon: ImageVector, march: Float, modifier: Modifier) {
+private fun TerminalDropZone(title: String, hint: String?, icon: ImageVector, march: State<Float>, modifier: Modifier) {
     val accent = LocalAccent.current.start
     val radius: Dp = LocalTokens.current.cardRadius
     Column(
@@ -528,7 +530,7 @@ private fun TerminalDropZone(title: String, hint: String?, icon: ImageVector, ma
                     topLeft = Offset(w / 2, w / 2),
                     size = Size(size.width - w, size.height - w),
                     cornerRadius = CornerRadius(radius.toPx()),
-                    style = Stroke(w, pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 8f), -march * 16f)),
+                    style = Stroke(w, pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 8f), -march.value * 16f)),
                 )
             }
             .heightIn(min = 180.dp)

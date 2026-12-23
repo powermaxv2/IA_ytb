@@ -344,12 +344,12 @@ internal fun ContactRings(modifier: Modifier = Modifier) {
     val seenColor = Palette.TextPrimary.copy(alpha = 0.25f)
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally)) {
         listOf(3, 2, 4, 1).forEachIndexed { i, segments ->
-            val phase = ((breathe * 4f) - i).let { if (it < 0) it + 4f else it }
-            val pulse = if (phase < 1f) sin(phase * PI).toFloat() else 0f
             Box(
                 Modifier
                     .popIn(i, "ring$i")
                     .graphicsLayer {
+                        val phase = ((breathe * 4f) - i).let { if (it < 0) it + 4f else it }
+                        val pulse = if (phase < 1f) sin(phase * PI).toFloat() else 0f
                         scaleX = 1f + 0.08f * pulse
                         scaleY = 1f + 0.08f * pulse
                     }

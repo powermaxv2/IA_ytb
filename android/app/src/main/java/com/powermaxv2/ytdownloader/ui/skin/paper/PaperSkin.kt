@@ -1,5 +1,7 @@
 package com.powermaxv2.ytdownloader.ui.skin.paper
 
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.unit.IntOffset
 import com.powermaxv2.ytdownloader.ui.hub.HomeLink
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -236,30 +238,34 @@ fun PaperBackground(modifier: Modifier = Modifier) {
             .fillMaxSize()
             .background(Palette.Background),
     ) {
-        Canvas(Modifier.fillMaxSize()) {
-            val side = size.width * 0.9f
-            val u = side / 512f
-            val left = size.width - side * 0.72f
-            val top = size.height - side * 1.05f
-            // The drop floats a little more than the smile, as if about to be swallowed.
-            translate(left, top + drift * 14.dp.toPx()) {
+        Spacer(
+            Modifier.fillMaxSize().drawWithCache {
+                val side = size.width * 0.9f
+                val u = side / 512f
+                val left = size.width - side * 0.72f
+                val top = size.height - side * 1.05f
                 val drop = Path().apply {
                     moveTo(184f * u, 158f * u)
                     lineTo(328f * u, 158f * u)
                     lineTo(256f * u, 284f * u)
                     close()
                 }
-                drawPath(drop, ink)
-                drawPath(drop, ink, style = Stroke(40f * u, join = StrokeJoin.Round))
-            }
-            translate(left, top - drift * 4.dp.toPx()) {
                 val smile = Path().apply {
                     moveTo(158f * u, 346f * u)
                     quadraticTo(256f * u, 418f * u, 354f * u, 346f * u)
                 }
-                drawPath(smile, ink, style = Stroke(40f * u, cap = StrokeCap.Round))
-            }
-        }
+                val dropEdge = Stroke(40f * u, join = StrokeJoin.Round)
+                val smileStroke = Stroke(40f * u, cap = StrokeCap.Round)
+                onDrawBehind {
+                    // The drop floats a little more than the smile, as if about to be swallowed.
+                    translate(left, top + drift * 14.dp.toPx()) {
+                        drawPath(drop, ink)
+                        drawPath(drop, ink, style = dropEdge)
+                    }
+                    translate(left, top - drift * 4.dp.toPx()) { drawPath(smile, ink, style = smileStroke) }
+                }
+            },
+        )
     }
 }
 
@@ -426,7 +432,7 @@ fun PaperBottomBar(tab: Tab, activeCount: Int, pulse: Int, onSelect: (Tab) -> Un
         }
         Box(
             Modifier
-                .offset(x = offset)
+                .offset { IntOffset(offset.roundToPx(), 0) }
                 .width(segment)
                 .fillMaxHeight()
                 .graphicsLayer {

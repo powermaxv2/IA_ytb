@@ -78,17 +78,17 @@ fun ClassicSearchBar(query: String, onQueryChange: (String) -> Unit, suggestions
     val focused by interaction.focusedState()
     val active = focused || query.isNotEmpty()
     val ring by animateFloatAsState(if (active) 1f else 0f, tween(320), label = "searchRing")
-    val angle = if (ring > 0f) {
+    val angle = if (active || ring > 0f) {
         val transition = rememberInfiniteTransition(label = "classicSearchRing")
-        transition.animateFloat(0f, 360f, infiniteRepeatable(tween(4200, easing = LinearEasing)), label = "searchAngle").value
+        transition.animateFloat(0f, 360f, infiniteRepeatable(tween(4200, easing = LinearEasing)), label = "searchAngle")
     } else {
-        0f
+        null
     }
     val sway = if (query.isEmpty()) {
         val transition = rememberInfiniteTransition(label = "classicSearchSway")
-        transition.animateFloat(0f, 1f, infiniteRepeatable(tween(3200, easing = LinearEasing)), label = "searchSway").value
+        transition.animateFloat(0f, 1f, infiniteRepeatable(tween(3200, easing = LinearEasing)), label = "searchSway")
     } else {
-        0f
+        null
     }
     val shape = CircleShape
     Row(
@@ -101,7 +101,7 @@ fun ClassicSearchBar(query: String, onQueryChange: (String) -> Unit, suggestions
             .drawBehind {
                 // Running gradient outline, faded in with the focus.
                 if (ring > 0f) {
-                    rotate(angle) {
+                    rotate(angle?.value ?: 0f) {
                         drawCircle(
                             Brush.sweepGradient(listOf(accent.start, accent.end, Color.Transparent, accent.start)),
                             radius = size.maxDimension,
@@ -121,7 +121,7 @@ fun ClassicSearchBar(query: String, onQueryChange: (String) -> Unit, suggestions
                 .size(40.dp)
                 .graphicsLayer {
                     // Looks left and right now and then, as if searching.
-                    val s = if (query.isEmpty()) sin(sway * 2f * PI.toFloat()) else 0f
+                    val s = sway?.let { sin(it.value * 2f * PI.toFloat()) } ?: 0f
                     rotationZ = s * 14f
                     translationX = s * 1.5.dp.toPx()
                 }
@@ -182,9 +182,9 @@ private fun ClassicChip(label: String, icon: ImageVector, count: Int, picked: Bo
     val text by animateColorAsState(if (picked) Palette.OnAccent else Palette.TextSecondary, tween(220), label = "chipText")
     val glow = if (picked) {
         val transition = rememberInfiniteTransition(label = "chipGlow")
-        transition.animateFloat(0.85f, 1f, infiniteRepeatable(tween(1300, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "chipGlowA").value
+        transition.animateFloat(0.85f, 1f, infiniteRepeatable(tween(1300, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "chipGlowA")
     } else {
-        1f
+        null
     }
     Row(
         Modifier
@@ -205,7 +205,7 @@ private fun ClassicChip(label: String, icon: ImageVector, count: Int, picked: Bo
             .clip(RoundedCornerShape(50))
             .background(Palette.Surface)
             .drawBehind {
-                if (fill > 0f) drawRect(accent.horizontal(), alpha = (fill * glow).coerceIn(0f, 1f))
+                if (fill > 0f) drawRect(accent.horizontal(), alpha = (fill * (glow?.value ?: 1f)).coerceIn(0f, 1f))
             }
             .padding(start = 12.dp, end = 6.dp),
         verticalAlignment = Alignment.CenterVertically,

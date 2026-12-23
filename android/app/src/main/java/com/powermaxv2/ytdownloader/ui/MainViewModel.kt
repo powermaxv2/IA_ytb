@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import coil.imageLoader
 import com.powermaxv2.ytdownloader.App
 import com.powermaxv2.ytdownloader.core.AudioFormat
 import com.powermaxv2.ytdownloader.core.DirectItem
@@ -31,6 +32,7 @@ import com.powermaxv2.ytdownloader.core.UpdateResult
 import com.powermaxv2.ytdownloader.core.VideoContainer
 import com.powermaxv2.ytdownloader.core.VideoInfo
 import com.powermaxv2.ytdownloader.core.commonArguments
+import com.powermaxv2.ytdownloader.core.files.CacheCleaner
 import com.powermaxv2.ytdownloader.core.str
 import com.powermaxv2.ytdownloader.ui.hub.Favorites
 import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
@@ -542,10 +544,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun refreshCacheSize() {
         viewModelScope.launch {
-            val activeJobs = downloads.jobs.value.any { it.isActive }
-            cacheBytes = withContext(Dispatchers.IO) {
-                com.powermaxv2.ytdownloader.core.files.CacheCleaner.measureBytes(app.cacheDir, skipJobs = activeJobs)
-            }
+            cacheBytes = withContext(Dispatchers.IO) { CacheCleaner.measureBytes(app.cacheDir) }
         }
     }
 
@@ -554,13 +553,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         clearingCache = true
         viewModelScope.launch {
             try {
-                val activeJobs = downloads.jobs.value.any { it.isActive }
                 val freed = withContext(Dispatchers.IO) {
-                    com.powermaxv2.ytdownloader.core.files.CacheCleaner.clear(app.cacheDir, skipJobs = activeJobs)
+                    val before = CacheCleaner.measureBytes(app.cacheDir)
+                    // The thumbnails' cache is open: emptied through its owner, which would otherwise lose track of its files.
+                    app.imageLoader.diskCache?.clear()
+                    CacheCleaner.clear(app.cacheDir)
+                    (before - CacheCleaner.measureBytes(app.cacheDir)).coerceAtLeast(0L)
                 }
-                cacheBytes = withContext(Dispatchers.IO) {
-                    com.powermaxv2.ytdownloader.core.files.CacheCleaner.measureBytes(app.cacheDir, skipJobs = activeJobs)
-                }
+                cacheBytes = withContext(Dispatchers.IO) { CacheCleaner.measureBytes(app.cacheDir) }
                 if (freed > 0L) {
                     toast("Cache vidé · ${com.powermaxv2.ytdownloader.core.Fmt.bytes(freed.toDouble())} libérés")
                 } else {

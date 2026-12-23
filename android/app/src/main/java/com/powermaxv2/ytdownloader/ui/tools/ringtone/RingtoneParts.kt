@@ -462,6 +462,7 @@ internal fun RingingPhone(use: RingtoneUse, modifier: Modifier = Modifier) {
     val skin = LocalSkin.current
     val motion = rememberInfiniteTransition(label = "ringPhone")
     val t by motion.animateFloat(0f, 1f, infiniteRepeatable(tween(1600, easing = LinearEasing)), label = "ringT")
+    fun shake() = if (t < 0.45f) sin(t * 2 * PI * 9).toFloat() * 9f * (1f - t / 0.45f) else 0f
     val body = if (skin == Skin.PAPER) Palette.TextPrimary else Palette.TextPrimary.copy(alpha = 0.92f)
     val screen = if (skin == Skin.CLASSIC) accent.start else if (skin == Skin.PAPER) Palette.Background else Palette.Surface2
     Box(modifier.size(150.dp, 132.dp), contentAlignment = Alignment.Center) {
@@ -483,8 +484,7 @@ internal fun RingingPhone(use: RingtoneUse, modifier: Modifier = Modifier) {
                     )
                 }
             }
-            val shake = if (t < 0.45f) sin(t * 2 * PI * 9).toFloat() * 9f * (1f - t / 0.45f) else 0f
-            rotate(shake, pivot = center) {
+            rotate(shake(), pivot = center) {
                 val w = 50.dp.toPx()
                 val h = 88.dp.toPx()
                 val tl = Offset(center.x - w / 2, center.y - h / 2)
@@ -498,14 +498,13 @@ internal fun RingingPhone(use: RingtoneUse, modifier: Modifier = Modifier) {
                 drawCircle(screen, radius = 3.dp.toPx(), center = Offset(center.x, tl.y + h - 6.5.dp.toPx()))
             }
         }
-        val shake = if (t < 0.45f) sin(t * 2 * PI * 9).toFloat() * 9f * (1f - t / 0.45f) else 0f
         Icon(
             use.icon(),
             contentDescription = null,
             tint = if (skin == Skin.CLASSIC) Palette.OnAccent else accent.start,
             modifier = Modifier
                 .size(26.dp)
-                .graphicsLayer { rotationZ = shake * 1.6f },
+                .graphicsLayer { rotationZ = shake() * 1.6f },
         )
     }
 }

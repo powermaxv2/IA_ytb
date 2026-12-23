@@ -2,10 +2,6 @@ package com.powermaxv2.ytdownloader.ui.hub
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -25,9 +21,10 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -39,6 +36,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
+import kotlinx.coroutines.delay
 
 // Motion shared by the search bars of the three skins: the hint that cycles through tool names, the field
 // itself (focus state, keyboard "search" key) and the clear button that pops in.
@@ -46,11 +44,15 @@ import androidx.compose.ui.text.style.TextOverflow
 /** Index into [count] items that moves on every [periodMs]: drives the cycling hint of the search bar. */
 @Composable
 fun rememberCycle(count: Int, periodMs: Int = 2400): State<Int> {
-    val transition = rememberInfiniteTransition(label = "hintCycle")
-    val t by transition.animateFloat(
-        0f, count.coerceAtLeast(1).toFloat(), infiniteRepeatable(tween(periodMs * count.coerceAtLeast(1), easing = LinearEasing)), label = "hintCycleT",
-    )
-    return remember(count) { derivedStateOf { t.toInt().coerceIn(0, (count - 1).coerceAtLeast(0)) } }
+    val index = remember(count) { mutableIntStateOf(0) }
+    LaunchedEffect(count, periodMs) {
+        if (count < 2) return@LaunchedEffect
+        while (true) {
+            delay(periodMs.toLong())
+            index.intValue = (index.intValue + 1) % count
+        }
+    }
+    return index
 }
 
 /** "[prefix]« Compresseur »", the name rolling up to the next tool every couple of seconds. */

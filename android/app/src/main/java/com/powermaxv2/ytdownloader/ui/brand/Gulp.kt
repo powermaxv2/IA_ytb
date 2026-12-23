@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
@@ -91,27 +92,36 @@ data class GulpStyle(
 /** Grows each time a download is queued: every Gulp mark on screen swallows once. Provided by AppRoot. */
 val LocalGulpPulse = staticCompositionLocalOf { 0 }
 
-/** Value of a keyframed curve at [t] (0..1): smooth (ease-in-out) between the (time, value) points. */
-private fun keyframes(t: Float, vararg points: Pair<Float, Float>): Float {
-    if (t <= points.first().first) return points.first().second
-    for (i in 1 until points.size) {
-        val (t1, v1) = points[i]
+/**
+ * Value of a keyframed curve at [t] (0..1): smooth (ease-in-out) between its points, given flat as time, value,
+ * time, value… A plain array, since every mark on screen reads four curves per frame.
+ */
+private fun keyframes(t: Float, points: FloatArray): Float {
+    if (t <= points[0]) return points[1]
+    for (i in 2 until points.size step 2) {
+        val t1 = points[i]
         if (t <= t1) {
-            val (t0, v0) = points[i - 1]
+            val t0 = points[i - 2]
+            val v0 = points[i - 1]
             val x = ((t - t0) / (t1 - t0)).coerceIn(0f, 1f)
             val eased = x * x * (3f - 2f * x)
-            return v0 + (v1 - v0) * eased
+            return v0 + (points[i + 1] - v0) * eased
         }
     }
-    return points.last().second
+    return points.last()
 }
+
+private val DropY = floatArrayOf(0f, -14f, 0.18f, -14f, 0.45f, 34f, 0.58f, 22f, 0.8f, -14f)
+private val DropScaleX = floatArrayOf(0f, 1f, 0.18f, 1f, 0.45f, 0.82f, 0.58f, 0.9f, 0.8f, 1f)
+private val DropScaleY = floatArrayOf(0f, 1f, 0.18f, 1f, 0.45f, 0.9f, 0.58f, 0.9f, 0.8f, 1f)
+private val MouthDepth = floatArrayOf(0f, 1f, 0.3f, 1f, 0.48f, 1.55f, 0.62f, 0.8f, 0.78f, 1f)
 
 /** Drop offset (in 512-units), drop scale x/y and mouth stretch at [phase] of one gulp (0..1). */
 private class GulpPose(phase: Float) {
-    val dropY = keyframes(phase, 0f to -14f, 0.18f to -14f, 0.45f to 34f, 0.58f to 22f, 0.8f to -14f)
-    val dropScaleX = keyframes(phase, 0f to 1f, 0.18f to 1f, 0.45f to 0.82f, 0.58f to 0.9f, 0.8f to 1f)
-    val dropScaleY = keyframes(phase, 0f to 1f, 0.18f to 1f, 0.45f to 0.9f, 0.58f to 0.9f, 0.8f to 1f)
-    val mouth = keyframes(phase, 0f to 1f, 0.3f to 1f, 0.48f to 1.55f, 0.62f to 0.8f, 0.78f to 1f)
+    val dropY = keyframes(phase, DropY)
+    val dropScaleX = keyframes(phase, DropScaleX)
+    val dropScaleY = keyframes(phase, DropScaleY)
+    val mouth = keyframes(phase, MouthDepth)
 }
 
 /** Paints the mark in a square of side [side] at the origin, one gulp at [phase] (0..1). */
@@ -169,6 +179,8 @@ fun GulpMark(
     } else {
         null
     }
+    // Derived: nothing is redrawn while the mark rests between two gulps.
+    val restingPhase by remember(loopPhase) { derivedStateOf { loopPhase?.value?.coerceAtMost(1f) ?: 1f } }
     val shot = remember { Animatable(1f) }
     var first by remember { mutableStateOf(true) }
     LaunchedEffect(gulpKey) {
@@ -182,7 +194,7 @@ fun GulpMark(
     Canvas(modifier.size(size)) {
         val phase = when {
             shot.value < 1f -> shot.value
-            loopPhase != null -> loopPhase.value.coerceAtMost(1f)
+            loopPhase != null -> restingPhase
             else -> 1f
         }
         drawGulpMark(this.size.minDimension, phase, style)

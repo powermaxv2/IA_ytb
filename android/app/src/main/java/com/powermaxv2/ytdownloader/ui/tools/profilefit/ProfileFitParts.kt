@@ -38,6 +38,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -315,6 +316,7 @@ internal fun FitDemo(modifier: Modifier = Modifier) {
         ),
         label = "fitT",
     )
+    val fitted by remember { derivedStateOf { t >= 0.5f } }
     val people = listOf(Color(0xFFFFB74D), Color(0xFF4FC3F7), Color(0xFFE57373), Color(0xFF81C784), Color(0xFFBA68C8))
     Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         Canvas(
@@ -345,8 +347,8 @@ internal fun FitDemo(modifier: Modifier = Modifier) {
         }
         Spacer(Modifier.height(8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            DemoTag("WhatsApp coupe", danger, active = t < 0.5f)
-            DemoTag("Gulp garde tout", accent.start, active = t >= 0.5f)
+            DemoTag("WhatsApp coupe", danger, active = !fitted)
+            DemoTag("Gulp garde tout", accent.start, active = fitted)
         }
     }
 }

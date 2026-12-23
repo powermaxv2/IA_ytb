@@ -60,6 +60,7 @@ import com.powermaxv2.ytdownloader.ui.hub.nudgeRight
 import com.powermaxv2.ytdownloader.ui.hub.readyText
 import com.powermaxv2.ytdownloader.ui.hub.toolNumber
 import com.powermaxv2.ytdownloader.ui.hub.upcomingText
+import com.powermaxv2.ytdownloader.ui.rememberEntrance
 import com.powermaxv2.ytdownloader.ui.skin.LocalTokens
 import com.powermaxv2.ytdownloader.ui.staggeredEntrance
 import kotlinx.coroutines.delay
@@ -70,9 +71,9 @@ import kotlinx.coroutines.delay
 @Composable
 fun PaperHomeHeader(ready: Int, upcoming: Int, onSettings: () -> Unit) {
     val accent = LocalAccent.current.start
-    val grow = remember { Animatable(0f) }
+    val grow = rememberEntrance()
     LaunchedEffect(Unit) { grow.animateTo(1f, tween(700, delayMillis = 200, easing = FastOutSlowInEasing)) }
-    val rise = remember { Animatable(0f) }
+    val rise = rememberEntrance()
     LaunchedEffect(Unit) { rise.animateTo(1f, spring(dampingRatio = 0.7f, stiffness = 220f)) }
     Row(
         Modifier
@@ -130,16 +131,16 @@ fun PaperHomeHeader(ready: Int, upcoming: Int, onSettings: () -> Unit) {
  */
 @Composable
 internal fun PaperStamp(text: String, color: Color, tilt: Float, delayMs: Long, wiggle: Boolean = false, modifier: Modifier = Modifier) {
-    val slam = remember { Animatable(0f) }
+    val slam = rememberEntrance()
     LaunchedEffect(Unit) {
         delay(delayMs)
         slam.animateTo(1f, spring(dampingRatio = 0.45f, stiffness = 420f))
     }
     val sway = if (wiggle) {
         val transition = rememberInfiniteTransition(label = "stampWiggle")
-        transition.animateFloat(-2.5f, 2.5f, infiniteRepeatable(tween(1700, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "stampSway").value
+        transition.animateFloat(-2.5f, 2.5f, infiniteRepeatable(tween(1700, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "stampSway")
     } else {
-        0f
+        null
     }
     Text(
         text,
@@ -155,7 +156,7 @@ internal fun PaperStamp(text: String, color: Color, tilt: Float, delayMs: Long, 
                 scaleX = scale
                 scaleY = scale
                 alpha = p.coerceIn(0f, 1f)
-                rotationZ = tilt + sway
+                rotationZ = tilt + (sway?.value ?: 0f)
             }
             .border(2.dp, color, RoundedCornerShape(8.dp))
             .padding(horizontal = 10.dp, vertical = 5.dp),

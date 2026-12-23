@@ -425,11 +425,8 @@ private fun badge(format: OutFormat, settings: ResizeSettings): String = when {
 private fun WorkingStep(state: ResizeUiState, phase: ResizePhase.Working, actions: ResizeActions) {
     val terminal = LocalSkin.current == Skin.TERMINAL
     val current = phase.done.coerceAtMost(state.photos.size - 1).coerceAtLeast(0)
-    val progress by animateFloatAsState(
-        if (phase.total > 0) phase.done.toFloat() / phase.total else 0f,
-        spring(dampingRatio = 0.9f, stiffness = 120f),
-        label = "resizeProgress",
-    )
+    // The bar glides to this value by itself.
+    val progress = if (phase.total > 0) phase.done.toFloat() / phase.total else 0f
     Column(
         Modifier
             .fillMaxWidth()

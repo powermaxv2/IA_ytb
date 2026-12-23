@@ -181,14 +181,14 @@ internal fun StickerStage(
             )
         } else {
             val image = remember(sticker) { sticker.asImageBitmap() }
-            val wave = sin(phase * 2 * PI).toFloat()
+            fun wave() = sin(phase * 2 * PI).toFloat()
             if (skin == Skin.PAPER) {
                 // The paper shadow under the sticker, offset as if one corner were lifted.
                 Box(
                     Modifier
                         .fillMaxSize(0.84f)
                         .graphicsLayer {
-                            translationX = 10.dp.toPx() + wave * 2.dp.toPx()
+                            translationX = 10.dp.toPx() + wave() * 2.dp.toPx()
                             translationY = 12.dp.toPx()
                             rotationZ = -2f
                         }
@@ -207,10 +207,10 @@ internal fun StickerStage(
                         rotationY = flip.value
                         when (skin) {
                             Skin.CLASSIC -> {
-                                translationY = wave * 6.dp.toPx()
-                                rotationZ = wave * 2.5f
+                                translationY = wave() * 6.dp.toPx()
+                                rotationZ = wave() * 2.5f
                             }
-                            Skin.PAPER -> rotationZ = -2f + wave * 0.8f
+                            Skin.PAPER -> rotationZ = -2f + wave() * 0.8f
                             Skin.TERMINAL -> Unit
                         }
                     },
@@ -410,7 +410,6 @@ internal fun PackGrid(stickers: List<Bitmap>, sizes: List<Int>) {
                             kotlinx.coroutines.delay(90L * i)
                             drop.animateTo(1f, spring(dampingRatio = 0.45f, stiffness = 220f))
                         }
-                        val wave = sin((phase + i * 0.17f) * 2 * PI).toFloat()
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Image(
                                 image,
@@ -419,6 +418,7 @@ internal fun PackGrid(stickers: List<Bitmap>, sizes: List<Int>) {
                                     .size(cell)
                                     .graphicsLayer {
                                         val d = drop.value
+                                        val wave = if (skin == Skin.CLASSIC) sin((phase + i * 0.17f) * 2 * PI).toFloat() else 0f
                                         alpha = d.coerceIn(0f, 1f)
                                         scaleX = 0.4f + 0.6f * d
                                         scaleY = 0.4f + 0.6f * d

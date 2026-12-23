@@ -1,5 +1,9 @@
 package com.powermaxv2.ytdownloader.ui.skin.classic
 
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
 import com.powermaxv2.ytdownloader.ui.hub.HomeLink
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
@@ -96,35 +100,33 @@ fun ClassicBackground(modifier: Modifier = Modifier) {
     val sway by transition.animateFloat(
         0f, 1f, infiniteRepeatable(tween(9000, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "glowSway",
     )
-    Canvas(modifier.fillMaxSize()) {
-        drawRect(background)
-        val w = size.width
-        val h = size.height
-        // Main glow behind the title, drifting from left to right.
-        drawRect(
-            Brush.radialGradient(
-                listOf(accent.start.copy(alpha = 0.26f), Color.Transparent),
-                Offset(w * (0.3f + 0.4f * drift), -w * 0.22f),
-                w * (1.05f + 0.1f * sway),
-            ),
-        )
-        // Second blob on the right, in the end colour of the accent.
-        drawRect(
-            Brush.radialGradient(
-                listOf(accent.end.copy(alpha = 0.12f), Color.Transparent),
-                Offset(w * (1f - 0.25f * sway), h * (0.06f + 0.1f * drift)),
-                w * 0.75f,
-            ),
-        )
-        // Faint ember behind the bottom bar.
-        drawRect(
-            Brush.radialGradient(
-                listOf(GulpColors.Red.copy(alpha = 0.07f), Color.Transparent),
-                Offset(w * (0.15f + 0.3f * sway), h * (0.92f - 0.06f * drift)),
-                w * 0.8f,
-            ),
-        )
-    }
+    Spacer(
+        modifier
+            .fillMaxSize()
+            .drawWithCache {
+                // The gradients are built once, around the origin; each frame only moves and scales them.
+                val w = size.width.coerceAtLeast(1f)
+                fun glow(color: Color, radius: Float) =
+                    Brush.radialGradient(listOf(color, Color.Transparent), Offset.Zero, radius)
+                val main = glow(accent.start.copy(alpha = 0.26f), w)
+                val second = glow(accent.end.copy(alpha = 0.12f), w * 0.75f)
+                val ember = glow(GulpColors.Red.copy(alpha = 0.07f), w * 0.8f)
+                onDrawBehind {
+                    val h = size.height
+                    drawRect(background)
+                    clipRect {
+                        // Main glow behind the title, drifting from left to right.
+                        translate(w * (0.3f + 0.4f * drift), -w * 0.22f) {
+                            scale(1.05f + 0.1f * sway, pivot = Offset.Zero) { drawCircle(main, w, Offset.Zero) }
+                        }
+                        // Second blob on the right, in the end colour of the accent.
+                        translate(w * (1f - 0.25f * sway), h * (0.06f + 0.1f * drift)) { drawCircle(second, w * 0.75f, Offset.Zero) }
+                        // Faint ember behind the bottom bar.
+                        translate(w * (0.15f + 0.3f * sway), h * (0.92f - 0.06f * drift)) { drawCircle(ember, w * 0.8f, Offset.Zero) }
+                    }
+                }
+            },
+    )
 }
 
 // MARK: - Motion
@@ -132,6 +134,7 @@ fun ClassicBackground(modifier: Modifier = Modifier) {
 /** Soft highlight sweeping across a button every few seconds; [radius] matches the button corners. */
 @Composable
 internal fun Modifier.sheen(enabled: Boolean = true, radius: Dp = LocalTokens.current.buttonRadius): Modifier {
+    if (!enabled) return this
     val transition = rememberInfiniteTransition(label = "sheen")
     val x by transition.animateFloat(
         -0.6f, 1.6f, infiniteRepeatable(tween(1600, delayMillis = 2200, easing = FastOutSlowInEasing)), label = "sheenX",
@@ -139,18 +142,16 @@ internal fun Modifier.sheen(enabled: Boolean = true, radius: Dp = LocalTokens.cu
     val highlight = Color.White.copy(alpha = 0.24f)
     return drawWithContent {
         drawContent()
-        if (enabled) {
-            val w = size.width
-            val band = w * 0.28f
-            drawRoundRect(
-                Brush.linearGradient(
-                    listOf(Color.Transparent, highlight, Color.Transparent),
-                    start = Offset(w * x - band, 0f),
-                    end = Offset(w * x + band * 0.4f, size.height),
-                ),
-                cornerRadius = CornerRadius(radius.toPx()),
-            )
-        }
+        val w = size.width
+        val band = w * 0.28f
+        drawRoundRect(
+            Brush.linearGradient(
+                listOf(Color.Transparent, highlight, Color.Transparent),
+                start = Offset(w * x - band, 0f),
+                end = Offset(w * x + band * 0.4f, size.height),
+            ),
+            cornerRadius = CornerRadius(radius.toPx()),
+        )
     }
 }
 

@@ -75,9 +75,9 @@ fun PaperSearchBar(query: String, onQueryChange: (String) -> Unit, suggestions: 
     val line by animateFloatAsState(if (focused || query.isNotEmpty()) 1f else 0f, tween(420), label = "paperSearchLine")
     val orbit = if (query.isEmpty()) {
         val transition = rememberInfiniteTransition(label = "paperSearch")
-        transition.animateFloat(0f, 1f, infiniteRepeatable(tween(3000, easing = LinearEasing)), label = "paperOrbit").value
+        transition.animateFloat(0f, 1f, infiniteRepeatable(tween(3000, easing = LinearEasing)), label = "paperOrbit")
     } else {
-        0f
+        null
     }
     Column(Modifier.staggeredEntrance(1, baseDelay = 160)) {
         Row(
@@ -111,8 +111,8 @@ fun PaperSearchBar(query: String, onQueryChange: (String) -> Unit, suggestions: 
                         .size(22.dp)
                         .graphicsLayer {
                             // Small circles, like a loupe moving over the page.
-                            if (query.isEmpty()) {
-                                val a = orbit * 2f * PI.toFloat()
+                            if (orbit != null) {
+                                val a = orbit.value * 2f * PI.toFloat()
                                 translationX = sin(a) * 2.dp.toPx()
                                 translationY = sin(a + PI.toFloat() / 2) * 2.dp.toPx()
                             }

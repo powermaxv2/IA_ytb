@@ -3,48 +3,38 @@ package com.powermaxv2.ytdownloader.core.files
 import java.io.File
 
 /**
- * Measures and clears Gulp's temporary files inside `cacheDir` (tool work copies, image thumbnails, old updates).
- * Never touches `filesDir`, so the Vault, voice memos, sticker packs, timers and installed models stay intact.
- * Pure JVM file logic: unit tested in CacheCleanerTest.
+ * Measures and clears the temporary files of `cacheDir` that nothing is using (image thumbnails, old leftovers).
+ * Never touches `filesDir`, so the Vault, voice memos, sticker packs, timers and installed models stay intact, nor
+ * [IN_USE]. Pure JVM file logic: unit tested in CacheCleanerTest.
  */
 object CacheCleaner {
-    private const val JOBS_DIR = "jobs"
+    /**
+     * Folders of the work in progress: downloads, link analysis, files open in the tools, app update being checked or
+     * installed, voice model being fetched. Emptying them under a running job breaks it; each one is deleted by its
+     * owner, and the first three are swept at every launch ([LaunchSweep]).
+     */
+    private val IN_USE = setOf("jobs", "analyze", WorkDir.ROOT, "update")
 
-    /** Total size in bytes of temporary files inside [cacheDir]; skips active [JOBS_DIR] when [skipJobs] is true. */
-    fun measureBytes(cacheDir: File, skipJobs: Boolean = false): Long {
-        if (!cacheDir.exists() || !cacheDir.isDirectory) return 0L
-        return cacheDir.listFiles().orEmpty().sumOf { child ->
-            if (skipJobs && child.name == JOBS_DIR) 0L else sizeOf(child)
-        }
-    }
+    /** Coil's thumbnails: counted, but emptied through Coil, which keeps the folder open. */
+    private const val IMAGES = "image_cache"
+
+    private fun clearable(cacheDir: File): List<File> = cacheDir.listFiles().orEmpty()
+        .filterNot { it.name in IN_USE || (it.isFile && it.extension == "zip") }
+
+    /** Total size in bytes of the unused files of [cacheDir], the thumbnails included. */
+    fun measureBytes(cacheDir: File): Long = clearable(cacheDir).sumOf { sizeOf(it) }
 
     /**
-     * Deletes temporary entries inside [cacheDir] without removing [cacheDir] itself; skips [JOBS_DIR] when
-     * [skipJobs] is true (downloads running). Returns the approximate number of bytes freed.
+     * Deletes the unused entries of [cacheDir] (except the thumbnails, see [IMAGES]) without removing [cacheDir] itself. Returns the approximate number of
+     * bytes freed.
      */
-    fun clear(cacheDir: File, skipJobs: Boolean = false): Long {
-        if (!cacheDir.exists() || !cacheDir.isDirectory) return 0L
-        val before = measureBytes(cacheDir, skipJobs)
-        cacheDir.listFiles().orEmpty().forEach { child ->
-            if (skipJobs && child.name == JOBS_DIR) return@forEach
-            child.deleteRecursively()
-        }
-        val after = measureBytes(cacheDir, skipJobs)
-        return (before - after).coerceAtLeast(0L)
+    fun clear(cacheDir: File): Long {
+        val before = measureBytes(cacheDir)
+        clearable(cacheDir).filter { it.name != IMAGES }.forEach { it.deleteRecursively() }
+        return (before - measureBytes(cacheDir)).coerceAtLeast(0L)
     }
 
-    private fun sizeOf(file: File): Long {
-        if (!file.exists()) return 0L
-        if (file.isFile) return file.length()
-        var total = 0L
-        val stack = ArrayDeque<File>()
-        stack.add(file)
-        while (stack.isNotEmpty()) {
-            val dir = stack.removeLast()
-            dir.listFiles().orEmpty().forEach { entry ->
-                if (entry.isDirectory) stack.add(entry) else total += entry.length()
-            }
-        }
-        return total
-    }
+    private fun sizeOf(file: File): Long = file.walkTopDown()
+        .filter { it.isFile && !(it.name.startsWith("journal") && it.parentFile?.name == IMAGES) }
+        .sumOf { it.length() }
 }

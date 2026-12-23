@@ -405,11 +405,8 @@ private fun ReadyStep(state: PdfImagesUiState, thumbs: Map<Int, ImageBitmap>, ac
 @Composable
 private fun WorkingStep(state: PdfImagesUiState, thumbs: Map<Int, ImageBitmap>, phase: PdfImagesPhase.Working, actions: PdfImagesActions) {
     val terminal = LocalSkin.current == Skin.TERMINAL
-    val progress by animateFloatAsState(
-        if (phase.total > 0) phase.done.toFloat() / phase.total else 0f,
-        spring(dampingRatio = 0.9f, stiffness = 120f),
-        label = "pdfImagesProgress",
-    )
+    // The bar glides to this value by itself.
+    val progress = if (phase.total > 0) phase.done.toFloat() / phase.total else 0f
     val page = state.source?.pages?.getOrNull(phase.page - 1)
     Column(
         Modifier

@@ -1,5 +1,11 @@
 package com.powermaxv2.ytdownloader.ui.skin.terminal
 
+import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.unit.IntOffset
+import com.powermaxv2.ytdownloader.ui.LocalEntranceSkipped
 import com.powermaxv2.ytdownloader.ui.hub.HomeLink
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -128,7 +134,9 @@ internal fun rememberBlink(periodMs: Int = 1060): State<Float> {
 @Composable
 internal fun Modifier.blinking(periodMs: Int = 1060): Modifier {
     val phase = rememberBlink(periodMs)
-    return graphicsLayer { alpha = if (phase.value < 0.5f) 1f else 0f }
+    // Derived: the layer is only updated when the cursor flips, not at each frame.
+    val shown by remember(phase) { derivedStateOf { phase.value < 0.5f } }
+    return graphicsLayer { alpha = if (shown) 1f else 0f }
 }
 
 /**
@@ -143,8 +151,10 @@ internal fun rememberTyped(
     maxMs: Int = 1200,
     delayMs: Long = 0L,
 ): State<Int> {
-    val typed = remember(key) { Animatable(0f) }
+    val skipped = LocalEntranceSkipped.current
+    val typed = remember(key) { Animatable(if (Snapshot.withoutReadObservation(skipped)) text.length.toFloat() else 0f) }
     LaunchedEffect(key) {
+        if (typed.value >= text.length) return@LaunchedEffect
         if (delayMs > 0L) delay(delayMs)
         typed.animateTo(text.length.toFloat(), tween((text.length * charMs).coerceIn(1, maxMs), easing = LinearEasing))
     }
@@ -262,49 +272,62 @@ fun TerminalBackground(modifier: Modifier = Modifier) {
     val transition = rememberInfiniteTransition(label = "termScan")
     // Read in the draw phase only: the sweep redraws without recomposing.
     val sweep = transition.animateFloat(0f, 1f, infiniteRepeatable(tween(9000, easing = LinearEasing)), label = "termScanY")
-    Canvas(modifier.fillMaxSize()) {
-        drawRect(base)
-        drawRect(
-            Brush.radialGradient(
-                listOf(accent.copy(alpha = 0.07f), Color.Transparent),
-                center = Offset(size.width * 0.5f, size.height * 0.08f),
-                radius = size.maxDimension * 0.7f,
-            ),
+    Box(modifier.fillMaxSize().clipToBounds()) {
+        // Glows and grid never move: painted once into their own layer, then only composited.
+        Spacer(
+            Modifier
+                .fillMaxSize()
+                .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                .drawWithCache {
+                    val glow = Brush.radialGradient(
+                        listOf(accent.copy(alpha = 0.07f), Color.Transparent),
+                        center = Offset(size.width * 0.5f, size.height * 0.08f),
+                        radius = (size.maxDimension * 0.7f).coerceAtLeast(1f),
+                    )
+                    val embers = Brush.radialGradient(
+                        listOf(ember, Color.Transparent),
+                        center = Offset(size.width * 0.5f, size.height * 1.05f),
+                        radius = (size.maxDimension * 0.6f).coerceAtLeast(1f),
+                    )
+                    val step = 28.dp.toPx()
+                    val stroke = 1.dp.toPx()
+                    onDrawBehind {
+                        drawRect(base)
+                        drawRect(glow)
+                        drawRect(embers)
+                        var x = 0f
+                        while (x <= size.width) {
+                            drawLine(grid, Offset(x, 0f), Offset(x, size.height), stroke)
+                            x += step
+                        }
+                        var y = 0f
+                        while (y <= size.height) {
+                            drawLine(grid, Offset(0f, y), Offset(size.width, y), stroke)
+                            y += step
+                        }
+                    }
+                },
         )
-        drawRect(
-            Brush.radialGradient(
-                listOf(ember, Color.Transparent),
-                center = Offset(size.width * 0.5f, size.height * 1.05f),
-                radius = size.maxDimension * 0.6f,
-            ),
+        // Scanline: a soft band whose bright lower edge travels from above the top to below the bottom. The band is
+        // drawn once and its layer slides.
+        Spacer(
+            Modifier
+                .fillMaxSize()
+                .graphicsLayer { translationY = sweep.value * (size.height + SCAN_BAND.toPx()) - SCAN_BAND.toPx() }
+                .drawWithCache {
+                    val band = SCAN_BAND.toPx()
+                    val fade = Brush.verticalGradient(listOf(Color.Transparent, accent.copy(alpha = 0.045f)), startY = 0f, endY = band)
+                    onDrawBehind {
+                        drawRect(fade, size = Size(size.width, band))
+                        drawLine(accent.copy(alpha = 0.09f), Offset(0f, band), Offset(size.width, band), 1.dp.toPx())
+                    }
+                },
         )
-        val step = 28.dp.toPx()
-        val stroke = 1.dp.toPx()
-        var x = 0f
-        while (x <= size.width) {
-            drawLine(grid, Offset(x, 0f), Offset(x, size.height), stroke)
-            x += step
-        }
-        var y = 0f
-        while (y <= size.height) {
-            drawLine(grid, Offset(0f, y), Offset(size.width, y), stroke)
-            y += step
-        }
-        // Scanline: a soft band whose bright lower edge travels from above the top to below the bottom.
-        val band = 140.dp.toPx()
-        val edge = sweep.value * (size.height + band)
-        drawRect(
-            Brush.verticalGradient(
-                listOf(Color.Transparent, accent.copy(alpha = 0.045f)),
-                startY = edge - band,
-                endY = edge,
-            ),
-            topLeft = Offset(0f, edge - band),
-            size = Size(size.width, band),
-        )
-        drawLine(accent.copy(alpha = 0.09f), Offset(0f, edge), Offset(size.width, edge), stroke)
     }
 }
+
+/** Height of the CRT scanline band. */
+private val SCAN_BAND = 140.dp
 
 // MARK: - Header
 
@@ -477,7 +500,7 @@ fun TerminalBottomBar(
         val markAlpha by animateFloatAsState(if (index >= 0) 1f else 0f, label = "termNavAlpha")
         Box(
             Modifier
-                .offset(x = offset)
+                .offset { IntOffset(offset.roundToPx(), 0) }
                 .width(segment)
                 .fillMaxHeight()
                 .graphicsLayer { alpha = markAlpha }
@@ -491,7 +514,7 @@ fun TerminalBottomBar(
         )
         Box(
             Modifier
-                .offset(x = offset)
+                .offset { IntOffset(offset.roundToPx(), 0) }
                 .width(segment)
                 .height(2.dp)
                 .graphicsLayer { alpha = markAlpha }

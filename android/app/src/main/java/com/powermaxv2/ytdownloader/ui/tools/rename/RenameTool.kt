@@ -534,11 +534,8 @@ private fun PreviewCard(preview: RenamePreview) {
 @Composable
 private fun WorkingStep(phase: RenamePhase.Working) {
     val terminal = LocalSkin.current == Skin.TERMINAL
-    val progress by animateFloatAsState(
-        if (phase.total > 0) phase.done.toFloat() / phase.total else 0f,
-        spring(dampingRatio = 0.9f, stiffness = 120f),
-        label = "renameProgress",
-    )
+    // The bar glides to this value by itself.
+    val progress = if (phase.total > 0) phase.done.toFloat() / phase.total else 0f
     Column(
         Modifier
             .fillMaxWidth()
