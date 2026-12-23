@@ -1,5 +1,7 @@
 package com.powermaxv2.ytdownloader.ui.skin.paper
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
@@ -8,6 +10,11 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -53,13 +60,13 @@ import com.powermaxv2.ytdownloader.ui.PlatformGlyph
 import com.powermaxv2.ytdownloader.ui.bounceClick
 import com.powermaxv2.ytdownloader.ui.brand.GulpColors
 import com.powermaxv2.ytdownloader.ui.brand.GulpLockup
+import com.powermaxv2.ytdownloader.ui.hub.DocLook
 import com.powermaxv2.ytdownloader.ui.hub.FavoriteStar
 import com.powermaxv2.ytdownloader.ui.hub.GulpTool
 import com.powermaxv2.ytdownloader.ui.hub.bob
+import com.powermaxv2.ytdownloader.ui.hub.homeCountText
 import com.powermaxv2.ytdownloader.ui.hub.nudgeRight
-import com.powermaxv2.ytdownloader.ui.hub.readyText
 import com.powermaxv2.ytdownloader.ui.hub.toolNumber
-import com.powermaxv2.ytdownloader.ui.hub.upcomingText
 import com.powermaxv2.ytdownloader.ui.rememberEntrance
 import com.powermaxv2.ytdownloader.ui.skin.LocalTokens
 import com.powermaxv2.ytdownloader.ui.staggeredEntrance
@@ -69,7 +76,7 @@ import kotlinx.coroutines.delay
 
 /** Lockup, huge "Mes outils" on the accent smile that draws itself, and the count of tools. */
 @Composable
-fun PaperHomeHeader(ready: Int, upcoming: Int, onSettings: () -> Unit) {
+fun PaperHomeHeader(ready: Int, upcoming: Int, onSettings: () -> Unit, doc: DocLook? = null) {
     val accent = LocalAccent.current.start
     val grow = rememberEntrance()
     LaunchedEffect(Unit) { grow.animateTo(1f, tween(700, delayMillis = 200, easing = FastOutSlowInEasing)) }
@@ -85,26 +92,36 @@ fun PaperHomeHeader(ready: Int, upcoming: Int, onSettings: () -> Unit) {
             GulpLockup(markSize = 26.dp, textColor = Palette.TextPrimary, fontSize = 21.sp)
             Spacer(Modifier.height(10.dp))
             Column(Modifier.width(IntrinsicSize.Max)) {
-                Text(
-                    "Mes outils",
-                    color = Palette.TextPrimary,
-                    fontSize = 46.sp,
-                    lineHeight = 50.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    fontFamily = LocalTokens.current.display,
-                    letterSpacing = (-1.2).sp,
-                    maxLines = 1,
-                    softWrap = false,
-                    modifier = Modifier.graphicsLayer {
-                        alpha = 0.3f + 0.7f * rise.value.coerceIn(0f, 1f)
-                        translationY = (1f - rise.value) * 10.dp.toPx()
+                AnimatedContent(
+                    targetState = doc?.word,
+                    transitionSpec = {
+                        slideInVertically(spring(dampingRatio = 0.7f, stiffness = 260f)) { it / 2 } + fadeIn(tween(220)) togetherWith
+                            slideOutVertically(tween(240)) { -it / 2 } + fadeOut(tween(160)) using SizeTransform(clip = false)
                     },
-                )
-                PaperSmileUnderline({ grow.value }, { 0f }, accent)
+                    label = "homeTitle",
+                ) { word ->
+                    Text(
+                        if (word == null) "Mes outils" else "Outils $word",
+                        color = Palette.TextPrimary,
+                        // "Outils WhatsApp" is the longest one: it has to fit beside the settings button.
+                        fontSize = if (word == null) 46.sp else 35.sp,
+                        lineHeight = 50.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontFamily = LocalTokens.current.display,
+                        letterSpacing = (-1.2).sp,
+                        maxLines = 1,
+                        softWrap = false,
+                        modifier = Modifier.graphicsLayer {
+                            alpha = 0.3f + 0.7f * rise.value.coerceIn(0f, 1f)
+                            translationY = (1f - rise.value) * 10.dp.toPx()
+                        },
+                    )
+                }
+                PaperSmileUnderline({ grow.value }, { 0f }, doc?.color ?: accent)
             }
             Spacer(Modifier.height(10.dp))
             Text(
-                "${readyText(ready)} · ${upcomingText(upcoming)}",
+                homeCountText(ready, upcoming, doc),
                 color = Palette.TextSecondary,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.SemiBold,

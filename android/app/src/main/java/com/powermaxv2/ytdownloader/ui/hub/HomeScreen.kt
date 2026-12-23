@@ -1,10 +1,15 @@
 package com.powermaxv2.ytdownloader.ui.hub
 
+import android.content.ActivityNotFoundException
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -24,6 +29,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -33,30 +39,37 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.powermaxv2.ytdownloader.core.Skin
+import com.powermaxv2.ytdownloader.core.files.ImportedFile
 import com.powermaxv2.ytdownloader.ui.LocalAccent
 import com.powermaxv2.ytdownloader.ui.LocalEntranceSkipped
 import com.powermaxv2.ytdownloader.ui.MainViewModel
 import com.powermaxv2.ytdownloader.ui.Palette
 import com.powermaxv2.ytdownloader.ui.UpdateBanner
+import com.powermaxv2.ytdownloader.ui.brand.LocalGulpPulse
 import com.powermaxv2.ytdownloader.ui.skin.LocalSkin
 import com.powermaxv2.ytdownloader.ui.skin.LocalTokens
 import com.powermaxv2.ytdownloader.ui.skin.SkinCategoryChips
@@ -70,6 +83,7 @@ import com.powermaxv2.ytdownloader.ui.staggeredEntrance
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
+import kotlinx.coroutines.delay
 
 /**
  * Home screen of the hub: search bar and category chips, the starred tools ("Favoris"), the last tool used in a
@@ -77,12 +91,17 @@ import kotlin.math.sin
  */
 @Composable
 fun HomeScreen(vm: MainViewModel, insets: PaddingValues) {
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) vm.importFile(uri) }
     HomeContent(
         tools = ToolRegistry.tools,
         lastUsedId = vm.lastToolId,
         favoriteIds = vm.favorites,
         onStar = { vm.toggleFavorite(it.id) },
-        onOpen = { vm.openTool(it.id) },
+        onOpen = { tool ->
+            // With a file on the home screen, the tool opens on it.
+            val file = vm.imported?.file
+            if (file != null) vm.openToolWithFile(tool.id, file.uri) else vm.openTool(tool.id)
+        },
         onSettings = vm::openSettings,
         contentPadding = PaddingValues(
             top = insets.calculateTopPadding() + 16.dp,
@@ -90,6 +109,21 @@ fun HomeScreen(vm: MainViewModel, insets: PaddingValues) {
         ),
         // The update card lives here too: the hub is where the app opens.
         banner = { UpdateBanner(vm) },
+        importer = HomeImport(
+            doc = vm.imported,
+            busy = vm.importing,
+            removed = vm.removedFile,
+            onPick = {
+                try {
+                    picker.launch(arrayOf("*/*"))
+                } catch (e: ActivityNotFoundException) {
+                    vm.toast("Aucun sélecteur de fichiers sur ce téléphone.", success = false)
+                }
+            },
+            onRemove = vm::removeFile,
+            onUndo = vm::undoRemoveFile,
+            onUndoGone = vm::forgetRemovedFile,
+        ),
     )
 }
 
@@ -97,6 +131,9 @@ fun HomeScreen(vm: MainViewModel, insets: PaddingValues) {
  * Stateless form of [HomeScreen] (also used by the screenshot tests): the search bar and the category chips
  * filter the tools; with neither, the starred tools come first, then the last tool used big (unless it is
  * starred), and the others grouped by category. Every tool wears its star when [onStar] is given.
+ *
+ * With an [importer], a button under the title imports a file; while there is one, the search, the categories and
+ * the other tools make way for the tools that take it ([FileTools]).
  */
 @Composable
 fun HomeContent(
@@ -110,13 +147,16 @@ fun HomeContent(
     banner: @Composable () -> Unit = {},
     initialQuery: String = "",
     initialCategory: ToolCategory? = null,
+    importer: HomeImport? = null,
 ) {
     var query by rememberSaveable { mutableStateOf(initialQuery) }
     var categoryName by rememberSaveable { mutableStateOf(initialCategory?.name) }
     val category = categoryName?.let { name -> ToolCategory.entries.firstOrNull { it.name == name } }
     val catalog = remember(tools) { HomeCatalog(tools) }
     val ready = catalog.ready
-    val filtering = query.isNotBlank() || category != null
+    val doc = importer?.doc
+    val docTools = remember(doc, tools) { doc?.let { FileTools.of(it, tools) }.orEmpty() }
+    val filtering = doc == null && (query.isNotBlank() || category != null)
     // Back first clears the search, then leaves the app as before.
     BackHandler(enabled = filtering) {
         query = ""
@@ -140,7 +180,30 @@ fun HomeContent(
     // Only the first screenful cascades in; what the scroll brings is already in place.
     val scrolled = remember(list) { { list.firstVisibleItemIndex > 0 || list.firstVisibleItemScrollOffset > 0 } }
     val direction = LocalLayoutDirection.current
+    val glide = remember { Glide() }
+    val changes = remember { Changes(doc) }
+    if (changes.last != doc) {
+        // The file came or went: the tools leave from where they stand now, and the screen starts from its top.
+        SideEffect {
+            changes.last = doc
+            list.requestScrollToItem(0)
+        }
+        glide.freeze()
+    }
+    LaunchedEffect(doc) {
+        delay(GLIDE_START_MS)
+        glide.forget()
+    }
+    val flight = remember { DocFlight() }
+    val remove = {
+        if (doc != null && importer != null) {
+            flight.launch(doc)
+            importer.onRemove()
+        }
+    }
+    BackHandler(enabled = doc != null) { remove() }
     CompositionLocalProvider(LocalJustStarred provides justStarred, LocalBobClock provides bobClock, LocalEntranceSkipped provides scrolled) {
+        DocGlow(doc?.type?.look?.color)
         // Lazy: only the cards on screen exist, so opening the home screen and scrolling it stay light with 45 tools.
         LazyColumn(
             state = list,
@@ -154,9 +217,36 @@ fun HomeContent(
         ) {
             item(key = "header", contentType = "header") {
                 Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    SkinHomeHeader(ready.size, catalog.upcoming.size, onSettings)
+                    // The logo swallows the file that is thrown at it.
+                    CompositionLocalProvider(LocalGulpPulse provides LocalGulpPulse.current + flight.swallowed) {
+                        Box(Modifier.onGloballyPositioned { flight.logo = it.positionInRoot() }) {
+                            if (doc == null) {
+                                SkinHomeHeader(ready.size, catalog.upcoming.size, onSettings)
+                            } else {
+                                SkinHomeHeader(docTools.size, 0, onSettings, doc.type.look)
+                            }
+                        }
+                    }
                     banner()
                 }
+            }
+            if (importer != null) block("import") { ImportSlot(importer, flight, onTrash = remove) }
+            if (doc != null) {
+                val best = docTools.firstOrNull()
+                if (best != null) {
+                    section("file:best") { SkinHomeSection("Le plus utile", order = 0) }
+                    block("fileBest:${best.id}") {
+                        GlideBox(best.id, glide) {
+                            SkinToolCard(best, catalog.number(best), best.id in favoriteIds, stars.onStar?.let { star -> { star(best) } }) { onOpen(best) }
+                        }
+                    }
+                }
+                val rest = docTools.drop(1)
+                if (rest.isNotEmpty()) {
+                    section("file:rest") { SkinHomeSection("Aussi pour ce fichier", order = 1) }
+                    bubbles("file:${doc.type}", rest, catalog, firstOrder = 2, stars, onOpen, glide)
+                }
+                return@LazyColumn
             }
             block("search") {
                 SkinSearchBar(
@@ -191,7 +281,7 @@ fun HomeContent(
                         }
                     }
                 } else {
-                    bubbles(search, found, catalog, firstOrder = 1, stars, onOpen)
+                    bubbles(search, found, catalog, firstOrder = 1, stars, onOpen, glide)
                 }
             } else {
                 var order = 0
@@ -200,7 +290,7 @@ fun HomeContent(
                     val key = "favorites:$favoriteIds"
                     val titleOrder = order++
                     section(key) { FavoritesSection(favorites.size, order = titleOrder) }
-                    bubbles(key, favorites, catalog, firstOrder = order, stars, onOpen)
+                    bubbles(key, favorites, catalog, firstOrder = order, stars, onOpen, glide)
                     order += favorites.size
                 } else if (onStar != null) {
                     val hintOrder = order++
@@ -214,7 +304,9 @@ fun HomeContent(
                     section("featured") { SkinHomeSection(if (featured.id == lastUsedId) "Dernier utilisé" else "Pour commencer", order = titleOrder) }
                     // Keyed by the tool, so a new featured tool plays its entrance again instead of morphing the old card.
                     block("featured:${featured.id}") {
-                        SkinToolCard(featured, catalog.number(featured), featured.id in favoriteIds, stars.onStar?.let { star -> { star(featured) } }) { onOpen(featured) }
+                        GlideBox(featured.id, glide) {
+                            SkinToolCard(featured, catalog.number(featured), featured.id in favoriteIds, stars.onStar?.let { star -> { star(featured) } }) { onOpen(featured) }
+                        }
                     }
                 }
                 catalog.byCategory.forEach { (c, all) ->
@@ -222,13 +314,14 @@ fun HomeContent(
                     if (inCategory.isNotEmpty()) {
                         val titleOrder = order++
                         section(c.name) { SkinHomeSection(c.label, order = titleOrder) }
-                        bubbles(c.name, inCategory, catalog, firstOrder = order, stars, onOpen)
+                        bubbles(c.name, inCategory, catalog, firstOrder = order, stars, onOpen, glide)
                         order += inCategory.size
                     }
                 }
                 if (catalog.upcoming.isNotEmpty()) block("upcoming") { SkinComingSoon(catalog.upcoming, firstNumber = ready.size + 1) }
             }
         }
+        if (importer != null) ImportOverlay(importer, flight, scrolledFar = { list.firstVisibleItemIndex > 1 }, contentPadding)
     }
 }
 
@@ -252,13 +345,20 @@ private class HomeCatalog(tools: List<GulpTool>) {
 /** Which tools are starred, and what a star does (null: no stars drawn). */
 private class StarRef(val ids: List<String>, val onStar: ((GulpTool) -> Unit)?)
 
+/** What leaves the home screen fades out where it is, what stays slides to its new place; the entrances are the cards' own. */
+private fun LazyItemScope.homeItem(): Modifier =
+    Modifier.animateItem(fadeInSpec = null, placementSpec = spring(dampingRatio = 0.85f, stiffness = 380f, visibilityThreshold = IntOffset.VisibilityThreshold), fadeOutSpec = tween(240))
+
+/** Last document drawn, to tell a change from a first composition. */
+private class Changes(var last: ImportedFile?)
+
 /** A full-width part of the home screen, 16 dp under the previous one. */
 private fun LazyListScope.block(key: String, content: @Composable () -> Unit) {
-    item(key = key, contentType = key.substringBefore(':')) { Box(Modifier.padding(top = 16.dp)) { content() } }
+    item(key = key, contentType = key.substringBefore(':')) { Box(homeItem().padding(top = 16.dp)) { content() } }
 }
 
 private fun LazyListScope.section(key: String, content: @Composable () -> Unit) {
-    item(key = "title:$key", contentType = "title") { Box(Modifier.padding(top = 16.dp)) { content() } }
+    item(key = "title:$key", contentType = "title") { Box(homeItem().padding(top = 16.dp)) { content() } }
 }
 
 /** Tools as small bubbles, two per row of equal height, each with its star. */
@@ -269,22 +369,25 @@ private fun LazyListScope.bubbles(
     firstOrder: Int,
     stars: StarRef,
     onOpen: (GulpTool) -> Unit,
+    glide: Glide,
 ) {
     tools.chunked(2).forEachIndexed { row, pair ->
         item(key = "$key:$row", contentType = "bubbles") {
             Row(
-                Modifier.padding(top = if (row == 0) 16.dp else 12.dp).fillMaxWidth().height(IntrinsicSize.Min),
+                homeItem().padding(top = if (row == 0) 16.dp else 12.dp).fillMaxWidth().height(IntrinsicSize.Min),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 pair.forEachIndexed { col, tool ->
-                    SkinToolBubble(
-                        tool,
-                        catalog.number(tool),
-                        order = firstOrder + row * 2 + col,
-                        modifier = Modifier.weight(1f).fillMaxHeight(),
-                        starred = tool.id in stars.ids,
-                        onStar = stars.onStar?.let { star -> { star(tool) } },
-                    ) { onOpen(tool) }
+                    GlideBox(tool.id, glide, Modifier.weight(1f).fillMaxHeight()) {
+                        SkinToolBubble(
+                            tool,
+                            catalog.number(tool),
+                            order = firstOrder + row * 2 + col,
+                            modifier = Modifier.fillMaxSize(),
+                            starred = tool.id in stars.ids,
+                            onStar = stars.onStar?.let { star -> { star(tool) } },
+                        ) { onOpen(tool) }
+                    }
                 }
                 if (pair.size == 1) Spacer(Modifier.weight(1f))
             }
@@ -390,6 +493,12 @@ internal fun readyText(count: Int): String = if (count > 1) "$count outils prêt
 internal fun upcomingText(count: Int): String = "$count à venir"
 
 /** "1 outil trouvé", "3 outils trouvés", "Aucun outil trouvé". */
+internal fun homeCountText(ready: Int, upcoming: Int, doc: DocLook?): String = when {
+    doc == null -> "${readyText(ready)} · ${upcomingText(upcoming)}"
+    ready > 1 -> "$ready outils pour ce fichier"
+    else -> "$ready outil pour ce fichier"
+}
+
 internal fun resultsText(count: Int): String = when (count) {
     0 -> "Aucun outil trouvé"
     1 -> "1 outil trouvé"

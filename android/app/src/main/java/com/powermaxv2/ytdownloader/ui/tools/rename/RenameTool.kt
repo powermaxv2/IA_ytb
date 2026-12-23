@@ -76,6 +76,7 @@ import com.powermaxv2.ytdownloader.core.rename.RenameRule
 import com.powermaxv2.ytdownloader.core.rename.RenameUiState
 import com.powermaxv2.ytdownloader.ui.MainViewModel
 import com.powermaxv2.ytdownloader.ui.Palette
+import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
 import com.powermaxv2.ytdownloader.ui.shimmer
 import com.powermaxv2.ytdownloader.ui.skin.LocalSkin
 import com.powermaxv2.ytdownloader.ui.staggeredEntrance
@@ -129,6 +130,11 @@ fun RenameTool(vm: MainViewModel) {
     val state by controller.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
 
+    // A file imported on the home screen.
+    LaunchedEffect(vm.pendingFile) {
+        val uris = vm.consumePendingFiles(ToolRegistry.RENAMER).ifEmpty { return@LaunchedEffect }
+        if (!controller.pickFiles(uris)) vm.toast("Un renommage est en cours.", success = false)
+    }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         if (uris.isNotEmpty() && !controller.pickFiles(uris)) vm.toast("Un renommage est en cours.", success = false)
     }

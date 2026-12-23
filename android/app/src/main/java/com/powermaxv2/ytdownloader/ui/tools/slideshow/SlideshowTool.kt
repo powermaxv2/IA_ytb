@@ -79,6 +79,7 @@ import com.powermaxv2.ytdownloader.ui.LocalAccent
 import com.powermaxv2.ytdownloader.ui.MainViewModel
 import com.powermaxv2.ytdownloader.ui.Palette
 import com.powermaxv2.ytdownloader.ui.bounceClick
+import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
 import com.powermaxv2.ytdownloader.ui.shimmer
 import com.powermaxv2.ytdownloader.ui.skin.LocalSkin
 import com.powermaxv2.ytdownloader.ui.staggeredEntrance
@@ -134,6 +135,11 @@ fun SlideshowTool(vm: MainViewModel) {
     val state by controller.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
 
+    // A file imported on the home screen.
+    LaunchedEffect(vm.pendingFile) {
+        val uris = vm.consumePendingFiles(ToolRegistry.SLIDESHOW).ifEmpty { return@LaunchedEffect }
+        if (!controller.add(uris)) vm.toast("Une vidéo est en cours de montage.", success = false)
+    }
     val photos = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         if (uris.isNotEmpty() && !controller.add(uris)) vm.toast("Une vidéo est en cours de montage.", success = false)
     }

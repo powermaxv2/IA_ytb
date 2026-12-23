@@ -48,6 +48,7 @@ import com.powermaxv2.ytdownloader.ui.PlatformGlyph
 import com.powermaxv2.ytdownloader.ui.bounceClick
 import com.powermaxv2.ytdownloader.ui.brand.GulpMark
 import com.powermaxv2.ytdownloader.ui.brand.GulpStyle
+import com.powermaxv2.ytdownloader.ui.hub.DocLook
 import com.powermaxv2.ytdownloader.ui.hub.FavoriteStar
 import com.powermaxv2.ytdownloader.ui.hub.GulpTool
 import com.powermaxv2.ytdownloader.ui.hub.bob
@@ -62,12 +63,13 @@ private const val HOME_COMMAND = ":~$ ls outils/"
 
 /** Typed prompt and command, "OUTILS_" in big letters with a glowing cursor, then the count as a log line. */
 @Composable
-fun TerminalHomeHeader(ready: Int, upcoming: Int, onSettings: () -> Unit) {
+fun TerminalHomeHeader(ready: Int, upcoming: Int, onSettings: () -> Unit, doc: DocLook? = null) {
     val accent = LocalAccent.current.start
     val tokens = LocalTokens.current
     val prompt by rememberTyped(HOME_USER + HOME_COMMAND, key = Unit, charMs = 34, delayMs = 150L)
-    val title = "OUTILS"
-    val count by rememberTyped(title, key = Unit, charMs = 70, delayMs = 700L)
+    // With a file the title is typed again: "VIDÉO_".
+    val title = doc?.word?.uppercase() ?: "OUTILS"
+    val count by rememberTyped(title, key = title, charMs = 70, delayMs = if (doc == null) 700L else 120L)
     val markStyle = remember(accent) { GulpStyle.outline(accent) }
     Row(
         Modifier
@@ -118,7 +120,7 @@ fun TerminalHomeHeader(ready: Int, upcoming: Int, onSettings: () -> Unit) {
                 )
             }
             Spacer(Modifier.height(4.dp))
-            TermLabel("> $ready PRÊT · $upcoming EN COMPILATION", color = Palette.TextSecondary)
+            TermLabel(if (doc == null) "> $ready PRÊT · $upcoming EN COMPILATION" else "> $ready OUTILS POUR CE FICHIER", color = Palette.TextSecondary)
         }
         Spacer(Modifier.width(12.dp))
         Box(

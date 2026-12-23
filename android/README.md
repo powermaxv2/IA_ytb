@@ -28,6 +28,15 @@ Version Android (APK) de YT Downloader : télécharge depuis **YouTube**, **Inst
   par onglet), **Papier** (clair, typographie magazine) et **Terminal** (console vert fluo). Polices embarquées sous
   licence libre OFL : Bricolage Grotesque, JetBrains Mono et Archivo Black
 
+## Importer un fichier sur l'accueil
+
+Le bouton **Importer un fichier**, sous le titre, prend n'importe quel document. Gulp regarde ce que c'est
+(`core/files/ImportedFile.kt` : les premiers octets, et l'intérieur d'un ZIP pour y reconnaître une discussion
+WhatsApp), puis l'accueil ne montre que les outils qui l'acceptent (`ui/hub/FileTools.kt`, le plus utile en grand).
+Un outil touché s'ouvre directement sur le fichier. La corbeille, un glissement de la carte ou le bouton retour
+retirent le document (« Annuler » le remet). Un outil ajouté à `FileTools` doit lire `vm.consumePendingFile(s)` :
+`ImportHomeTest` le vérifie.
+
 ## Envoyer vers
 
 Sous le résultat d'un outil, Gulp propose jusqu'à trois outils pour la suite, ouverts d'un toucher avec le fichier

@@ -2,6 +2,7 @@ package com.powermaxv2.ytdownloader.ui.tools.vault
 
 import android.app.Activity
 import android.content.ActivityNotFoundException
+import android.net.Uri
 import android.view.WindowManager
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -100,6 +101,7 @@ import com.powermaxv2.ytdownloader.ui.MainViewModel
 import com.powermaxv2.ytdownloader.ui.Palette
 import com.powermaxv2.ytdownloader.ui.ProgressBar
 import com.powermaxv2.ytdownloader.ui.bounceClick
+import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
 import com.powermaxv2.ytdownloader.ui.skin.LocalSkin
 import com.powermaxv2.ytdownloader.ui.skin.LocalTokens
 import com.powermaxv2.ytdownloader.ui.staggeredEntrance
@@ -193,6 +195,19 @@ fun VaultTool(vm: MainViewModel) {
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         controller.expectingReturn = false
         controller.import(uris)
+    }
+
+    // A file imported on the home screen waits for the vault to be open.
+    var waiting by remember { mutableStateOf(emptyList<Uri>()) }
+    LaunchedEffect(vm.pendingFile) {
+        val uris = vm.consumePendingFiles(ToolRegistry.VAULT)
+        if (uris.isNotEmpty()) waiting = uris
+    }
+    LaunchedEffect(waiting, state.phase, state.busy) {
+        if (waiting.isNotEmpty() && state.phase == VaultPhase.Open && !state.busy) {
+            controller.import(waiting)
+            waiting = emptyList()
+        }
     }
 
     // Fingerprint asked by itself once, when the tool opens on the keypad (the key on the keypad asks again).

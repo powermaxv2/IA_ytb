@@ -19,6 +19,7 @@ import com.powermaxv2.ytdownloader.core.VideoInfo
 import com.powermaxv2.ytdownloader.ui.LinkPane
 import com.powermaxv2.ytdownloader.ui.MainViewModel
 import com.powermaxv2.ytdownloader.ui.Tab
+import com.powermaxv2.ytdownloader.ui.hub.DocLook
 import com.powermaxv2.ytdownloader.ui.hub.GulpTool
 import com.powermaxv2.ytdownloader.ui.hub.ToolCategory
 import com.powermaxv2.ytdownloader.ui.skin.classic.ClassicCategoryChips
@@ -172,13 +173,13 @@ fun SkinRecentDownload(vm: MainViewModel) {
 
 // MARK: - Home screen of the hub
 
-/** Top of the home screen: logo, title and how many tools are out / coming. */
+/** Top of the home screen: logo, title and how many tools are out / coming; with a file ([doc]), "Outils vidéo" and its [ready] tools. */
 @Composable
-fun SkinHomeHeader(ready: Int, upcoming: Int, onSettings: () -> Unit) {
+fun SkinHomeHeader(ready: Int, upcoming: Int, onSettings: () -> Unit, doc: DocLook? = null) {
     when (LocalSkin.current) {
-        Skin.CLASSIC -> ClassicHomeHeader(ready, upcoming, onSettings)
-        Skin.PAPER -> PaperHomeHeader(ready, upcoming, onSettings)
-        Skin.TERMINAL -> TerminalHomeHeader(ready, upcoming, onSettings)
+        Skin.CLASSIC -> ClassicHomeHeader(ready, upcoming, onSettings, doc)
+        Skin.PAPER -> PaperHomeHeader(ready, upcoming, onSettings, doc)
+        Skin.TERMINAL -> TerminalHomeHeader(ready, upcoming, onSettings, doc)
     }
 }
 

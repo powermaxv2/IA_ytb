@@ -114,10 +114,10 @@ import com.powermaxv2.ytdownloader.ui.tools.convert.MainButton
 import com.powermaxv2.ytdownloader.ui.tools.convert.OptionChips
 import com.powermaxv2.ytdownloader.ui.tools.convert.SideButton
 import com.powermaxv2.ytdownloader.ui.tools.convert.toolCard
+import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.File
 
 const val QR_TITLE = "QR code"
 const val QR_COMMAND = "qr"
@@ -194,8 +194,9 @@ fun QrTool(vm: MainViewModel) {
             vm.toast("Sans l'appareil photo, Gulp peut lire le code sur une image (capture d'écran, photo).", success = false)
         }
     }
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-        if (uri == null) return@rememberLauncherForActivityResult
+
+    /** Reads the code of a picture. */
+    fun read(uri: Uri) {
         state = state.copy(phase = ScanPhase.Reading, create = false)
         scope.launch {
             val read = runCatching { QrImage.decode(context, uri) }.getOrNull()
@@ -209,6 +210,12 @@ fun QrTool(vm: MainViewModel) {
                 )
             }
         }
+    }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri -> if (uri != null) read(uri) }
+    // A file imported on the home screen.
+    LaunchedEffect(vm.pendingFile) {
+        val uri = vm.consumePendingFile(ToolRegistry.QR_CODE) ?: return@LaunchedEffect
+        read(uri)
     }
     // Android 9 and older: saving to Pictures needs the storage permission.
     var afterPermission by remember { mutableStateOf<(() -> Unit)?>(null) }

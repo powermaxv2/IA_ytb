@@ -1,5 +1,7 @@
 package com.powermaxv2.ytdownloader.ui.skin.classic
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
@@ -9,6 +11,11 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -57,12 +64,12 @@ import com.powermaxv2.ytdownloader.ui.PlatformGlyph
 import com.powermaxv2.ytdownloader.ui.bounceClick
 import com.powermaxv2.ytdownloader.ui.brand.GulpLockup
 import com.powermaxv2.ytdownloader.ui.brand.GulpMark
+import com.powermaxv2.ytdownloader.ui.hub.DocLook
 import com.powermaxv2.ytdownloader.ui.hub.FavoriteStar
 import com.powermaxv2.ytdownloader.ui.hub.GulpTool
 import com.powermaxv2.ytdownloader.ui.hub.bob
+import com.powermaxv2.ytdownloader.ui.hub.homeCountText
 import com.powermaxv2.ytdownloader.ui.hub.nudgeRight
-import com.powermaxv2.ytdownloader.ui.hub.readyText
-import com.powermaxv2.ytdownloader.ui.hub.upcomingText
 import com.powermaxv2.ytdownloader.ui.rememberEntrance
 import com.powermaxv2.ytdownloader.ui.shimmer
 import com.powermaxv2.ytdownloader.ui.skin.LocalTokens
@@ -73,7 +80,7 @@ import kotlinx.coroutines.delay
 
 /** Big lockup, "Tes outils" rising word by word, and the count of tools. */
 @Composable
-fun ClassicHomeHeader(ready: Int, upcoming: Int, onSettings: () -> Unit) {
+fun ClassicHomeHeader(ready: Int, upcoming: Int, onSettings: () -> Unit, doc: DocLook? = null) {
     Column(Modifier.padding(top = 4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             GulpLockup(markSize = 34.dp, textColor = Palette.TextPrimary)
@@ -81,10 +88,21 @@ fun ClassicHomeHeader(ready: Int, upcoming: Int, onSettings: () -> Unit) {
             IconCircleButton(Icons.Rounded.Settings, contentDescription = "Réglages", onClick = onSettings)
         }
         Spacer(Modifier.height(22.dp))
-        Row {
-            listOf("Tes", "outils").forEachIndexed { i, word ->
-                RisingWord(word, i, if (i == 1) LocalAccent.current.horizontal() else null)
-                if (i == 0) Spacer(Modifier.width(10.dp))
+        // The title rolls: the old words leave by the top, the new ones spring up from below ([RisingWord]).
+        AnimatedContent(
+            targetState = doc,
+            contentKey = { it?.word },
+            transitionSpec = {
+                fadeIn(tween(1)) togetherWith slideOutVertically(tween(260)) { -it } + fadeOut(tween(200)) using SizeTransform(clip = false)
+            },
+            label = "homeTitle",
+        ) { shown ->
+            Row {
+                listOf(if (shown == null) "Tes" else "Outils", shown?.word ?: "outils").forEachIndexed { i, word ->
+                    val paint = shown?.let { Brush.horizontalGradient(listOf(it.color, it.color.copy(alpha = 0.72f))) } ?: LocalAccent.current.horizontal()
+                    RisingWord(word, i, if (i == 1) paint else null)
+                    if (i == 0) Spacer(Modifier.width(10.dp))
+                }
             }
         }
         Spacer(Modifier.height(6.dp))
@@ -92,7 +110,7 @@ fun ClassicHomeHeader(ready: Int, upcoming: Int, onSettings: () -> Unit) {
             LiveDot(Palette.Success)
             Spacer(Modifier.width(8.dp))
             Text(
-                "${readyText(ready)} · ${upcomingText(upcoming)}",
+                homeCountText(ready, upcoming, doc),
                 color = Palette.TextSecondary,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Medium,

@@ -73,6 +73,7 @@ import com.powermaxv2.ytdownloader.core.sticker.WhatsAppStickers
 import com.powermaxv2.ytdownloader.ui.LocalAccent
 import com.powermaxv2.ytdownloader.ui.MainViewModel
 import com.powermaxv2.ytdownloader.ui.Palette
+import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
 import com.powermaxv2.ytdownloader.ui.shimmer
 import com.powermaxv2.ytdownloader.ui.skin.LocalSkin
 import com.powermaxv2.ytdownloader.ui.skin.LocalTokens
@@ -130,6 +131,11 @@ fun StickerTool(vm: MainViewModel) {
     val context = LocalContext.current
     LaunchedEffect(Unit) { controller.refreshPacks() }
 
+    // A file imported on the home screen.
+    LaunchedEffect(vm.pendingFile) {
+        val uris = vm.consumePendingFiles(ToolRegistry.STICKERS).ifEmpty { return@LaunchedEffect }
+        if (!controller.pick(uris)) vm.toast("Un pack est en cours de création.", success = false)
+    }
     val photos = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         if (uris.isNotEmpty() && !controller.pick(uris)) vm.toast("Un pack est en cours de création.", success = false)
     }

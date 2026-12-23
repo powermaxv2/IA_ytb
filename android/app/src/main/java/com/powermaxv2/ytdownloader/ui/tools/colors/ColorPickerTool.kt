@@ -64,6 +64,7 @@ import com.powermaxv2.ytdownloader.core.colors.PickUiState
 import com.powermaxv2.ytdownloader.core.colors.Swatch
 import com.powermaxv2.ytdownloader.ui.MainViewModel
 import com.powermaxv2.ytdownloader.ui.Palette
+import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
 import com.powermaxv2.ytdownloader.ui.shimmer
 import com.powermaxv2.ytdownloader.ui.skin.LocalSkin
 import com.powermaxv2.ytdownloader.ui.staggeredEntrance
@@ -107,6 +108,11 @@ fun ColorPickerTool(vm: MainViewModel) {
     val controller = remember { ColorPickerHolder.get(context) }
     val state by controller.state.collectAsStateWithLifecycle()
 
+    // A file imported on the home screen.
+    LaunchedEffect(vm.pendingFile) {
+        val uri = vm.consumePendingFile(ToolRegistry.COLOR_PICKER) ?: return@LaunchedEffect
+        controller.pick(uri)
+    }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) controller.pick(uri)
     }

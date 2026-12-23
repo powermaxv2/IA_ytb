@@ -33,10 +33,12 @@ import com.powermaxv2.ytdownloader.core.VideoContainer
 import com.powermaxv2.ytdownloader.core.VideoInfo
 import com.powermaxv2.ytdownloader.core.commonArguments
 import com.powermaxv2.ytdownloader.core.files.CacheCleaner
+import com.powermaxv2.ytdownloader.core.files.ImportedFile
 import com.powermaxv2.ytdownloader.core.str
 import com.powermaxv2.ytdownloader.ui.hub.Favorites
 import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
 import com.yausername.youtubedl_android.YoutubeDLException
+import java.util.Locale
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -46,7 +48,6 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
-import java.util.Locale
 
 /** Settings is not in the bottom bar: it opens from the gear in each screen header. */
 enum class Tab { YOUTUBE, INSTAGRAM, OTHER, DOWNLOADS, SETTINGS }
@@ -207,6 +208,52 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     /** [consumePendingFiles] for a tool that takes one file at a time. */
     fun consumePendingFile(id: String): Uri? = consumePendingFiles(id).firstOrNull()
+
+    /** File imported on the home screen: while there is one, the home screen shows the tools for it. Never persisted. */
+    var imported by mutableStateOf<ImportedFile?>(null)
+        private set
+
+    /** The file being read before it shows. */
+    var importing by mutableStateOf(false)
+        private set
+
+    /** File just removed from the home screen, until "Annuler" goes away. */
+    var removedFile by mutableStateOf<ImportedFile?>(null)
+        private set
+
+    private var importJob: Job? = null
+
+    /** Looks at [uri] (a content:// URI), then shows its tools on the home screen; it replaces the previous file. */
+    fun importFile(uri: Uri) {
+        importJob?.cancel()
+        importing = true
+        importJob = viewModelScope.launch {
+            try {
+                imported = withContext(Dispatchers.IO) { ImportedFile.read(app, uri) }
+                removedFile = null
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                toast("Ce fichier ne peut pas être lu.", success = false)
+            }
+            importing = false
+        }
+    }
+
+    /** Back to the whole home screen; [undoRemoveFile] brings the file back. */
+    fun removeFile() {
+        removedFile = imported ?: return
+        imported = null
+    }
+
+    fun undoRemoveFile() {
+        imported = removedFile ?: return
+        removedFile = null
+    }
+
+    fun forgetRemovedFile() {
+        removedFile = null
+    }
 
     /** From the home screen: settings over the home screen; inside the downloader: its Réglages tab. */
     fun openSettings() {

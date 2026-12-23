@@ -41,6 +41,7 @@ import com.powermaxv2.ytdownloader.core.reader.ReaderChat
 import com.powermaxv2.ytdownloader.core.reader.ReaderLoad
 import com.powermaxv2.ytdownloader.core.reader.ReaderPhase
 import com.powermaxv2.ytdownloader.ui.MainViewModel
+import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
 import com.powermaxv2.ytdownloader.ui.staggeredEntrance
 import com.powermaxv2.ytdownloader.ui.tools.FileDropZone
 import com.powermaxv2.ytdownloader.ui.tools.ToolErrorCard
@@ -132,6 +133,11 @@ fun ReaderTool(vm: MainViewModel) {
         show(ReaderLoad.load(context, r.uri))
     }
 
+    // A file imported on the home screen.
+    LaunchedEffect(vm.pendingFile) {
+        val uri = vm.consumePendingFile(ToolRegistry.CHAT_READER) ?: return@LaunchedEffect
+        open(uri)
+    }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) open(uri)
     }

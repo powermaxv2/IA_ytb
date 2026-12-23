@@ -1,0 +1,81 @@
+package com.powermaxv2.ytdownloader.ui.hub
+
+import androidx.compose.ui.graphics.Color
+import com.powermaxv2.ytdownloader.core.files.DocType
+import com.powermaxv2.ytdownloader.core.files.FileKind
+import com.powermaxv2.ytdownloader.core.files.ImportedFile
+import com.powermaxv2.ytdownloader.core.files.SafeNames
+import com.powermaxv2.ytdownloader.core.readaloud.SpeechText
+
+/** Name on the document card ("Vidéo"), word of the home title ("Outils vidéo") and colour of the document. */
+class DocLook(val label: String, val word: String, val color: Color)
+
+val DocType.look: DocLook
+    get() = when (this) {
+        DocType.VIDEO -> DocLook("Vidéo", "vidéo", Color(0xFFFF3B30))
+        DocType.GIF -> DocLook("GIF animé", "GIF", Color(0xFFE0308A))
+        DocType.WHATSAPP -> DocLook("Discussion WhatsApp", "WhatsApp", Color(0xFF1FA855))
+        DocType.PDF -> DocLook("Document PDF", "PDF", Color(0xFFE2321F))
+        DocType.PHOTO -> DocLook("Photo", "photo", Color(0xFFF08A12))
+        DocType.AUDIO -> DocLook("Son", "audio", Color(0xFF8A4FE8))
+        DocType.ZIP -> DocLook("Archive ZIP", "ZIP", Color(0xFFA9713A))
+        DocType.TEXT -> DocLook("Texte", "texte", Color(0xFF3B82E0))
+        DocType.OTHER -> DocLook("Fichier", "fichier", Color(0xFF8A6A5E))
+    }
+
+/**
+ * The tools shown when a file is imported on the home screen, the most useful first. Pure, unit tested.
+ * A tool listed here must take its file with `MainViewModel.consumePendingFile(s)`.
+ */
+object FileTools {
+    /** What Gulp can do with any file. */
+    private val any = listOf(ToolRegistry.VAULT, ToolRegistry.RENAMER)
+
+    private val video = listOf(
+        ToolRegistry.TRIMMER, ToolRegistry.COMPRESSOR, ToolRegistry.GIF_MAKER, ToolRegistry.VIDEO_SPEED, ToolRegistry.FRAME_GRAB,
+        ToolRegistry.STATUS_SPLIT, ToolRegistry.CONVERTER, ToolRegistry.STICKERS, ToolRegistry.PREVIEW,
+    )
+    private val whatsApp = listOf(ToolRegistry.CHAT_STATS, ToolRegistry.REWIND, ToolRegistry.CHAT_READER, ToolRegistry.CHAT_QUIZ)
+    private val pdf = listOf(
+        ToolRegistry.SIGN_PDF, ToolRegistry.COMPRESSOR, ToolRegistry.PDF_JOIN, ToolRegistry.WATERMARK, ToolRegistry.PDF_IMAGES,
+        ToolRegistry.READ_ALOUD, ToolRegistry.DOSSIER, ToolRegistry.PREVIEW,
+    )
+    private val photo = listOf(
+        ToolRegistry.PHOTO_BLUR, ToolRegistry.COMPRESSOR, ToolRegistry.WIPER, ToolRegistry.IMAGE_RESIZER, ToolRegistry.WATERMARK,
+        ToolRegistry.COLLAGE, ToolRegistry.STICKERS, ToolRegistry.PROFILE_FIT, ToolRegistry.COLOR_PICKER, ToolRegistry.SLIDESHOW,
+        ToolRegistry.PDF_JOIN, ToolRegistry.CONVERTER, ToolRegistry.QR_CODE, ToolRegistry.DOSSIER, ToolRegistry.WARRANTIES,
+        ToolRegistry.PREVIEW,
+    )
+    private val audio = listOf(
+        ToolRegistry.RINGTONES, ToolRegistry.TRIMMER, ToolRegistry.VOICE_TEXT, ToolRegistry.CONVERTER, ToolRegistry.COMPRESSOR,
+        ToolRegistry.PREVIEW,
+    )
+
+    /** Ids of the tools for a file of [type] and raw [kind] named [name], whether they are out or not. */
+    fun ids(type: DocType, kind: FileKind, name: String, mime: String?): List<String> {
+        val ext = SafeNames.extensionOf(name).lowercase()
+        return when (type) {
+            DocType.VIDEO -> video + any
+            // An animated GIF would lose its animation in the photo tools.
+            DocType.GIF -> listOf(ToolRegistry.STICKERS, ToolRegistry.PREVIEW) + any
+            DocType.WHATSAPP -> whatsApp
+            DocType.PDF -> pdf + any
+            // Android cannot decode a TIFF: every photo tool would refuse it.
+            DocType.PHOTO -> if (ext == "tif" || ext == "tiff" || mime == "image/tiff") any else photo + any
+            DocType.AUDIO -> audio + any
+            DocType.ZIP -> listOf(ToolRegistry.PREVIEW) + any
+            DocType.TEXT -> listOfNotNull(
+                ToolRegistry.READ_ALOUD.takeIf { SpeechText.kindOf(name, mime) != null },
+                ToolRegistry.PREVIEW,
+                ToolRegistry.CONVERTER.takeIf { kind == FileKind.MARKDOWN || kind == FileKind.CSV || kind == FileKind.JSON },
+            ) + any
+            DocType.OTHER -> listOf(ToolRegistry.PREVIEW, ToolRegistry.COMPRESSOR) + any
+        }
+    }
+
+    /** The tools of [from] that are out and take [doc]. */
+    fun of(doc: ImportedFile, from: List<GulpTool>): List<GulpTool> {
+        val out = from.filter { it.available }.associateBy { it.id }
+        return ids(doc.type, doc.kind, doc.file.name, doc.file.mime).mapNotNull(out::get)
+    }
+}

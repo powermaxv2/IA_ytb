@@ -60,6 +60,7 @@ import com.powermaxv2.ytdownloader.core.profilefit.ProfileFit
 import com.powermaxv2.ytdownloader.core.profilefit.ProfileFitHolder
 import com.powermaxv2.ytdownloader.ui.MainViewModel
 import com.powermaxv2.ytdownloader.ui.Palette
+import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
 import com.powermaxv2.ytdownloader.ui.shimmer
 import com.powermaxv2.ytdownloader.ui.skin.LocalSkin
 import com.powermaxv2.ytdownloader.ui.staggeredEntrance
@@ -102,6 +103,11 @@ fun ProfileFitTool(vm: MainViewModel) {
     val controller = remember { ProfileFitHolder.get(context) }
     val state by controller.state.collectAsStateWithLifecycle()
 
+    // A file imported on the home screen.
+    LaunchedEffect(vm.pendingFile) {
+        val uri = vm.consumePendingFile(ToolRegistry.PROFILE_FIT) ?: return@LaunchedEffect
+        if (!controller.pick(uri)) vm.toast("Un enregistrement est en cours.", success = false)
+    }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null && !controller.pick(uri)) vm.toast("Un enregistrement est en cours.", success = false)
     }
