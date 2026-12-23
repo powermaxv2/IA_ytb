@@ -10,6 +10,7 @@ import com.powermaxv2.ytdownloader.core.convert.Target
 import com.powermaxv2.ytdownloader.core.files.FileIntake
 import com.powermaxv2.ytdownloader.core.files.WorkDir
 import com.powermaxv2.ytdownloader.core.preview.PdfPages
+import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -437,7 +438,7 @@ class WarrantyController(private val context: Context, private val scope: Corout
             val result = try {
                 work = WorkDir.create(context)
                 val file = make(work) { job.ensureActive() }
-                WarrantyExportState.Done(MediaExporter.export(context, file))
+                WarrantyExportState.Done(MediaExporter.export(context, file, ToolRegistry.WARRANTIES))
             } catch (e: CancellationException) {
                 WarrantyExportState.None
             } catch (e: Exception) {

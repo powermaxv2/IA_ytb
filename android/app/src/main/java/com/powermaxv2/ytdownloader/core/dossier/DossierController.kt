@@ -23,6 +23,7 @@ import com.powermaxv2.ytdownloader.core.scan.Quad
 import com.powermaxv2.ytdownloader.core.scan.ScanFilter
 import com.powermaxv2.ytdownloader.core.scan.ScanImages
 import com.powermaxv2.ytdownloader.core.watermark.Watermark
+import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
@@ -710,7 +711,7 @@ class DossierController(private val context: Context, private val scope: Corouti
                 }
                 coroutineContext.ensureActive()
                 show(token) { DossierPhase.Working(1f, "Enregistrement") }
-                val saved = MediaExporter.export(context, made.file)
+                val saved = MediaExporter.export(context, made.file, ToolRegistry.DOSSIER)
                 show(token) { DossierPhase.Done(saved, made.pages, made.verdict, made.redrawn) }
             } catch (e: CancellationException) {
                 throw e

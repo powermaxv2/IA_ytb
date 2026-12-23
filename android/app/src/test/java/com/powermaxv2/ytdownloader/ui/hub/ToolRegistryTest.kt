@@ -123,9 +123,9 @@ class ToolRegistryTest {
         assertEquals("Lecteur YouTube", ToolRegistry.find(ToolRegistry.YT_PLAYER)?.name)
     }
 
-    @Test fun oneSlotStaysComingSoon() {
-        assertEquals(listOf("soon-51"), ToolRegistry.upcoming.map { it.id })
-        assertEquals(50, ToolRegistry.available.size)
+    @Test fun rewindAndOneSlotStayComingSoon() {
+        assertEquals(listOf(ToolRegistry.REWIND, "soon-51"), ToolRegistry.upcoming.map { it.id })
+        assertEquals(49, ToolRegistry.available.size)
     }
 
     @Test fun honestWording() {

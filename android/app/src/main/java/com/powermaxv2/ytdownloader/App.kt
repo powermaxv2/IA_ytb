@@ -97,8 +97,10 @@ class App : Application() {
 
     /** Mon dossier's draft and work, kept the same way (the draft itself is also on disk). */
     val dossier: DossierController by lazy { DossierController(this, scope) }
+
     /** Tickets et garanties' cards and the one being written, kept the same way; also read by its reminders. */
     val warranties: WarrantyController by lazy { WarrantyController(this, scope) }
+
     /** "Le ventre de Gulp": what every tool saved, fed by [MediaExporter.onExported]. */
     val history: History by lazy { History(this, scope) }
 

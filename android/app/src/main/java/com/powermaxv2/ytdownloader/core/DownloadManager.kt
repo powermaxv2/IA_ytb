@@ -127,9 +127,6 @@ class DownloadManager(
             if (files.isEmpty()) throw DownloadError("Aucun fichier n'a été produit.")
             if (run.canceled) return
             update(id, run) { it.copy(state = JobState.PROCESSING, status = "Enregistrement dans la galerie…", progress = -1f) }
-            val saved = files.map { MediaExporter.export(context, it) }
-            if (id in canceled) return
-            update(id) { it.copy(state = JobState.PROCESSING, status = "Enregistrement dans la galerie…", progress = -1f) }
             val saved = files.map { MediaExporter.export(context, it, ToolRegistry.DOWNLOADER) }
             val size = saved.sumOf { it.size }.toDouble()
             val detail = if (saved.size > 1) "${saved.size} fichiers · ${Fmt.bytes(size)}" else Fmt.bytes(size)

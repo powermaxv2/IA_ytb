@@ -99,7 +99,6 @@ import com.powermaxv2.ytdownloader.ui.tools.watermark.WatermarkTool
 import com.powermaxv2.ytdownloader.ui.tools.wipe.EraserIcon
 import com.powermaxv2.ytdownloader.ui.tools.wipe.WipeTool
 import com.powermaxv2.ytdownloader.ui.tools.ytplayer.YouTubePlayerTool
-import com.powermaxv2.ytdownloader.ui.tools.rewind.RewindTool
 import com.powermaxv2.ytdownloader.ui.tools.dossier.DossierTool
 import com.powermaxv2.ytdownloader.ui.tools.quiz.QuizTool
 import com.powermaxv2.ytdownloader.ui.tools.warranty.WarrantyTool
@@ -648,7 +647,6 @@ object ToolRegistry {
             tagline = "Le bilan animé de ton groupe : podium, heures folles et refrains, en story à partager.",
             tags = listOf("Story animée", "Vidéo MP4", "Prénoms masquables"),
             icon = Icons.Rounded.AutoAwesome,
-            screen = { vm -> RewindTool(vm) },
         ),
         GulpTool(
             id = DOSSIER,
