@@ -175,6 +175,12 @@
             android:exported="false"
             android:targetActivity=".MainActivity" />
 
+        <!-- Entry of the "fin de garantie" reminders: not exported, only their own PendingIntents use it. -->
+        <activity-alias
+            android:name=".WarrantyEntry"
+            android:exported="false"
+            android:targetActivity=".MainActivity" />
+
         <!-- The Scanner hands the camera app a content:// URI of a new file in Gulp's private work folder, so the photo
              never lands in the Gallery. Not exported: the camera app only gets the one URI it is granted. -->
         <provider
@@ -219,6 +225,19 @@
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
                 <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- Tickets et garanties: the reminder alarm (its own PendingIntent, not exported), set again after a reboot, an
+             update of Gulp, or a change of clock or time zone. -->
+        <receiver
+            android:name=".core.warranty.WarrantyReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
             </intent-filter>
         </receiver>
 

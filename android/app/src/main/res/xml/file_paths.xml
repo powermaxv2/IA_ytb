@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Files Gulp can hand to another app through its FileProvider: only the tools' private work folders
-     (cacheDir/gulp-work, wiped at every launch). -->
+     (cacheDir/gulp-work, wiped at every launch), and the folder where the camera app writes a receipt's photo for
+     Tickets et garanties (emptied as soon as the photo is taken in). -->
 <paths>
     <cache-path name="work" path="gulp-work/" />
+    <files-path name="ticket-shots" path="warranties/shots/" />
 </paths>

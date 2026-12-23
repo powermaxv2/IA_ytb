@@ -23,11 +23,13 @@ import com.powermaxv2.ytdownloader.core.sticker.StickerController
 import com.powermaxv2.ytdownloader.core.status.StatusController
 import com.powermaxv2.ytdownloader.core.trim.TrimController
 import com.powermaxv2.ytdownloader.core.voice.VoiceController
+import com.powermaxv2.ytdownloader.core.warranty.WarrantyController
 import com.powermaxv2.ytdownloader.core.wipe.WipeController
 import com.powermaxv2.ytdownloader.core.ytplayer.YouTubePlayerController
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import java.io.File
 
 class App : Application() {
@@ -88,6 +90,9 @@ class App : Application() {
     /** The Lecteur YouTube's search results, resolved streams and watch history, kept across screens. */
     val ytPlayer: YouTubePlayerController by lazy { YouTubePlayerController(this, scope, engine) }
 
+    /** Tickets et garanties' cards and the one being written, kept the same way; also read by its reminders. */
+    val warranties: WarrantyController by lazy { WarrantyController(this, scope) }
+
     /** True while the main screen is visible (Android only lets a visible app open the install confirmation). */
     @Volatile
     var inForeground = false
@@ -110,6 +115,13 @@ class App : Application() {
         Notifications.createChannels(this)
         UpdateCheckJob.schedule(this, prefs.settings.value.autoCheckAppUpdates)
         engine.start()
+        // Android forgets the alarms of an app that was force-stopped.
+        scope.launch(Dispatchers.IO) { refreshWarrantyReminders() }
+    }
+
+    /** Puts the end-of-warranty reminders back in order; nothing is opened when there is no card. */
+    suspend fun refreshWarrantyReminders() {
+        if (WarrantyController.hasData(this)) warranties.refreshReminders()
     }
 
     companion object {
