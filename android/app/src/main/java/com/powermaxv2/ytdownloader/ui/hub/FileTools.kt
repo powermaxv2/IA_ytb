@@ -15,6 +15,7 @@ val DocType.look: DocLook
         DocType.VIDEO -> DocLook("Vidéo", "vidéo", Color(0xFFFF3B30))
         DocType.GIF -> DocLook("GIF animé", "GIF", Color(0xFFE0308A))
         DocType.WHATSAPP -> DocLook("Discussion WhatsApp", "WhatsApp", Color(0xFF1FA855))
+        DocType.SOCIAL -> DocLook("Données d'une appli", "Rewind", Color(0xFFE8487A))
         DocType.PDF -> DocLook("Document PDF", "PDF", Color(0xFFE2321F))
         DocType.PHOTO -> DocLook("Photo", "photo", Color(0xFFF08A12))
         DocType.AUDIO -> DocLook("Son", "audio", Color(0xFF8A4FE8))
@@ -59,11 +60,13 @@ object FileTools {
             // An animated GIF would lose its animation in the photo tools.
             DocType.GIF -> listOf(ToolRegistry.STICKERS, ToolRegistry.PREVIEW) + any
             DocType.WHATSAPP -> whatsApp
+            DocType.SOCIAL -> listOf(ToolRegistry.REWIND, ToolRegistry.PREVIEW) + any
             DocType.PDF -> pdf + any
             // Android cannot decode a TIFF: every photo tool would refuse it.
             DocType.PHOTO -> if (ext == "tif" || ext == "tiff" || mime == "image/tiff") any else photo + any
             DocType.AUDIO -> audio + any
-            DocType.ZIP -> listOf(ToolRegistry.PREVIEW) + any
+            // An export whose files have been renamed is not recognised, but Rewind may still read it.
+            DocType.ZIP -> listOf(ToolRegistry.PREVIEW, ToolRegistry.REWIND) + any
             DocType.TEXT -> listOfNotNull(
                 ToolRegistry.READ_ALOUD.takeIf { SpeechText.kindOf(name, mime) != null },
                 ToolRegistry.PREVIEW,

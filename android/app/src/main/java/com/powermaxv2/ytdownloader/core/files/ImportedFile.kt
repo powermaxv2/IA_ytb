@@ -3,12 +3,13 @@ package com.powermaxv2.ytdownloader.core.files
 import android.content.Context
 import android.net.Uri
 import com.powermaxv2.ytdownloader.core.chat.WhatsAppChat
+import com.powermaxv2.ytdownloader.core.rewind.SocialSniffer
 import java.io.InputStream
 import java.util.Locale
 import java.util.zip.ZipInputStream
 
 /** What a file imported on the home screen is, as the user names it: it decides the tools shown for it. */
-enum class DocType { VIDEO, GIF, WHATSAPP, PDF, PHOTO, AUDIO, ZIP, TEXT, OTHER }
+enum class DocType { VIDEO, GIF, WHATSAPP, SOCIAL, PDF, PHOTO, AUDIO, ZIP, TEXT, OTHER }
 
 /** The file imported on the home screen: [kind] is its raw kind, [type] what it is for the user. */
 data class ImportedFile(val file: LocalFile, val kind: FileKind, val type: DocType) {
@@ -20,11 +21,15 @@ data class ImportedFile(val file: LocalFile, val kind: FileKind, val type: DocTy
         private val textZips = setOf("docx", "odt", "epub")
         private val archives = setOf("zip", "jar", "")
 
-        /** Type of the file [name] of raw kind [kind], whose first bytes are [head]; [whatsApp]: it holds an exported chat. Pure. */
-        fun typeOf(name: String, kind: FileKind, head: ByteArray, whatsApp: Boolean): DocType {
+        /**
+         * Type of the file [name] of raw kind [kind], whose first bytes are [head]; [whatsApp]: it holds an exported chat;
+         * [social]: the personal data of an app. Pure.
+         */
+        fun typeOf(name: String, kind: FileKind, head: ByteArray, whatsApp: Boolean, social: Boolean = false): DocType {
             val ext = SafeNames.extensionOf(name).lowercase(Locale.ROOT)
             return when {
                 whatsApp -> DocType.WHATSAPP
+                social -> DocType.SOCIAL
                 kind == FileKind.IMAGE -> if ((FileKind.sniff(head)?.ext ?: ext) == "gif") DocType.GIF else DocType.PHOTO
                 kind == FileKind.VIDEO -> DocType.VIDEO
                 kind == FileKind.AUDIO -> DocType.AUDIO
@@ -44,14 +49,17 @@ data class ImportedFile(val file: LocalFile, val kind: FileKind, val type: DocTy
             val file = FileIntake.describe(context, uri)
             val head = FileIntake.readHead(context, uri)
             val kind = FileKind.detect(file.name, file.mime, head)
-            val whatsApp = when {
-                kind == FileKind.TEXT -> ChatSniffer.isChat(head)
-                kind == FileKind.ZIP && SafeNames.extensionOf(file.name).lowercase(Locale.ROOT) in archives ->
-                    // A damaged or protected archive is still an archive.
-                    runCatching { context.contentResolver.openInputStream(uri)?.use(ChatSniffer::zipHoldsChat) }.getOrNull() ?: false
-                else -> false
+            val archive = kind == FileKind.ZIP && SafeNames.extensionOf(file.name).lowercase(Locale.ROOT) in archives
+            val holds = when {
+                kind == FileKind.TEXT && ChatSniffer.isChat(head) -> ChatSniffer.Holds.CHAT
+                SocialSniffer.isExport(file.name) -> ChatSniffer.Holds.SOCIAL
+                // A damaged or protected archive is still an archive.
+                archive -> runCatching { context.contentResolver.openInputStream(uri)?.use(ChatSniffer::zipHolds) }.getOrNull() ?: ChatSniffer.Holds.OTHER
+                else -> ChatSniffer.Holds.OTHER
             }
-            return ImportedFile(file, kind, typeOf(file.name, kind, head, whatsApp))
+            return ImportedFile(
+                file, kind, typeOf(file.name, kind, head, whatsApp = holds == ChatSniffer.Holds.CHAT, social = holds == ChatSniffer.Holds.SOCIAL),
+            )
         }
     }
 }
@@ -66,13 +74,16 @@ object ChatSniffer {
 
     fun isChat(start: ByteArray): Boolean = WhatsAppChat.parse(String(start, Charsets.UTF_8)) != null
 
-    /** Whether one of the texts of the ZIP [input] is a WhatsApp chat. */
-    fun zipHoldsChat(input: InputStream): Boolean {
+    enum class Holds { CHAT, SOCIAL, OTHER }
+
+    /** Whether the ZIP [input] is an exported chat, or the personal data of an app (told by the names of its files). */
+    fun zipHolds(input: InputStream): Holds {
         val zip = ZipInputStream(input.buffered())
         val buffer = ByteArray(32 * 1024)
         var budget = MAX_BYTES
         repeat(MAX_ENTRIES) {
-            val entry = zip.nextEntry ?: return false
+            val entry = zip.nextEntry ?: return Holds.OTHER
+            if (SocialSniffer.isExport(entry.name)) return Holds.SOCIAL
             if (!entry.isDirectory && entry.name.endsWith(".txt", ignoreCase = true)) {
                 val start = java.io.ByteArrayOutputStream()
                 while (start.size() < TEXT_BYTES) {
@@ -80,16 +91,16 @@ object ChatSniffer {
                     if (n < 0) break
                     start.write(buffer, 0, n)
                 }
-                if (isChat(start.toByteArray())) return true
+                if (isChat(start.toByteArray())) return Holds.CHAT
             }
             // Skipped by hand, counted: nextEntry would unpack the rest of the entry whatever its size.
             while (true) {
                 val n = zip.read(buffer)
                 if (n < 0) break
                 budget -= n
-                if (budget < 0) return false
+                if (budget < 0) return Holds.OTHER
             }
         }
-        return false
+        return Holds.OTHER
     }
 }

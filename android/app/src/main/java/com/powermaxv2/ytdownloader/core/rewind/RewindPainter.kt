@@ -25,22 +25,22 @@ import kotlin.math.sqrt
  * the video made from it are the same pictures. Everything is laid out on a 1080 × 1920 page, scaled to fit.
  * One painter per thread: its paints, paths and text cache are reused from a frame to the next.
  */
-class RewindPainter(private val display: Typeface, private val poster: Typeface, private val body: Typeface) {
-    private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+class RewindPainter(internal val display: Typeface, internal val poster: Typeface, internal val body: Typeface) {
+    internal val fill = Paint(Paint.ANTI_ALIAS_FLAG)
+    internal val line = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeCap = Paint.Cap.ROUND
         strokeJoin = Paint.Join.ROUND
     }
     private val ink = Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG)
-    private val path = Path()
-    private val rect = RectF()
+    internal val path = Path()
+    internal val rect = RectF()
 
     /** Whether this phone has a picture for [emoji]. */
     fun canShow(emoji: String): Boolean = ink.apply { typeface = body }.hasGlyph(emoji)
 
-    /** [scene] at [t] (0..1 of its duration) on the whole [w] × [h] of [canvas]. */
-    fun draw(canvas: Canvas, scene: RewindScene, t: Float, w: Float, h: Float) {
+    /** [scene] at [t] (0..1 of its duration) on the whole [w] × [h] of [canvas]; [pick] = the answer touched in a quiz, or -1. */
+    fun draw(canvas: Canvas, scene: RewindScene, t: Float, w: Float, h: Float, pick: Int = -1) {
         if (w <= 0f || h <= 0f) return
         val time = t.coerceIn(0f, 1f) * scene.durationMs / 1_000f
         val left = scene.durationMs / 1_000f - time
@@ -54,12 +54,12 @@ class RewindPainter(private val display: Typeface, private val poster: Typeface,
         val sideX = (w / scale - W) / 2
         val sideY = (h / scale - H) / 2
         rect.set(-sideX - 1, -sideY - 1, W + sideX + 1, H + sideY + 1)
-        fill.color = if (open >= 1f) scene.kind.background else scene.from
+        fill.color = if (open >= 1f) scene.background else scene.from
         canvas.drawRect(rect, fill)
         if (open < 1f) {
             path.reset()
             path.addCircle(W / 2, H + 120f, open * (REACH + sideX + sideY), Path.Direction.CW)
-            fill.color = scene.kind.background
+            fill.color = scene.background
             canvas.drawPath(path, fill)
             canvas.clipPath(path)
         }
@@ -73,7 +73,14 @@ class RewindPainter(private val display: Typeface, private val poster: Typeface,
             is SceneData.Record -> record(canvas, d, time)
             is SceneData.Refrain -> refrain(canvas, d, time)
             is SceneData.Emoji -> emoji(canvas, d, time)
-            SceneData.Final -> final(canvas, time)
+            is SceneData.Big -> big(canvas, d, time)
+            is SceneData.Thumb -> thumb(canvas, d, time)
+            is SceneData.Equal -> equal(canvas, d, time)
+            is SceneData.Quiz -> quiz(canvas, d, time, time - RewindScene.REVEAL * scene.durationMs / 1_000f, pick)
+            is SceneData.Streak -> streak(canvas, d, time)
+            is SceneData.Versus -> versus(canvas, d, time)
+            is SceneData.Profile -> profile(canvas, d, time)
+            is SceneData.Recap -> recap(canvas, d, time)
         }
         canvas.restoreToCount(outer)
     }
@@ -397,39 +404,10 @@ class RewindPainter(private val display: Typeface, private val poster: Typeface,
         signature(c, s, WHITE)
     }
 
-    private fun final(c: Canvas, s: Float) {
-        rays(c, W / 2, 700f, 0x1FFFFFFF, s * 8f)
-        // Rings go out each time it swallows.
-        for (gulp in 0..2) {
-            val p = (s - 0.95f - gulp * 1.3f) / 0.9f
-            if (p in 0f..1f) {
-                line.color = YELLOW
-                line.alpha = (220 * (1f - p)).toInt()
-                line.strokeWidth = 34f * (1f - p)
-                c.drawCircle(W / 2, 700f, 325f + 110f * easeOut(p), line)
-            }
-        }
-        val pop = spring(s - 0.2f, 0.45f)
-        c.save()
-        c.translate(W / 2, 700f)
-        c.scale(pop, pop)
-        dot(c, 0f, 0f, 320f, ORANGE)
-        mark(c, 720f, ((s - 0.4f) / 1.3f).coerceIn(0f, 3f), WHITE, INK)
-        c.restore()
-        val y = text(c, "Et ton groupe ?", W / 2, 1_150f, 124f, display, WHITE, WIDE, 1, s, 0.7f, center = true)
-        val next = text(c, "Fais son Rewind", W / 2, y + 10f, 92f, display, CREAM, WIDE, 1, s, 0.95f, center = true)
-        val beat = 1f + 0.03f * sin(max(0f, s - 1.6f) * 5f) * easeOut((s - 1.6f) / 0.5f)
-        c.save()
-        c.scale(beat, beat, W / 2, next + 110f)
-        pill(c, "avec Gulp", W / 2, next + 44f, 84f, INK, YELLOW, s, 1.3f, center = true)
-        c.restore()
-        confetti(c, s - 1f, W / 2, 700f, 60)
-    }
-
     // MARK: - Pieces
 
     /** The Gulp mark centred on 0,0 in a square of [side]; the drop goes down once per whole [phase]. */
-    private fun mark(c: Canvas, side: Float, phase: Float, drop: Int, mouth: Int) {
+    internal fun mark(c: Canvas, side: Float, phase: Float, drop: Int, mouth: Int) {
         val u = side / 512f
         val p = phase - floor(phase)
         val down = if (p < 0.55f) easeIn((p - 0.12f) / 0.36f) else 1f - easeOut((p - 0.55f) / 0.35f)
@@ -455,7 +433,7 @@ class RewindPainter(private val display: Typeface, private val poster: Typeface,
     }
 
     /** The small "Gulp Rewind" at the foot of every scene, so that a shared picture says where it comes from. */
-    private fun signature(c: Canvas, s: Float, color: Int) {
+    internal fun signature(c: Canvas, s: Float, color: Int) {
         val up = easeOut((s - 0.5f) / 0.5f)
         if (up <= 0f) return
         c.save()
@@ -468,7 +446,7 @@ class RewindPainter(private val display: Typeface, private val poster: Typeface,
         c.restore()
     }
 
-    private fun rays(c: Canvas, x: Float, y: Float, color: Int, angle: Float) {
+    internal fun rays(c: Canvas, x: Float, y: Float, color: Int, angle: Float) {
         path.reset()
         for (i in 0 until 14) {
             val a = (angle + i * 360f / 14) * RAD
@@ -484,7 +462,7 @@ class RewindPainter(private val display: Typeface, private val poster: Typeface,
 
     private fun disc(c: Canvas, x: Float, y: Float, r: Float, color: Int) = dot(c, x, y, r, color)
 
-    private fun dot(c: Canvas, x: Float, y: Float, r: Float, color: Int) {
+    internal fun dot(c: Canvas, x: Float, y: Float, r: Float, color: Int) {
         if (r <= 0f) return
         fill.color = color
         c.drawCircle(x, y, r, fill)
@@ -497,7 +475,7 @@ class RewindPainter(private val display: Typeface, private val poster: Typeface,
     }
 
     /** A chat bubble centred on [x], [y], grown by [k] and turned by [angle] degrees. */
-    private fun bubble(c: Canvas, x: Float, y: Float, w: Float, h: Float, color: Int, k: Float, angle: Float, tailLeft: Boolean) {
+    internal fun bubble(c: Canvas, x: Float, y: Float, w: Float, h: Float, color: Int, k: Float, angle: Float, tailLeft: Boolean) {
         if (k <= 0f) return
         c.save()
         c.translate(x, y)
@@ -517,7 +495,7 @@ class RewindPainter(private val display: Typeface, private val poster: Typeface,
         c.restore()
     }
 
-    private fun avatar(c: Canvas, x: Float, y: Float, r: Float, rank: Rank, angle: Float) {
+    internal fun avatar(c: Canvas, x: Float, y: Float, r: Float, rank: Rank, angle: Float) {
         if (r <= 1f) return
         val color = color(rank.color)
         dot(c, x, y, r + r * 0.1f, WHITE)
@@ -592,7 +570,7 @@ class RewindPainter(private val display: Typeface, private val poster: Typeface,
     }
 
     /** [n] papers thrown from [x], [y] at [s] = 0, turning as they fall. */
-    private fun confetti(c: Canvas, s: Float, x: Float, y: Float, n: Int) {
+    internal fun confetti(c: Canvas, s: Float, x: Float, y: Float, n: Int) {
         if (s <= 0f) return
         for (i in 0 until n) {
             val a = (-90f + (hash(i) - 0.5f) * 150f) * RAD
@@ -624,21 +602,21 @@ class RewindPainter(private val display: Typeface, private val poster: Typeface,
     private val laid = HashMap<String, Laid>()
     private val sizes = HashMap<String, Float>()
 
-    private fun measure(text: String, face: Typeface, size: Float): Float {
+    internal fun measure(text: String, face: Typeface, size: Float): Float {
         ink.typeface = face
         ink.textSize = size
         return ink.measureText(text)
     }
 
     /** The biggest size up to [size] at which [text] is at most [maxW] wide. */
-    private fun fit(text: String, face: Typeface, size: Float, maxW: Float, smallest: Float = 20f): Float =
+    internal fun fit(text: String, face: Typeface, size: Float, maxW: Float, smallest: Float = 20f): Float =
         sizes.getOrPut("$text|${face.hashCode()}|$size|$maxW") {
             val w = measure(text, face, size)
             if (w <= maxW) size else (size * maxW / w).coerceAtLeast(smallest)
         }
 
     /** One line at baseline [y]; cut with "…" beyond [maxW]. */
-    private fun put(
+    internal fun put(
         c: Canvas, text: String, x: Float, y: Float, size: Float, face: Typeface, color: Int,
         center: Boolean = false, alpha: Float = 1f, maxW: Float = 0f,
     ) {
@@ -683,7 +661,7 @@ class RewindPainter(private val display: Typeface, private val poster: Typeface,
         }
     }
 
-    private fun wrap(text: String, face: Typeface, size: Float, maxW: Float): List<String> = text.split('\n').flatMap { paragraph ->
+    private fun wrap(text: String, face: Typeface, size: Float, maxW: Float): List<String> = text.replace(HIGH_MARK, "\u00A0$1").split('\n').flatMap { paragraph ->
         val lines = ArrayList<String>()
         var current = ""
         for (word in paragraph.split(' ').filter { it.isNotEmpty() }) {
@@ -699,7 +677,7 @@ class RewindPainter(private val display: Typeface, private val poster: Typeface,
     }
 
     /** Lines rising one after the other from under their own baseline, from [top]; returns the bottom. */
-    private fun text(
+    internal fun text(
         c: Canvas, text: String, x: Float, top: Float, size: Float, face: Typeface, color: Int, maxW: Float, maxLines: Int,
         s: Float, delay: Float, center: Boolean = false, smallest: Float = size * 0.72f,
     ): Float {
@@ -727,7 +705,7 @@ class RewindPainter(private val display: Typeface, private val poster: Typeface,
     }
 
     /** Text in a rounded label that springs open; returns its bottom. */
-    private fun pill(
+    internal fun pill(
         c: Canvas, text: String, x: Float, top: Float, size: Float, back: Int, front: Int, s: Float, delay: Float, center: Boolean = false,
     ): Float {
         val at = fit(text, display, size, WIDE - size)
@@ -748,10 +726,13 @@ class RewindPainter(private val display: Typeface, private val poster: Typeface,
     }
 
     companion object {
-        private const val W = 1_080f
-        private const val H = 1_920f
-        private const val MARGIN = 84f
-        private const val WIDE = W - 2 * MARGIN
+        internal const val W = 1_080f
+        internal const val H = 1_920f
+        internal const val MARGIN = 84f
+        internal const val WIDE = W - 2 * MARGIN
+
+        /** French puts a space before these, that must not end up on the next line. */
+        private val HIGH_MARK = Regex(" ([?!:;»%])")
 
         /** Far enough to leave the page from anywhere in it. */
         private const val REACH = 2_300f
@@ -759,14 +740,14 @@ class RewindPainter(private val display: Typeface, private val poster: Typeface,
         /** Seconds a scene takes to leave. */
         private const val EXIT = 0.3f
         private const val FLOOR = 1_732f
-        private const val RAD = (PI / 180).toFloat()
+        internal const val RAD = (PI / 180).toFloat()
 
-        private const val INK = RewindScene.INK
-        private const val WHITE = 0xFFFFFFFF.toInt()
-        private const val CREAM = 0xFFFFF4EA.toInt()
-        private const val RED = 0xFFFF3B30.toInt()
-        private const val ORANGE = 0xFFFF8A1F.toInt()
-        private const val YELLOW = 0xFFFFC928.toInt()
+        internal const val INK = RewindScene.INK
+        internal const val WHITE = 0xFFFFFFFF.toInt()
+        internal const val CREAM = 0xFFFFF4EA.toInt()
+        internal const val RED = 0xFFFF3B30.toInt()
+        internal const val ORANGE = 0xFFFF8A1F.toInt()
+        internal const val YELLOW = 0xFFFFC928.toInt()
 
         /** One colour per person, by rank in the discussion. */
         private val PEOPLE = intArrayOf(RED, 0xFF6A45F0.toInt(), 0xFF00A97A.toInt(), YELLOW, 0xFFFF5C8A.toInt(), 0xFF3454F5.toInt(), ORANGE)
@@ -783,8 +764,8 @@ class RewindPainter(private val display: Typeface, private val poster: Typeface,
             110f, 1_530f, 240f, -12f, 470f, 1_410f, 270f, -5f, 800f, 1_400f, 280f, 10f, 1_010f, 1_370f, 210f, -9f,
         )
 
-        private fun color(rank: Int): Int = PEOPLE[rank.mod(PEOPLE.size)]
-        private fun on(color: Int): Int = if (color == YELLOW || color == ORANGE) INK else WHITE
+        internal fun color(rank: Int): Int = PEOPLE[rank.mod(PEOPLE.size)]
+        internal fun on(color: Int): Int = if (color == YELLOW || color == ORANGE) INK else WHITE
 
         /** A painter with Gulp's fonts. */
         fun of(context: Context): RewindPainter {

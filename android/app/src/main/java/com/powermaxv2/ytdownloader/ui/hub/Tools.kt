@@ -77,6 +77,7 @@ import com.powermaxv2.ytdownloader.ui.tools.rename.RenameIcon
 import com.powermaxv2.ytdownloader.ui.tools.rename.RenameTool
 import com.powermaxv2.ytdownloader.ui.tools.resize.ResizeIcon
 import com.powermaxv2.ytdownloader.ui.tools.resize.ResizeTool
+import com.powermaxv2.ytdownloader.ui.tools.rewind.RewindTool
 import com.powermaxv2.ytdownloader.ui.tools.ringtone.RingtoneTool
 import com.powermaxv2.ytdownloader.ui.tools.scan.ScannerTool
 import com.powermaxv2.ytdownloader.ui.tools.signpdf.SignPdfTool
@@ -644,9 +645,10 @@ object ToolRegistry {
         GulpTool(
             id = REWIND,
             name = "Gulp Rewind",
-            tagline = "Le bilan animé de ton groupe : podium, heures folles et refrains, en story à partager.",
-            tags = listOf("Story animée", "Vidéo MP4", "Prénoms masquables"),
+            tagline = "Ton année en stories à partager : WhatsApp, TikTok, Instagram, Spotify, YouTube, Snapchat et Discord.",
+            tags = listOf("7 applis", "Image ou vidéo", "Prénoms masquables"),
             icon = Icons.Rounded.AutoAwesome,
+            screen = { vm -> RewindTool(vm) },
         ),
         GulpTool(
             id = DOSSIER,

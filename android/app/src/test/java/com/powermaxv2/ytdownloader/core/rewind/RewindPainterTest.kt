@@ -47,7 +47,22 @@ class RewindPainterTest {
             SceneData.Refrain("Anticonstitutionnellement", 12_345),
             SceneData.Refrain("Est-ce que quelqu'un a vu mes clés dans la voiture hier soir", 3),
             SceneData.Emoji("❤", 3, emptyList()),
-            SceneData.Final,
+            SceneData.Big(RewindApp.YOUTUBE, "Ces 12 derniers mois, tu as lancé", 1_284_906, "vidéos sur YouTube", "Ça fait 3 520 par jour, dimanches compris."),
+            SceneData.Thumb(12_345.0, "km", 37_409, "Environ 37 409 tours Eiffel empilées, sans bouger du canapé.", "calc"),
+            SceneData.Equal("Imprimés et empilés, ils font", 1.9, "km", SceneData.Equal.TOWER, 30, "Environ 30 tours Eiffel de selfies flous.", "calc"),
+            SceneData.Equal("Mis bout à bout, vous avez écrit", 1.0, "livre", "📖", 1, "Environ 16 000 mots, la longueur du Petit Prince.", "calc"),
+            SceneData.Quiz(
+                "La vidéo que tu as le plus relancée ?",
+                listOf("Comment réparer un évier qui fuit sans appeler le plombier ni pleurer", "B", "Pluie, 10 heures"), 0, "1 234 fois. Tu la connais par cœur ?",
+            ),
+            SceneData.Quiz("Qui le dit le plus ?", listOf("Maximilien-Alexandre", "Bo"), 1, "12 fois à lui tout seul, ce pouce."),
+            SceneData.Versus("Et par rapport à l'an dernier ?", "+12 345 %", "12 mois d'avant", 12, "12 derniers mois", 1_481_412, "1 481 400 vidéos de plus. Belle progression, on dit bravo ?"),
+            SceneData.Profile("Ton profil", "Le photographe du plafond", "📸", "Flou, mal cadré, envoyé quand même."),
+            SceneData.Recap(
+                RewindApp.INSTAGRAM, "Mes 12 mois Instagram",
+                listOf("Likes donnés" to "1 284 906", "Compte préféré" to "un.compte.avec.un.nom.vraiment.interminable", "A" to "b", "Heure de pointe" to "19 h", "Série" to "287 jours", "Six" to "6"),
+                "Le champion du week-end · sept. 2025 – oct. 2026",
+            ),
         ),
     )
 
@@ -62,6 +77,13 @@ class RewindPainterTest {
         draw(sample[0], 0.5f, 100, 900)
         draw(sample[0], 0.5f, 900, 100)
         painter.draw(Canvas(Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888)), sample[0], 0.5f, 0f, 0f)
+    }
+
+    @Test fun aQuizShowsWhatWasTouched() {
+        val quiz = hard.first { it.kind == SceneKind.QUIZ }
+        fun at(t: Float, pick: Int) = Bitmap.createBitmap(360, 640, Bitmap.Config.ARGB_8888).also { painter.draw(Canvas(it), quiz, t, 360f, 640f, pick) }
+        assertTrue(at(0.5f, -1).sameAs(at(0.5f, 1)))
+        assertFalse(at(0.7f, -1).sameAs(at(0.7f, 1)))
     }
 
     @Test fun sameMomentSamePicture() {
@@ -82,7 +104,7 @@ class RewindPainterTest {
 
     @Test fun framesAndStillAreWritten() {
         val dir = File("build/tmp/rewind-frames").apply { deleteRecursively(); mkdirs() }
-        val short = RewindPlan.story(listOf(SceneData.Final))
+        val short = RewindPlan.story(listOf(SceneData.Profile("Ton profil", "Le hibou", "🦉", "Dodo.")))
         var last = 0f
         runBlocking {
             RewindVideo.renderFrames(short, dir, { RewindPainter.of(ApplicationProvider.getApplicationContext()) }) { last = maxOf(last, it) }
@@ -100,6 +122,10 @@ class RewindPainterTest {
     /** Contact sheets to look at: build/outputs/roborazzi/rewind_scenes_*.png. */
     @Test fun contactSheets() {
         sheet("sample", sample)
+        for (app in RewindApp.entries - RewindApp.WHATSAPP) {
+            val data = SocialSample.of(app)
+            sheet(app.name.lowercase(), SocialPlan.scenes(data, SocialPlan.periods(data).first(), NameMode.REAL))
+        }
         sheet("hard", hard)
     }
 
@@ -107,7 +133,7 @@ class RewindPainterTest {
         val moments = listOf(0.05f, 0.2f, 0.45f, RewindScene.POSE)
         val w = 270
         val h = 480
-        val sheet = Bitmap.createBitmap(scenes.size * (w + 8), moments.size * (h + 8), Bitmap.Config.ARGB_8888)
+        val sheet = Bitmap.createBitmap(scenes.size * (w + 8), moments.size * (h + 8) + w, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(sheet)
         scenes.forEachIndexed { x, scene ->
             moments.forEachIndexed { y, t ->
@@ -116,6 +142,10 @@ class RewindPainterTest {
                 painter.draw(canvas, scene, t, w.toFloat(), h.toFloat())
                 canvas.restore()
             }
+            canvas.save()
+            canvas.translate(x * (w + 8f), moments.size * (h + 8f))
+            painter.square(canvas, scene, w.toFloat())
+            canvas.restore()
         }
         val out = File("build/outputs/roborazzi/rewind_scenes_$name.png").apply { parentFile?.mkdirs() }
         out.outputStream().use { sheet.compress(Bitmap.CompressFormat.PNG, 100, it) }

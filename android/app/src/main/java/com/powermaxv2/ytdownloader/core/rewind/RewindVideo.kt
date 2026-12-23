@@ -15,7 +15,7 @@ import java.util.concurrent.atomic.AtomicInteger
 /** Turns scenes into pictures on disk: every frame of the video (FFmpeg joins them), or one still. */
 object RewindVideo {
     /** Room the frames, the video and its copy take, at most. */
-    const val SPACE_NEEDED = 400L * 1024 * 1024
+    const val SPACE_NEEDED = 600L * 1024 * 1024
 
     /**
      * Draws every frame of [scenes] into [dir] as [RewindPlan.frameName], a few at a time ([painter] is called once
@@ -51,11 +51,15 @@ object RewindVideo {
         }
     }
 
-    /** [scene] once everything has landed, as a full HD PNG. */
-    suspend fun renderStill(scene: RewindScene, out: File, painter: RewindPainter) = withContext(Dispatchers.Default) {
-        val bitmap = Bitmap.createBitmap(STILL_WIDTH, STILL_HEIGHT, Bitmap.Config.ARGB_8888)
+    /** [scene] once everything has landed, as a PNG: 1080 × 1920, or 1080 × 1080 when [square]. */
+    suspend fun renderStill(scene: RewindScene, out: File, painter: RewindPainter, square: Boolean = false) = withContext(Dispatchers.Default) {
+        val bitmap = Bitmap.createBitmap(STILL_WIDTH, if (square) STILL_WIDTH else STILL_HEIGHT, Bitmap.Config.ARGB_8888)
         try {
-            painter.draw(Canvas(bitmap), scene, RewindScene.POSE, STILL_WIDTH.toFloat(), STILL_HEIGHT.toFloat())
+            if (square) {
+                painter.square(Canvas(bitmap), scene, STILL_WIDTH.toFloat())
+            } else {
+                painter.draw(Canvas(bitmap), scene, RewindScene.POSE, STILL_WIDTH.toFloat(), STILL_HEIGHT.toFloat())
+            }
             write(bitmap, out, Bitmap.CompressFormat.PNG, 100)
         } finally {
             bitmap.recycle()

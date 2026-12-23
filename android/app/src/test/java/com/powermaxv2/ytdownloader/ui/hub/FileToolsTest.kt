@@ -67,8 +67,15 @@ class FileToolsTest {
     @Test fun aChatIsFoundInItsZip() {
         assertTrue(ChatSniffer.isChat(chat))
         assertFalse(ChatSniffer.isChat("Liste de courses\n- pain\n".toByteArray()))
-        assertTrue(ChatSniffer.zipHoldsChat(zip("IMG-1.jpg" to ByteArray(90_000), "_chat.txt" to chat)))
-        assertFalse(ChatSniffer.zipHoldsChat(zip("notes.txt" to "bonjour".toByteArray(), "a.jpg" to ByteArray(10))))
-        assertFalse(ChatSniffer.zipHoldsChat(ByteArrayInputStream(ByteArray(0))))
+        assertEquals(ChatSniffer.Holds.CHAT, ChatSniffer.zipHolds(zip("IMG-1.jpg" to ByteArray(90_000), "_chat.txt" to chat)))
+        assertEquals(ChatSniffer.Holds.OTHER, ChatSniffer.zipHolds(zip("notes.txt" to "bonjour".toByteArray(), "a.jpg" to ByteArray(10))))
+        assertEquals(ChatSniffer.Holds.OTHER, ChatSniffer.zipHolds(ByteArrayInputStream(ByteArray(0))))
+    }
+
+    @Test fun theDataOfAnAppGoesToRewind() {
+        val data = zip("media/a.jpg" to ByteArray(9_000), "json/snap_history.json" to "{}".toByteArray())
+        assertEquals(ChatSniffer.Holds.SOCIAL, ChatSniffer.zipHolds(data))
+        assertEquals(ToolRegistry.REWIND, ids("a.zip", DocType.SOCIAL).first())
+        assertTrue(ToolRegistry.tools.map { it.id }.containsAll(ids("a.zip", DocType.SOCIAL)))
     }
 }

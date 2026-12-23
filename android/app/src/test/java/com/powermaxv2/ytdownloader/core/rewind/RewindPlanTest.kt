@@ -26,10 +26,16 @@ class RewindPlanTest {
 
     @Test fun `the example has every scene, in order`() {
         val scenes = story(ChatSample.stats.messages, ChatSample.NAME)
-        assertEquals(SceneKind.entries.toList(), kinds(scenes))
+        assertEquals(
+            listOf(
+                SceneKind.OPENING, SceneKind.TOTAL, SceneKind.PODIUM, SceneKind.FAST, SceneKind.HOUR, SceneKind.RECORD, SceneKind.STREAK,
+                SceneKind.REFRAIN, SceneKind.QUIZ, SceneKind.EMOJI, SceneKind.RECAP,
+            ),
+            kinds(scenes),
+        )
         assertEquals(RewindScene.INK, scenes[0].from)
         assertEquals(SceneKind.OPENING.background, scenes[1].from)
-        assertEquals(listOf(false, true), listOf(scenes[7].last, scenes[8].last))
+        assertEquals(listOf(false, true), scenes.takeLast(2).map { it.last })
         assertTrue(ChatSample.NAME in scenes[0].description)
     }
 
@@ -43,7 +49,7 @@ class RewindPlanTest {
     @Test fun `two people on a single day`() {
         val scenes = story(chat(*day("01/03/2026", 40, listOf("Ana", "Bob")).toTypedArray()))
         // No record on one day, no refrain nor emoji in messages that are all different.
-        assertEquals(listOf(SceneKind.OPENING, SceneKind.TOTAL, SceneKind.PODIUM, SceneKind.FAST, SceneKind.HOUR, SceneKind.FINAL), kinds(scenes))
+        assertEquals(listOf(SceneKind.OPENING, SceneKind.TOTAL, SceneKind.PODIUM, SceneKind.FAST, SceneKind.HOUR, SceneKind.RECAP), kinds(scenes))
         val opening = scenes[0].data as SceneData.Opening
         assertEquals("1 mars 2026", opening.period)
         assertEquals("Deux personnes, une discussion, zéro temps mort.", opening.line)
@@ -160,10 +166,10 @@ class RewindPlanTest {
     }
 
     @Test fun `video frames cover every scene to its end`() {
-        val scenes = RewindPlan.story(listOf(SceneData.Total(12, "a", "b"), SceneData.Final))
+        val scenes = RewindPlan.story(listOf(SceneData.Total(12, "a", "b"), SceneData.Profile("a", "b", "c", "d")))
         val total = RewindPlan.totalFrames(scenes)
-        assertEquals((4_600 + 4_400) * 30 / 1_000, total)
-        assertEquals(9_000L, RewindPlan.totalMs(scenes))
+        assertEquals((4_600 + 5_200) * 30 / 1_000, total)
+        assertEquals(9_800L, RewindPlan.totalMs(scenes))
         assertEquals(scenes[0] to 0f, RewindPlan.at(scenes, 0))
         assertEquals(scenes[0] to 1f, RewindPlan.at(scenes, 137))
         assertEquals(scenes[1] to 0f, RewindPlan.at(scenes, 138))

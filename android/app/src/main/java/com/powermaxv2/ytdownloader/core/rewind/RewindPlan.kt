@@ -38,6 +38,10 @@ data class Rank(val name: String, val value: String, val share: Float, val color
 sealed interface SceneData {
     val kind: SceneKind
     val texts: List<String>
+    val background: Int get() = kind.background
+
+    /** How an estimate was made; every "environ" has one. */
+    val calc: String? get() = null
 
     data class Opening(val group: String, val period: String, val line: String) : SceneData {
         override val kind get() = SceneKind.OPENING
@@ -81,10 +85,72 @@ sealed interface SceneData {
         override val texts get() = listOf("L'emoji fétiche", emoji, "${number(count)} fois") + others
     }
 
-    data object Final : SceneData {
-        override val kind get() = SceneKind.FINAL
-        override val texts get() = listOf("Et ton groupe ?", "Fais son Rewind avec Gulp")
+    /** The first story of an app: a big [count] on its colour. */
+    data class Big(val app: RewindApp, val lead: String, val count: Int, val unit: String, val line: String) : SceneData {
+        override val kind get() = SceneKind.BIG
+        override val texts get() = listOf(lead, "${number(count)} $unit", line)
+        override val background get() = app.color
     }
+
+    /** How far the thumb went, [value] in [unit], with [towers] Eiffel towers piled up. */
+    data class Thumb(val value: Double, val unit: String, val towers: Int, val line: String, override val calc: String) : SceneData {
+        val shown: String get() = decimal(value) + " " + unit
+        override val kind get() = SceneKind.THUMB
+        override val texts get() = listOf(TITLE, shown, line)
+
+        companion object {
+            const val TITLE = "Ton pouce a couru"
+        }
+    }
+
+    /** [value] [unit], pictured by [count] times [icon] ([TOWER] is drawn, the others are emojis). */
+    data class Equal(
+        val title: String, val value: Double, val unit: String, val icon: String, val count: Int, val line: String, override val calc: String,
+    ) : SceneData {
+        val shown: String get() = decimal(value) + " " + unit
+        override val kind get() = SceneKind.EQUAL
+        override val texts get() = listOf(title, shown, line)
+
+        companion object {
+            const val TOWER = "tower"
+        }
+    }
+
+    /** Two or three [answers], the good one at [right]; [line] is told once it is revealed. */
+    data class Quiz(val title: String, val answers: List<String>, val right: Int, val line: String) : SceneData {
+        override val kind get() = SceneKind.QUIZ
+        override val texts get() = listOf(title) + answers + "Réponse : ${answers[right]}" + line
+    }
+
+    /** The longest run of [days], in the twelve [months] around it. */
+    data class Streak(val title: String, val days: Int, val months: List<StreakMonth>, val line: String) : SceneData {
+        override val kind get() = SceneKind.STREAK
+        override val texts get() = listOf(title, "${number(days)} jours", line)
+    }
+
+    data class Versus(
+        val title: String, val change: String, val beforeLabel: String, val before: Int, val afterLabel: String, val after: Int, val line: String,
+    ) : SceneData {
+        override val kind get() = SceneKind.VERSUS
+        override val texts get() = listOf(title, change, "$beforeLabel : ${number(before)}", "$afterLabel : ${number(after)}", line)
+    }
+
+    data class Profile(val title: String, val name: String, val emoji: String, val line: String) : SceneData {
+        override val kind get() = SceneKind.PROFILE
+        override val texts get() = listOf(title, name, line)
+    }
+
+    /** The ticket that closes the story, the one made to be sent. */
+    data class Recap(val app: RewindApp, val title: String, val rows: List<Pair<String, String>>, val foot: String) : SceneData {
+        override val kind get() = SceneKind.RECAP
+        override val texts get() = listOf(title) + rows.map { "${it.first} : ${it.second}" } + foot + "Et toi ? Fais ton Rewind avec Gulp"
+        override val background get() = app.color
+    }
+}
+
+/** A month of a streak's calendar: [days] has one mark per day. */
+data class StreakMonth(val label: String, val days: List<Mark>) {
+    enum class Mark { NONE, ACTIVE, STREAK }
 }
 
 /** [background] is the scene's colour (ARGB), [durationMs] how long it plays. */
@@ -97,13 +163,21 @@ enum class SceneKind(val background: Int, val durationMs: Int) {
     RECORD(0xFF00A97A.toInt(), 4_600),
     REFRAIN(0xFFFF5C8A.toInt(), 4_400),
     EMOJI(0xFF3454F5.toInt(), 4_200),
-    FINAL(0xFFFF3B30.toInt(), 4_400),
+    BIG(0xFFFF6A4D.toInt(), 5_400),
+    THUMB(0xFFFFD84A.toInt(), 6_200),
+    EQUAL(0xFFB9A6FF.toInt(), 6_200),
+    QUIZ(0xFF7FE0C3.toInt(), 10_000),
+    STREAK(0xFFFF9EC2.toInt(), 5_600),
+    VERSUS(0xFF8ECBFF.toInt(), 5_600),
+    PROFILE(0xFFFF9A4D.toInt(), 5_200),
+    RECAP(0xFFFF6A4D.toInt(), 7_000),
 }
 
 /** A scene in its story: [from] is the colour of the scene before, that this one's covers as it opens. */
 data class RewindScene(val data: SceneData, val from: Int = INK, val last: Boolean = false) {
     val kind: SceneKind get() = data.kind
     val durationMs: Int get() = kind.durationMs
+    val background: Int get() = data.background
 
     /** Read aloud by TalkBack. */
     val description: String get() = data.texts.joinToString(". ")
@@ -113,6 +187,9 @@ data class RewindScene(val data: SceneData, val from: Int = INK, val last: Boole
 
         /** The moment of a scene kept for a still picture: everything has landed, nothing has left. */
         const val POSE = 0.84f
+
+        /** Moment of a quiz when it gives its answer by itself. */
+        const val REVEAL = 0.62f
     }
 }
 
@@ -126,27 +203,31 @@ object RewindPlan {
     const val TOO_SHORT = "Trop peu de messages pour un Rewind : il en faut au moins $MIN_MESSAGES."
 
     /** The periods worth offering for [messages], the default first. Never empty; two that hold the same messages are not both offered. */
-    fun periods(messages: List<ChatMessage>): List<RewindPeriod> {
-        if (messages.isEmpty()) return listOf(RewindPeriod.All)
-        val years = messages.mapTo(HashSet()) { dateOf(it.clock).year }.sortedDescending()
-        val recent = slice(messages, RewindPeriod.LastYear)
+    fun periods(messages: List<ChatMessage>): List<RewindPeriod> = periodsOf(messages) { it.clock }
+
+    fun slice(messages: List<ChatMessage>, period: RewindPeriod): List<ChatMessage> = sliceOf(messages, period) { it.clock }
+
+    fun <T> periodsOf(events: List<T>, clock: (T) -> Long): List<RewindPeriod> {
+        if (events.isEmpty()) return listOf(RewindPeriod.All)
+        val years = events.mapTo(HashSet()) { dateOf(clock(it)).year }.sortedDescending()
+        val recent = sliceOf(events, RewindPeriod.LastYear, clock)
         return buildList {
-            if (recent.size < messages.size) add(RewindPeriod.LastYear)
+            if (recent.size < events.size) add(RewindPeriod.LastYear)
             if (years.size > 1) years.forEach { add(RewindPeriod.Year(it)) }
             add(RewindPeriod.All)
         }
     }
 
-    fun slice(messages: List<ChatMessage>, period: RewindPeriod): List<ChatMessage> = when (period) {
-        RewindPeriod.All -> messages
-        is RewindPeriod.Year -> messages.filter { dateOf(it.clock).year == period.year }
+    fun <T> sliceOf(events: List<T>, period: RewindPeriod, clock: (T) -> Long): List<T> = when (period) {
+        RewindPeriod.All -> events
+        is RewindPeriod.Year -> events.filter { dateOf(clock(it)).year == period.year }
         RewindPeriod.LastYear -> {
-            val last = messages.maxOfOrNull { it.clock }
+            val last = events.maxOfOrNull(clock)
             if (last == null) {
-                messages
+                events
             } else {
                 val from = dateOf(last).minusYears(1).toEpochDay()
-                messages.filter { Math.floorDiv(it.clock, DAY) > from }
+                events.filter { Math.floorDiv(clock(it), DAY) > from }
             }
         }
     }
@@ -158,23 +239,26 @@ object RewindPlan {
     fun scenes(stats: ChatStats, group: String, names: RewindNames, canShow: (String) -> Boolean = { true }): List<RewindScene> {
         val total = stats.messages.size
         if (total < MIN_MESSAGES) return emptyList()
+        val refrain = refrain(stats, names)
         val data = listOfNotNull(
             opening(stats, names.group(group)),
             total(stats),
+            books(stats),
             podium(stats, names),
             fast(stats, names),
             hour(stats, names),
             record(stats),
-            refrain(stats, names),
+            streak(stats),
+            refrain,
+            refrain?.let { quiz(stats, it, names) },
             emoji(stats, canShow),
-            SceneData.Final,
         )
-        return story(data)
+        return story(data + recap(stats, names, data))
     }
 
     /** [data] in order, each scene opening over the colour of the one before. */
     fun story(data: List<SceneData>): List<RewindScene> = data.mapIndexed { i, d ->
-        RewindScene(d, from = if (i == 0) RewindScene.INK else data[i - 1].kind.background, last = i == data.lastIndex)
+        RewindScene(d, from = if (i == 0) RewindScene.INK else data[i - 1].background, last = i == data.lastIndex)
     }
 
     private fun opening(stats: ChatStats, group: String): SceneData {
@@ -247,6 +331,49 @@ object RewindPlan {
         return SceneData.Hour(hours, peak, line, owl?.let { names.of(it.name) }, owl?.let { "${number(it.night)} messages entre minuit et 5 h" })
     }
 
+    private fun books(stats: ChatStats): SceneData? {
+        val books = (stats.words.toDouble() / PRINCE_WORDS).roundToInt()
+        if (books < 1) return null
+        return SceneData.Equal(
+            title = "Mis bout à bout, vous avez écrit",
+            value = books.toDouble(),
+            unit = if (books > 1) "livres" else "livre",
+            icon = "📖",
+            count = books,
+            line = "Environ ${number(stats.words)} mots, " + if (books > 1) "soit $books fois Le Petit Prince." else "la longueur du Petit Prince.",
+            calc = "${number(stats.words)} mots comptés dans la discussion, divisés par environ ${number(PRINCE_WORDS)} mots pour Le Petit Prince.",
+        )
+    }
+
+    private fun streak(stats: ChatStats): SceneData? =
+        Streaks.scene(stats.daily.map { it.epochDay }, "Votre plus longue série", "à vous écrire sans en rater un seul.")
+
+    /** Who says the refrain most: only when somebody clearly does. */
+    private fun quiz(stats: ChatStats, refrain: SceneData.Refrain, names: RewindNames): SceneData? {
+        val key = refrain.text.lowercase()
+        val said = stats.messages.filter { it.text.trimEnd('.', '!', '?', ' ', '…').lowercase() == key || it.text.lowercase() == key }
+            .groupingBy { it.author }.eachCount()
+        val rivals = stats.people.map { it.name }.sortedByDescending { said[it] ?: 0 }.take(3)
+        if (rivals.size < 2) return null
+        val best = said[rivals[0]] ?: 0
+        if (best < 3 || best == (said[rivals[1]] ?: 0)) return null
+        val right = best % rivals.size
+        val answers = rivals.drop(1).toMutableList().apply { add(right, rivals[0]) }.map(names::of)
+        return SceneData.Quiz("Qui le dit le plus ?", answers, right, "${number(best)} fois à lui tout seul, ce pouce.")
+    }
+
+    private fun recap(stats: ChatStats, names: RewindNames, scenes: List<SceneData>): SceneData {
+        val rows = buildList {
+            add("Messages" to number(stats.messages.size))
+            add("Mots écrits" to number(stats.words))
+            if (stats.people.size > 1) add("Le plus bavard" to names.of(stats.people[0].name))
+            scenes.filterIsInstance<SceneData.Fast>().firstOrNull()?.let { add("Le plus rapide" to "${it.winner.name}, ${it.winner.value}") }
+            scenes.filterIsInstance<SceneData.Hour>().firstOrNull()?.let { add("Heure de pointe" to "${it.peak} h") }
+            scenes.filterIsInstance<SceneData.Streak>().firstOrNull()?.let { add("Série" to "${it.days} jours") }
+        }
+        return SceneData.Recap(RewindApp.WHATSAPP, "Notre Rewind WhatsApp", rows.take(5), rangeLabel(dateOf(stats.first), dateOf(stats.last)))
+    }
+
     private fun record(stats: ChatStats): SceneData? {
         val day = stats.busiestDay ?: return null
         // On two or three days there is no record to speak of.
@@ -257,7 +384,7 @@ object RewindPlan {
         return SceneData.Record(WeekdayNames[date.dayOfWeek.value - 1], date.dayOfMonth, "${MONTHS[date.monthValue - 1]} ${date.year}", day.messages, line)
     }
 
-    private fun refrain(stats: ChatStats, names: RewindNames): SceneData? {
+    private fun refrain(stats: ChatStats, names: RewindNames): SceneData.Refrain? {
         val seen = HashMap<String, Boolean>()
         val best = stats.refrains.firstOrNull { r ->
             r.count >= 3 && r.label.length <= 60 && '\n' !in r.label && r.label.count { it.isLetter() } >= 2 &&
@@ -322,16 +449,17 @@ object RewindPlan {
         )
     }
 
-    private fun dateOf(clock: Long): LocalDate = LocalDate.ofEpochDay(Math.floorDiv(clock, DAY))
+    internal fun dateOf(clock: Long): LocalDate = LocalDate.ofEpochDay(Math.floorDiv(clock, DAY))
 
     private const val DAY = 86_400L
+    private const val PRINCE_WORDS = 16_000
     private val MONTHS = listOf(
         "janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre",
     )
     private val LINK = Regex("https?://|www\\.", RegexOption.IGNORE_CASE)
 
     /** The story is shown to the whole group: no insult gets a scene. */
-    private val UNKIND = Regex(
+    internal val UNKIND = Regex(
         "\\b(conn?ards?|conn?asses?|cons?|connes?|putes?|salopes?|salauds?|pd|tapettes?|gouines?|b[aâ]tards?|bouffon(ne)?s?|ntm|fdp|tg|ta gueule|" +
             "moches?|débiles?|bitch|enculés?|bougnoules?)\\b|\\b(nique|encul|fuck|nigg|négro)",
         RegexOption.IGNORE_CASE,
@@ -340,3 +468,53 @@ object RewindPlan {
 
 /** "12 480", with spaces that never break. */
 fun number(n: Int): String = String.format(Locale.ROOT, "%,d", n).replace(',', '\u00A0')
+
+/** "3,4", "254", "61 320": one decimal under ten. */
+fun decimal(v: Double): String = when {
+    v >= 10 || v == Math.rint(v) -> number(v.roundToInt())
+    else -> String.format(Locale.FRENCH, "%.1f", v).removeSuffix(",0")
+}
+
+/** Runs of days, for the calendar story. */
+object Streaks {
+    /** The longest run in the sorted, distinct [days] (epoch days), the latest one on a tie. */
+    fun longest(days: List<Long>): LongRange? {
+        var best: LongRange? = null
+        var from = 0
+        for (i in days.indices) {
+            if (i > 0 && days[i] != days[i - 1] + 1) from = i
+            val run = days[from]..days[i]
+            if (best == null || run.last - run.first >= best.last - best.first) best = run
+        }
+        return best
+    }
+
+    /** The story of the longest run in [active] (epoch days, any order), or null under three days. */
+    fun scene(active: List<Long>, title: String, line: String): SceneData.Streak? {
+        val days = active.distinct().sorted()
+        val run = longest(days) ?: return null
+        val length = (run.last - run.first + 1).toInt()
+        if (length < 3) return null
+        val known = days.toHashSet()
+        // Twelve months that hold the end of the run, and stop with the data.
+        val end = java.time.YearMonth.from(LocalDate.ofEpochDay(run.last))
+        val last = java.time.YearMonth.from(LocalDate.ofEpochDay(days.last()))
+        val from = maxOf(minOf(java.time.YearMonth.from(LocalDate.ofEpochDay(run.first)), last.minusMonths(11)), end.minusMonths(11))
+        val months = (0L until 12L).map { i ->
+            val month = from.plusMonths(i)
+            val first = month.atDay(1).toEpochDay()
+            StreakMonth(
+                MonthNames[month.monthValue - 1],
+                (0 until month.lengthOfMonth()).map { d ->
+                    val day = first + d
+                    when {
+                        day in run -> StreakMonth.Mark.STREAK
+                        day in known -> StreakMonth.Mark.ACTIVE
+                        else -> StreakMonth.Mark.NONE
+                    }
+                },
+            )
+        }
+        return SceneData.Streak(title, length, months, line)
+    }
+}

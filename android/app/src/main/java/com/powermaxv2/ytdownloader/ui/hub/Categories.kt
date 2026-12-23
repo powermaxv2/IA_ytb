@@ -130,7 +130,7 @@ object ToolCategories {
         ToolRegistry.COLOR_PICKER to "couleur pipette hex rgb palette teinte peinture",
         ToolRegistry.TIMER to "minuteur chrono chronometre compte rebours temps cuisson sport tours",
         ToolRegistry.YT_PLAYER to "youtube ytb regarder visionner lecteur video stream chaine recherche plein ecran chapitres",
-        ToolRegistry.REWIND to "rewind bilan annee groupe story wrapped retrospective discussion whatsapp souvenir",
+        ToolRegistry.REWIND to "rewind bilan annee groupe story wrapped retrospective discussion whatsapp souvenir tiktok instagram spotify youtube snapchat discord stats",
         ToolRegistry.DOSSIER to "dossier location appartement papiers pieces justificatifs identite ecole emploi assembler",
         ToolRegistry.CHAT_QUIZ to "quiz jeu deviner soiree amis discussion whatsapp joueur",
         ToolRegistry.WARRANTIES to "ticket caisse garantie achat facture rappel preuve remboursement magasin",

@@ -2,20 +2,35 @@ package com.powermaxv2.ytdownloader.ui.tools.rewind
 
 import android.animation.ValueAnimator
 import android.os.Build
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -24,6 +39,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Calculate
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Fullscreen
 import androidx.compose.material.icons.rounded.Pause
@@ -32,6 +48,7 @@ import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -41,6 +58,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
@@ -51,11 +69,13 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
@@ -66,18 +86,26 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.powermaxv2.ytdownloader.core.Skin
 import com.powermaxv2.ytdownloader.core.rewind.RewindPainter
 import com.powermaxv2.ytdownloader.core.rewind.RewindScene
+import com.powermaxv2.ytdownloader.core.rewind.SceneData
 import com.powermaxv2.ytdownloader.core.rewind.SceneKind
+import com.powermaxv2.ytdownloader.core.rewind.quizBox
+import com.powermaxv2.ytdownloader.core.rewind.square
+import com.powermaxv2.ytdownloader.core.rewind.swallow
 import com.powermaxv2.ytdownloader.ui.Palette
 import com.powermaxv2.ytdownloader.ui.bounceClick
 import com.powermaxv2.ytdownloader.ui.skin.LocalSkin
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 // The story player: one clock ([StoryClock]) moves [StoryState]; the pictures only read it while drawing, so a frame
 // costs a redraw and never a recomposition.
@@ -100,6 +128,24 @@ class StoryState(val scenes: List<RewindScene>) {
     var fullscreen by mutableStateOf(false)
 
     val scene: RewindScene get() = scenes[index]
+
+    /** What is drawn: after a swipe the scene is already on its colour, instead of pouring it over the one before. */
+    var face by mutableStateOf(scenes[0])
+        private set
+
+    /** How far the page is swiped, in pages: to -1 for the scene after, to 1 for the one before. Read while drawing only. */
+    var drag by mutableFloatStateOf(0f)
+
+    /** The scene that shows beside while swiping. */
+    var beside by mutableStateOf<RewindScene?>(null)
+        private set
+
+    /** The answer touched in the quiz on screen, or -1. */
+    var pick by mutableIntStateOf(-1)
+        private set
+
+    /** The calculation of the scene is open. */
+    var calcOpen by mutableStateOf(false)
 
     /** Without system animations, scenes are still pictures changed by hand. */
     val animated: Boolean = Build.VERSION.SDK_INT < Build.VERSION_CODES.O || ValueAnimator.areAnimatorsEnabled()
@@ -126,9 +172,42 @@ class StoryState(val scenes: List<RewindScene>) {
         go(0)
     }
 
+    /** Follows the finger; the first and last pages resist. */
+    fun dragTo(pages: Float) {
+        val to = if (pages < 0) index + 1 else index - 1
+        val open = to in scenes.indices
+        drag = if (open) pages.coerceIn(-1f, 1f) else pages.coerceIn(-1f, 1f) * 0.18f
+        val next = if (open && pages != 0f) flat(scenes[to]) else null
+        if (next != beside) beside = next
+    }
+
+    /** The swipe is over: [by] = 1 for the scene after, -1 for the one before, 0 to stay. */
+    fun drop(by: Int) {
+        if (by != 0 && index + by in scenes.indices) {
+            go(index + by)
+            face = flat(scene)
+        }
+        drag = 0f
+        beside = null
+    }
+
+    private fun flat(scene: RewindScene) = scene.copy(from = scene.background)
+
+    /** Answers the quiz on screen; false when there is none, or when it is already answered. */
+    fun answer(i: Int): Boolean {
+        val quiz = scene.data as? SceneData.Quiz ?: return false
+        if (t >= RewindScene.REVEAL || i !in quiz.answers.indices) return false
+        pick = i
+        t = if (animated) RewindScene.REVEAL else RewindScene.POSE
+        return true
+    }
+
     private fun go(to: Int) {
         index = to
-        t = if (animated) 0f else RewindScene.POSE
+        face = scenes[to]
+        pick = -1
+        calcOpen = false
+        t = if (animated) 0f else still()
         finished = !animated && to == scenes.lastIndex
     }
 
@@ -141,14 +220,17 @@ class StoryState(val scenes: List<RewindScene>) {
     }
 
     init {
-        if (!animated) t = RewindScene.POSE
+        // Without animations a quiz waits for its answer instead of giving it.
+        if (!animated) t = still()
     }
+
+    private fun still(): Float = if (scene.data is SceneData.Quiz) RewindScene.REVEAL - 0.01f else RewindScene.POSE
 }
 
 /** Moves [state] while it plays: not paused, not held, on screen, not over. Stops with the app in the background. */
 @Composable
 internal fun StoryClock(state: StoryState) {
-    val playing = state.animated && !state.paused && !state.held && !state.finished && (state.visible || state.fullscreen)
+    val playing = state.animated && !state.paused && !state.held && !state.calcOpen && !state.finished && (state.visible || state.fullscreen)
     LaunchedEffect(state, playing) {
         if (!playing) return@LaunchedEffect
         var last = withFrameNanos { it }
@@ -173,15 +255,20 @@ internal fun rememberRewindPainter(): RewindPainter {
     return remember(context) { RewindPainter.of(context) }
 }
 
-/** The story itself: tap right for the next scene, left for the one before, hold to pause. */
+/**
+ * The story itself: swipe (the pages turn like a cube), tap right for the next scene, left for the one before, hold to
+ * pause, tap an answer of the quiz.
+ */
 @Composable
 internal fun StoryView(state: StoryState, painter: RewindPainter, modifier: Modifier = Modifier, corner: Dp = 28.dp) {
     val index = state.index
     val scene = state.scenes[index]
+    val scope = rememberCoroutineScope()
     Box(
         modifier
             .aspectRatio(9f / 16f)
             .clip(RoundedCornerShape(corner))
+            .background(Color(RewindScene.INK))
             .pointerInput(state) {
                 detectTapGestures(
                     onPress = {
@@ -194,23 +281,132 @@ internal fun StoryView(state: StoryState, painter: RewindPainter, modifier: Modi
                     },
                     // Declared so that letting go of a long press does not change the scene.
                     onLongPress = {},
-                    onTap = { if (it.x < size.width * 0.33f) state.previous() else state.next() },
+                    onTap = { at ->
+                        // The page is 1080 wide, see RewindPainter.
+                        val page = 1_080f / size.width
+                        val quiz = state.scene.data as? SceneData.Quiz
+                        val touched = quiz?.answers?.indices?.firstOrNull { quizBox(it).contains(at.x * page, at.y * page) } ?: -1
+                        when {
+                            state.calcOpen -> state.calcOpen = false
+                            touched >= 0 && state.answer(touched) -> Unit
+                            at.x < size.width * 0.33f -> state.previous()
+                            else -> state.next()
+                        }
+                    },
                 )
+            }
+            .pointerInput(state) {
+                val speed = VelocityTracker()
+                var pages = 0f
+                var settle: Job? = null
+                fun end(velocity: Float) {
+                    val by = when {
+                        pages < -0.28f || velocity < -900f && pages < 0 -> 1
+                        pages > 0.28f || velocity > 900f && pages > 0 -> -1
+                        else -> 0
+                    }.takeIf { state.index + it in state.scenes.indices } ?: 0
+                    settle = scope.launch {
+                        try {
+                            animate(state.drag, -by.toFloat(), animationSpec = spring(dampingRatio = 0.9f, stiffness = 420f)) { v, _ -> state.dragTo(v) }
+                        } finally {
+                            state.drop(by)
+                            state.held = false
+                        }
+                    }
+                }
+                detectHorizontalDragGestures(
+                    onDragStart = {
+                        settle?.cancel()
+                        speed.resetTracking()
+                        pages = 0f
+                        state.calcOpen = false
+                    },
+                    onDragEnd = { end(speed.calculateVelocity().x) },
+                    onDragCancel = { end(0f) },
+                ) { change, dx ->
+                    change.consume()
+                    speed.addPosition(change.uptimeMillis, change.position)
+                    pages += dx / size.width
+                    state.held = true
+                    state.dragTo(pages)
+                }
             }
             .semantics {
                 contentDescription = "Scène ${index + 1} sur ${state.scenes.size}. ${scene.description}"
-                customActions = listOf(
-                    CustomAccessibilityAction("Scène suivante") { state.next(); true },
-                    CustomAccessibilityAction("Scène précédente") { state.previous(); true },
-                )
+                customActions = buildList {
+                    (scene.data as? SceneData.Quiz)?.answers?.forEachIndexed { i, answer ->
+                        add(CustomAccessibilityAction("Répondre $answer") { state.answer(i) })
+                    }
+                    add(CustomAccessibilityAction("Scène suivante") { state.next(); true })
+                    add(CustomAccessibilityAction("Scène précédente") { state.previous(); true })
+                }
             },
     ) {
-        Canvas(Modifier.fillMaxSize()) {
-            val now = state.scene
+        state.beside?.let { beside ->
+            Canvas(Modifier.fillMaxSize().cube { state.drag + if (state.drag < 0) 1f else -1f }) {
+                drawIntoCanvas { painter.draw(it.nativeCanvas, beside, 0f, size.width, size.height) }
+            }
+        }
+        Canvas(Modifier.fillMaxSize().cube { state.drag }) {
+            val now = state.face
             val t = state.t
-            drawIntoCanvas { painter.draw(it.nativeCanvas, now, t, size.width, size.height) }
+            val pick = state.pick
+            drawIntoCanvas { painter.draw(it.nativeCanvas, now, t, size.width, size.height, pick) }
         }
         StoryBars(state, Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp).height(4.dp))
+        scene.data.calc?.takeIf { state.beside == null }?.let { Calculation(it, state, Modifier.align(Alignment.BottomEnd)) }
+    }
+}
+
+/** A face of the cube the pages turn on; [at] = where it stands, 0 in front, -1 gone to the left, 1 to the right. */
+private fun Modifier.cube(at: () -> Float): Modifier = graphicsLayer {
+    val p = at()
+    if (p == 0f) return@graphicsLayer
+    translationX = p * size.width
+    transformOrigin = TransformOrigin(if (p > 0) 0f else 1f, 0.5f)
+    rotationY = p * 52f
+    cameraDistance = 14f
+}
+
+/** "Voir le calcul", then the calculation itself over the foot of the story, which waits. */
+@Composable
+private fun Calculation(calc: String, state: StoryState, modifier: Modifier) {
+    val shape = RoundedCornerShape(22.dp)
+    Box(modifier.padding(10.dp)) {
+        AnimatedVisibility(
+            state.calcOpen,
+            enter = fadeIn(tween(140)) + slideInVertically(spring(dampingRatio = 0.7f, stiffness = 380f)) { it / 2 },
+            exit = fadeOut(tween(120)) + slideOutVertically { it / 3 },
+        ) {
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(shape)
+                    .background(Color(RewindScene.INK))
+                    .clickable(onClickLabel = "Fermer") { state.calcOpen = false }
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Text("Le calcul", color = Color(0xFFFFD84A), fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                Text(calc, color = Color(0xFFFFF4EA), fontSize = 13.5.sp, lineHeight = 19.sp)
+            }
+        }
+        if (!state.calcOpen) {
+            Row(
+                Modifier
+                    .align(Alignment.BottomEnd)
+                    .bounceClick(pressedScale = 0.92f) { state.calcOpen = true }
+                    .clip(CircleShape)
+                    .background(Color(RewindScene.INK))
+                    .heightIn(min = 40.dp)
+                    .padding(horizontal = 14.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Icons.Rounded.Calculate, contentDescription = null, tint = Color(0xFFFFF4EA), modifier = Modifier.size(17.dp))
+                Text("Voir le calcul", color = Color(0xFFFFF4EA), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            }
+        }
     }
 }
 
@@ -222,7 +418,7 @@ private fun StoryBars(state: StoryState, modifier: Modifier) {
             val n = state.scenes.size
             val gap = 4.dp.toPx()
             val w = (size.width - gap * (n - 1)) / n
-            val color = if (state.scene.kind in LightScenes) Color(RewindScene.INK) else Color.White
+            val color = if (state.scene.kind in DarkScenes) Color.White else Color(RewindScene.INK)
             val round = CornerRadius(size.height / 2)
             for (i in 0 until n) {
                 val at = Offset(i * (w + gap), 0f)
@@ -234,7 +430,7 @@ private fun StoryBars(state: StoryState, modifier: Modifier) {
     )
 }
 
-private val LightScenes = setOf(SceneKind.TOTAL, SceneKind.PODIUM, SceneKind.FAST, SceneKind.REFRAIN)
+private val DarkScenes = setOf(SceneKind.OPENING, SceneKind.HOUR, SceneKind.RECORD, SceneKind.EMOJI)
 
 /** The story in the page, with its buttons; opens on the whole screen. */
 @Composable
@@ -315,6 +511,27 @@ private fun FullscreenStory(state: StoryState, painter: RewindPainter) {
                 }
             }
         }
+    }
+}
+
+/** The square picture of [scene], as it will be sent. */
+@Composable
+internal fun SquarePoster(scene: RewindScene, painter: RewindPainter, modifier: Modifier = Modifier, corner: Dp = 10.dp) {
+    Canvas(modifier.aspectRatio(1f).clip(RoundedCornerShape(corner))) {
+        drawIntoCanvas { painter.square(it.nativeCanvas, scene, size.width) }
+    }
+}
+
+/** Gulp swallowing the file, again and again. */
+@Composable
+internal fun Swallowing(painter: RewindPainter, modifier: Modifier = Modifier) {
+    val still = remember { Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !ValueAnimator.areAnimatorsEnabled() }
+    val time = rememberInfiniteTransition(label = "rewindSwallow").animateFloat(
+        0f, 15f, infiniteRepeatable(tween(15_000, easing = LinearEasing)), label = "rewindSwallowTime",
+    )
+    Canvas(modifier) {
+        val s = if (still) 0.45f else time.value
+        drawIntoCanvas { painter.swallow(it.nativeCanvas, s, size.width, size.height) }
     }
 }
 

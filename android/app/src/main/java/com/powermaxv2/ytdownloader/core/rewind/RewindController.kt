@@ -14,6 +14,7 @@ import com.powermaxv2.ytdownloader.core.convert.FfmpegErrors
 import com.powermaxv2.ytdownloader.core.convert.FfmpegRunner
 import com.powermaxv2.ytdownloader.core.convert.Target
 import com.powermaxv2.ytdownloader.core.files.WorkDir
+import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -29,6 +30,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
+import java.time.ZoneId
 import java.util.Calendar
 import java.util.Locale
 import java.util.concurrent.atomic.AtomicInteger
@@ -37,7 +39,8 @@ import kotlin.coroutines.coroutineContext
 sealed interface RewindPhase {
     data object Idle : RewindPhase
 
-    data object Loading : RewindPhase
+    /** The file is being read; [lines] records of it so far. */
+    data class Loading(val lines: Int = 0) : RewindPhase
 
     /** The story can be watched (or [RewindUiState.scenes] is empty: too few messages). */
     data object Ready : RewindPhase
@@ -60,14 +63,20 @@ data class RewindUiState(
     val periods: List<RewindPeriod> = listOf(RewindPeriod.All),
     val period: RewindPeriod = RewindPeriod.All,
     val names: NameMode = NameMode.REAL,
-    /** Messages of the chosen period. */
+    /** The app the file comes from. */
+    val app: RewindApp = RewindApp.WHATSAPP,
+    /** Messages, videos, listens… of the chosen period. */
     val messages: Int = 0,
+    /** The file held more than Gulp can keep. */
+    val truncated: Boolean = false,
     val sample: Boolean = false,
     /** The scenes are being written again after a change of period or names. */
     val building: Boolean = false,
     /** The still pictures being saved or last saved. */
     val savingImage: Boolean = false,
     val image: SavedFile? = null,
+    /** [image] was made to be sent: the phone's share sheet opens, once. */
+    val shareImage: Boolean = false,
     val imageError: String? = null,
 ) {
     val busy: Boolean get() = phase is RewindPhase.Working
@@ -76,7 +85,7 @@ data class RewindUiState(
 
 /**
  * Gulp Rewind's state and work: one controller for the whole app ([shared]), so that the story survives a rotation
- * and the video keeps being made off its screen. The discussion stays in memory only.
+ * and the video keeps being made off its screen. What is read stays in memory only.
  */
 class RewindController(
     private val context: Context,
@@ -86,8 +95,11 @@ class RewindController(
     private val _state = MutableStateFlow(RewindUiState())
     val state: StateFlow<RewindUiState> = _state.asStateFlow()
 
-    /** What is read from the file; [all] covers the whole discussion. */
-    private class Source(val all: ChatStats, val name: String)
+    /** What is read from the file, over its whole length. */
+    private sealed interface Source {
+        class Chat(val all: ChatStats, val name: String) : Source
+        class Social(val data: SocialData) : Source
+    }
 
     @Volatile private var source: Source? = null
     private var readJob: Job? = null
@@ -98,38 +110,68 @@ class RewindController(
     /** Changes with each file read and each change of period or names: a stale job writes nothing. */
     private val reads = AtomicInteger(0)
 
-    /** Reads [uri]; false while a video is being made. */
-    fun open(uri: Uri): Boolean = read { ChatExport.load(context, uri) }
+    /** Reads [uris] (an export can come in several archives); false while a video is being made. */
+    fun open(uris: List<Uri>): Boolean = read { token ->
+        val job = coroutineContext
+        val found = withContext(Dispatchers.IO) {
+            SocialImport.read(
+                context, uris, ZoneId.systemDefault(),
+                onLines = { n -> refresh(token) { if (it.phase is RewindPhase.Loading) it.copy(phase = RewindPhase.Loading(n)) else it } },
+                check = { job.ensureActive() },
+            )
+        }
+        when (found) {
+            is SocialImport.Result.Chat -> chat(ChatExport.load(context, found.uri))
+            is SocialImport.Result.Social -> Source.Social(found.data)
+            is SocialImport.Result.Failed -> throw ChatExport.ExportError(found.message)
+        }
+    }
 
-    fun openSample(): Boolean = read { ChatExport.sample() }
+    fun openSample(app: RewindApp): Boolean =
+        read(sample = true) { if (app == RewindApp.WHATSAPP) chat(ChatExport.sample()) else Source.Social(SocialSample.of(app)) }
 
-    private fun read(load: suspend () -> ChatPhase): Boolean {
+    private fun chat(phase: ChatPhase): Source {
+        if (phase !is ChatPhase.Ready) throw ChatExport.ExportError((phase as? ChatPhase.Failed)?.message ?: ChatExport.NOT_WHATSAPP)
+        // The photos and stickers of a .zip are not used: let them go.
+        return Source.Chat(phase.stats.copy(media = null), phase.name)
+    }
+
+    /** [load] throws an error whose message is for the user. */
+    private fun read(sample: Boolean = false, load: suspend (Int) -> Source): Boolean {
         if (_state.value.busy) return false
         readJob?.cancel()
         imageJob?.cancel()
         source = null
         val token = reads.incrementAndGet()
-        _state.update { RewindUiState(phase = RewindPhase.Loading, names = it.names) }
+        _state.update { RewindUiState(phase = RewindPhase.Loading(), names = it.names) }
         readJob = scope.launch(Dispatchers.Default) {
-            val phase = try {
-                load()
+            val read = try {
+                load(token)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Throwable) {
-                ChatPhase.Failed("Impossible de lire cette discussion.")
+                val message = when (e) {
+                    is ChatExport.ExportError, is SocialImport.TooMuch -> e.message.orEmpty()
+                    is OutOfMemoryError -> "Pas assez de mémoire libre pour ce fichier : ferme d'autres apps et réessaie."
+                    else -> "Impossible de lire ce fichier."
+                }
+                refresh(token) { it.copy(phase = RewindPhase.Unreadable(message)) }
+                return@launch
             }
             if (reads.get() != token) return@launch
-            if (phase is ChatPhase.Ready) {
-                // The photos and stickers of a .zip are not used: let them go.
-                val stats = phase.stats.copy(media = null)
-                val periods = RewindPlan.periods(stats.messages)
-                val read = Source(stats, phase.name)
-                source = read
-                refresh(token) { it.copy(periods = periods, period = periods.first(), sample = phase.sample) }
-                build(read, token)
-            } else {
-                refresh(token) { it.copy(phase = RewindPhase.Unreadable((phase as? ChatPhase.Failed)?.message ?: ChatExport.NOT_WHATSAPP)) }
+            val periods = when (read) {
+                is Source.Chat -> RewindPlan.periods(read.all.messages)
+                is Source.Social -> SocialPlan.periods(read.data)
             }
+            source = read
+            refresh(token) {
+                it.copy(
+                    periods = periods, period = periods.first(), sample = sample,
+                    app = (read as? Source.Social)?.data?.app ?: RewindApp.WHATSAPP,
+                    truncated = (read as? Source.Social)?.data?.truncated == true,
+                )
+            }
+            build(read, token)
         }
         return true
     }
@@ -144,19 +186,23 @@ class RewindController(
         readJob?.cancel()
         imageJob?.cancel()
         val token = reads.incrementAndGet()
-        _state.update { change(it).copy(building = true, savingImage = false, image = null, imageError = null) }
+        _state.update { change(it).copy(building = true, savingImage = false, image = null, shareImage = false, imageError = null) }
         readJob = scope.launch(Dispatchers.Default) { build(from, token) }
     }
 
     /** Writes the story of the current period and names. */
     private fun build(from: Source, token: Int) {
         val now = _state.value
-        val messages = RewindPlan.slice(from.all.messages, now.period)
-        val stats = if (messages.size == from.all.messages.size) from.all else messages.takeIf { it.isNotEmpty() }?.let { ChatStats.of(it) }
-        val painter = RewindPainter.of(context)
-        val names = RewindNames(from.all.people.map { it.name }, now.names)
-        val scenes = stats?.let { RewindPlan.scenes(it, from.name, names, painter::canShow) }.orEmpty()
-        refresh(token) { it.copy(phase = RewindPhase.Ready, scenes = scenes, messages = messages.size, building = false) }
+        val (scenes, count) = when (from) {
+            is Source.Chat -> {
+                val messages = RewindPlan.slice(from.all.messages, now.period)
+                val stats = if (messages.size == from.all.messages.size) from.all else messages.takeIf { it.isNotEmpty() }?.let { ChatStats.of(it) }
+                val names = RewindNames(from.all.people.map { it.name }, now.names)
+                stats?.let { RewindPlan.scenes(it, from.name, names, RewindPainter.of(context)::canShow) }.orEmpty() to messages.size
+            }
+            is Source.Social -> SocialPlan.scenes(from.data, now.period, now.names) to SocialPlan.count(from.data, now.period)
+        }
+        refresh(token) { it.copy(phase = RewindPhase.Ready, scenes = scenes, messages = count, building = false) }
     }
 
     private inline fun refresh(token: Int, crossinline change: (RewindUiState) -> RewindUiState) {
@@ -182,21 +228,24 @@ class RewindController(
         _state.update { if (it.busy) it.copy(phase = RewindPhase.Ready) else it }
     }
 
-    /** Saves the scene at [index] as a picture. */
-    fun saveImage(index: Int) {
+    /** The share sheet has been opened. */
+    fun shared() = _state.update { it.copy(shareImage = false) }
+
+    /** Saves the scene at [index] as a picture, [square] or upright, then [share]s it. */
+    fun saveImage(index: Int, square: Boolean = false, share: Boolean = false) {
         val now = _state.value
         val scene = now.scenes.getOrNull(index) ?: return
         if (now.phase !is RewindPhase.Ready || now.building || now.savingImage) return
         val token = reads.get()
-        _state.update { it.copy(savingImage = true, image = null, imageError = null) }
+        _state.update { it.copy(savingImage = true, image = null, shareImage = false, imageError = null) }
         imageJob = scope.launch(Dispatchers.IO) {
             var dir: File? = null
             try {
                 val folder = WorkDir.create(context).also { dir = it }
                 val file = File(folder, "Rewind ${stamp()} (${index + 1}).png")
-                RewindVideo.renderStill(scene, file, RewindPainter.of(context))
-                val saved = MediaExporter.export(context, file)
-                refresh(token) { it.copy(savingImage = false, image = saved) }
+                RewindVideo.renderStill(scene, file, RewindPainter.of(context), square)
+                val saved = MediaExporter.export(context, file, ToolRegistry.REWIND)
+                refresh(token) { it.copy(savingImage = false, image = saved, shareImage = share) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Throwable) {
@@ -220,7 +269,7 @@ class RewindController(
             var dir: File? = null
             try {
                 val folder = WorkDir.create(context).also { dir = it }
-                if (folder.usableSpace < RewindVideo.SPACE_NEEDED) throw ConversionError("Pas assez de place : libère environ 400 Mo et réessaie.")
+                if (folder.usableSpace < RewindVideo.SPACE_NEEDED) throw ConversionError("Pas assez de place : libère environ 600 Mo et réessaie.")
                 val frames = File(folder, "frames").apply { mkdirs() }
                 val out = File(folder, "out").apply { mkdirs() }
                 RewindVideo.renderFrames(scenes, frames, { RewindPainter.of(context) }) { working(token, DRAW_SHARE * it, DRAWING) }
@@ -235,7 +284,7 @@ class RewindController(
                 val named = File(out, "Rewind ${stamp()}.mp4")
                 if (!work.renameTo(named)) throw ConversionError("Impossible d'enregistrer la vidéo.")
                 coroutineContext.ensureActive()
-                val saved = MediaExporter.export(context, named)
+                val saved = MediaExporter.export(context, named, ToolRegistry.REWIND)
                 update(token) { it.copy(phase = RewindPhase.Done(saved, RewindPlan.totalMs(scenes))) }
             } catch (e: CancellationException) {
                 throw e
