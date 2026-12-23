@@ -73,6 +73,8 @@ object NextTools {
         val ext = SafeNames.extensionOf(name).lowercase()
         // An animated GIF would lose its animation in every photo tool.
         if (ext == "gif" || mime == "image/gif") return listOf(preview)
+        // Android cannot decode a TIFF: every photo tool would refuse it.
+        if (ext == "tif" || ext == "tiff" || mime == "image/tiff") return emptyList()
         val kind = when {
             mime.startsWith("video/") -> FileKind.VIDEO
             mime.startsWith("audio/") -> FileKind.AUDIO

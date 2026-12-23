@@ -131,14 +131,15 @@ fun WipeTool(vm: MainViewModel) {
     // and the screen could not show where they were taken. Asked once per visit, before the first pick.
     var askedLocation by rememberSaveable { mutableStateOf(false) }
     var addNext by remember { mutableStateOf(false) }
-    var sentFiles by remember { mutableStateOf<List<Uri>>(emptyList()) }
+    // Saved: the permission dialog may outlive this screen (rotation).
+    var sentFiles by rememberSaveable { mutableStateOf(ArrayList<Uri>()) }
     fun takeSent(uris: List<Uri>) {
         if (!controller.pick(uris)) vm.toast("Un nettoyage est en cours : attendez-le ou annulez-le.", success = false)
     }
     val mediaLocation = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
         if (sentFiles.isNotEmpty()) {
             takeSent(sentFiles)
-            sentFiles = emptyList()
+            sentFiles = ArrayList()
         } else if (addNext) launch { adder.launch(MIME_TYPES) } else launch { picker.launch(MIME_TYPES) }
     }
     fun needsLocation() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && !askedLocation &&
@@ -148,7 +149,7 @@ fun WipeTool(vm: MainViewModel) {
         val uris = vm.consumePendingFiles(ToolRegistry.WIPER).ifEmpty { return@LaunchedEffect }
         if (needsLocation()) {
             askedLocation = true
-            sentFiles = uris
+            sentFiles = ArrayList(uris)
             mediaLocation.launch(Manifest.permission.ACCESS_MEDIA_LOCATION)
         } else {
             takeSent(uris)

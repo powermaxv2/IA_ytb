@@ -60,6 +60,11 @@ class NextToolsTest {
         assertEquals(listOf(ToolRegistry.PREVIEW), ids(ToolRegistry.GIF_MAKER, "chat.gif" to "image/gif"))
     }
 
+    @Test fun `a TIFF goes nowhere, Android cannot read it`() {
+        assertEquals(emptyList<String>(), ids(ToolRegistry.CONVERTER, "scan.tiff" to "image/tiff"))
+        assertEquals(emptyList<String>(), ids(null, "scan.tif" to "application/octet-stream"))
+    }
+
     @Test fun `the name tells the kind when the type does not`() {
         assertEquals(ids(null, pdf), ids(null, "BAIL.PDF" to "application/octet-stream"))
         assertEquals(emptyList<String>(), ids(null, "truc.xyz" to "application/octet-stream"))
