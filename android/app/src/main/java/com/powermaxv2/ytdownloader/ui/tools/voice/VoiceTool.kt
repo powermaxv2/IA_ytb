@@ -230,7 +230,7 @@ private fun IdleStep(state: VoiceUiState, actions: VoiceActions) {
         BlockLabel("Depuis WhatsApp")
         HowRow(1, "Appui long sur le vocal")
         HowRow(2, "Partager (la flèche en haut)")
-        HowRow(3, "Transcrire avec Gulp")
+        HowRow(3, "Gulp, puis Vocaux en texte")
     }
     ModelCard(state.model, actions, Modifier.staggeredEntrance(3, baseDelay = 200))
 }

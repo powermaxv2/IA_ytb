@@ -49,8 +49,8 @@ n'apparaît pas si le téléphone ne donne pas d'adresse `content://` au fichier
 ## Vu, répondu (depuis 1.10.0)
 
 Analyse d'une discussion **WhatsApp** exportée : qui répond le plus vite ? Dans WhatsApp, discussion ›
-**Exporter la discussion › Sans médias**, puis **Partager → Analyser avec Gulp** pour un `.zip`, ou **Télécharger avec
-Gulp** pour un `.txt` (un fichier texte partagé sans lien ouvre Vu, répondu), ou choisir le fichier depuis l'outil. L'outil affiche le temps de réponse moyen et médian, le podium des plus rapides (temps
+**Exporter la discussion › Sans médias**, puis **Partager → Gulp** pour un `.zip`, ou **Télécharger avec
+Gulp** pour un `.txt` (une discussion partagée arrive sur l'accueil, avec les outils WhatsApp), ou choisir le fichier depuis l'outil. L'outil affiche le temps de réponse moyen et médian, le podium des plus rapides (temps
 moyen, 3 réponses au moins), la course des temps de réponse de chacun, une fiche par personne (médiane, réponse la plus
 lente, part en moins d'une minute, mots par message, conversations lancées, derniers mots, rafale, emojis, nuit,
 stickers…), les messages par personne (anneau), les médias et stickers, la répartition des délais, qui lance et qui
@@ -69,8 +69,7 @@ C'est l'app « Vu, répondu » de Maxime, refaite en natif dans Gulp avec les m�
 ## Convertisseur et Aperçu (depuis 1.9.0)
 
 Les deux outils travaillent **hors ligne, sur le téléphone** : aucun fichier n'est envoyé nulle part et aucune
-bibliothèque réseau n'est utilisée. On y arrive par la page d'accueil, par **Partager → Convertir avec Gulp** ou
-**Aperçu avec Gulp**, ou en **ouvrant** un fichier avec Gulp depuis un gestionnaire de fichiers (seuls les liens
+bibliothèque réseau n'est utilisée. On y arrive par la page d'accueil, par **Partager → Gulp**, ou en **ouvrant** un fichier avec Gulp depuis un gestionnaire de fichiers (seuls les liens
 `content://` sont acceptés).
 
 ### Convertisseur

@@ -88,84 +88,44 @@
             </intent-filter>
         </activity>
 
-        <!-- "Partager → Convertir avec Gulp": any file, opened in the Convertisseur (MainActivity reads EXTRA_STREAM,
-             content:// only). -->
+        <!-- "Partager → Gulp": one or many files of any kind, shown on the home screen with the tools that take them
+             (MainActivity reads EXTRA_STREAM, content:// only). No text/plain for a single file: a second SEND
+             text/plain filter next to MainActivity's made some phones refuse the APK ("package non valide", 1.10.0),
+             and a link must keep one entry; a shared .txt file goes through MainActivity's filter instead. -->
         <activity-alias
-            android:name=".ConvertEntry"
+            android:name=".ShareEntry"
             android:exported="true"
-            android:label="@string/convert_label"
+            android:label="@string/app_name"
             android:targetActivity=".MainActivity">
-            <intent-filter android:label="@string/convert_label">
-                <action android:name="android.intent.action.SEND" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <data android:mimeType="*/*" />
-            </intent-filter>
-        </activity-alias>
-
-        <!-- "Partager → Aperçu avec Gulp" and "Ouvrir avec → Gulp": any file, opened in the Aperçu tool. -->
-        <activity-alias
-            android:name=".PreviewEntry"
-            android:exported="true"
-            android:label="@string/preview_label"
-            android:targetActivity=".MainActivity">
-            <intent-filter android:label="@string/preview_label">
-                <action android:name="android.intent.action.SEND" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <data android:mimeType="*/*" />
-            </intent-filter>
             <intent-filter android:label="@string/app_name">
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <data android:scheme="content" />
-                <data android:mimeType="*/*" />
-            </intent-filter>
-        </activity-alias>
-
-        <!-- "Exporter la discussion → Analyser avec Gulp" from WhatsApp: the .zip of a discussion, opened in
-             "Vu, répondu" (MainActivity reads EXTRA_STREAM, content:// only). No text/plain here: a second SEND
-             text/plain filter next to MainActivity's made some phones refuse the APK ("package non valide", 1.10.0);
-             a shared .txt file goes through MainActivity's filter instead. -->
-        <activity-alias
-            android:name=".ChatEntry"
-            android:exported="true"
-            android:label="@string/chat_label"
-            android:targetActivity=".MainActivity">
-            <intent-filter android:label="@string/chat_label">
-                <action android:name="android.intent.action.SEND" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <data android:mimeType="application/zip" />
-                <data android:mimeType="application/x-zip-compressed" />
-            </intent-filter>
-        </activity-alias>
-
-        <!-- "Partager → Compresser avec Gulp": a photo, video, sound or PDF, opened in the Compresseur (MainActivity
-             reads EXTRA_STREAM, content:// only). Media and PDF types only: never text/plain (see ChatEntry). -->
-        <activity-alias
-            android:name=".CompressEntry"
-            android:exported="true"
-            android:label="@string/compress_label"
-            android:targetActivity=".MainActivity">
-            <intent-filter android:label="@string/compress_label">
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="image/*" />
                 <data android:mimeType="video/*" />
                 <data android:mimeType="audio/*" />
-                <data android:mimeType="application/pdf" />
+                <data android:mimeType="application/*" />
+                <data android:mimeType="text/csv" />
+                <data android:mimeType="text/html" />
+                <data android:mimeType="text/markdown" />
+            </intent-filter>
+            <intent-filter android:label="@string/app_name">
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="*/*" />
             </intent-filter>
         </activity-alias>
 
-        <!-- "Partager → Transcrire avec Gulp": a voice note (WhatsApp .opus, a memo, any sound), opened in Vocaux en
-             texte (MainActivity reads EXTRA_STREAM, content:// only). Sound types only: never text/plain (see ChatEntry). -->
+        <!-- "Ouvrir avec → Gulp": any file, opened in the Aperçu tool. -->
         <activity-alias
-            android:name=".VoiceEntry"
+            android:name=".PreviewEntry"
             android:exported="true"
-            android:label="@string/voice_label"
+            android:label="@string/app_name"
             android:targetActivity=".MainActivity">
-            <intent-filter android:label="@string/voice_label">
-                <action android:name="android.intent.action.SEND" />
+            <intent-filter android:label="@string/app_name">
+                <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
-                <data android:mimeType="audio/*" />
+                <data android:scheme="content" />
+                <data android:mimeType="*/*" />
             </intent-filter>
         </activity-alias>
 

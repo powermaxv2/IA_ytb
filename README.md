@@ -103,8 +103,8 @@ nouveautés de chaque version dans [`android/release-notes/`](android/release-no
 ## Partager vers Gulp
 
 Pas besoin d'ouvrir l'app d'abord : depuis YouTube, la Galerie, WhatsApp ou un gestionnaire de fichiers,
-**Partager** propose **Télécharger avec Gulp**, **Convertir avec Gulp**, **Aperçu avec Gulp**,
-**Compresser avec Gulp** et **Analyser avec Gulp** (pour un export WhatsApp). Gulp ouvre directement le bon outil.
+**Partager** propose **Télécharger avec Gulp** pour un lien, et **Gulp** pour les fichiers : un seul ou jusqu'à 100
+d'un coup. Gulp reconnaît ce que c'est et montre les outils qui savent s'en occuper.
 
 ## Installer
 

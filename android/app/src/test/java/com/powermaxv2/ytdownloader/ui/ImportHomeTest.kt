@@ -118,6 +118,53 @@ class ImportHomeTest {
         composeRule.onAllNodes(hasContentDescription("Importer un fichier")).assertCountEquals(0)
     }
 
+    /** Several files at once: only the tools that take them together, and they take them all. */
+    @Test fun severalFilesGoTogether() {
+        val vm = start()
+        fun take(vararg names: String): List<String> {
+            val uris = names.map { name ->
+                val bytes = when (name.substringAfterLast('.')) {
+                    "jpg" -> byteArrayOf(-1, -40, -1, -32)
+                    "pdf" -> "%PDF-1.7".toByteArray()
+                    "txt" -> "12/03/2024, 18:04 - Léa: Salut !\n12/03/2024, 18:05 - Tom: Coucou\n12/03/2024, 18:06 - Léa: Ok\n".toByteArray()
+                    else -> "....ftypisom".toByteArray()
+                }
+                Uri.parse("content://test/$name").also {
+                    shadowOf(RuntimeEnvironment.getApplication().contentResolver).registerInputStreamSupplier(it) { ByteArrayInputStream(bytes) }
+                }
+            }
+            composeRule.runOnUiThread { vm.receiveFiles(uris) }
+            composeRule.waitUntil(5_000) { shadowOf(android.os.Looper.getMainLooper()).idle(); !vm.importing }
+            settle()
+            return com.powermaxv2.ytdownloader.ui.hub.FileTools.of(vm.imported!!, ToolRegistry.tools).map { it.id }
+        }
+
+        val photos = take("a.jpg", "b.jpg", "c.jpg", "d.jpg")
+        count("4 photos", 1)
+        assertEquals(ToolRegistry.COLLAGE, photos.first())
+        assertEquals("one at a time only", false, ToolRegistry.PHOTO_BLUR in photos)
+        shot("import_photos")
+        val left = photos.filter { id ->
+            composeRule.runOnUiThread { vm.openToolWithFiles(id, vm.imported!!.all.map { it.file.uri }) }
+            settle(600)
+            val waiting = vm.pendingFile != null
+            composeRule.runOnUiThread { vm.goHome() }
+            settle(600)
+            waiting
+        }
+        assertEquals(emptyList<String>(), left)
+
+        val mixed = take("a.jpg", "b.jpg", "c.pdf")
+        count("2 photos et 1 PDF", 1)
+        assertEquals(ToolRegistry.PDF_JOIN, mixed.first())
+        assertEquals(false, ToolRegistry.COLLAGE in mixed)
+        shot("import_mixed")
+
+        take("a.jpg", "chat.txt", "v.mp4")
+        assertEquals("a chat shared with its photos is the chat", DocType.WHATSAPP, vm.imported!!.type)
+        assertEquals(1, vm.imported!!.all.size)
+    }
+
     /** Every tool shown for a file takes it: none leaves it waiting. */
     @Test fun everyListedToolTakesItsFile() {
         val vm = start()

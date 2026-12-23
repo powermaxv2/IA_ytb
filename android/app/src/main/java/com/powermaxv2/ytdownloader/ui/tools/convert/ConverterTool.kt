@@ -116,7 +116,7 @@ data class ConverterActions(
 
 /**
  * The Convertisseur (ToolRegistry.CONVERTER). Its state lives in [App.converter], so a conversion keeps going
- * when the user leaves this screen; a file shared to "Convertir avec Gulp" arrives through [MainViewModel.pendingFile].
+ * when the user leaves this screen; a file sent by the home screen arrives through [MainViewModel.pendingFile].
  */
 @Composable
 fun ConverterTool(vm: MainViewModel) {
@@ -124,7 +124,7 @@ fun ConverterTool(vm: MainViewModel) {
     val state by controller.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
 
-    // A file can arrive while the tool is already open (Partager → Convertir avec Gulp): keyed on the URI.
+    // A file can arrive while the tool is already open (Partager → Gulp): keyed on the URI.
     LaunchedEffect(vm.pendingFile) {
         val uri = vm.consumePendingFile(ToolRegistry.CONVERTER) ?: return@LaunchedEffect
         if (!controller.pick(listOf(uri))) vm.toast("Une conversion est en cours : attendez-la ou annulez-la.", success = false)

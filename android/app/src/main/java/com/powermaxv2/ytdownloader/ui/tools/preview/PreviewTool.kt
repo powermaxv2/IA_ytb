@@ -98,7 +98,7 @@ data class PreviewActions(
 private data class OpenRequest(val uri: Uri, val serial: Int)
 
 /**
- * The Aperçu (ToolRegistry.PREVIEW): a file picked here, shared to "Aperçu avec Gulp" or opened with Gulp is
+ * The Aperçu (ToolRegistry.PREVIEW): a file picked here, sent by the home screen or opened with Gulp is
  * read with caps and shown by the viewer of its kind. Nothing is saved; leaving the tool forgets the file.
  */
 @Composable
@@ -116,7 +116,7 @@ fun PreviewTool(vm: MainViewModel) {
         request = OpenRequest(uri, (request?.serial ?: 0) + 1)
     }
 
-    // A file can arrive while the tool is already open (Partager → Aperçu avec Gulp): keyed on the URI.
+    // A file can arrive while the tool is already open (Ouvrir avec → Gulp): keyed on the URI.
     LaunchedEffect(vm.pendingFile) {
         vm.consumePendingFile(ToolRegistry.PREVIEW)?.let { open(it) }
     }

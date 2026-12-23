@@ -122,7 +122,7 @@ data class CompressorActions(
 
 /**
  * The Compresseur (ToolRegistry.COMPRESSOR). Its state lives in [App.compressor], so a compression keeps going when
- * the user leaves this screen; a file shared to "Compresser avec Gulp" arrives through [MainViewModel.pendingFile].
+ * the user leaves this screen; a file sent by the home screen arrives through [MainViewModel.pendingFile].
  */
 @Composable
 fun CompressorTool(vm: MainViewModel) {

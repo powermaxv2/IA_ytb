@@ -7,19 +7,28 @@ import com.powermaxv2.ytdownloader.core.files.ImportedFile
 import com.powermaxv2.ytdownloader.core.files.SafeNames
 import com.powermaxv2.ytdownloader.core.readaloud.SpeechText
 
-/** Name on the document card ("Vidéo"), word of the home title ("Outils vidéo") and colour of the document. */
-class DocLook(val label: String, val word: String, val color: Color)
+/**
+ * Name on the document card ("Vidéo"), word of the home title ("Outils vidéo") and colour of the document; [one] and
+ * [plural] count them ("1 vidéo", "3 vidéos").
+ */
+class DocLook(val label: String, val word: String, val color: Color, val one: String = word, val plural: String = "${one}s", val what: String = "ce fichier") {
+    /** For several files. */
+    val together: DocLook get() = DocLook(label, if (word == "fichier") "fichiers" else word, color, one, plural, "ces fichiers")
+}
+
+/** The look of the whole import: that of its files, or a neutral one when they differ. */
+val ImportedFile.look: DocLook get() = (commonType ?: DocType.OTHER).look.let { if (more.isEmpty()) it else it.together }
 
 val DocType.look: DocLook
     get() = when (this) {
         DocType.VIDEO -> DocLook("Vidéo", "vidéo", Color(0xFFFF3B30))
-        DocType.GIF -> DocLook("GIF animé", "GIF", Color(0xFFE0308A))
-        DocType.WHATSAPP -> DocLook("Discussion WhatsApp", "WhatsApp", Color(0xFF1FA855))
-        DocType.SOCIAL -> DocLook("Données d'une appli", "Rewind", Color(0xFFE8487A))
-        DocType.PDF -> DocLook("Document PDF", "PDF", Color(0xFFE2321F))
+        DocType.GIF -> DocLook("GIF animé", "GIF", Color(0xFFE0308A), "GIF", "GIF")
+        DocType.WHATSAPP -> DocLook("Discussion WhatsApp", "WhatsApp", Color(0xFF1FA855), "discussion", "discussions")
+        DocType.SOCIAL -> DocLook("Données d'une appli", "Rewind", Color(0xFFE8487A), "export", "exports")
+        DocType.PDF -> DocLook("Document PDF", "PDF", Color(0xFFE2321F), "PDF", "PDF")
         DocType.PHOTO -> DocLook("Photo", "photo", Color(0xFFF08A12))
-        DocType.AUDIO -> DocLook("Son", "audio", Color(0xFF8A4FE8))
-        DocType.ZIP -> DocLook("Archive ZIP", "ZIP", Color(0xFFA9713A))
+        DocType.AUDIO -> DocLook("Son", "audio", Color(0xFF8A4FE8), "son", "sons")
+        DocType.ZIP -> DocLook("Archive ZIP", "ZIP", Color(0xFFA9713A), "ZIP", "ZIP")
         DocType.TEXT -> DocLook("Texte", "texte", Color(0xFF3B82E0))
         DocType.OTHER -> DocLook("Fichier", "fichier", Color(0xFF8A6A5E))
     }
@@ -76,9 +85,33 @@ object FileTools {
         }
     }
 
-    /** The tools of [from] that are out and take [doc]. */
+    /** The tools that take several files at once. */
+    private val many = setOf(
+        ToolRegistry.COMPRESSOR, ToolRegistry.PDF_JOIN, ToolRegistry.WIPER, ToolRegistry.IMAGE_RESIZER, ToolRegistry.COLLAGE,
+        ToolRegistry.STICKERS, ToolRegistry.SLIDESHOW, ToolRegistry.DOSSIER, ToolRegistry.WARRANTIES, ToolRegistry.VAULT, ToolRegistry.RENAMER,
+    )
+
+    /** What several files are most often sent for: becoming one. */
+    private val together = setOf(ToolRegistry.COLLAGE, ToolRegistry.PDF_JOIN, ToolRegistry.SLIDESHOW)
+
+    /** The tools of [from] that are out and take [doc]; for several files, those that take them all together. */
     fun of(doc: ImportedFile, from: List<GulpTool>): List<GulpTool> {
         val out = from.filter { it.available }.associateBy { it.id }
-        return ids(doc.type, doc.kind, doc.file.name, doc.file.mime).mapNotNull(out::get)
+        val lists = doc.all.map { ids(it.type, it.kind, it.file.name, it.file.mime) }
+        val first = lists.first()
+        val ids = if (lists.size == 1) {
+            first
+        } else {
+            val takes = if (doc.commonType == DocType.SOCIAL) many + ToolRegistry.REWIND else many
+            first.filter { id -> id in takes && lists.all { id in it } }.sortedBy { it !in together }
+        }
+        return ids.mapNotNull(out::get)
+    }
+
+    /** "3 photos", "2 vidéos et 1 PDF", "12 fichiers". */
+    fun describe(docs: List<ImportedFile>): String {
+        val types = docs.groupingBy { it.type }.eachCount().toList().sortedByDescending { it.second }
+        if (types.size > 2) return "${docs.size} fichiers"
+        return types.joinToString(" et ") { (type, n) -> "$n ${if (n > 1) type.look.plural else type.look.one}" }
     }
 }

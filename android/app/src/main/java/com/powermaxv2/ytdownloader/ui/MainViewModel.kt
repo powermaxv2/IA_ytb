@@ -33,6 +33,7 @@ import com.powermaxv2.ytdownloader.core.VideoContainer
 import com.powermaxv2.ytdownloader.core.VideoInfo
 import com.powermaxv2.ytdownloader.core.commonArguments
 import com.powermaxv2.ytdownloader.core.files.CacheCleaner
+import com.powermaxv2.ytdownloader.core.files.DocType
 import com.powermaxv2.ytdownloader.core.files.ImportedFile
 import com.powermaxv2.ytdownloader.core.str
 import com.powermaxv2.ytdownloader.ui.hub.Favorites
@@ -41,7 +42,11 @@ import com.yausername.youtubedl_android.YoutubeDLException
 import java.util.Locale
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
@@ -180,7 +185,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private data class PendingFiles(val tool: String, val uris: List<Uri>)
 
     /**
-     * Files handed to a tool from outside (Partager → "Convertir avec Gulp" / "Aperçu avec Gulp", Ouvrir avec) or by
+     * Files handed to a tool from outside (Ouvrir avec), by the home screen, or by
      * another tool ("Envoyer vers"), waiting for that tool's screen to take them with [consumePendingFiles]. They are
      * addressed: the tool being left is still on screen during the transition and must not take them. Never persisted.
      */
@@ -223,21 +228,45 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private var importJob: Job? = null
 
-    /** Looks at [uri] (a content:// URI), then shows its tools on the home screen; it replaces the previous file. */
-    fun importFile(uri: Uri) {
+    /** Files shared to Gulp: the home screen shows what can be done with them. */
+    fun receiveFiles(uris: List<Uri>) {
+        goHome()
+        importFiles(uris, shared = true)
+    }
+
+    fun importFile(uri: Uri) = importFiles(listOf(uri))
+
+    /** Looks at [uris] (content:// URIs), then shows their tools on the home screen; they replace the previous files. */
+    fun importFiles(uris: List<Uri>, shared: Boolean = false) {
+        val wanted = uris.distinct()
+        if (wanted.isEmpty()) return
         importJob?.cancel()
         importing = true
         importJob = viewModelScope.launch {
-            try {
-                imported = withContext(Dispatchers.IO) { ImportedFile.read(app, uri) }
+            val read = readFiles(wanted.take(ImportedFile.MAX_FILES))
+            val lost = read.count { it == null }
+            // WhatsApp may send a chat along with all its photos: it is the chat that is shared.
+            val files = read.filterNotNull().let { all -> all.singleOrNull { it.type == DocType.WHATSAPP }?.takeIf { shared }?.let(::listOf) ?: all }
+            if (files.isNotEmpty()) {
+                imported = files.first().copy(more = files.drop(1))
                 removedFile = null
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                toast("Ce fichier ne peut pas être lu.", success = false)
+            }
+            when {
+                wanted.size == 1 && lost == 1 -> toast("Ce fichier ne peut pas être lu.", success = false)
+                files.isEmpty() -> toast("Ces fichiers ne peuvent pas être lus.", success = false)
+                lost > 0 -> toast(if (lost > 1) "$lost fichiers illisibles, laissés de côté." else "1 fichier illisible, laissé de côté.", success = false)
+                wanted.size > ImportedFile.MAX_FILES -> toast("${ImportedFile.MAX_FILES} fichiers au plus à la fois.", success = false)
             }
             importing = false
         }
+    }
+
+    /** What each file is, in the same order; null for one that Android refuses or that is gone. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private suspend fun readFiles(uris: List<Uri>): List<ImportedFile?> = coroutineScope {
+        // A few at a time: each one asks its provider, sometimes a slow one.
+        val io = Dispatchers.IO.limitedParallelism(4)
+        uris.map { uri -> async(io) { runCatching { ImportedFile.read(app, uri) }.getOrNull() } }.awaitAll()
     }
 
     /** Back to the whole home screen; [undoRemoveFile] brings the file back. */

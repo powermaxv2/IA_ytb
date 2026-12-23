@@ -71,32 +71,15 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handleIntent(intent: Intent?) {
-        // A file shared to "Convertir avec Gulp" / "Aperçu avec Gulp" / "Analyser avec Gulp" / "Compresser avec Gulp" /
-        // "Transcrire avec Gulp" or
-        // opened with Gulp: the
-        // alias says which tool.
-        val fileTool = when (intent?.component?.className) {
-            CONVERT_ENTRY -> ToolRegistry.CONVERTER
-            PREVIEW_ENTRY -> ToolRegistry.PREVIEW
-            CHAT_ENTRY -> ToolRegistry.CHAT_STATS
-            COMPRESS_ENTRY -> ToolRegistry.COMPRESSOR
-            VOICE_ENTRY -> ToolRegistry.VOICE_TEXT
-            // A .txt file without a link shared to "Télécharger avec Gulp": a WhatsApp export "Sans médias". The
-            // .txt cannot have its own alias: a second SEND text/plain filter made some phones refuse the APK.
-            else -> ToolRegistry.CHAT_STATS.takeIf { intent != null && isSharedTextFile(intent) }
-        }
-        if (fileTool != null) {
-            val uri = when (intent?.action) {
-                Intent.ACTION_SEND -> sharedStream(intent)
-                Intent.ACTION_VIEW -> intent.data
-                else -> null
-            }
+        val opened = intent?.action == Intent.ACTION_VIEW && intent.component?.className == PREVIEW_ENTRY
+        val shared = if (intent == null || opened) emptyList() else sharedFiles(intent)
+        if (opened || shared.isNotEmpty()) {
             // content:// only: file:// paths (and anything else) could point into our own private files.
-            if (uri != null && uri.scheme == ContentResolver.SCHEME_CONTENT) {
-                viewModel.openToolWithFile(fileTool, uri)
-            } else {
-                viewModel.openTool(fileTool)
-                if (uri != null) viewModel.toast("Ce fichier ne peut pas être ouvert ici.", success = false)
+            val uris = (if (opened) listOfNotNull(intent?.data) else shared).filter { it.scheme == ContentResolver.SCHEME_CONTENT }
+            when {
+                uris.isEmpty() -> viewModel.toast("Ce fichier ne peut pas être ouvert ici.", success = false)
+                opened -> viewModel.openToolWithFile(ToolRegistry.PREVIEW, uris.first())
+                else -> viewModel.receiveFiles(uris)
             }
             return
         }
@@ -115,13 +98,20 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun isSharedTextFile(intent: Intent): Boolean =
-        intent.action == Intent.ACTION_SEND && sharedStream(intent) != null &&
-            intent.getStringExtra(Intent.EXTRA_TEXT)?.contains("http", ignoreCase = true) != true
-
-    private fun sharedStream(intent: Intent): Uri? =
-        IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
-            ?: intent.clipData?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.uri
+    /**
+     * The files of "Partager → Gulp", or a .txt file shared to "Télécharger avec Gulp". A picture that comes with a link
+     * (the YouTube app shares its thumbnail) is a link to download.
+     */
+    private fun sharedFiles(intent: Intent): List<Uri> {
+        val link = intent.getStringExtra(Intent.EXTRA_TEXT)?.contains("http", ignoreCase = true) == true
+        val streams = when (intent.action) {
+            Intent.ACTION_SEND -> listOfNotNull(IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java))
+            Intent.ACTION_SEND_MULTIPLE -> IntentCompat.getParcelableArrayListExtra(intent, Intent.EXTRA_STREAM, Uri::class.java).orEmpty()
+            else -> return emptyList()
+        }
+        if (link && intent.component?.className != SHARE_ENTRY) return emptyList()
+        return streams.ifEmpty { intent.clipData?.let { clip -> (0 until clip.itemCount).mapNotNull { clip.getItemAt(it).uri } }.orEmpty() }
+    }
 
     companion object {
         const val ACTION_SHOW_DOWNLOADS = "com.powermaxv2.ytdownloader.SHOW_DOWNLOADS"
@@ -136,19 +126,10 @@ class MainActivity : ComponentActivity() {
         /** activity-alias of the manifest that the update notification opens. */
         const val UPDATE_ENTRY = "com.powermaxv2.ytdownloader.UpdateEntry"
 
-        /** Exported activity-alias "Convertir avec Gulp" (SEND of any file). */
-        const val CONVERT_ENTRY = "com.powermaxv2.ytdownloader.ConvertEntry"
+        /** Exported activity-alias "Gulp" of the share sheet (SEND and SEND_MULTIPLE of any files). */
+        const val SHARE_ENTRY = "com.powermaxv2.ytdownloader.ShareEntry"
 
-        /** Exported activity-alias "Aperçu avec Gulp" (SEND of any file, VIEW of a content:// file). */
+        /** Exported activity-alias "Ouvrir avec → Gulp" (VIEW of a content:// file). */
         const val PREVIEW_ENTRY = "com.powermaxv2.ytdownloader.PreviewEntry"
-
-        /** Exported activity-alias "Analyser avec Gulp" (SEND of a WhatsApp .zip; a .txt comes to MainActivity). */
-        const val CHAT_ENTRY = "com.powermaxv2.ytdownloader.ChatEntry"
-
-        /** Exported activity-alias "Compresser avec Gulp" (SEND of a photo, video, sound or PDF). */
-        const val COMPRESS_ENTRY = "com.powermaxv2.ytdownloader.CompressEntry"
-
-        /** Exported activity-alias "Transcrire avec Gulp" (SEND of a sound: a WhatsApp voice note, a memo). */
-        const val VOICE_ENTRY = "com.powermaxv2.ytdownloader.VoiceEntry"
     }
 }

@@ -240,7 +240,7 @@ private fun DocCard(doc: ImportedFile, flight: DocFlight, onTrash: () -> Unit, o
     val scope = rememberCoroutineScope()
     val swipe = remember { Animatable(0f) }
     var width by remember { mutableFloatStateOf(1f) }
-    val look = doc.type.look
+    val several = doc.more.isNotEmpty()
     Row(
         Modifier
             .fillMaxWidth()
@@ -266,13 +266,19 @@ private fun DocCard(doc: ImportedFile, flight: DocFlight, onTrash: () -> Unit, o
             .padding(start = 14.dp, top = 12.dp, bottom = 12.dp, end = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        DocTile(doc, Modifier.onGloballyPositioned { if (swipe.value == 0f) flight.icon = it.positionInRoot() })
+        val place = Modifier.onGloballyPositioned { if (swipe.value == 0f) flight.icon = it.positionInRoot() }
+        if (several) DocPile(doc.all, place) else DocTile(doc, place)
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
-            Text(doc.file.name, color = Palette.TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(if (several) FileTools.describe(doc.all) else doc.file.name, color = Palette.TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(2.dp))
             Text(
-                listOfNotNull(look.label, doc.file.size?.let { Fmt.bytes(it.toDouble()) }).joinToString(" · "),
+                listOfNotNull(
+                    // Several names rarely fit: the weight goes first, before they are cut.
+                    doc.weight?.takeIf { several }?.let { Fmt.bytes(it.toDouble()) },
+                    if (several) doc.all.joinToString(limit = 3) { it.file.name } else doc.type.look.label,
+                    doc.weight?.takeIf { !several }?.let { Fmt.bytes(it.toDouble()) },
+                ).joinToString(" · "),
                 color = Palette.TextSecondary,
                 fontSize = 13.sp,
                 maxLines = 1,
@@ -283,23 +289,48 @@ private fun DocCard(doc: ImportedFile, flight: DocFlight, onTrash: () -> Unit, o
             Modifier.size(48.dp).bounceClick(pressedScale = 0.82f, onClick = onTrash),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(Icons.Rounded.DeleteOutline, contentDescription = "Retirer le document", tint = Palette.TextSecondary, modifier = Modifier.size(24.dp))
+            Icon(Icons.Rounded.DeleteOutline, contentDescription = if (several) "Retirer les documents" else "Retirer le document", tint = Palette.TextSecondary, modifier = Modifier.size(24.dp))
+        }
+    }
+}
+
+/** Several files: their icons fan out like cards when they come; the last one says how many are under it. */
+@Composable
+private fun DocPile(docs: List<ImportedFile>, modifier: Modifier = Modifier) {
+    val spread = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { spread.animateTo(1f, spring(dampingRatio = 0.45f, stiffness = 180f)) }
+    val shown = docs.take(3).asReversed()
+    Box(modifier.size(width = TILE + 18.dp, height = TILE + 6.dp), contentAlignment = Alignment.Center) {
+        shown.forEachIndexed { i, doc ->
+            val side = i - (shown.size - 1) / 2f
+            DocTile(
+                doc,
+                Modifier.graphicsLayer {
+                    rotationZ = side * 13f * spread.value
+                    translationX = side * 11.dp.toPx() * spread.value
+                    scaleX = 0.86f
+                    scaleY = 0.86f
+                },
+                if (i == shown.lastIndex && docs.size > shown.size) "+${docs.size - 1}" else doc.badge,
+            )
         }
     }
 }
 
 /** Icon of the file: its extension on its colour. */
 @Composable
-private fun DocTile(doc: ImportedFile, modifier: Modifier = Modifier) {
+private fun DocTile(doc: ImportedFile, modifier: Modifier = Modifier, text: String = doc.badge) {
     val color = doc.type.look.color
     Box(
         modifier
             .size(TILE)
             .clip(RoundedCornerShape(if (LocalSkin.current == Skin.TERMINAL) LocalTokens.current.cardRadius else 15.dp))
+            // Opaque under its tint: the tiles of several files overlap.
+            .background(Palette.Background)
             .background(Brush.linearGradient(listOf(color, color.copy(alpha = 0.78f)))),
         contentAlignment = Alignment.Center,
     ) {
-        Text(doc.badge, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false)
+        Text(text, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false)
     }
 }
 
@@ -358,6 +389,8 @@ internal fun ImportOverlay(import: HomeImport, flight: DocFlight, scrolledFar: (
             exit = slideOutVertically(tween(200)) { it * 2 } + fadeOut(tween(200)),
             modifier = Modifier.align(Alignment.BottomCenter).padding(horizontal = 18.dp).padding(bottom = bottom),
         ) {
+            // Kept while the bar slides away.
+            val gone = remember { import.removed }
             LaunchedEffect(import.removed) {
                 if (import.removed != null) {
                     delay(UNDO_MS)
@@ -368,7 +401,7 @@ internal fun ImportOverlay(import: HomeImport, flight: DocFlight, scrolledFar: (
                 Modifier.toolCard().padding(start = 18.dp, end = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("Document retiré", color = Palette.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                Text(if (gone?.more.isNullOrEmpty()) "Document retiré" else "Documents retirés", color = Palette.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                 Box(
                     Modifier.bounceClick(pressedScale = 0.9f, onClick = import.onUndo).padding(horizontal = 14.dp, vertical = 14.dp),
                 ) {

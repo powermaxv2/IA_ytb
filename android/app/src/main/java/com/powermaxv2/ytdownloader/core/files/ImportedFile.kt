@@ -11,12 +11,26 @@ import java.util.zip.ZipInputStream
 /** What a file imported on the home screen is, as the user names it: it decides the tools shown for it. */
 enum class DocType { VIDEO, GIF, WHATSAPP, SOCIAL, PDF, PHOTO, AUDIO, ZIP, TEXT, OTHER }
 
-/** The file imported on the home screen: [kind] is its raw kind, [type] what it is for the user. */
-data class ImportedFile(val file: LocalFile, val kind: FileKind, val type: DocType) {
+/**
+ * The file imported on the home screen: [kind] is its raw kind, [type] what it is for the user. When several files come
+ * together, this is the first one and [more] holds the others.
+ */
+data class ImportedFile(val file: LocalFile, val kind: FileKind, val type: DocType, val more: List<ImportedFile> = emptyList()) {
+    val all: List<ImportedFile> get() = if (more.isEmpty()) listOf(this) else listOf(copy(more = emptyList())) + more
+
+    /** The type they all have, or null. */
+    val commonType: DocType? get() = type.takeIf { t -> more.all { it.type == t } }
+
+    /** Weight of them all, or null when one is unknown. */
+    val weight: Long? get() = all.fold(0L as Long?) { sum, f -> f.file.size?.let { sum?.plus(it) } }
+
     /** What the file's icon says: "MP4", "PDF"; the first letters of a long extension, "FIC" without one. */
     val badge: String get() = SafeNames.extensionOf(file.name).uppercase(Locale.ROOT).take(4).ifEmpty { "FIC" }
 
     companion object {
+        /** Most files taken at once. */
+        const val MAX_FILES = 100
+
         // Documents that are ZIP files inside: text to read, or files that are not archives for the user.
         private val textZips = setOf("docx", "odt", "epub")
         private val archives = setOf("zip", "jar", "")

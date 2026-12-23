@@ -91,7 +91,7 @@ import kotlinx.coroutines.delay
  */
 @Composable
 fun HomeScreen(vm: MainViewModel, insets: PaddingValues) {
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) vm.importFile(uri) }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris -> vm.importFiles(uris) }
     HomeContent(
         tools = ToolRegistry.tools,
         lastUsedId = vm.lastToolId,
@@ -99,8 +99,8 @@ fun HomeScreen(vm: MainViewModel, insets: PaddingValues) {
         onStar = { vm.toggleFavorite(it.id) },
         onOpen = { tool ->
             // With a file on the home screen, the tool opens on it.
-            val file = vm.imported?.file
-            if (file != null) vm.openToolWithFile(tool.id, file.uri) else vm.openTool(tool.id)
+            val files = vm.imported?.all?.map { it.file.uri }
+            if (files != null) vm.openToolWithFiles(tool.id, files) else vm.openTool(tool.id)
         },
         onSettings = vm::openSettings,
         contentPadding = PaddingValues(
@@ -203,7 +203,7 @@ fun HomeContent(
     }
     BackHandler(enabled = doc != null) { remove() }
     CompositionLocalProvider(LocalJustStarred provides justStarred, LocalBobClock provides bobClock, LocalEntranceSkipped provides scrolled) {
-        DocGlow(doc?.type?.look?.color)
+        DocGlow(doc?.look?.color)
         // Lazy: only the cards on screen exist, so opening the home screen and scrolling it stay light with 45 tools.
         LazyColumn(
             state = list,
@@ -223,7 +223,7 @@ fun HomeContent(
                             if (doc == null) {
                                 SkinHomeHeader(ready.size, catalog.upcoming.size, onSettings)
                             } else {
-                                SkinHomeHeader(docTools.size, 0, onSettings, doc.type.look)
+                                SkinHomeHeader(docTools.size, 0, onSettings, doc.look)
                             }
                         }
                     }
@@ -243,8 +243,8 @@ fun HomeContent(
                 }
                 val rest = docTools.drop(1)
                 if (rest.isNotEmpty()) {
-                    section("file:rest") { SkinHomeSection("Aussi pour ce fichier", order = 1) }
-                    bubbles("file:${doc.type}", rest, catalog, firstOrder = 2, stars, onOpen, glide)
+                    section("file:rest") { SkinHomeSection("Aussi pour ${doc.look.what}", order = 1) }
+                    bubbles("file:${doc.commonType}:${doc.more.isEmpty()}", rest, catalog, firstOrder = 2, stars, onOpen, glide)
                 }
                 return@LazyColumn
             }
@@ -495,8 +495,8 @@ internal fun upcomingText(count: Int): String = "$count à venir"
 /** "1 outil trouvé", "3 outils trouvés", "Aucun outil trouvé". */
 internal fun homeCountText(ready: Int, upcoming: Int, doc: DocLook?): String = when {
     doc == null -> "${readyText(ready)} · ${upcomingText(upcoming)}"
-    ready > 1 -> "$ready outils pour ce fichier"
-    else -> "$ready outil pour ce fichier"
+    ready > 1 -> "$ready outils pour ${doc.what}"
+    else -> "$ready outil pour ${doc.what}"
 }
 
 internal fun resultsText(count: Int): String = when (count) {

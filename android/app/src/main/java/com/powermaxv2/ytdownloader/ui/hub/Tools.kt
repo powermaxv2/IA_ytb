@@ -130,16 +130,16 @@ class GulpTool(
 object ToolRegistry {
     const val DOWNLOADER = "downloader"
 
-    /** File converter (images, audio, video, documents). Also the target of "Partager → Convertir avec Gulp". */
+    /** File converter (images, audio, video, documents). */
     const val CONVERTER = "converter"
 
-    /** File preview (images, PDF, text, ZIP contents, media info). Also "Partager → Aperçu avec Gulp" / "Ouvrir avec". */
+    /** File preview (images, PDF, text, ZIP contents, media info). Also "Ouvrir avec → Gulp". */
     const val PREVIEW = "preview"
 
     /** "Vu, répondu": who answers fastest in a WhatsApp discussion export. Also reached by sharing the export to Gulp. */
     const val CHAT_STATS = "chat-stats"
 
-    /** File compressor (photos, videos, sounds, PDF, or several files in one ZIP). Also "Partager → Compresser avec Gulp". */
+    /** File compressor (photos, videos, sounds, PDF, or several files in one ZIP). */
     const val COMPRESSOR = "compressor"
 
     /** QR codes: read one (camera or picture), or create one for a link, a text, a Wi-Fi network or a contact. */
@@ -157,7 +157,7 @@ object ToolRegistry {
     /** Assembleur PDF: several PDF and photos in one, pages moved, turned or removed, or a PDF cut in several. */
     const val PDF_JOIN = "pdf-join"
 
-    /** Vocaux en texte: writes down a voice note (WhatsApp, memo), offline. Also "Partager → Transcrire avec Gulp". */
+    /** Vocaux en texte: writes down a voice note (WhatsApp, memo), offline. */
     const val VOICE_TEXT = "voice-text"
 
     /** Nettoyeur WhatsApp: finds WhatsApp's duplicates and big media in its folder, and deletes what the user checks. */
