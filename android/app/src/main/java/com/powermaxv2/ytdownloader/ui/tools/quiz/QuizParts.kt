@@ -131,7 +131,7 @@ internal fun IdleStep(actions: QuizActions) {
                         .background(LocalAccent.current.tint(0.18f)),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text("${i + 1}", color = LocalAccent.current.start, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
+                    Text("${i + 1}", color = LocalAccent.current.start, fontSize = 12.sp, lineHeight = 14.sp, fontWeight = FontWeight.ExtraBold)
                 }
                 Spacer(Modifier.width(12.dp))
                 Text(line, color = Palette.TextPrimary, fontSize = 13.5.sp, lineHeight = 19.sp, modifier = Modifier.weight(1f))

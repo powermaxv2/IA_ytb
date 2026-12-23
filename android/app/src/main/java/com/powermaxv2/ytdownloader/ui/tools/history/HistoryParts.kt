@@ -1,5 +1,6 @@
 package com.powermaxv2.ytdownloader.ui.tools.history
 
+import com.powermaxv2.ytdownloader.ui.FitText
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
@@ -213,13 +214,12 @@ private fun MilestoneBar(savings: SavingsState) {
         Spacer(Modifier.height(4.dp))
         Row(Modifier.fillMaxWidth()) {
             for (level in 1..count) {
-                Text(
+                FitText(
                     SavingsFacts.milestoneLabel(level),
                     color = if (level <= savings.level) accent.start else Palette.TextTertiary,
                     fontSize = 10.5.sp,
                     fontWeight = if (level <= savings.level) FontWeight.Bold else FontWeight.Normal,
                     textAlign = TextAlign.End,
-                    maxLines = 1,
                     modifier = Modifier
                         .weight(1f)
                         .padding(end = 3.dp),
@@ -321,7 +321,7 @@ internal fun HistorySearchField(text: String, onText: (String) -> Unit) {
                 .semantics { contentDescription = "Chercher dans le ventre" },
             decorationBox = { inner ->
                 Box(contentAlignment = Alignment.CenterStart) {
-                    if (text.isEmpty()) Text("Un nom, un outil…", color = Palette.TextTertiary, fontSize = 15.sp, maxLines = 1)
+                    if (text.isEmpty()) Text("Un nom, un outil…", color = Palette.TextTertiary, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     inner()
                 }
             },
@@ -381,7 +381,7 @@ internal fun HistoryRow(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                if (!exists) Text("Introuvable : supprimé ou déplacé", color = Palette.Danger, fontSize = 12.5.sp, maxLines = 1)
+                if (!exists) Text("Introuvable : supprimé ou déplacé", color = Palette.Danger, fontSize = 12.5.sp, lineHeight = 17.sp)
             }
             Icon(
                 Icons.Rounded.ExpandMore,
@@ -431,7 +431,7 @@ private fun RowAction(icon: ImageVector, label: String, modifier: Modifier, desc
         verticalArrangement = Arrangement.spacedBy(3.dp),
     ) {
         Icon(icon, contentDescription = null, tint = LocalAccent.current.start, modifier = Modifier.size(20.dp))
-        Text(label, color = Palette.TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+        FitText(label, color = Palette.TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(horizontal = 4.dp))
     }
 }
 
@@ -491,7 +491,7 @@ internal fun UndoBar(text: String, onUndo: () -> Unit) {
             .padding(start = 18.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(text, color = tokens.toastText, fontSize = 14.sp, maxLines = 1)
+        Text(text, color = tokens.toastText, fontSize = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
         Box(
             Modifier
                 .height(52.dp)

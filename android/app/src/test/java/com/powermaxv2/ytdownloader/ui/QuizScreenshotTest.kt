@@ -36,6 +36,7 @@ import com.powermaxv2.ytdownloader.ui.tools.quiz.CHAT_QUIZ_SUBTITLE
 import com.powermaxv2.ytdownloader.ui.tools.quiz.CHAT_QUIZ_TITLE
 import com.powermaxv2.ytdownloader.ui.tools.quiz.QuizActions
 import com.powermaxv2.ytdownloader.ui.tools.quiz.QuizContent
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -124,8 +125,32 @@ class QuizScreenshotTest {
         QuizCard.draw(RuntimeEnvironment.getApplication(), game) { personColor(it).toArgb() }.captureRoboImage("build/outputs/roborazzi/quiz_card.png")
     }
 
-    private fun content(skin: Skin, state: () -> QuizUiState) = composeRule.setContent {
-        AppTheme(Platform.YOUTUBE, skin) {
+    // A 320 dp phone with big letters: nothing is cut.
+    @Test fun smallIdle() = small("quiz_idle", QuizUiState())
+    @Test fun smallSetup() = small("quiz_setup", setup)
+    @Test fun smallPass() = small("quiz_pass", playing(game()))
+    @Test fun smallQuestion() = small("quiz_question", playing(game(long = true).show(), QuizTimer.LONG, 14_300))
+    @Test fun smallReveal() = small("quiz_reveal", playing(wrong(game())))
+    @Test fun smallPodium() = small("quiz_podium", over("Léa" to 5, "Maximilien-Alexandre" to 5, "Inès" to 2, "Théo" to 1))
+
+    private fun small(name: String, state: QuizUiState) {
+        smallPhoneBigLetters()
+        composeRule.mainClock.autoAdvance = false
+        var skin by mutableStateOf(Skin.CLASSIC)
+        content({ skin }) { state }
+        val cut = Skin.entries.flatMap { s ->
+            skin = s
+            Snapshot.sendApplyNotifications()
+            composeRule.mainClock.advanceTimeBy(6_000)
+            composeRule.cutTexts("${s.name.lowercase()}_$name", setOf("Maximilien-Alexandre"))
+        }
+        assertEquals(emptyList<String>(), cut)
+    }
+
+    private fun content(skin: Skin, state: () -> QuizUiState) = content({ skin }, state)
+
+    private fun content(skin: () -> Skin, state: () -> QuizUiState) = composeRule.setContent {
+        AppTheme(Platform.YOUTUBE, skin()) {
             Box(Modifier.fillMaxSize()) {
                 SkinBackground()
                 ToolScaffold(

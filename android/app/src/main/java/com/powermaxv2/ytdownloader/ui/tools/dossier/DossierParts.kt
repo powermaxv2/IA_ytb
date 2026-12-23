@@ -1,5 +1,6 @@
 package com.powermaxv2.ytdownloader.ui.tools.dossier
 
+import com.powermaxv2.ytdownloader.ui.FitText
 import android.graphics.Bitmap
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
@@ -85,6 +86,8 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.powermaxv2.ytdownloader.core.Skin
@@ -113,7 +116,9 @@ import kotlin.math.min
 // Pieces of "Mon dossier": the stepper, the model tiles, the editable list, the strips of pages, and the envelope
 // that swallows the sheets and closes. Everything stands still when nothing happens.
 
-internal val PIECE_ROW = 60.dp
+/** Tall enough for a name on two lines, also with big letters. */
+internal val pieceRow: Dp
+    @Composable get() = 60.dp * LocalDensity.current.fontScale.coerceIn(1f, 2f)
 internal const val ENVELOPE_SHEETS = 4
 
 // MARK: - Stepper
@@ -168,12 +173,12 @@ internal fun DossierStepper(step: DossierStep, enabled: Boolean, onStep: (Dossie
                     Text("${s.ordinal + 1}", color = if (on) Palette.OnAccent else Palette.TextSecondary, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
                 }
                 Spacer(Modifier.height(6.dp))
-                Text(
+                FitText(
                     if (terminal) s.label.uppercase() else s.label,
                     color = if (s == step) Palette.TextPrimary else Palette.TextSecondary,
                     fontSize = 12.sp,
                     fontWeight = if (s == step) FontWeight.Bold else FontWeight.Medium,
-                    maxLines = 1,
+                    modifier = Modifier.padding(horizontal = 3.dp),
                 )
             }
         }
@@ -223,12 +228,11 @@ internal fun KindTile(kind: DossierKind, chosen: Boolean, modifier: Modifier, on
     ) {
         Icon(kind.icon, contentDescription = null, tint = accent.start, modifier = Modifier.size(26.dp))
         Spacer(Modifier.width(10.dp))
-        Text(
+        FitText(
             if (terminal) kind.label.uppercase() else kind.label,
             color = Palette.TextPrimary,
             fontSize = 17.sp,
             fontWeight = FontWeight.ExtraBold,
-            maxLines = 1,
         )
     }
 }
@@ -243,7 +247,7 @@ internal fun PieceRow(piece: DossierPiece, first: Boolean, last: Boolean, action
             sure = false
         }
     }
-    Row(modifier.fillMaxWidth().height(PIECE_ROW), verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier.fillMaxWidth().height(pieceRow), verticalAlignment = Alignment.CenterVertically) {
         if (sure) {
             Text(
                 "Retirer aussi ${DossierPlan.pagesText(piece.pages.size)} ?",
@@ -389,28 +393,28 @@ internal fun PieceButton(text: String, icon: ImageVector, description: String, m
             .height(48.dp)
             .clip(shape)
             .background(Palette.Surface2)
-            .border(1.dp, Palette.Stroke, shape),
+            .border(1.dp, Palette.Stroke, shape)
+            .padding(horizontal = 6.dp),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(8.dp))
-        Text(
+        FitText(
             if (terminal) text.uppercase() else text,
             color = Palette.TextPrimary,
             fontSize = if (terminal) 13.sp else 14.5.sp,
             fontWeight = FontWeight.SemiBold,
-            maxLines = 1,
         )
     }
 }
 
 /** A round button with its name under it. */
 @Composable
-internal fun LabelledTool(icon: ImageVector, label: String, danger: Boolean = false, onClick: () -> Unit) {
+internal fun LabelledTool(icon: ImageVector, label: String, modifier: Modifier = Modifier, danger: Boolean = false, onClick: () -> Unit) {
     val terminal = LocalSkin.current == Skin.TERMINAL
     val shape = if (terminal) RoundedCornerShape(3.dp) else CircleShape
-    Column(Modifier.bounceClick(pressedScale = 0.88f, onClick = onClick), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(modifier.bounceClick(pressedScale = 0.88f, onClick = onClick), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
             Modifier
                 .size(50.dp)
@@ -422,7 +426,7 @@ internal fun LabelledTool(icon: ImageVector, label: String, danger: Boolean = fa
             Icon(icon, contentDescription = null, tint = if (danger) Palette.Danger else Palette.TextPrimary, modifier = Modifier.size(22.dp))
         }
         Spacer(Modifier.height(6.dp))
-        Text(if (terminal) label.uppercase() else label, color = Palette.TextSecondary, fontSize = 12.sp, maxLines = 1)
+        FitText(if (terminal) label.uppercase() else label, color = Palette.TextSecondary, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 2.dp))
     }
 }
 

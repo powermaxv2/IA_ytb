@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -106,8 +108,30 @@ class WarrantyScreenshotTest {
         file.outputStream().use { WarrantyExport.sheet(washer, photo).compress(Bitmap.CompressFormat.JPEG, 80, it) }
     }
 
-    private fun show(skin: Skin, state: WarrantyUiState, alerts: Boolean, actions: WarrantyActions) = composeRule.setContent {
-        AppTheme(Platform.YOUTUBE, skin) {
+    // A 320 dp phone with big letters: nothing is cut.
+    @Test fun smallEmpty() = small("warranty_empty", empty)
+    @Test fun smallList() = small("warranty_list", list.copy(undo = washer, draft = draft))
+    @Test fun smallCard() = small("warranty_card", card)
+    @Test fun smallEdit() = small("warranty_edit", edit)
+
+    private fun small(name: String, state: WarrantyUiState) {
+        smallPhoneBigLetters()
+        composeRule.mainClock.autoAdvance = false
+        val skin = mutableStateOf(Skin.CLASSIC)
+        show({ skin.value }, state, true, WarrantyActions())
+        val cut = Skin.entries.flatMap { s ->
+            skin.value = s
+            Snapshot.sendApplyNotifications()
+            composeRule.mainClock.advanceTimeBy(3_000)
+            composeRule.cutTexts("${s.name.lowercase()}_$name", items.map { it.name }.toSet())
+        }
+        assertEquals(emptyList<String>(), cut)
+    }
+
+    private fun show(skin: Skin, state: WarrantyUiState, alerts: Boolean, actions: WarrantyActions) = show({ skin }, state, alerts, actions)
+
+    private fun show(skin: () -> Skin, state: WarrantyUiState, alerts: Boolean, actions: WarrantyActions) = composeRule.setContent {
+        AppTheme(Platform.YOUTUBE, skin()) {
             Box(Modifier.fillMaxSize()) {
                 SkinBackground()
                 CompositionLocalProvider(

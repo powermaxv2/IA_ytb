@@ -262,7 +262,7 @@ private fun ModelStep(draft: DossierDraft?, actions: DossierActions) {
         LazyColumn(
             state = rememberLazyListState(),
             userScrollEnabled = false,
-            modifier = Modifier.fillMaxWidth().height(PIECE_ROW * draft.pieces.size),
+            modifier = Modifier.fillMaxWidth().height(pieceRow * draft.pieces.size),
         ) {
             itemsIndexed(draft.pieces, key = { _, p -> p.id }) { i, piece ->
                 PieceRow(piece, first = i == 0, last = i == draft.pieces.lastIndex, actions, Modifier.animateItem())
@@ -376,10 +376,10 @@ private fun CropStep(state: DossierUiState, draft: DossierDraft, page: DossierPa
         }
     }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-        LabelledTool(Icons.Rounded.Rotate90DegreesCw, "Tourner") { actions.onRotate(page.id) }
-        if (framed && page.detected != null) LabelledTool(Icons.Rounded.AutoFixHigh, "Cadre auto") { actions.onAutoQuad(page.id) }
-        if (framed) LabelledTool(Icons.Rounded.CropFree, "Tout garder") { actions.onFullQuad(page.id) }
-        LabelledTool(Icons.Rounded.DeleteOutline, "Retirer", danger = true) { actions.onRemovePage(page.id) }
+        LabelledTool(Icons.Rounded.Rotate90DegreesCw, "Tourner", Modifier.weight(1f)) { actions.onRotate(page.id) }
+        if (framed && page.detected != null) LabelledTool(Icons.Rounded.AutoFixHigh, "Cadre auto", Modifier.weight(1f)) { actions.onAutoQuad(page.id) }
+        if (framed) LabelledTool(Icons.Rounded.CropFree, "Tout garder", Modifier.weight(1f)) { actions.onFullQuad(page.id) }
+        LabelledTool(Icons.Rounded.DeleteOutline, "Retirer", Modifier.weight(1f), danger = true) { actions.onRemovePage(page.id) }
     }
     if (!page.pdf) {
         Row(

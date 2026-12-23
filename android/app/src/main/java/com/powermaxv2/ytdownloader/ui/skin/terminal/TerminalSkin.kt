@@ -1,5 +1,6 @@
 package com.powermaxv2.ytdownloader.ui.skin.terminal
 
+import com.powermaxv2.ytdownloader.ui.FitText
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithCache
@@ -177,7 +178,7 @@ internal fun TermLabel(text: String, modifier: Modifier = Modifier, color: Color
     val count by rememberTyped(text, charMs = 28)
     val typing = typed && count < text.length
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        Text(if (typed) text.take(count) else text, color = color, fontSize = 12.sp, letterSpacing = 1.5.sp, maxLines = 1)
+        Text(if (typed) text.take(count) else text, color = color, fontSize = 12.sp, letterSpacing = 1.5.sp, maxLines = 2)
         if (typing) {
             Text("▌", color = LocalAccent.current.start, fontSize = 12.sp, maxLines = 1)
         }
@@ -237,18 +238,16 @@ internal fun TermButton(
                 }
             } else {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(
+                    FitText(
                         text,
                         color = ink,
                         fontSize = if (big) 19.sp else 14.sp,
                         fontWeight = if (big) FontWeight.Normal else FontWeight.Bold,
                         fontFamily = if (big) tokens.display else tokens.body,
                         letterSpacing = if (big) 0.5.sp else 1.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
                     )
                     subtitle?.let {
-                        Text(it, color = ink.copy(alpha = 0.75f), fontSize = 11.sp, letterSpacing = 0.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        FitText(it, color = ink.copy(alpha = 0.75f), fontSize = 11.sp, letterSpacing = 0.5.sp)
                     }
                 }
             }

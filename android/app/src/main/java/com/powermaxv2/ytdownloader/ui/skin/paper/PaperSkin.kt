@@ -1,5 +1,6 @@
 package com.powermaxv2.ytdownloader.ui.skin.paper
 
+import com.powermaxv2.ytdownloader.ui.FitText
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.unit.IntOffset
 import com.powermaxv2.ytdownloader.ui.hub.HomeLink
@@ -209,10 +210,10 @@ internal fun PaperButton(
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         icon?.let { Icon(it, contentDescription = null, tint = onAccent, modifier = Modifier.size(22.dp)) }
-                        Text(text, color = onAccent, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        FitText(text, color = onAccent, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
                     }
                     subtitle?.let {
-                        Text(it, color = onAccent.copy(alpha = 0.85f), fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        FitText(it, color = onAccent.copy(alpha = 0.85f), fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
                     }
                 }
             }

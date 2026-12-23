@@ -108,6 +108,29 @@ class DossierScreenshotTest {
         composeRule.onRoot().captureRoboImage("build/outputs/roborazzi/classic_dossier_closing.png")
     }
 
+    // A 320 dp phone with big letters: nothing is cut.
+    @Test fun smallModel() = small("dossier_1", at(DossierStep.MODEL))
+    @Test fun smallPieces() = small("dossier_2", at(DossierStep.PIECES))
+    @Test fun smallCrop() = small("dossier_crop", at(DossierStep.PIECES, DossierPhase.Crop(draft.pages[1].id)).copy(editorImage = payslip))
+    @Test fun smallProtect() = small("dossier_3", at(DossierStep.PROTECT))
+    @Test fun smallMask() = small("dossier_mask", masking)
+    @Test fun smallMake() = small("dossier_4", at(DossierStep.MAKE))
+    @Test fun smallDone() = small("dossier_done", at(DossierStep.MAKE, tooHeavy))
+
+    private fun small(name: String, shown: DossierUiState) {
+        smallPhoneBigLetters()
+        state = shown
+        var skin by mutableStateOf(Skin.CLASSIC)
+        show({ skin }, DossierActions())
+        val cut = Skin.entries.flatMap { s ->
+            skin = s
+            composeRule.mainClock.advanceTimeBy(3_000)
+            composeRule.waitForIdle()
+            composeRule.cutTexts("${s.name.lowercase()}_$name")
+        }
+        assertEquals(emptyList<String>(), cut)
+    }
+
     @Test fun cover() {
         val page = Bitmap.createBitmap(910, 1287, Bitmap.Config.ARGB_8888)
         DossierCover.draw(page, draft.copy(name = "Dossier de Léa Martin"), "23/12/2026")
@@ -125,8 +148,10 @@ class DossierScreenshotTest {
         composeRule.runOnIdle { assertEquals(1, erased) }
     }
 
-    private fun show(skin: Skin, actions: DossierActions) = composeRule.setContent {
-        AppTheme(Platform.YOUTUBE, skin) {
+    private fun show(skin: Skin, actions: DossierActions) = show({ skin }, actions)
+
+    private fun show(skin: () -> Skin, actions: DossierActions) = composeRule.setContent {
+        AppTheme(Platform.YOUTUBE, skin()) {
             Box(Modifier.fillMaxSize()) {
                 SkinBackground()
                 CompositionLocalProvider(LocalSendTarget provides SendTarget(ToolRegistry.DOSSIER) { _, _ -> }) {

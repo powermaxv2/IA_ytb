@@ -196,17 +196,10 @@ fun PrimaryButton(
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                         icon?.let { Icon(it, contentDescription = null, tint = onAccent, modifier = Modifier.size(21.dp)) }
-                        Text(
-                            text,
-                            color = onAccent,
-                            fontWeight = FontWeight.Medium,
-                            fontSize = 16.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
+                        FitText(text, color = onAccent, fontSize = 16.sp, fontWeight = FontWeight.Medium)
                     }
                     subtitle?.let {
-                        Text(it, color = onAccent.copy(alpha = onAccent.alpha * 0.85f), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        FitText(it, color = onAccent.copy(alpha = onAccent.alpha * 0.85f), fontSize = 12.sp)
                     }
                 }
             }
@@ -242,7 +235,7 @@ fun TonalButton(
         } else {
             icon?.let { Icon(it, contentDescription = null, tint = tint, modifier = Modifier.size(iconSize)) }
         }
-        Text(text, color = tint, fontSize = if (compact) 13.sp else 14.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+        FitText(text, color = tint, fontSize = if (compact) 13.sp else 14.sp, fontWeight = FontWeight.Medium)
     }
 }
 

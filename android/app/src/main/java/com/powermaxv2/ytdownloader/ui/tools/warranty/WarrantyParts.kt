@@ -1,5 +1,7 @@
 package com.powermaxv2.ytdownloader.ui.tools.warranty
 
+import androidx.compose.ui.platform.LocalDensity
+import com.powermaxv2.ytdownloader.ui.FitText
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
@@ -221,7 +223,7 @@ internal fun WarrantyRow(w: Warranty, today: LocalDate, index: Int, onClick: () 
                 color = if (WarrantyDates.daysLeft(w.end, today) in 0..30) Palette.Danger else Palette.TextSecondary,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Medium,
-                maxLines = 1,
+                lineHeight = 19.sp,
             )
             Text(
                 listOf(w.store, (if (over) "le " else "jusqu'au ") + WarrantyDates.long(w.end)).filter { it.isNotBlank() }.joinToString(" · "),
@@ -262,7 +264,7 @@ internal fun SearchField(query: String, onQuery: (String) -> Unit, modifier: Mod
         Icon(Icons.Rounded.Search, contentDescription = null, tint = Palette.TextTertiary, modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(10.dp))
         Box(Modifier.weight(1f)) {
-            if (query.isEmpty()) Text("Objet, magasin, note…", color = Palette.TextTertiary, fontSize = 15.sp, maxLines = 1)
+            if (query.isEmpty()) Text("Objet, magasin, note…", color = Palette.TextTertiary, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             BasicTextField(
                 value = query,
                 onValueChange = { onQuery(it.take(60)) },
@@ -471,6 +473,14 @@ private fun Dashes() {
 @Composable
 private fun TicketLine(label: String, value: String) {
     val ink = ticketInk()
+    // With big letters there is no room for both on one line: the value goes under its label.
+    if (LocalDensity.current.fontScale > 1.25f) {
+        Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) { }) {
+            Text(label, color = ink.copy(alpha = 0.65f), fontSize = 13.sp, fontFamily = ticketFont())
+            Text(value, color = ink, fontSize = 13.sp, fontWeight = FontWeight.Bold, fontFamily = ticketFont())
+        }
+        return
+    }
     Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) { }, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(label, color = ink.copy(alpha = 0.65f), fontSize = 13.sp, fontFamily = ticketFont())
         Text(
@@ -640,7 +650,7 @@ private fun InnerButton(text: String, icon: ImageVector, modifier: Modifier, onC
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(icon, contentDescription = null, tint = LocalAccent.current.start, modifier = Modifier.size(19.dp))
-        Text(text, color = Palette.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        FitText(text, color = Palette.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 

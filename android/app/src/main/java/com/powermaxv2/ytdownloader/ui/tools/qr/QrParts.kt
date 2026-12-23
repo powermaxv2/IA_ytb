@@ -478,7 +478,7 @@ internal fun QrField(
                 color = Palette.TextTertiary,
                 fontSize = 11.5.sp,
                 letterSpacing = if (skin == Skin.TERMINAL) 1.sp else 0.sp,
-                maxLines = 1,
+                maxLines = 2,
             )
             Spacer(Modifier.height(2.dp))
             Box {

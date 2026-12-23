@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -95,9 +96,29 @@ class HistoryScreenshotTest {
         composeRule.onRoot().captureRoboImage("build/outputs/roborazzi/$name.png")
     }
 
-    private fun show(skin: Skin, state: HistoryUiState, actions: HistoryActions, list: LazyListState, open: Long?, millis: Long = 7_000) {
+    // A 320 dp phone with big letters: nothing is cut.
+    @Test fun smallTop() = small("history_top", passed)
+    @Test fun smallList() = small("history_list", full().copy(forgotten = 2), first = 2, open = 12)
+
+    private fun small(name: String, state: HistoryUiState, first: Int = 0, open: Long? = null) {
+        smallPhoneBigLetters()
+        val skin = mutableStateOf(Skin.CLASSIC)
+        show({ skin.value }, state, HistoryActions(exists = { it.id != 11L }), LazyListState(first), open)
+        val cut = Skin.entries.flatMap { s ->
+            skin.value = s
+            composeRule.mainClock.advanceTimeBy(3_000)
+            composeRule.waitForIdle()
+            composeRule.cutTexts("${s.name.lowercase()}_$name")
+        }
+        assertEquals(emptyList<String>(), cut)
+    }
+
+    private fun show(skin: Skin, state: HistoryUiState, actions: HistoryActions, list: LazyListState, open: Long?, millis: Long = 7_000) =
+        show({ skin }, state, actions, list, open, millis)
+
+    private fun show(skin: () -> Skin, state: HistoryUiState, actions: HistoryActions, list: LazyListState, open: Long?, millis: Long = 7_000) {
         composeRule.setContent {
-            AppTheme(Platform.YOUTUBE, skin) {
+            AppTheme(Platform.YOUTUBE, skin()) {
                 Box(Modifier.fillMaxSize()) {
                     SkinBackground()
                     CompositionLocalProvider(LocalSendTarget provides SendTarget(ToolRegistry.HISTORY) { _, _ -> }) {

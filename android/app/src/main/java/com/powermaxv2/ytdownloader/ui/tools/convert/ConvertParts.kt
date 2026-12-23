@@ -1,5 +1,6 @@
 package com.powermaxv2.ytdownloader.ui.tools.convert
 
+import com.powermaxv2.ytdownloader.ui.FitText
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -35,6 +36,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -128,7 +130,7 @@ internal fun BlockLabel(text: String, modifier: Modifier = Modifier) {
             color = Palette.TextSecondary,
             fontSize = 13.sp,
             fontWeight = FontWeight.SemiBold,
-            maxLines = 1,
+            maxLines = 2,
         )
         Skin.PAPER -> Text(
             text.uppercase(),
@@ -137,7 +139,7 @@ internal fun BlockLabel(text: String, modifier: Modifier = Modifier) {
             fontSize = 11.sp,
             fontWeight = FontWeight.ExtraBold,
             letterSpacing = 2.sp,
-            maxLines = 1,
+            maxLines = 2,
         )
         Skin.TERMINAL -> TermLabel("> ${text.uppercase()}", modifier)
     }
@@ -155,7 +157,7 @@ internal fun MainButton(
 ) {
     val m = modifier.fillMaxWidth()
     when (LocalSkin.current) {
-        Skin.CLASSIC -> PrimaryButton(text, m.height(64.dp), icon = icon, subtitle = subtitle, enabled = enabled, onClick = onClick)
+        Skin.CLASSIC -> PrimaryButton(text, m.heightIn(min = 64.dp), icon = icon, subtitle = subtitle, enabled = enabled, onClick = onClick)
         Skin.PAPER -> PaperButton(text, m, icon = icon, subtitle = subtitle, enabled = enabled, onClick = onClick)
         Skin.TERMINAL -> TermButton(text.uppercase(), m, enabled = enabled, big = true, subtitle = subtitle?.uppercase(), onClick = onClick)
     }
@@ -177,7 +179,7 @@ internal fun SideButton(text: String, icon: ImageVector?, modifier: Modifier = M
             verticalAlignment = Alignment.CenterVertically,
         ) {
             icon?.let { Icon(it, contentDescription = null, tint = LocalAccent.current.start, modifier = Modifier.size(19.dp)) }
-            Text(text, color = Palette.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            FitText(text, color = Palette.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
         }
         else -> TonalButton(text, icon, modifier, onClick = onClick)
     }
