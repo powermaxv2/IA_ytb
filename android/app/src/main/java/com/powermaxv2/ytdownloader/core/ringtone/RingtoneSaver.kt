@@ -12,6 +12,7 @@ import android.provider.Settings
 import androidx.annotation.RequiresApi
 import com.powermaxv2.ytdownloader.core.MediaExporter
 import com.powermaxv2.ytdownloader.core.SavedFile
+import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
@@ -36,7 +37,7 @@ object RingtoneSaver {
         } else {
             saveLegacy(context, file, name, use, title)
         }
-        SavedFile(uri, MIME, name, file.length(), location)
+        SavedFile(uri, MIME, name, file.length(), location).also { MediaExporter.report(it, ToolRegistry.RINGTONES) }
     }
 
     private fun flags(use: RingtoneUse, title: String) = ContentValues().apply {

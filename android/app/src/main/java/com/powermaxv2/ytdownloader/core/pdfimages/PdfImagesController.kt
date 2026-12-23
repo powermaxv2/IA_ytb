@@ -18,6 +18,7 @@ import com.powermaxv2.ytdownloader.core.files.FileTooLarge
 import com.powermaxv2.ytdownloader.core.files.LocalFile
 import com.powermaxv2.ytdownloader.core.files.UnsupportedSource
 import com.powermaxv2.ytdownloader.core.files.WorkDir
+import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import com.tom_roush.pdfbox.pdmodel.encryption.InvalidPasswordException
 import kotlinx.coroutines.CancellationException
@@ -297,9 +298,9 @@ class PdfImagesController(private val context: Context, private val scope: Corou
                 val saved = if (current.zip) {
                     val zip = FileIntake.uniqueFile(outDir, PdfImagesPlan.zipName(base))
                     zipAll(made, zip)
-                    listOf(MediaExporter.export(context, zip))
+                    listOf(MediaExporter.export(context, zip, ToolRegistry.PDF_IMAGES))
                 } else {
-                    made.map { coroutineContext.ensureActive(); MediaExporter.export(context, it) }
+                    made.map { coroutineContext.ensureActive(); MediaExporter.export(context, it, ToolRegistry.PDF_IMAGES) }
                 }
                 update(token) { it.copy(phase = PdfImagesPhase.Done(saved, made.size, current.zip), covers = covers) }
             } catch (e: CancellationException) {

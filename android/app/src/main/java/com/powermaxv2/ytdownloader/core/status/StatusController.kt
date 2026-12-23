@@ -9,6 +9,7 @@ import com.powermaxv2.ytdownloader.core.MediaExporter
 import com.powermaxv2.ytdownloader.core.SavedFile
 import com.powermaxv2.ytdownloader.core.files.FileIntake
 import com.powermaxv2.ytdownloader.core.files.WorkDir
+import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -270,7 +271,7 @@ class StatusController(private val context: Context, private val scope: Coroutin
         val file = FileIntake.uniqueFile(dir, keptName(item.name, item.modifiedAt))
         val input = context.contentResolver.openInputStream(item.uri) ?: throw FileNotFoundException(item.name)
         input.use { source -> file.outputStream().use { FileIntake.copyCapped(source, it, MAX_BYTES) { job.ensureActive() } } }
-        val saved = MediaExporter.export(context, file)
+        val saved = MediaExporter.export(context, file, ToolRegistry.STATUSES)
         file.delete()
         remember(item.key)
         return saved

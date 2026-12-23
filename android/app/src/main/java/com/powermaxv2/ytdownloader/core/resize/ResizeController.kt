@@ -23,6 +23,7 @@ import com.powermaxv2.ytdownloader.core.files.WorkDir
 import com.powermaxv2.ytdownloader.core.wipe.ExifWriter
 import com.powermaxv2.ytdownloader.core.wipe.KeptExif
 import com.powermaxv2.ytdownloader.core.wipe.MetaStrip
+import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -218,6 +219,7 @@ class ResizeController(private val context: Context, private val scope: Coroutin
                     update(token) { if (it.phase is ResizePhase.Working) it.copy(phase = ResizePhase.Working(index + 1, photos.size)) else it }
                     result
                 }
+                App.instance.savings.add(results.sumOf { it.before - it.after }, ToolRegistry.IMAGE_RESIZER)
                 update(token) { it.copy(phase = ResizePhase.Done(results)) }
             } catch (e: CancellationException) {
                 throw e
@@ -305,7 +307,7 @@ class ResizeController(private val context: Context, private val scope: Coroutin
             val out = FileIntake.uniqueFile(outDir, name)
             out.writeBytes(bytes)
             copy.delete()
-            val saved = MediaExporter.export(context, out)
+            val saved = MediaExporter.export(context, out, ToolRegistry.IMAGE_RESIZER)
             out.delete()
             return ResizeResult(saved.name, saved, before, bytes.size.toLong(), source, dims, overWeight)
         } finally {

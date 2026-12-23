@@ -67,6 +67,7 @@ import com.powermaxv2.ytdownloader.core.qr.QrCodec
 import com.powermaxv2.ytdownloader.core.qr.QrImage
 import com.powermaxv2.ytdownloader.ui.MainViewModel
 import com.powermaxv2.ytdownloader.ui.PrimaryButton
+import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
 import com.powermaxv2.ytdownloader.ui.staggeredEntrance
 import com.powermaxv2.ytdownloader.ui.tools.ToolScaffold
 import com.powermaxv2.ytdownloader.ui.tools.compress.Hint
@@ -184,7 +185,7 @@ fun MyLinkTool(vm: MainViewModel) {
                 val bitmap = withContext(Dispatchers.Default) { MyLinkImage.render(ready, message, format) } ?: error("lien trop long")
                 val file = QrImage.writePng(bitmap, File(context.cacheDir, "gulp-work/mylink"), MyLinks.fileName(ready.digits, format))
                 bitmap.recycle()
-                MediaExporter.export(context, file).also { file.delete() }
+                MediaExporter.export(context, file, ToolRegistry.MY_LINK).also { file.delete() }
             }
             saved.onSuccess {
                 state = state.copy(saved = it, savedFor = key)

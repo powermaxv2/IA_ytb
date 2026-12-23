@@ -13,6 +13,7 @@ import com.powermaxv2.ytdownloader.core.files.LocalFile
 import com.powermaxv2.ytdownloader.core.files.SafeNames
 import com.powermaxv2.ytdownloader.core.files.UnsupportedSource
 import com.powermaxv2.ytdownloader.core.files.WorkDir
+import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -212,7 +213,7 @@ class ConverterController(
                 outputs.forEachIndexed { index, file ->
                     coroutineContext.ensureActive()
                     progress(token, -1f, if (outputs.size > 1) "Enregistrement ${index + 1} sur ${outputs.size}…" else "Enregistrement…")
-                    saved.add(MediaExporter.export(context, file))
+                    saved.add(MediaExporter.export(context, file, ToolRegistry.CONVERTER))
                 }
                 update(token) { it.copy(phase = ConvertPhase.Done(saved)) }
             } catch (e: CancellationException) {

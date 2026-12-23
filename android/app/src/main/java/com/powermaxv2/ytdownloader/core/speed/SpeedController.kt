@@ -22,6 +22,7 @@ import com.powermaxv2.ytdownloader.core.files.FileTooLarge
 import com.powermaxv2.ytdownloader.core.files.LocalFile
 import com.powermaxv2.ytdownloader.core.files.UnsupportedSource
 import com.powermaxv2.ytdownloader.core.files.WorkDir
+import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -280,7 +281,7 @@ class SpeedController(
                 val named = FileIntake.uniqueFile(File(dir, "out").apply { mkdirs() }, SpeedPlan.outputName(source.file.name, speed))
                 named.delete()
                 if (!work.renameTo(named)) throw ConversionError("Impossible d'enregistrer la vidéo.")
-                val saved = MediaExporter.export(context, named)
+                val saved = MediaExporter.export(context, named, ToolRegistry.VIDEO_SPEED)
                 update(token) { it.copy(phase = SpeedPhase.Done(saved, speed, if (source.hasAudio) sound else SpeedSound.MUTE, outMs)) }
             } catch (e: CancellationException) {
                 throw e

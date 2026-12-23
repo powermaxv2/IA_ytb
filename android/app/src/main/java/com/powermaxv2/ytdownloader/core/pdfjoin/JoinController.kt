@@ -17,6 +17,7 @@ import com.powermaxv2.ytdownloader.core.files.FileTooLarge
 import com.powermaxv2.ytdownloader.core.files.LocalFile
 import com.powermaxv2.ytdownloader.core.files.UnsupportedSource
 import com.powermaxv2.ytdownloader.core.files.WorkDir
+import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import com.tom_roush.pdfbox.io.MemoryUsageSetting
 import com.tom_roush.pdfbox.pdmodel.PDDocument
@@ -451,7 +452,7 @@ class JoinController(private val context: Context, private val scope: CoroutineS
                         assembler.write(part.pages, out) { n -> progress(token, done + n, total) }
                         done += part.pages.size
                         coroutineContext.ensureActive()
-                        saved += MediaExporter.export(context, out).also { out.delete() }
+                        saved += MediaExporter.export(context, out, ToolRegistry.PDF_JOIN).also { out.delete() }
                     }
                     drawn = assembler.rasterized
                 }

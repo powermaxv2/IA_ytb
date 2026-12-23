@@ -20,6 +20,7 @@ import com.powermaxv2.ytdownloader.core.files.LocalFile
 import com.powermaxv2.ytdownloader.core.files.SafeNames
 import com.powermaxv2.ytdownloader.core.files.UnsupportedSource
 import com.powermaxv2.ytdownloader.core.files.WorkDir
+import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -291,7 +292,7 @@ class WipeController(private val context: Context, private val scope: CoroutineS
         val out = FileIntake.uniqueFile(outDir, name)
         out.writeBytes(cleaned)
         val after = verify(out, choices)
-        val saved = MediaExporter.export(context, out)
+        val saved = MediaExporter.export(context, out, ToolRegistry.WIPER)
         out.delete()
         return WipeResult(saved.name, saved, reencoded, after)
     }

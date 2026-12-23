@@ -17,6 +17,7 @@ import com.powermaxv2.ytdownloader.core.files.FileKind
 import com.powermaxv2.ytdownloader.core.files.FileTooLarge
 import com.powermaxv2.ytdownloader.core.files.UnsupportedSource
 import com.powermaxv2.ytdownloader.core.files.WorkDir
+import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -300,7 +301,7 @@ class SlideController(
                 frames.forEach(File::delete)
                 val named = File(out, name)
                 if (!work.renameTo(named)) throw ConversionError("Impossible d'enregistrer la vidéo.")
-                val saved = MediaExporter.export(context, named)
+                val saved = MediaExporter.export(context, named, ToolRegistry.SLIDESHOW)
                 named.delete()
                 update(token) { it.copy(phase = SlidePhase.Done(saved, totalMs)) }
             } catch (e: CancellationException) {

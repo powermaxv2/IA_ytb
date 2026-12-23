@@ -10,7 +10,9 @@ import android.os.Build
 import android.provider.DocumentsContract
 import android.provider.OpenableColumns
 import androidx.core.content.FileProvider
+import com.powermaxv2.ytdownloader.App
 import com.powermaxv2.ytdownloader.core.MediaExporter
+import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
 import java.io.ByteArrayOutputStream
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
@@ -277,6 +279,8 @@ class VaultController private constructor(private val app: Context) {
                 } else {
                     added++
                     kept += uri
+                    // A file that goes into the vault leaves no trace in "Le ventre de Gulp".
+                    withContext(Dispatchers.IO) { runCatching { App.instance.history.forgetFile(uri.toString(), meta.name, meta.size) } }
                     _state.update { it.copy(items = it.items + item) }
                 }
             }
@@ -341,7 +345,7 @@ class VaultController private constructor(private val app: Context) {
                         val file = File(dir, item.name)
                         try {
                             store.open(current, item).use { input -> file.outputStream().use { input.copyTo(it) } }
-                            MediaExporter.export(app, file)
+                            MediaExporter.export(app, file, ToolRegistry.VAULT)
                         } finally {
                             dir.deleteRecursively()
                         }

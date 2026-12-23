@@ -58,7 +58,20 @@ object MediaExporter {
     private fun safeName(name: String): String =
         name.replace(Regex("""[\\/:*?"<>|\u0000-\u001F]"""), "_").trim().ifEmpty { "media" }
 
-    suspend fun export(context: Context, file: File): SavedFile = withContext(Dispatchers.IO) {
+    /**
+     * Told of every file saved, with the id of the tool that made it (set by App for "Le ventre de Gulp").
+     * What must leave no trace is refused there, see [com.powermaxv2.ytdownloader.core.history.HistoryRules].
+     */
+    @Volatile
+    var onExported: ((SavedFile, String?) -> Unit)? = null
+
+    /** Reports a [saved] file; a listener that fails never fails the save. */
+    fun report(saved: SavedFile, tool: String?) {
+        runCatching { onExported?.invoke(saved, tool) }
+    }
+
+    /** [tool]: id of the tool saving the file (ToolRegistry), for the history. */
+    suspend fun export(context: Context, file: File, tool: String? = null): SavedFile = withContext(Dispatchers.IO) {
         val name = safeName(file.name)
         val mime = mimeOf(name)
         val kind = kindOf(mime)
@@ -68,7 +81,7 @@ object MediaExporter {
         } else {
             exportLegacy(context, file, name, mime, kind)
         }
-        SavedFile(uri, mime, name, file.length(), location)
+        SavedFile(uri, mime, name, file.length(), location).also { report(it, tool) }
     }
 
     @RequiresApi(Build.VERSION_CODES.Q)

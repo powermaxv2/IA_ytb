@@ -12,6 +12,7 @@ import com.powermaxv2.ytdownloader.core.files.FileKind
 import com.powermaxv2.ytdownloader.core.files.FileTooLarge
 import com.powermaxv2.ytdownloader.core.files.UnsupportedSource
 import com.powermaxv2.ytdownloader.core.files.WorkDir
+import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -166,7 +167,7 @@ class ColorPickerController(private val context: Context, private val scope: Cor
                     if (!card.compress(Bitmap.CompressFormat.PNG, 100, out)) throw ConversionError("Impossible d'écrire l'image.")
                 }
                 card.recycle()
-                saved = MediaExporter.export(context, file)
+                saved = MediaExporter.export(context, file, ToolRegistry.COLOR_PICKER)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: SecurityException) {

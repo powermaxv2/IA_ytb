@@ -7,6 +7,8 @@ import android.graphics.Point
 import android.net.Uri
 import android.os.Build
 import android.provider.DocumentsContract
+import com.powermaxv2.ytdownloader.App
+import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -179,6 +181,7 @@ class CleanerController(private val context: Context, private val scope: Corouti
                 if (ok) deleted += file else failed++
                 _state.update { it.copy(phase = CleanerPhase.Deleting(index + 1, targets.size)) }
             }
+            App.instance.savings.add(deleted.sumOf { it.size }, ToolRegistry.CLEANER, freed = true)
             val gone = deleted.map { it.id }.toSet()
             val files = start.report.files.filterNot { it.id in gone }
             fingerprints = fingerprints - gone

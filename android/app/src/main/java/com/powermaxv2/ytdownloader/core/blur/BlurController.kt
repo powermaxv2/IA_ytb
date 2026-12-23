@@ -12,6 +12,7 @@ import com.powermaxv2.ytdownloader.core.files.FileKind
 import com.powermaxv2.ytdownloader.core.files.FileTooLarge
 import com.powermaxv2.ytdownloader.core.files.UnsupportedSource
 import com.powermaxv2.ytdownloader.core.files.WorkDir
+import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -271,7 +272,7 @@ class BlurController(private val context: Context, private val scope: CoroutineS
                     if (!hidden.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, out)) throw ConversionError("Impossible d'écrire la photo.")
                 }
                 hidden.recycle()
-                val saved = MediaExporter.export(context, file)
+                val saved = MediaExporter.export(context, file, ToolRegistry.PHOTO_BLUR)
                 _state.update { it.copy(phase = BlurPhase.Done(saved)) }
             } catch (e: CancellationException) {
                 throw e

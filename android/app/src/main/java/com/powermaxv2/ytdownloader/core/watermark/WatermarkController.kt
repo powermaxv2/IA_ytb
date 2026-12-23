@@ -16,6 +16,7 @@ import com.powermaxv2.ytdownloader.core.files.FileTooLarge
 import com.powermaxv2.ytdownloader.core.files.LocalFile
 import com.powermaxv2.ytdownloader.core.files.UnsupportedSource
 import com.powermaxv2.ytdownloader.core.files.WorkDir
+import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import com.tom_roush.pdfbox.pdmodel.encryption.InvalidPasswordException
 import kotlinx.coroutines.CancellationException
@@ -223,14 +224,14 @@ class WatermarkController(private val context: Context, private val scope: Corou
                     WatermarkStamper.stampPdf(file, target, label, style) { done, total ->
                         update(token) { s -> if (s.phase is WatermarkPhase.Working) s.copy(phase = WatermarkPhase.Working(done, total)) else s }
                     }
-                    MediaExporter.export(context, target)
+                    MediaExporter.export(context, target, ToolRegistry.WATERMARK)
                 } else {
                     val ext = Watermark.photoExtension(source.file.name, source.file.mime)
                     val target = FileIntake.uniqueFile(outDir, Watermark.outputName(source.file.name, ext))
                     out = target
                     stampPhoto(file, target, ext, label, style)
                     update(token) { s -> s.copy(phase = WatermarkPhase.Working(1, 1)) }
-                    MediaExporter.export(context, target)
+                    MediaExporter.export(context, target, ToolRegistry.WATERMARK)
                 }
                 update(token) { it.copy(phase = WatermarkPhase.Done(saved)) }
             } catch (e: CancellationException) {
