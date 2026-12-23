@@ -2,8 +2,6 @@ package com.powermaxv2.ytdownloader.core.speed
 
 import android.content.Context
 import android.graphics.Bitmap
-import android.media.MediaExtractor
-import android.media.MediaFormat
 import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.os.Build
@@ -149,40 +147,13 @@ class SpeedController(
             var h = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)?.toIntOrNull()
             val rotation = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION)?.toIntOrNull() ?: 0
             if (rotation == 90 || rotation == 270) w = h.also { h = w }
-            val (fps, rate) = tracks(uri)
+            val (fps, rate) = SpeedProbe.tracks(context, uri)
             return SpeedUiState(SpeedPhase.Ready, SpeedSource(info, duration, hasAudio, w, h, fps, rate))
         } catch (e: RuntimeException) {
             return SpeedUiState(phase = SpeedPhase.Unsupported("Gulp ne sait pas lire cette vidéo sur ce téléphone."))
         } finally {
             runCatching { retriever.release() }
         }
-    }
-
-    /** Frame rate of the video track and sample rate of the sound track, when the container says (else null). */
-    private fun tracks(uri: Uri): Pair<Double?, Int?> {
-        val extractor = MediaExtractor()
-        var fps: Double? = null
-        var rate: Int? = null
-        try {
-            extractor.setDataSource(context, uri, null)
-            for (i in 0 until extractor.trackCount) {
-                val format = extractor.getTrackFormat(i)
-                val mime = format.getString(MediaFormat.KEY_MIME).orEmpty()
-                if (mime.startsWith("video/") && fps == null && format.containsKey(MediaFormat.KEY_FRAME_RATE)) {
-                    fps = runCatching { format.getInteger(MediaFormat.KEY_FRAME_RATE).toDouble() }
-                        .recoverCatching { format.getFloat(MediaFormat.KEY_FRAME_RATE).toDouble() }
-                        .getOrNull()
-                }
-                if (mime.startsWith("audio/") && rate == null && format.containsKey(MediaFormat.KEY_SAMPLE_RATE)) {
-                    rate = runCatching { format.getInteger(MediaFormat.KEY_SAMPLE_RATE) }.getOrNull()
-                }
-            }
-        } catch (e: Exception) {
-            // Unknown: the plan falls back to 30 fps and 48 kHz.
-        } finally {
-            runCatching { extractor.release() }
-        }
-        return fps to rate
     }
 
     /** Six frames across the video, small (the closest key frames: fast). */

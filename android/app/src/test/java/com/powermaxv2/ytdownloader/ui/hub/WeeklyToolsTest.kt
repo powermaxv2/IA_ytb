@@ -3,12 +3,14 @@ package com.powermaxv2.ytdownloader.ui.hub
 import com.powermaxv2.ytdownloader.App
 import com.powermaxv2.ytdownloader.core.files.FileIntake
 import com.powermaxv2.ytdownloader.core.samples.Samples
+import com.powermaxv2.ytdownloader.core.samples.forgetFileProviderFolders
 import com.powermaxv2.ytdownloader.ui.MainViewModel
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -21,6 +23,8 @@ import org.robolectric.annotation.GraphicsMode
 @Config(sdk = [34], application = App::class)
 class WeeklyToolsTest {
     private val monday = LocalDate.of(2026, 12, 21)
+
+    @Before fun freshFolders() = forgetFileProviderFolders()
 
     @Test fun oneToolFromMondayToSunday() {
         val tool = WeeklyTools.of(monday)

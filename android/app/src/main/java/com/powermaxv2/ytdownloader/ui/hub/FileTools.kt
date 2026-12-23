@@ -43,22 +43,22 @@ object FileTools {
 
     private val video = listOf(
         ToolRegistry.TRIMMER, ToolRegistry.COMPRESSOR, ToolRegistry.GIF_MAKER, ToolRegistry.VIDEO_SPEED, ToolRegistry.FRAME_GRAB,
-        ToolRegistry.STATUS_SPLIT, ToolRegistry.CONVERTER, ToolRegistry.STICKERS, ToolRegistry.PREVIEW,
+        ToolRegistry.STATUS_SPLIT, ToolRegistry.CONVERTER, ToolRegistry.STICKERS, ToolRegistry.RECIPES, ToolRegistry.PREVIEW,
     )
     private val whatsApp = listOf(ToolRegistry.CHAT_STATS, ToolRegistry.REWIND, ToolRegistry.CHAT_READER, ToolRegistry.CHAT_QUIZ)
     private val pdf = listOf(
         ToolRegistry.SIGN_PDF, ToolRegistry.COMPRESSOR, ToolRegistry.PDF_JOIN, ToolRegistry.WATERMARK, ToolRegistry.PDF_IMAGES,
-        ToolRegistry.READ_ALOUD, ToolRegistry.DOSSIER, ToolRegistry.PREVIEW,
+        ToolRegistry.READ_ALOUD, ToolRegistry.DOSSIER, ToolRegistry.RECIPES, ToolRegistry.PREVIEW,
     )
     private val photo = listOf(
         ToolRegistry.PHOTO_BLUR, ToolRegistry.COMPRESSOR, ToolRegistry.WIPER, ToolRegistry.IMAGE_RESIZER, ToolRegistry.WATERMARK,
         ToolRegistry.COLLAGE, ToolRegistry.STICKERS, ToolRegistry.PROFILE_FIT, ToolRegistry.COLOR_PICKER, ToolRegistry.SLIDESHOW,
         ToolRegistry.PDF_JOIN, ToolRegistry.CONVERTER, ToolRegistry.QR_CODE, ToolRegistry.DOSSIER, ToolRegistry.WARRANTIES,
-        ToolRegistry.PREVIEW,
+        ToolRegistry.RECIPES, ToolRegistry.PREVIEW,
     )
     private val audio = listOf(
         ToolRegistry.RINGTONES, ToolRegistry.TRIMMER, ToolRegistry.VOICE_TEXT, ToolRegistry.CONVERTER, ToolRegistry.COMPRESSOR,
-        ToolRegistry.PREVIEW,
+        ToolRegistry.RECIPES, ToolRegistry.PREVIEW,
     )
 
     /** Ids of the tools for a file of [type] and raw [kind] named [name], whether they are out or not. */
@@ -89,6 +89,7 @@ object FileTools {
     private val many = setOf(
         ToolRegistry.COMPRESSOR, ToolRegistry.PDF_JOIN, ToolRegistry.WIPER, ToolRegistry.IMAGE_RESIZER, ToolRegistry.COLLAGE,
         ToolRegistry.STICKERS, ToolRegistry.SLIDESHOW, ToolRegistry.DOSSIER, ToolRegistry.WARRANTIES, ToolRegistry.VAULT, ToolRegistry.RENAMER,
+        ToolRegistry.RECIPES,
     )
 
     /** What several files are most often sent for: becoming one. */

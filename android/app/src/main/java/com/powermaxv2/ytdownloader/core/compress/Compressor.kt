@@ -65,16 +65,31 @@ class Compressor(
             else -> FileIntake.MEDIA_MAX_BYTES
         }
         val source = FileIntake.copyToWork(context, item.file.uri, cap, dir, checkpoint)
-        val before = source.length()
-        val out = try {
-            when (item.media) {
-                Media.VIDEO, Media.AUDIO -> media(item, source, settings) { p, written -> progress(overall(p), "${prefix}Compression ${if (item.media == Media.VIDEO) "de la vidéo" else "du son"}…", written) }
-                Media.IMAGE -> image(item, source, settings).also { progress(overall(1f), "${prefix}Photo prête", it.length()) }
-                Media.PDF -> pdf(item, source, settings) { p, written -> progress(overall(p), "${prefix}Pages refaites…", written) }
-                Media.OTHER -> throw ConversionError("« ${item.file.name} » ne se compresse pas seul : mettez-le dans un ZIP.")
-            }
+        return try {
+            shrinkFile(item, source, settings, prefix, ::overall, keep = false)
         } finally {
             source.delete()
+        }
+    }
+
+    /**
+     * [shrink] for a [source] already in the work dir (also called by the Recettes). With [keep] the source stays
+     * where it is; its name must then be safe for FFmpeg.
+     */
+    suspend fun shrinkFile(
+        item: CompressItem,
+        source: File,
+        settings: CompressSettings,
+        prefix: String = "",
+        overall: (Float) -> Float = { it },
+        keep: Boolean = true,
+    ): ShrinkOutput {
+        val before = source.length()
+        val out = when (item.media) {
+            Media.VIDEO, Media.AUDIO -> media(item, source, settings, keep) { p, written -> progress(overall(p), "${prefix}Compression ${if (item.media == Media.VIDEO) "de la vidéo" else "du son"}…", written) }
+            Media.IMAGE -> image(item, source, settings).also { progress(overall(1f), "${prefix}Photo prête", it.length()) }
+            Media.PDF -> pdf(item, source, settings) { p, written -> progress(overall(p), "${prefix}Pages refaites…", written) }
+            Media.OTHER -> throw ConversionError("« ${item.file.name} » ne se compresse pas seul : mettez-le dans un ZIP.")
         }
         // Not lighter (already well compressed): the original stays the best file.
         if (out.length() >= before * CompressPlan.MIN_GAIN) {
@@ -153,10 +168,10 @@ class Compressor(
 
     // MARK: - Video and sound
 
-    private suspend fun media(item: CompressItem, copy: File, settings: CompressSettings, onProgress: (Float, Long?) -> Unit): File {
+    private suspend fun media(item: CompressItem, copy: File, settings: CompressSettings, keep: Boolean, onProgress: (Float, Long?) -> Unit): File {
         val head = readHead(copy)
         FfmpegInput.refusal(head)?.let { throw ConversionError(it) }
-        val source = rename(copy, "input.${FfmpegInput.workExt(head, item.file.name)}")
+        val source = if (keep) copy else rename(copy, "input.${FfmpegInput.workExt(head, item.file.name)}")
         val video = item.media == Media.VIDEO
         val duration = duration(source) ?: item.info.durationSec
         val info = item.info.copy(durationSec = duration)
@@ -170,7 +185,7 @@ class Compressor(
         onProgress(0f, 0L)
         val target = if (video) Target.MP4 else if (ext == "mp3") Target.MP3 else Target.M4A
         FfmpegRunner(context, engine).run(args, work, target, duration) { onProgress(it, work.length()) }
-        source.delete()
+        if (!keep) source.delete()
         return publish(work, CompressPlan.outputName(item.file.name, ext))
     }
 

@@ -83,6 +83,7 @@ object Wishes {
         Rule(ToolRegistry.STYLED_TEXT, "Écris, je m'occupe du style.", "gras italique gothique joli stylee style", "texte ecrire bio pseudo message"),
         Rule(ToolRegistry.QUICK_REPLIES, "Garde-le tout prêt.", "meme= pareil toujours tout_fait", "message reponse repondre texte"),
         Rule(ToolRegistry.MY_LINK, "On fait ton lien.", "lien", "whatsapp boutique clients ecrire"),
+        Rule(ToolRegistry.RECIPES, "On enchaîne tout d'un coup.", "vente vendre vinted leboncoin annonce toujours_la_meme meme_chose enchainer plusieurs_choses", "photos fichiers faire etapes outils"),
         Rule(ToolRegistry.PREVIEW, "On regarde ce qu'il y a dedans.", "ouvrir ouvre voir dedans contient", "zip archive fichier"),
     )
 

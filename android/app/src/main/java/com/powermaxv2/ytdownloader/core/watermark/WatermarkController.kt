@@ -229,7 +229,7 @@ class WatermarkController(private val context: Context, private val scope: Corou
                     val ext = Watermark.photoExtension(source.file.name, source.file.mime)
                     val target = FileIntake.uniqueFile(outDir, Watermark.outputName(source.file.name, ext))
                     out = target
-                    stampPhoto(file, target, ext, label, style)
+                    WatermarkStamper.stampPhoto(file, target, ext, label, style)
                     update(token) { s -> s.copy(phase = WatermarkPhase.Working(1, 1)) }
                     MediaExporter.export(context, target, ToolRegistry.WATERMARK)
                 }
@@ -251,29 +251,6 @@ class WatermarkController(private val context: Context, private val scope: Corou
             } finally {
                 withContext(NonCancellable) { out?.delete() }
             }
-        }
-    }
-
-    private fun stampPhoto(file: File, target: File, ext: String, label: String, style: WatermarkStyle) {
-        val decoded = Images.decode(file)
-        val bitmap = if (decoded.isMutable && decoded.config == Bitmap.Config.ARGB_8888) {
-            decoded
-        } else {
-            decoded.copy(Bitmap.Config.ARGB_8888, true).also { decoded.recycle() }
-                ?: throw ConversionError("Pas assez de mémoire pour cette photo.")
-        }
-        try {
-            WatermarkStamper.paint(bitmap, label, style)
-            val ok = target.outputStream().use { stream ->
-                if (ext == "png") {
-                    bitmap.compress(Bitmap.CompressFormat.PNG, 100, stream)
-                } else {
-                    bitmap.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, stream)
-                }
-            }
-            if (!ok) throw ConversionError("Impossible d'écrire la photo.")
-        } finally {
-            bitmap.recycle()
         }
     }
 
@@ -300,7 +277,6 @@ class WatermarkController(private val context: Context, private val scope: Corou
         private const val MAX_PHOTO_BYTES: Long = 64L * 1024 * 1024
         private const val MAX_PDF_BYTES: Long = 200L * 1024 * 1024
         private const val PREVIEW_SIDE = 1400
-        private const val JPEG_QUALITY = 93
         private const val LOCKED = "Ce PDF est protégé par un mot de passe : Gulp ne peut pas l'ouvrir."
     }
 }

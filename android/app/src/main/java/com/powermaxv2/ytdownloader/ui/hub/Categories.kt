@@ -81,6 +81,7 @@ object ToolCategories {
         ToolRegistry.CHAT_QUIZ to ToolCategory.WHATSAPP,
         ToolRegistry.WARRANTIES to ToolCategory.HANDY,
         ToolRegistry.HISTORY to ToolCategory.FILES,
+        ToolRegistry.RECIPES to ToolCategory.FILES,
     )
 
     /** Extra words people may type to find a tool (synonyms, formats, sites), on top of its name, tagline and tags. */
@@ -135,6 +136,7 @@ object ToolCategories {
         ToolRegistry.CHAT_QUIZ to "quiz jeu deviner soiree amis discussion whatsapp joueur",
         ToolRegistry.WARRANTIES to "ticket caisse garantie achat facture rappel preuve remboursement magasin",
         ToolRegistry.HISTORY to "historique recent retrouver fichiers produits journal ventre recherche",
+        ToolRegistry.RECIPES to "recette enchainement automatique macro chaine lot plusieurs etapes photos vente",
     )
 
     internal fun hasCategory(id: String): Boolean = id in byId

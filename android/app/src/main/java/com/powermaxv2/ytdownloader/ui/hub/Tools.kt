@@ -43,6 +43,7 @@ import androidx.compose.material.icons.rounded.FolderCopy
 import androidx.compose.material.icons.rounded.Quiz
 import androidx.compose.material.icons.rounded.Receipt
 import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.Blender
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -104,6 +105,7 @@ import com.powermaxv2.ytdownloader.ui.tools.dossier.DossierTool
 import com.powermaxv2.ytdownloader.ui.tools.quiz.QuizTool
 import com.powermaxv2.ytdownloader.ui.tools.warranty.WarrantyTool
 import com.powermaxv2.ytdownloader.ui.tools.history.HistoryTool
+import com.powermaxv2.ytdownloader.ui.tools.recipes.RecipeTool
 
 // Gulp is a hub: the home screen lists the tools, each tool is a full screen of its own.
 // Adding a tool = one entry in ToolRegistry.tools and one composable for its screen.
@@ -274,6 +276,9 @@ object ToolRegistry {
 
     /** Le ventre de Gulp: Tout ce que Gulp a produit, tous outils confondus : retrouve un fichier et refais pareil. */
     const val HISTORY = "history"
+
+    /** Recettes: Enregistre tes enchaînements d'outils et rejoue-les d'un geste sur tes fichiers. */
+    const val RECIPES = "recipes"
 
     private fun comingSoon(slot: Int) = GulpTool(
         id = "soon-$slot",
@@ -682,7 +687,15 @@ object ToolRegistry {
             icon = Icons.Rounded.History,
             screen = { vm -> HistoryTool(vm) },
         ),
-        comingSoon(51),
+        GulpTool(
+            id = RECIPES,
+            name = "Recettes",
+            tagline = "Enregistre tes enchaînements d'outils et rejoue-les d'un geste sur tes fichiers.",
+            tags = listOf("En chaîne", "Plusieurs fichiers", "Hors ligne"),
+            icon = Icons.Rounded.Blender,
+            screen = { vm -> RecipeTool(vm) },
+        ),
+        comingSoon(52),
     )
 
     val available: List<GulpTool> get() = tools.filter { it.available }

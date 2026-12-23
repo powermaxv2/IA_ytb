@@ -5,6 +5,8 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Typeface
+import com.powermaxv2.ytdownloader.core.convert.ConversionError
+import com.powermaxv2.ytdownloader.core.convert.Images
 import com.tom_roush.pdfbox.io.MemoryUsageSetting
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.pdmodel.PDPageContentStream
@@ -22,6 +24,30 @@ import kotlin.coroutines.coroutineContext
  * they are, text and drawings untouched; the watermark is added on top as real text, see-through).
  */
 object WatermarkStamper {
+    /** Writes [file] with [label] over it into [target] (PNG when [ext] is "png", else JPG). */
+    fun stampPhoto(file: File, target: File, ext: String, label: String, style: WatermarkStyle) {
+        val decoded = Images.decode(file)
+        val bitmap = if (decoded.isMutable && decoded.config == Bitmap.Config.ARGB_8888) {
+            decoded
+        } else {
+            decoded.copy(Bitmap.Config.ARGB_8888, true).also { decoded.recycle() }
+                ?: throw ConversionError("Pas assez de mémoire pour cette photo.")
+        }
+        try {
+            paint(bitmap, label, style)
+            val ok = target.outputStream().use { stream ->
+                if (ext == "png") {
+                    bitmap.compress(Bitmap.CompressFormat.PNG, 100, stream)
+                } else {
+                    bitmap.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, stream)
+                }
+            }
+            if (!ok) throw ConversionError("Impossible d'écrire la photo.")
+        } finally {
+            bitmap.recycle()
+        }
+    }
+
     /** Draws [label] over [bitmap] (mutable) in [style]. */
     fun paint(bitmap: Bitmap, label: String, style: WatermarkStyle) {
         val w = bitmap.width.toFloat()
@@ -131,6 +157,8 @@ object WatermarkStamper {
         "/system/fonts/Roboto-Regular.ttf",
         "/system/fonts/DroidSans.ttf",
     )
+
+    private const val JPEG_QUALITY = 93
 
     /** PdfBox keeps up to this much in memory, the rest in temporary files. */
     private const val SCRATCH_MEMORY = 48L * 1024 * 1024
