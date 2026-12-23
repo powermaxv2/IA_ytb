@@ -48,7 +48,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -60,6 +63,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.powermaxv2.ytdownloader.core.SavedFile
 import com.powermaxv2.ytdownloader.core.Skin
+import com.powermaxv2.ytdownloader.core.entry.SelectedText
 import com.powermaxv2.ytdownloader.core.readaloud.AudioOut
 import com.powermaxv2.ytdownloader.core.readaloud.ReadAloudController
 import com.powermaxv2.ytdownloader.core.readaloud.ReadAloudUiState
@@ -76,6 +80,7 @@ import com.powermaxv2.ytdownloader.ui.shimmer
 import com.powermaxv2.ytdownloader.ui.skin.LocalSkin
 import com.powermaxv2.ytdownloader.ui.staggeredEntrance
 import com.powermaxv2.ytdownloader.ui.tools.DoneHeader
+import com.powermaxv2.ytdownloader.ui.tools.SelectionCut
 import com.powermaxv2.ytdownloader.ui.tools.SendTo
 import com.powermaxv2.ytdownloader.ui.tools.ToolErrorCard
 import com.powermaxv2.ytdownloader.ui.tools.ToolScaffold
@@ -135,13 +140,32 @@ fun ReadAloudTool(vm: MainViewModel) {
         onDispose { controller.pause() }
     }
 
+    // A text selected in another app ("Lire avec Gulp"): put in the field, read only when ▶ is touched.
+    var cut by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(vm.pendingText) {
+        val received = vm.consumePendingText(ToolRegistry.READ_ALOUD) ?: return@LaunchedEffect
+        if (controller.state.value.busy) {
+            vm.toast("Un audio est en cours d'enregistrement : attends la fin, puis recommence.", success = false)
+            return@LaunchedEffect
+        }
+        // Also drops a file still being read, which would take the text's place.
+        controller.clear()
+        controller.setText(SelectedText.cut(received, SpeechText.MAX_TYPED))
+        cut = received.length > SpeechText.MAX_TYPED
+    }
+
     // A file imported on the home screen.
     LaunchedEffect(vm.pendingFile) {
         val uri = vm.consumePendingFile(ToolRegistry.READ_ALOUD) ?: return@LaunchedEffect
+        cut = false
         controller.open(uri)
     }
+
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) controller.open(uri)
+        if (uri != null) {
+            cut = false
+            controller.open(uri)
+        }
     }
     // Android 9 and older: saving to Music needs the storage permission.
     val storage = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -149,8 +173,12 @@ fun ReadAloudTool(vm: MainViewModel) {
     }
 
     val actions = ReadAloudActions(
-        onText = controller::setText,
+        onText = {
+            cut = false
+            controller.setText(it)
+        },
         onPaste = {
+            cut = false
             val pasted = paste(context)
             if (pasted.isNullOrBlank()) vm.toast("Rien à coller", success = false) else controller.setText(pasted)
         },
@@ -161,7 +189,10 @@ fun ReadAloudTool(vm: MainViewModel) {
                 vm.toast("Aucun sélecteur de fichiers sur ce téléphone.", success = false)
             }
         },
-        onClear = controller::clear,
+        onClear = {
+            cut = false
+            controller.clear()
+        },
         onToggle = controller::toggle,
         onSample = {
             controller.setText(SpeechText.SAMPLE)
@@ -199,6 +230,7 @@ fun ReadAloudTool(vm: MainViewModel) {
 
     val scroll = rememberScrollState()
     ToolScaffold(vm, title = READ_ALOUD_TITLE, command = READ_ALOUD_COMMAND, subtitle = READ_ALOUD_SUBTITLE, scrollState = scroll) {
+        if (cut) SelectionCut(state.text.length, "la lecture en garde moins.")
         ReadAloudContent(state, actions)
     }
 }

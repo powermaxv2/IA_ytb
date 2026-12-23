@@ -14,6 +14,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.core.content.IntentCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.powermaxv2.ytdownloader.core.entry.ToolEntry
 import com.powermaxv2.ytdownloader.core.warranty.WarrantyStore
 import com.powermaxv2.ytdownloader.ui.AppRoot
 import com.powermaxv2.ytdownloader.ui.MainViewModel
@@ -71,6 +72,11 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handleIntent(intent: Intent?) {
+        // Shortcut, widget, tile or selected text, through the non-exported alias only: opens a tool, does nothing in it.
+        if (intent?.component?.className == ToolEntry.ENTRY) {
+            ToolEntry.opened(intent)?.let { viewModel.openToolWithText(it.tool.id, it.text) }
+            return
+        }
         val opened = intent?.action == Intent.ACTION_VIEW && intent.component?.className == PREVIEW_ENTRY
         val shared = if (intent == null || opened) emptyList() else sharedFiles(intent)
         if (opened || shared.isNotEmpty()) {

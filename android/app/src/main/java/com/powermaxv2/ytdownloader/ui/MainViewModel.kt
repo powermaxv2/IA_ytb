@@ -32,6 +32,7 @@ import com.powermaxv2.ytdownloader.core.UpdateResult
 import com.powermaxv2.ytdownloader.core.VideoContainer
 import com.powermaxv2.ytdownloader.core.VideoInfo
 import com.powermaxv2.ytdownloader.core.commonArguments
+import com.powermaxv2.ytdownloader.core.entry.SelectedText
 import com.powermaxv2.ytdownloader.core.files.CacheCleaner
 import com.powermaxv2.ytdownloader.core.files.DocType
 import com.powermaxv2.ytdownloader.core.files.ImportedFile
@@ -213,6 +214,32 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     /** [consumePendingFiles] for a tool that takes one file at a time. */
     fun consumePendingFile(id: String): Uri? = consumePendingFiles(id).firstOrNull()
+
+    /** A text waiting for the screen of the tool [tool]. */
+    private data class PendingText(val tool: String, val text: String)
+
+    /**
+     * A text selected in another app ("Lire / Compter / QR code avec Gulp"), waiting for its tool like [pending] does
+     * for files: addressed, taken once, at most [SelectedText.MAX_CHARS] characters, never persisted.
+     */
+    private var waitingText by mutableStateOf<PendingText?>(null)
+
+    /** The waiting text: the key of the tools' effects. */
+    val pendingText: String? get() = waitingText?.text
+
+    /** Opens the tool [id] with [text] waiting for it; a blank text only opens the tool. */
+    fun openToolWithText(id: String, text: String?) {
+        if (ToolRegistry.find(id) == null) return
+        waitingText = SelectedText.of(text)?.let { PendingText(id, it) }
+        openTool(id)
+    }
+
+    /** The text waiting for the tool [id], once (see [consumePendingFiles]). */
+    fun consumePendingText(id: String): String? {
+        val waiting = waitingText?.takeIf { it.tool == id } ?: return null
+        waitingText = null
+        return waiting.text
+    }
 
     /** File imported on the home screen: while there is one, the home screen shows the tools for it. Never persisted. */
     var imported by mutableStateOf<ImportedFile?>(null)

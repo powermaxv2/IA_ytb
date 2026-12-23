@@ -36,11 +36,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import com.powermaxv2.ytdownloader.core.entry.SelectedText
 import com.powermaxv2.ytdownloader.core.textcount.CaseChanger
 import com.powermaxv2.ytdownloader.core.textcount.CaseKind
 import com.powermaxv2.ytdownloader.core.textcount.TextCounter
 import com.powermaxv2.ytdownloader.ui.MainViewModel
+import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
 import com.powermaxv2.ytdownloader.ui.staggeredEntrance
+import com.powermaxv2.ytdownloader.ui.tools.SelectionCut
 import com.powermaxv2.ytdownloader.ui.tools.ToolScaffold
 import com.powermaxv2.ytdownloader.ui.tools.compress.Hint
 import com.powermaxv2.ytdownloader.ui.tools.convert.BlockLabel
@@ -94,8 +97,19 @@ fun TextCountTool(vm: MainViewModel) {
         }
     }
 
+    // A text selected in another app ("Compter avec Gulp"); "Annuler" brings back the one it replaces.
+    var cut by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(vm.pendingText) {
+        val received = vm.consumePendingText(ToolRegistry.TEXT_COUNTER) ?: return@LaunchedEffect
+        cut = received.length > TextCounter.MAX_LENGTH
+        before = text.takeIf { it.isNotBlank() }
+        text = SelectedText.cut(received, TextCounter.MAX_LENGTH)
+        lastCase = null
+    }
+
     val actions = TextCountActions(
         onText = {
+            cut = false
             text = it.take(TextCounter.MAX_LENGTH)
             before = null
             lastCase = null
@@ -105,6 +119,7 @@ fun TextCountTool(vm: MainViewModel) {
             if (pasted.isNullOrEmpty()) {
                 vm.toast("Rien à coller", success = false)
             } else {
+                cut = false
                 text = pasted.take(TextCounter.MAX_LENGTH)
                 before = null
                 lastCase = null
@@ -140,6 +155,7 @@ fun TextCountTool(vm: MainViewModel) {
 
     val scroll = rememberScrollState()
     ToolScaffold(vm, title = TEXT_COUNT_TITLE, command = TEXT_COUNT_COMMAND, subtitle = TEXT_COUNT_SUBTITLE, scrollState = scroll) {
+        if (cut) SelectionCut(text.length, "le compteur s'arrête là.")
         TextCountContent(TextCountUiState(text, lastCase, caseTaps, before != null, copied), actions)
     }
 }

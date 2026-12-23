@@ -1,0 +1,169 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Widget "Outils Gulp", one row: the logo and up to four tools. ToolsWidget hides what does not fit; as is, it is the preview
+     of the widget picker (Android 12+). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_background"
+    android:clipToOutline="true"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:padding="6dp">
+
+    <ImageView
+        android:id="@+id/widget_logo"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:layout_marginStart="2dp"
+        android:layout_marginEnd="2dp"
+        android:background="@drawable/widget_button"
+        android:clickable="true"
+        android:contentDescription="@string/widget_open_gulp"
+        android:focusable="true"
+        android:padding="6dp"
+        android:src="@drawable/ic_gulp_tile" />
+
+    <LinearLayout
+        android:id="@+id/widget_button_1"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:background="@drawable/widget_button"
+        android:clickable="true"
+        android:contentDescription="@string/quick_scanner"
+        android:focusable="true"
+        android:gravity="center"
+        android:orientation="vertical">
+
+        <ImageView
+            android:id="@+id/widget_icon_1"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:background="@drawable/widget_tile_first"
+            android:importantForAccessibility="no"
+            android:padding="9dp"
+            android:src="@drawable/ic_tool_scanner" />
+
+        <TextView
+            android:id="@+id/widget_text_1"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:ellipsize="end"
+            android:gravity="center"
+            android:importantForAccessibility="no"
+            android:maxLines="1"
+            android:text="@string/quick_scanner"
+            android:textColor="@color/widget_text"
+            android:textSize="11sp" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/widget_button_2"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:background="@drawable/widget_button"
+        android:clickable="true"
+        android:contentDescription="@string/quick_recorder"
+        android:focusable="true"
+        android:gravity="center"
+        android:orientation="vertical">
+
+        <ImageView
+            android:id="@+id/widget_icon_2"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:background="@drawable/widget_tile"
+            android:importantForAccessibility="no"
+            android:padding="9dp"
+            android:src="@drawable/ic_tool_recorder"
+            android:tint="@color/widget_icon" />
+
+        <TextView
+            android:id="@+id/widget_text_2"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:ellipsize="end"
+            android:gravity="center"
+            android:importantForAccessibility="no"
+            android:maxLines="1"
+            android:text="@string/quick_recorder"
+            android:textColor="@color/widget_text"
+            android:textSize="11sp" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/widget_button_3"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:background="@drawable/widget_button"
+        android:clickable="true"
+        android:contentDescription="@string/quick_timer"
+        android:focusable="true"
+        android:gravity="center"
+        android:orientation="vertical">
+
+        <ImageView
+            android:id="@+id/widget_icon_3"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:background="@drawable/widget_tile"
+            android:importantForAccessibility="no"
+            android:padding="9dp"
+            android:src="@drawable/ic_tool_timer"
+            android:tint="@color/widget_icon" />
+
+        <TextView
+            android:id="@+id/widget_text_3"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:ellipsize="end"
+            android:gravity="center"
+            android:importantForAccessibility="no"
+            android:maxLines="1"
+            android:text="@string/quick_timer"
+            android:textColor="@color/widget_text"
+            android:textSize="11sp" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/widget_button_4"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:background="@drawable/widget_button"
+        android:clickable="true"
+        android:contentDescription="@string/quick_qr"
+        android:focusable="true"
+        android:gravity="center"
+        android:orientation="vertical">
+
+        <ImageView
+            android:id="@+id/widget_icon_4"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:background="@drawable/widget_tile"
+            android:importantForAccessibility="no"
+            android:padding="9dp"
+            android:src="@drawable/ic_tool_qr"
+            android:tint="@color/widget_icon" />
+
+        <TextView
+            android:id="@+id/widget_text_4"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:ellipsize="end"
+            android:gravity="center"
+            android:importantForAccessibility="no"
+            android:maxLines="1"
+            android:text="@string/quick_qr"
+            android:textColor="@color/widget_text"
+            android:textSize="11sp" />
+    </LinearLayout>
+</LinearLayout>

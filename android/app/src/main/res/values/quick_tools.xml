@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Gulp outside of its own screens: shortcuts, widget, Quick Settings tiles, entries of the text selection menu. -->
+<resources>
+    <!-- Short names: they must fit under a home screen icon. -->
+    <string name="quick_scanner">Scanner</string>
+    <string name="quick_recorder">Enregistrer</string>
+    <string name="quick_timer">Minuteur</string>
+    <string name="quick_qr">QR code</string>
+    <string name="quick_download">Télécharger</string>
+    <string name="quick_compress">Compresser</string>
+    <string name="quick_pdf">Assembler PDF</string>
+    <string name="quick_transcribe">Transcrire</string>
+    <string name="quick_read">Lire</string>
+    <string name="quick_count">Compter</string>
+    <string name="quick_bill">Addition</string>
+    <string name="quick_level">Niveau</string>
+
+    <string name="shortcut_scanner_long">Scanner un papier</string>
+    <string name="shortcut_recorder_long">Enregistreur vocal</string>
+    <string name="shortcut_timer_long">Minuteur et chrono</string>
+    <string name="shortcut_qr_long">Lire ou créer un QR code</string>
+
+    <string name="select_read_label">Lire avec Gulp</string>
+    <string name="select_count_label">Compter avec Gulp</string>
+    <string name="select_qr_label">QR code avec Gulp</string>
+
+    <string name="widget_label">Outils Gulp</string>
+    <string name="widget_description">Tes outils préférés à un toucher. Choisis lesquels, étire-le pour en voir jusqu\'à 4.</string>
+    <string name="widget_open_gulp">Ouvrir Gulp</string>
+
+    <!-- The widget follows the phone's light or dark theme (values-night), not the look chosen inside Gulp. -->
+    <color name="widget_background">#FFFBF1E7</color>
+    <color name="widget_tile">#FFFFFFFF</color>
+    <color name="widget_icon">#FFE2331D</color>
+    <color name="widget_text">#FF2A0F0A</color>
+    <color name="widget_ripple">#242A0F0A</color>
+    <dimen name="widget_radius">24dp</dimen>
+</resources>

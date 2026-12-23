@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 7: no adaptive icon, a round Gulp tile instead. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="oval">
+            <size
+                android:width="48dp"
+                android:height="48dp" />
+            <gradient
+                android:angle="315"
+                android:endColor="#FFFF8A1F"
+                android:startColor="#FFFF3B30" />
+        </shape>
+    </item>
+    <item
+        android:bottom="12dp"
+        android:drawable="@drawable/ic_tool_timer"
+        android:left="12dp"
+        android:right="12dp"
+        android:top="12dp" />
+</layer-list>

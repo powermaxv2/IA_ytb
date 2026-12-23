@@ -89,6 +89,7 @@ import androidx.core.content.ContextCompat
 import com.powermaxv2.ytdownloader.core.MediaExporter
 import com.powermaxv2.ytdownloader.core.SavedFile
 import com.powermaxv2.ytdownloader.core.Skin
+import com.powermaxv2.ytdownloader.core.entry.SelectedText
 import com.powermaxv2.ytdownloader.core.qr.QrCodec
 import com.powermaxv2.ytdownloader.core.qr.QrDraft
 import com.powermaxv2.ytdownloader.core.qr.QrHistory
@@ -108,6 +109,7 @@ import com.powermaxv2.ytdownloader.ui.shimmer
 import com.powermaxv2.ytdownloader.ui.skin.LocalSkin
 import com.powermaxv2.ytdownloader.ui.skin.LocalTokens
 import com.powermaxv2.ytdownloader.ui.staggeredEntrance
+import com.powermaxv2.ytdownloader.ui.tools.SelectionCut
 import com.powermaxv2.ytdownloader.ui.tools.ToolScaffold
 import com.powermaxv2.ytdownloader.ui.tools.convert.BlockLabel
 import com.powermaxv2.ytdownloader.ui.tools.convert.MainButton
@@ -259,6 +261,15 @@ fun QrTool(vm: MainViewModel) {
         }
     }
 
+    // A text selected in another app ("QR code avec Gulp"): the form, already filled. [cut]: characters kept of a longer one.
+    var cut by remember { mutableStateOf<Int?>(null) }
+    LaunchedEffect(vm.pendingText) {
+        val received = vm.consumePendingText(ToolRegistry.QR_CODE) ?: return@LaunchedEffect
+        val kept = SelectedText.forQr(received)
+        cut = kept.length.takeIf { it < received.trim().length }
+        state = state.copy(create = true, phase = ScanPhase.Idle, torch = false, draft = SelectedText.qrDraft(received))
+    }
+
     val actions = remember {
         QrActions(
             onTab = { create -> state = state.copy(create = create, torch = false, phase = if (state.phase == ScanPhase.Camera) ScanPhase.Idle else state.phase) },
@@ -291,7 +302,10 @@ fun QrTool(vm: MainViewModel) {
                 vm.prefs.qrHistory = null
                 state = state.copy(history = emptyList())
             },
-            onDraft = { draft -> state = state.copy(draft = draft) },
+            onDraft = { draft ->
+                cut = null
+                state = state.copy(draft = draft)
+            },
             onSave = { withStorage { saveCode { vm.toast("Enregistré dans ${it.location}") } } },
             onShareImage = { withStorage { saveCode { shareImage(context, it, vm) } } },
         )
@@ -303,6 +317,7 @@ fun QrTool(vm: MainViewModel) {
     LaunchedEffect(state.phase::class, state.create) { scroll.animateScrollTo(0) }
 
     ToolScaffold(vm, title = QR_TITLE, command = QR_COMMAND, subtitle = QR_SUBTITLE, scrollState = scroll) {
+        cut?.takeIf { state.create }?.let { SelectionCut(it, "un QR code lisible tient ${QrCodec.MAX_CHARS} caractères au plus.") }
         QrContent(state, actions) {
             QrCameraPreview(state.torch, actions.onScanned, actions.onCameraError, Modifier.fillMaxSize())
         }

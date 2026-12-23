@@ -80,6 +80,10 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- Long press on the icon: Scanner, Enregistrer, Minuteur, QR code. -->
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
             <!-- "Partager" from the YouTube, Instagram, X, TikTok… apps. -->
             <intent-filter android:label="@string/share_label">
                 <action android:name="android.intent.action.SEND" />
@@ -140,6 +144,102 @@
             android:name=".WarrantyEntry"
             android:exported="false"
             android:targetActivity=".MainActivity" />
+
+        <!-- Opens one tool (shortcut, widget, Quick Settings tile, selected text): not exported, see ToolEntry. -->
+        <activity-alias
+            android:name=".ToolEntry"
+            android:exported="false"
+            android:targetActivity=".MainActivity" />
+
+        <!-- Invisible relay of the shortcuts and of the selected texts; its own task, so MainActivity's is never cleared. -->
+        <activity
+            android:name=".EntryActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay" />
+
+        <!-- "Lire / Compter / QR code avec Gulp" in the menu of a text selected in any app. PROCESS_TEXT only: these are
+             not SEND filters (a second SEND text/plain made some phones refuse the APK, see ShareEntry), and
+             android/ci/check-text-filters.sh fails the build if one of them ever takes SEND too. -->
+        <activity-alias
+            android:name=".ReadTextEntry"
+            android:exported="true"
+            android:label="@string/select_read_label"
+            android:targetActivity=".EntryActivity">
+            <intent-filter android:label="@string/select_read_label">
+                <action android:name="android.intent.action.PROCESS_TEXT" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".CountTextEntry"
+            android:exported="true"
+            android:label="@string/select_count_label"
+            android:targetActivity=".EntryActivity">
+            <intent-filter android:label="@string/select_count_label">
+                <action android:name="android.intent.action.PROCESS_TEXT" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".QrTextEntry"
+            android:exported="true"
+            android:label="@string/select_qr_label"
+            android:targetActivity=".EntryActivity">
+            <intent-filter android:label="@string/select_qr_label">
+                <action android:name="android.intent.action.PROCESS_TEXT" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity-alias>
+
+        <!-- Widget "Outils Gulp" and the choice of its tools (started by the launcher; checks that the widget is ours). -->
+        <receiver
+            android:name=".core.widget.ToolsWidget"
+            android:exported="false"
+            android:label="@string/widget_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_tools_info" />
+        </receiver>
+        <activity
+            android:name=".WidgetConfigActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:label="@string/widget_label"
+            android:taskAffinity="">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+
+        <!-- Quick Settings tiles: they open Scanner and the Enregistreur vocal, nothing starts by itself. -->
+        <service
+            android:name=".core.entry.ScannerTile"
+            android:exported="true"
+            android:icon="@drawable/ic_tool_scanner"
+            android:label="@string/quick_scanner"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+        <service
+            android:name=".core.entry.RecorderTile"
+            android:exported="true"
+            android:icon="@drawable/ic_tool_recorder"
+            android:label="@string/quick_recorder"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
 
         <!-- The Scanner hands the camera app a content:// URI of a new file in Gulp's private work folder, so the photo
              never lands in the Gallery. Not exported: the camera app only gets the one URI it is granted. -->
