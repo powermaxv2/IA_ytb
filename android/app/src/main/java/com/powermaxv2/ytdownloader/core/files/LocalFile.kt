@@ -49,11 +49,6 @@ object WorkDir {
         if (isInside(root(context), dir)) dir.deleteRecursively()
     }
 
-    /** Removes every leftover work folder (crash, force-stop): called from `App.onCreate`. */
-    fun wipeAll(context: Context) {
-        root(context).deleteRecursively()
-    }
-
     /** Whether [file] is strictly inside [root] (not [root] itself), after resolving `..` and symlinks. */
     fun isInside(root: File, file: File): Boolean {
         val r = root.canonicalFile

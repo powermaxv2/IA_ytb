@@ -241,7 +241,11 @@ internal fun GifPreview(state: GifUiState, frames: List<Bitmap>, still: Boolean 
                     modifier = Modifier
                         .align(Alignment.TopEnd)
                         .padding(8.dp)
-                        .scale(if (still) 1f else badge)
+                        .graphicsLayer {
+                            val s = if (still) 1f else badge
+                            scaleX = s
+                            scaleY = s
+                        }
                         .clip(RoundedCornerShape(6.dp))
                         .background(if (skin == Skin.CLASSIC) accent.brush else Brush.linearGradient(listOf(accent.start, accent.start)))
                         .padding(horizontal = 6.dp, vertical = 2.dp),

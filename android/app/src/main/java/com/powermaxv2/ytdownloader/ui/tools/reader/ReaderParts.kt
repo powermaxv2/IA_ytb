@@ -515,9 +515,6 @@ internal fun ReaderDemo(modifier: Modifier = Modifier) {
         lines.forEachIndexed { i, (mine, width, text) ->
             // Each bubble appears at its turn, stays, and everything fades before the loop starts again.
             val start = 0.06f + i * 0.14f
-            val p = ((t - start) / 0.08f).coerceIn(0f, 1f)
-            val out = ((t - 0.9f) / 0.1f).coerceIn(0f, 1f)
-            val shown = p * (1f - out)
             Box(Modifier.fillMaxWidth(), contentAlignment = if (mine) Alignment.CenterEnd else Alignment.CenterStart) {
                 Text(
                     text,
@@ -527,7 +524,9 @@ internal fun ReaderDemo(modifier: Modifier = Modifier) {
                     modifier = Modifier
                         .fillMaxWidth(width)
                         .graphicsLayer {
-                            alpha = shown
+                            val p = ((t - start) / 0.08f).coerceIn(0f, 1f)
+                            val out = ((t - 0.9f) / 0.1f).coerceIn(0f, 1f)
+                            alpha = p * (1f - out)
                             translationX = (1f - p) * (if (mine) 40.dp.toPx() else -40.dp.toPx())
                             val s = 0.8f + 0.2f * p
                             scaleX = s
@@ -546,11 +545,11 @@ internal fun ReaderDemo(modifier: Modifier = Modifier) {
                 )
             }
         }
-        val badge = ((t - 0.66f) / 0.08f).coerceIn(0f, 1f) * (1f - ((t - 0.9f) / 0.1f).coerceIn(0f, 1f))
         Row(
             Modifier
                 .align(Alignment.End)
                 .graphicsLayer {
+                    val badge = ((t - 0.66f) / 0.08f).coerceIn(0f, 1f) * (1f - ((t - 0.9f) / 0.1f).coerceIn(0f, 1f))
                     alpha = badge
                     val s = 0.5f + 0.5f * badge + 0.15f * kotlin.math.sin(badge * Math.PI.toFloat())
                     scaleX = s

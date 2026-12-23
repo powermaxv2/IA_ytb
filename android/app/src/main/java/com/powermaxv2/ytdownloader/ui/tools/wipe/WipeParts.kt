@@ -71,6 +71,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
@@ -84,6 +85,7 @@ import com.powermaxv2.ytdownloader.ui.bounceClick
 import com.powermaxv2.ytdownloader.ui.skin.LocalSkin
 import com.powermaxv2.ytdownloader.ui.skin.LocalTokens
 import com.powermaxv2.ytdownloader.ui.staggeredEntrance
+import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import kotlin.math.PI
 import kotlin.math.sin
@@ -432,7 +434,6 @@ internal fun EraserSweep(uri: Uri?, index: Int, modifier: Modifier = Modifier, s
         label = "eraserSweep",
     )
     val wobble by transition.animateFloat(0f, 1f, infiniteRepeatable(tween(260, easing = LinearEasing), RepeatMode.Reverse), label = "eraserWobble")
-    val density = LocalDensity.current
     Box(modifier.size(side)) {
         if (uri != null) PhotoThumb(uri, index, Modifier.fillMaxSize()) else Box(Modifier.fillMaxSize().clip(RoundedCornerShape(16.dp)).background(Brush.verticalGradient(placeholders[index % placeholders.size])))
         // The tags, only on the side the eraser has not reached yet.
@@ -474,11 +475,12 @@ internal fun EraserSweep(uri: Uri?, index: Int, modifier: Modifier = Modifier, s
                 },
         )
         // The eraser itself, riding the sweep line.
-        val offsetX = with(density) { (sweep * side.toPx()).toDp() } - 22.dp
-        val offsetY = side / 2 - 22.dp + (sin(sweep * PI.toFloat() * 4) * 18f).dp
         Box(
             Modifier
-                .offset(x = offsetX, y = offsetY)
+                .offset {
+                    val lift = (sin(sweep * PI.toFloat() * 4) * 18f).dp
+                    IntOffset((sweep * side.toPx() - 22.dp.toPx()).roundToInt(), (side / 2 - 22.dp + lift).roundToPx())
+                }
                 .graphicsLayer { rotationZ = -8f + wobble * 16f }
                 .size(44.dp)
                 .clip(CircleShape)

@@ -32,6 +32,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
@@ -440,8 +441,9 @@ private fun BarRow(label: String, time: String, fraction: Float, color: Color, b
 internal fun DemoDial(modifier: Modifier = Modifier) {
     val tour = listOf(0.5, 2.0, 0.25, 4.0, 1.5, 8.0, 0.75)
     val transition = rememberInfiniteTransition(label = "demoDial")
-    val t by transition.animateFloat(0f, tour.size.toFloat(), infiniteRepeatable(tween(tour.size * 1_500, easing = LinearEasing)), label = "demoTour")
-    val speed = tour[t.toInt().coerceIn(0, tour.lastIndex)]
+    val t = transition.animateFloat(0f, tour.size.toFloat(), infiniteRepeatable(tween(tour.size * 1_500, easing = LinearEasing)), label = "demoTour")
+    val stop by remember(t) { derivedStateOf { t.value.toInt().coerceIn(0, tour.lastIndex) } }
+    val speed = tour[stop]
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         SpeedDial(speed, onSpeed = null)
         FilmStrip(emptyList(), speed, height = 72)

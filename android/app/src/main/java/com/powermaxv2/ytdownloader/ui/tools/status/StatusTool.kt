@@ -490,11 +490,8 @@ private fun EmptyStep(state: StatusUiState, actions: StatusActions) {
 @Composable
 private fun WorkingStep(state: StatusUiState, phase: StatusPhase.Working, actions: StatusActions) {
     val terminal = LocalSkin.current == Skin.TERMINAL
-    val progress by animateFloatAsState(
-        if (phase.total > 0) phase.done.toFloat() / phase.total else 0f,
-        spring(dampingRatio = 0.9f, stiffness = 120f),
-        label = "keepProgress",
-    )
+    // The bar glides to this value by itself.
+    val progress = if (phase.total > 0) phase.done.toFloat() / phase.total else 0f
     val queue = state.shown.filter { it.key !in state.saved }
     val current = queue.firstOrNull() ?: state.shown.lastOrNull()
     Column(

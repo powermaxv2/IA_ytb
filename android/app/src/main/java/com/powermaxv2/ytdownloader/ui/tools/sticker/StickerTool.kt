@@ -492,7 +492,6 @@ private fun seconds(ms: Long): String {
 @Composable
 private fun WorkingStep(state: StickerUiState, phase: StickerPhase.Working, actions: StickerActions) {
     val terminal = LocalSkin.current == Skin.TERMINAL
-    val progress by animateFloatAsState(phase.progress.coerceAtLeast(0f), spring(dampingRatio = 0.9f, stiffness = 120f), label = "stickerProgress")
     Column(
         Modifier
             .fillMaxWidth()
@@ -517,7 +516,7 @@ private fun WorkingStep(state: StickerUiState, phase: StickerPhase.Working, acti
             textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(18.dp))
-        if (terminal) TerminalProgress(progress) else ProgressBar(if (phase.progress < 0) -1f else progress)
+        if (terminal) TerminalProgress(phase.progress) else ProgressBar(phase.progress)
     }
     Hint(
         "Tu peux revenir à l'accueil : le pack continue de se faire tant que Gulp reste ouvert.",

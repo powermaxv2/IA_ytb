@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import coil.imageLoader
 import com.powermaxv2.ytdownloader.App
 import com.powermaxv2.ytdownloader.core.AudioFormat
 import com.powermaxv2.ytdownloader.core.DirectItem
@@ -31,6 +32,7 @@ import com.powermaxv2.ytdownloader.core.UpdateResult
 import com.powermaxv2.ytdownloader.core.VideoContainer
 import com.powermaxv2.ytdownloader.core.VideoInfo
 import com.powermaxv2.ytdownloader.core.commonArguments
+import com.powermaxv2.ytdownloader.core.files.CacheCleaner
 import com.powermaxv2.ytdownloader.core.str
 import com.powermaxv2.ytdownloader.ui.hub.Favorites
 import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
@@ -116,6 +118,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     /** Incremented each time something is queued: drives the "drop into downloads" animation. */
     var queuedPulse by mutableStateOf(0)
+        private set
+
+    /** Size in bytes of Gulp's temporary cache; null until measured by SettingsScreen. */
+    var cacheBytes by mutableStateOf<Long?>(null)
+        private set
+
+    var clearingCache by mutableStateOf(false)
         private set
 
     private val _toasts = MutableSharedFlow<Toast>(extraBufferCapacity = 8)
@@ -527,6 +536,38 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 throw e
             } catch (e: Throwable) {
                 "Échec de la mise à jour : ${e.message ?: e.javaClass.simpleName}"
+            }
+        }
+    }
+
+    // MARK: - Temporary cache
+
+    fun refreshCacheSize() {
+        viewModelScope.launch {
+            cacheBytes = withContext(Dispatchers.IO) { CacheCleaner.measureBytes(app.cacheDir) }
+        }
+    }
+
+    fun clearCache() {
+        if (clearingCache) return
+        clearingCache = true
+        viewModelScope.launch {
+            try {
+                val freed = withContext(Dispatchers.IO) {
+                    val before = CacheCleaner.measureBytes(app.cacheDir)
+                    // The thumbnails' cache is open: emptied through its owner, which would otherwise lose track of its files.
+                    app.imageLoader.diskCache?.clear()
+                    CacheCleaner.clear(app.cacheDir)
+                    (before - CacheCleaner.measureBytes(app.cacheDir)).coerceAtLeast(0L)
+                }
+                cacheBytes = withContext(Dispatchers.IO) { CacheCleaner.measureBytes(app.cacheDir) }
+                if (freed > 0L) {
+                    toast("Cache vidé · ${com.powermaxv2.ytdownloader.core.Fmt.bytes(freed.toDouble())} libérés")
+                } else {
+                    toast("Le cache temporaire est déjà vide")
+                }
+            } finally {
+                clearingCache = false
             }
         }
     }

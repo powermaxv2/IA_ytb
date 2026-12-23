@@ -35,7 +35,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -181,13 +183,13 @@ private const val DEMO_STEP_MS = 1500
 internal fun ChatDemo(modifier: Modifier = Modifier) {
     val transition = rememberInfiniteTransition(label = "chatDemo")
     val cycle = DemoScript.size + 1
-    val t by transition.animateFloat(
+    val t = transition.animateFloat(
         0f,
         cycle.toFloat(),
         infiniteRepeatable(tween(cycle * DEMO_STEP_MS, easing = LinearEasing)),
         label = "chatDemoStep",
     )
-    val step = t.toInt() // 0..size: the last step clears the phone
+    val step by remember(t) { derivedStateOf { t.value.toInt() } } // 0..size: the last step clears the phone
     val skin = LocalSkin.current
     val tokens = LocalTokens.current
     Box(

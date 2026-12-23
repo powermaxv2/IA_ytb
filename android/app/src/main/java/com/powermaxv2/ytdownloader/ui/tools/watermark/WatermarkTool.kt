@@ -346,11 +346,8 @@ private fun PreviewCard(state: WatermarkUiState, image: ImageBitmap?, index: Int
 @Composable
 private fun WorkingStep(state: WatermarkUiState, image: ImageBitmap?, phase: WatermarkPhase.Working, actions: WatermarkActions) {
     val terminal = LocalSkin.current == Skin.TERMINAL
-    val progress by animateFloatAsState(
-        if (phase.total > 0) phase.done.toFloat() / phase.total else 0f,
-        spring(dampingRatio = 0.9f, stiffness = 120f),
-        label = "watermarkProgress",
-    )
+    // The bar glides to this value by itself.
+    val progress = if (phase.total > 0) phase.done.toFloat() / phase.total else 0f
     PreviewCard(state, image, index = 0, sweep = true)
     Column(
         Modifier

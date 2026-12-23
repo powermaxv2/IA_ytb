@@ -11,6 +11,7 @@ import com.powermaxv2.ytdownloader.core.UpdateCheckJob
 import com.powermaxv2.ytdownloader.core.cleaner.CleanerController
 import com.powermaxv2.ytdownloader.core.compress.CompressorController
 import com.powermaxv2.ytdownloader.core.convert.ConverterController
+import com.powermaxv2.ytdownloader.core.files.LaunchSweep
 import com.powermaxv2.ytdownloader.core.files.WorkDir
 import com.powermaxv2.ytdownloader.core.pdfjoin.JoinController
 import com.powermaxv2.ytdownloader.core.rename.RenameController
@@ -28,7 +29,7 @@ import com.powermaxv2.ytdownloader.core.ytplayer.YouTubePlayerController
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import java.io.File
+import kotlinx.coroutines.launch
 
 class App : Application() {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -95,13 +96,14 @@ class App : Application() {
     override fun onCreate() {
         super.onCreate()
         instance = this
-        // Leftovers of downloads interrupted by a crash or a force-stop.
-        File(cacheDir, "jobs").deleteRecursively()
-        File(cacheDir, "analyze").deleteRecursively()
-        // Copies of the files given to the tools (Convertisseur, Aperçu) never outlive a launch.
-        WorkDir.wipeAll(this)
-        // The Instagram login is gone (1.4.0): the session it stored on the phone is deleted.
-        Instagram.purgeAccountData(this)
+        // Leftovers of downloads interrupted by a crash or a force-stop, and copies of the files given to the tools
+        // (Convertisseur, Aperçu), which never outlive a launch: set aside now, deleted without delaying the launch.
+        val trash = LaunchSweep.detach(cacheDir, listOf("jobs", "analyze", WorkDir.ROOT))
+        scope.launch(Dispatchers.IO) {
+            LaunchSweep.delete(trash)
+            // The Instagram login is gone (1.4.0): the session it stored on the phone is deleted.
+            Instagram.purgeAccountData(this@App)
+        }
 
         prefs = Prefs(this)
         engine = Engine(this, prefs, scope)

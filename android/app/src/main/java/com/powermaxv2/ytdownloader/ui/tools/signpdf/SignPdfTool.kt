@@ -423,7 +423,6 @@ private fun ReadyStep(state: SignUiState, images: SignImages, actions: SignActio
 @Composable
 private fun WorkingStep(phase: SignPhase.Working, actions: SignActions) {
     val terminal = LocalSkin.current == Skin.TERMINAL
-    val progress by animateFloatAsState(phase.progress, spring(dampingRatio = 0.9f, stiffness = 120f), label = "signProgress")
     Column(
         Modifier
             .fillMaxWidth()
@@ -445,7 +444,7 @@ private fun WorkingStep(phase: SignPhase.Working, actions: SignActions) {
         val step = if (phase.total > 1) "Signature… page ${phase.done.coerceAtLeast(1)}/${phase.total}" else "Signature…"
         Text(if (terminal) "> $step" else step, color = Palette.TextPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(18.dp))
-        if (terminal) TerminalProgress(progress) else ProgressBar(progress)
+        if (terminal) TerminalProgress(phase.progress) else ProgressBar(phase.progress)
     }
     SideButton("Annuler", null, Modifier.fillMaxWidth(), onClick = actions.onCancel)
 }

@@ -351,11 +351,8 @@ private fun Separator() {
 private fun WorkingStep(state: WipeUiState, phase: WipePhase.Working, actions: WipeActions) {
     val terminal = LocalSkin.current == Skin.TERMINAL
     val current = phase.done.coerceAtMost(state.photos.size - 1).coerceAtLeast(0)
-    val progress by animateFloatAsState(
-        if (phase.total > 0) phase.done.toFloat() / phase.total else 0f,
-        spring(dampingRatio = 0.9f, stiffness = 120f),
-        label = "wipeProgress",
-    )
+    // The bar glides to this value by itself.
+    val progress = if (phase.total > 0) phase.done.toFloat() / phase.total else 0f
     Column(
         Modifier
             .fillMaxWidth()

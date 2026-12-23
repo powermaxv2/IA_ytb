@@ -26,12 +26,15 @@ import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.TextStyle
@@ -247,12 +250,6 @@ fun TerminalComingSoon(tools: List<GulpTool>, firstNumber: Int) {
 @Composable
 private fun TerminalSoonLine(tool: GulpTool, number: Int) {
     val accent = LocalAccent.current.start
-    val cells = 10
-    val transition = rememberInfiniteTransition(label = "compile")
-    // A 3-cell bright block runs along the bar, out of step from one line to the next.
-    val scan by transition.animateFloat(
-        0f, 1f, infiniteRepeatable(tween(1800 + number * 170, easing = LinearEasing)), label = "compileScan",
-    )
     Row(
         Modifier
             .staggeredEntrance(number, baseDelay = 300)
@@ -266,21 +263,31 @@ private fun TerminalSoonLine(tool: GulpTool, number: Int) {
         Column(Modifier.weight(1f)) {
             Text(tool.name.lowercase(), color = Palette.TextSecondary, fontSize = 13.sp, maxLines = 1)
             Spacer(Modifier.height(4.dp))
-            Row {
-                val head = (scan * (cells + 3)).toInt() - 3
-                repeat(cells) { i ->
-                    val lit = i in head until head + 3
-                    Text(
-                        if (lit) "▓" else "░",
-                        color = if (lit) accent else Palette.TextTertiary.copy(alpha = 0.6f),
-                        fontSize = 12.sp,
-                        modifier = Modifier.graphicsLayer { alpha = if (lit) 1f else 0.7f },
-                    )
-                }
-            }
+            CompileBar(number, accent)
         }
         Spacer(Modifier.width(8.dp))
         Text("EN COMPIL.", color = Palette.TextTertiary, fontSize = 11.sp, letterSpacing = 1.sp, modifier = Modifier.blinking(1400))
+    }
+}
+
+/** A 3-cell bright block runs along the bar, out of step from one line to the next. Recomposed when it moves a cell. */
+@Composable
+private fun CompileBar(number: Int, accent: Color) {
+    val cells = 10
+    val scan = rememberInfiniteTransition(label = "compile").animateFloat(
+        0f, 1f, infiniteRepeatable(tween(1800 + number * 170, easing = LinearEasing)), label = "compileScan",
+    )
+    val head by remember(scan) { derivedStateOf { (scan.value * (cells + 3)).toInt() - 3 } }
+    Row {
+        repeat(cells) { i ->
+            val lit = i in head until head + 3
+            Text(
+                if (lit) "▓" else "░",
+                color = if (lit) accent else Palette.TextTertiary.copy(alpha = 0.6f),
+                fontSize = 12.sp,
+                modifier = Modifier.graphicsLayer { alpha = if (lit) 1f else 0.7f },
+            )
+        }
     }
 }
 
@@ -293,6 +300,12 @@ fun TerminalHomeSection(title: String, order: Int) {
             .padding(top = 4.dp)
             .staggeredEntrance(order, baseDelay = 300),
     )
+}
+
+/** "./name" typed letter by letter: on its own so that a new letter does not recompose the whole cell. */
+@Composable
+private fun TypedPath(line: String, typed: State<Int>) {
+    Text("./" + line.take(typed.value), color = Palette.TextTertiary, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
 }
 
 /**
@@ -312,7 +325,7 @@ fun TerminalToolBubble(
     val accent = LocalAccent.current.start
     val shape = RoundedCornerShape(LocalTokens.current.cardRadius)
     val line = slug(tool.name)
-    val typed by rememberTyped(line, key = tool.id, charMs = 30, delayMs = 500L + order * 120L)
+    val typed = rememberTyped(line, key = tool.id, charMs = 30, delayMs = 500L + order.coerceAtMost(12) * 120L)
     Column(
         modifier
             .staggeredEntrance(order, baseDelay = 300)
@@ -352,7 +365,7 @@ fun TerminalToolBubble(
             overflow = TextOverflow.Ellipsis,
         )
         Spacer(Modifier.height(4.dp))
-        Text("./" + line.take(typed), color = Palette.TextTertiary, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        TypedPath(line, typed)
         Spacer(Modifier.height(12.dp))
         Spacer(Modifier.weight(1f))
         Row(verticalAlignment = Alignment.CenterVertically) {

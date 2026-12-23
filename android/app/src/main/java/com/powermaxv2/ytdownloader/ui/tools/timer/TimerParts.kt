@@ -56,6 +56,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -157,7 +158,7 @@ private fun LiveDot(color: Color, count: Int?) {
     val t = rememberInfiniteTransition(label = "liveDot")
     val a by t.animateFloat(0.35f, 1f, infiniteRepeatable(tween(700), RepeatMode.Reverse), label = "liveDotAlpha")
     if (count == null) {
-        Box(Modifier.size(7.dp).clip(CircleShape).background(color.copy(alpha = a)))
+        Box(Modifier.size(7.dp).graphicsLayer { alpha = a }.clip(CircleShape).background(color))
     } else {
         Box(
             Modifier
@@ -280,7 +281,15 @@ internal fun CountdownRing(
                 }
             }
         }
-        Box(Modifier.rotate(if (ringing) wobble * 3f else 0f).scale(if (ringing) 1f + 0.04f * flash else 1f)) { content() }
+        Box(
+            Modifier.graphicsLayer {
+                if (ringing) {
+                    rotationZ = wobble * 3f
+                    scaleX = 1f + 0.04f * flash
+                    scaleY = scaleX
+                }
+            },
+        ) { content() }
     }
 }
 

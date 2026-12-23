@@ -98,14 +98,16 @@ internal fun SoundBars(playing: Boolean, modifier: Modifier = Modifier, bars: In
     val time by transition.animateFloat(0f, 1f, infiniteRepeatable(tween(2_400, easing = LinearEasing)), label = "soundTime")
     val energy by animateFloatAsState(if (playing) 1f else 0f, spring(dampingRatio = 0.7f, stiffness = 120f), label = "soundEnergy")
     if (skin == Skin.TERMINAL) {
-        val levels = "▁▂▃▄▅▆▇█"
-        val line = buildString {
+        // The console's "▁▂▃▄▅▆▇█" blocks, drawn (8 levels, one cell each) rather than typed again at each frame.
+        Canvas(modifier.height(24.dp)) {
+            val block = 10.8.sp.toPx()
+            val cell = block + 1.sp.toPx()
+            val eighth = 18.sp.toPx().coerceAtMost(size.height) / 8
             for (i in 0 until bars) {
-                val v = barLevel(i, time, energy)
-                append(levels[(v * (levels.length - 1)).toInt().coerceIn(0, levels.length - 1)])
+                val h = eighth * (1 + (barLevel(i, time, energy) * 7).toInt().coerceIn(0, 7))
+                drawRect(accent.start, Offset(cell * i, size.height - h), Size(block, h))
             }
         }
-        Text(line, color = accent.start, fontSize = 18.sp, letterSpacing = 1.sp, maxLines = 1, modifier = modifier)
         return
     }
     Canvas(modifier.height(if (skin == Skin.PAPER) 40.dp else 48.dp)) {

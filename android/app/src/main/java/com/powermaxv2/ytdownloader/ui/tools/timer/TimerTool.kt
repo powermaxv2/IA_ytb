@@ -70,6 +70,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -417,7 +418,11 @@ private fun TimerCard(timer: TimerItem, now: Long, index: Int, actions: TimerAct
         Modifier
             .fillMaxWidth()
             .staggeredEntrance(index + 1, key = timer.id, baseDelay = 60)
-            .scale(if (ringing) beat else 1f)
+            .graphicsLayer {
+                val s = if (ringing) beat else 1f
+                scaleX = s
+                scaleY = s
+            }
             .toolCard()
             .then(if (ringing) Modifier.background(Palette.Danger.copy(alpha = 0.10f)) else Modifier)
             .padding(14.dp),

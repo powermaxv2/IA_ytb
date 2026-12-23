@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -21,9 +23,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Icon
@@ -31,9 +34,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -42,6 +45,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -49,6 +53,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.powermaxv2.ytdownloader.core.Skin
 import com.powermaxv2.ytdownloader.ui.LocalAccent
+import com.powermaxv2.ytdownloader.ui.LocalEntranceSkipped
 import com.powermaxv2.ytdownloader.ui.MainViewModel
 import com.powermaxv2.ytdownloader.ui.Palette
 import com.powermaxv2.ytdownloader.ui.UpdateBanner
@@ -109,18 +114,16 @@ fun HomeContent(
     var query by rememberSaveable { mutableStateOf(initialQuery) }
     var categoryName by rememberSaveable { mutableStateOf(initialCategory?.name) }
     val category = categoryName?.let { name -> ToolCategory.entries.firstOrNull { it.name == name } }
-    val ready = tools.filter { it.available }
-    val upcoming = tools.filterNot { it.available }
-    val categories = ToolCategories.present(ready)
+    val catalog = remember(tools) { HomeCatalog(tools) }
+    val ready = catalog.ready
     val filtering = query.isNotBlank() || category != null
     // Back first clears the search, then leaves the app as before.
     BackHandler(enabled = filtering) {
         query = ""
         categoryName = null
     }
-    // Numbers follow the registry, so a tool keeps its number wherever it sits on the screen.
-    fun number(tool: GulpTool) = ready.indexOf(tool)
-    val favorites = Favorites.of(favoriteIds, ready)
+    val favorites = remember(favoriteIds, catalog) { Favorites.of(favoriteIds, ready) }
+    val found = remember(catalog, query, category, filtering) { if (filtering) catalog.find(query, category) else emptyList() }
     var justStarred by remember { mutableStateOf<String?>(null) }
     val stars = StarRef(
         favoriteIds,
@@ -133,85 +136,150 @@ fun HomeContent(
     )
     val bobClock = rememberInfiniteTransition(label = "homeBob")
         .animateFloat(0f, 1f, infiniteRepeatable(tween(BOB_PERIOD_MS, easing = LinearEasing)), label = "homeBobPhase")
-    CompositionLocalProvider(LocalJustStarred provides justStarred, LocalBobClock provides bobClock) {
-        Column(
-            Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(contentPadding)
-                .padding(horizontal = 18.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+    val list = rememberLazyListState()
+    // Only the first screenful cascades in; what the scroll brings is already in place.
+    val scrolled = remember(list) { { list.firstVisibleItemIndex > 0 || list.firstVisibleItemScrollOffset > 0 } }
+    val direction = LocalLayoutDirection.current
+    CompositionLocalProvider(LocalJustStarred provides justStarred, LocalBobClock provides bobClock, LocalEntranceSkipped provides scrolled) {
+        // Lazy: only the cards on screen exist, so opening the home screen and scrolling it stay light with 45 tools.
+        LazyColumn(
+            state = list,
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(
+                start = contentPadding.calculateStartPadding(direction) + 18.dp,
+                top = contentPadding.calculateTopPadding(),
+                end = contentPadding.calculateEndPadding(direction) + 18.dp,
+                bottom = contentPadding.calculateBottomPadding(),
+            ),
         ) {
-            SkinHomeHeader(ready.size, upcoming.size, onSettings)
-            banner()
-            SkinSearchBar(query, onQueryChange = { query = it }, suggestions = ready.map { it.name })
-            SkinCategoryChips(
-                categories = categories,
-                counts = categories.associateWith { c -> ready.count { ToolCategories.of(it) == c } },
-                total = ready.size,
-                selected = category,
-                onSelect = { categoryName = it?.name },
-            )
+            item(key = "header", contentType = "header") {
+                Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    SkinHomeHeader(ready.size, catalog.upcoming.size, onSettings)
+                    banner()
+                }
+            }
+            block("search") {
+                SkinSearchBar(
+                    query = query,
+                    onQueryChange = { query = it },
+                    suggestions = catalog.names,
+                    onSubmit = { if (found.size == 1) onOpen(found.first()) },
+                )
+            }
+            block("categories") {
+                SkinCategoryChips(
+                    categories = catalog.categories,
+                    counts = catalog.counts,
+                    total = ready.size,
+                    selected = category,
+                    onSelect = { categoryName = it?.name },
+                )
+            }
             if (filtering) {
-                val found = ready.filter { (category == null || ToolCategories.of(it) == category) && ToolCategories.matches(it, query) }
                 val title = when {
                     query.isNotBlank() -> resultsText(found.size)
                     else -> category!!.label
                 }
                 // Keyed by the filter: every new search deals its bubbles again, in cascade.
-                key(category, ToolCategories.fold(listOf(query))) {
-                    SkinHomeSection(title, order = 0)
-                    if (found.isEmpty()) HomeEmpty(query, category) else BubbleGrid(found, ::number, firstOrder = 1, stars, onOpen = onOpen)
+                val search = "found:${category?.name}:${ToolCategories.fold(listOf(query))}"
+                section(search) { SkinHomeSection(title, order = 0) }
+                if (found.isEmpty()) {
+                    block("$search:empty") {
+                        HomeEmpty(query, category) {
+                            query = ""
+                            categoryName = null
+                        }
+                    }
+                } else {
+                    bubbles(search, found, catalog, firstOrder = 1, stars, onOpen)
                 }
             } else {
                 var order = 0
                 if (favorites.isNotEmpty()) {
                     // Keyed by the list: a new star deals the favourites again, in cascade, with the new one in place.
-                    key(favoriteIds) {
-                        FavoritesSection(favorites.size, order = order++)
-                        BubbleGrid(favorites, ::number, firstOrder = order, stars, onOpen = onOpen)
-                    }
+                    val key = "favorites:$favoriteIds"
+                    val titleOrder = order++
+                    section(key) { FavoritesSection(favorites.size, order = titleOrder) }
+                    bubbles(key, favorites, catalog, firstOrder = order, stars, onOpen)
                     order += favorites.size
                 } else if (onStar != null) {
-                    FavoritesHint(order = order++)
+                    val hintOrder = order++
+                    block("favoritesHint") { FavoritesHint(order = hintOrder) }
                 }
                 // The big card shows the last tool used, unless it is already up there in the favourites.
                 val others = ready.filterNot { it in favorites }
                 val featured = if (others.isEmpty() || favorites.any { it.id == lastUsedId }) null else featuredTool(others, lastUsedId)
                 if (featured != null) {
-                    SkinHomeSection(if (featured.id == lastUsedId) "Dernier utilisé" else "Pour commencer", order = order++)
+                    val titleOrder = order++
+                    section("featured") { SkinHomeSection(if (featured.id == lastUsedId) "Dernier utilisé" else "Pour commencer", order = titleOrder) }
                     // Keyed by the tool, so a new featured tool plays its entrance again instead of morphing the old card.
-                    key(featured.id) {
-                        SkinToolCard(featured, number(featured), featured.id in favoriteIds, stars.onStar?.let { star -> { star(featured) } }) { onOpen(featured) }
+                    block("featured:${featured.id}") {
+                        SkinToolCard(featured, catalog.number(featured), featured.id in favoriteIds, stars.onStar?.let { star -> { star(featured) } }) { onOpen(featured) }
                     }
                 }
-                categories.forEach { c ->
-                    val inCategory = ready.filter { it != featured && it !in favorites && ToolCategories.of(it) == c }
+                catalog.byCategory.forEach { (c, all) ->
+                    val inCategory = all.filter { it != featured && it !in favorites }
                     if (inCategory.isNotEmpty()) {
-                        SkinHomeSection(c.label, order = order++)
-                        BubbleGrid(inCategory, ::number, firstOrder = order, stars, onOpen = onOpen)
+                        val titleOrder = order++
+                        section(c.name) { SkinHomeSection(c.label, order = titleOrder) }
+                        bubbles(c.name, inCategory, catalog, firstOrder = order, stars, onOpen)
                         order += inCategory.size
                     }
                 }
-                if (upcoming.isNotEmpty()) SkinComingSoon(upcoming, firstNumber = ready.size + 1)
+                if (catalog.upcoming.isNotEmpty()) block("upcoming") { SkinComingSoon(catalog.upcoming, firstNumber = ready.size + 1) }
             }
         }
     }
 }
 
+/** What the home screen derives from the registry, worked out once instead of at each letter typed or star touched. */
+private class HomeCatalog(tools: List<GulpTool>) {
+    val ready = tools.filter { it.available }
+    val upcoming = tools.filterNot { it.available }
+    val names = ready.map { it.name }
+    val categories = ToolCategories.present(ready)
+    val byCategory = categories.map { c -> c to ready.filter { ToolCategories.of(it) == c } }
+    val counts = byCategory.associate { (c, inCategory) -> c to inCategory.size }
+    private val numbers = ready.withIndex().associate { (i, tool) -> tool.id to i }
+
+    /** Numbers follow the registry, so a tool keeps its number wherever it sits on the screen. */
+    fun number(tool: GulpTool): Int = numbers[tool.id] ?: -1
+
+    fun find(query: String, category: ToolCategory?): List<GulpTool> =
+        ready.filter { (category == null || ToolCategories.of(it) == category) && ToolCategories.matches(it, query) }
+}
+
 /** Which tools are starred, and what a star does (null: no stars drawn). */
 private class StarRef(val ids: List<String>, val onStar: ((GulpTool) -> Unit)?)
 
+/** A full-width part of the home screen, 16 dp under the previous one. */
+private fun LazyListScope.block(key: String, content: @Composable () -> Unit) {
+    item(key = key, contentType = key.substringBefore(':')) { Box(Modifier.padding(top = 16.dp)) { content() } }
+}
+
+private fun LazyListScope.section(key: String, content: @Composable () -> Unit) {
+    item(key = "title:$key", contentType = "title") { Box(Modifier.padding(top = 16.dp)) { content() } }
+}
+
 /** Tools as small bubbles, two per row of equal height, each with its star. */
-@Composable
-private fun BubbleGrid(tools: List<GulpTool>, number: (GulpTool) -> Int, firstOrder: Int, stars: StarRef, onOpen: (GulpTool) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        tools.chunked(2).forEachIndexed { row, pair ->
-            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+private fun LazyListScope.bubbles(
+    key: String,
+    tools: List<GulpTool>,
+    catalog: HomeCatalog,
+    firstOrder: Int,
+    stars: StarRef,
+    onOpen: (GulpTool) -> Unit,
+) {
+    tools.chunked(2).forEachIndexed { row, pair ->
+        item(key = "$key:$row", contentType = "bubbles") {
+            Row(
+                Modifier.padding(top = if (row == 0) 16.dp else 12.dp).fillMaxWidth().height(IntrinsicSize.Min),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
                 pair.forEachIndexed { col, tool ->
                     SkinToolBubble(
                         tool,
-                        number(tool),
+                        catalog.number(tool),
                         order = firstOrder + row * 2 + col,
                         modifier = Modifier.weight(1f).fillMaxHeight(),
                         starred = tool.id in stars.ids,
@@ -259,7 +327,8 @@ private fun FavoritesHint(order: Int) {
 
 /** Nothing matches: a magnifier that searches left and right, and what to try instead. */
 @Composable
-private fun HomeEmpty(query: String, category: ToolCategory?) {
+private fun HomeEmpty(query: String, category: ToolCategory?, onReset: () -> Unit) {
+    val terminal = LocalSkin.current == Skin.TERMINAL
     val transition = rememberInfiniteTransition(label = "emptySearch")
     val t by transition.animateFloat(0f, 1f, infiniteRepeatable(tween(2600, easing = LinearEasing)), label = "emptySearchT")
     Column(
@@ -297,6 +366,13 @@ private fun HomeEmpty(query: String, category: ToolCategory?) {
             color = Palette.TextSecondary,
             fontSize = 13.5.sp,
             textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(16.dp))
+        com.powermaxv2.ytdownloader.ui.TonalButton(
+            text = if (terminal) "[ TOUT AFFICHER ]" else "Tout afficher",
+            icon = null,
+            compact = true,
+            onClick = onReset,
         )
     }
 }
@@ -354,9 +430,12 @@ private const val BOB_PERIOD_MS = 2400
 @Composable
 fun Modifier.nudgeRight(distance: Dp = 4.dp, periodMs: Int = 2200): Modifier {
     val transition = rememberInfiniteTransition(label = "nudge")
-    val t by transition.animateFloat(0f, 1f, infiniteRepeatable(tween(periodMs, easing = LinearEasing)), label = "nudgeX")
+    val t = transition.animateFloat(0f, 1f, infiniteRepeatable(tween(periodMs, easing = LinearEasing)), label = "nudgeX")
+    // Derived: the layer is left alone while the arrow rests.
+    val pull by remember(t) {
+        derivedStateOf { if (t.value < 0.6f) 0f else sin((t.value - 0.6f) / 0.4f * 2f * PI.toFloat()).coerceAtLeast(0f) }
+    }
     return graphicsLayer {
-        val pull = if (t < 0.6f) 0f else sin((t - 0.6f) / 0.4f * 2f * PI.toFloat()).coerceAtLeast(0f)
         translationX = pull * distance.toPx()
     }
 }

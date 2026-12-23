@@ -301,11 +301,11 @@ internal fun ChatPreview(ready: DirectNumber.Ok?, message: String, modifier: Mod
                         horizontalArrangement = Arrangement.spacedBy(5.dp),
                     ) {
                         repeat(3) { i ->
-                            val lift = ((dot - i).let { if (it < 0f || it > 1f) 0f else 1f - kotlin.math.abs(it * 2f - 1f) })
                             Box(
                                 Modifier
                                     .size(7.dp)
                                     .graphicsLayer {
+                                        val lift = (dot - i).let { if (it < 0f || it > 1f) 0f else 1f - kotlin.math.abs(it * 2f - 1f) }
                                         translationY = -lift * 6.dp.toPx()
                                         alpha = 0.4f + lift * 0.6f
                                     }

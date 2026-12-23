@@ -46,6 +46,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -486,14 +487,15 @@ internal fun PipetteDemo(modifier: Modifier = Modifier) {
     val terminal = LocalSkin.current == Skin.TERMINAL
     val accent = LocalAccent.current.start
     val spots = DEMO_SPOTS
-    val t by rememberInfiniteTransition(label = "pipetteDemo")
+    val t = rememberInfiniteTransition(label = "pipetteDemo")
         .animateFloat(0f, spots.size.toFloat(), infiniteRepeatable(tween(spots.size * 1500, easing = LinearEasing)), label = "demoT")
-    val index = floor(t).toInt().coerceIn(0, spots.size - 1)
-    val local = t - index
-    val travel = FastOutSlowInEasing.transform((local / 0.45f).coerceIn(0f, 1f))
-    val from = spots[(index + spots.size - 1) % spots.size]
-    val to = spots[index]
-    val arrived = local > 0.45f
+    // Swatches dropped so far: the only thing the layout needs to know. The rest is read while drawing.
+    val filledCount by remember(t) {
+        derivedStateOf {
+            val i = floor(t.value).toInt().coerceIn(0, spots.size - 1)
+            if (t.value - i > 0.45f) i + 1 else i
+        }
+    }
     val corner = if (terminal) LocalTokens.current.cardRadius else 18.dp
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Canvas(
@@ -503,6 +505,12 @@ internal fun PipetteDemo(modifier: Modifier = Modifier) {
                 .clip(RoundedCornerShape(corner)),
         ) {
             drawSeaside()
+            val index = floor(t.value).toInt().coerceIn(0, spots.size - 1)
+            val local = t.value - index
+            val travel = FastOutSlowInEasing.transform((local / 0.45f).coerceIn(0f, 1f))
+            val from = spots[(index + spots.size - 1) % spots.size]
+            val to = spots[index]
+            val arrived = local > 0.45f
             val at = Offset(
                 (from.x + (to.x - from.x) * travel) * size.width,
                 (from.y + (to.y - from.y) * travel) * size.height - 10.dp.toPx() * kotlin.math.sin(travel * Math.PI).toFloat(),
@@ -512,7 +520,7 @@ internal fun PipetteDemo(modifier: Modifier = Modifier) {
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             spots.forEachIndexed { i, spot ->
-                val filled = i < index || (i == index && arrived)
+                val filled = i < filledCount
                 val scale by animateFloatAsState(if (filled) 1f else 0.6f, spring(dampingRatio = 0.42f, stiffness = 380f), label = "demoSwatch$i")
                 Box(
                     Modifier

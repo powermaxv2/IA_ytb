@@ -39,7 +39,9 @@ import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -96,13 +98,14 @@ internal fun MiniAction(text: String, icon: ImageVector, onClick: () -> Unit) {
 internal fun StyleCycler(source: String) {
     val kinds = StyledText.fontKinds
     val transition = rememberInfiniteTransition(label = "styleCycle")
-    val step by transition.animateFloat(
+    val step = transition.animateFloat(
         0f,
         kinds.size.toFloat(),
         infiniteRepeatable(tween(kinds.size * 1_200, easing = LinearEasing)),
         label = "styleStep",
     )
-    val kind = kinds[step.toInt().coerceIn(0, kinds.size - 1)]
+    val turn by remember(step) { derivedStateOf { step.value.toInt().coerceIn(0, kinds.size - 1) } }
+    val kind = kinds[turn]
     val line = source.lineSequence().first().let { if (it.length > 28) it.take(27) + "…" else it }
     val accent = LocalAccent.current
     val shape = RoundedCornerShape(LocalTokens.current.fieldRadius)

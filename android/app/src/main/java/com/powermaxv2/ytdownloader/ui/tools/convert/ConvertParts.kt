@@ -57,6 +57,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -532,18 +534,11 @@ internal fun ProgressRing(progress: Float, modifier: Modifier = Modifier, size: 
 internal fun TerminalProgress(progress: Float, modifier: Modifier = Modifier) {
     val accent = LocalAccent.current.start
     val indeterminate = progress < 0f
-    val animated by animateFloatAsState(progress.coerceIn(0f, 1f), tween(500), label = "termBar")
-    val transition = rememberInfiniteTransition(label = "termSpin")
-    val tick by transition.animateFloat(0f, 1f, infiniteRepeatable(tween(900, easing = LinearEasing)), label = "termSpinTick")
-    val spinner = "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏"
+    val animated = animateFloatAsState(progress.coerceIn(0f, 1f), tween(500), label = "termBar")
+    val tick = rememberInfiniteTransition(label = "termSpin").animateFloat(0f, 1f, infiniteRepeatable(tween(900, easing = LinearEasing)), label = "termSpinTick")
     Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                spinner[(tick * spinner.length).toInt().coerceIn(0, spinner.length - 1)].toString(),
-                color = accent,
-                fontSize = 30.sp,
-                modifier = Modifier.padding(end = 10.dp),
-            )
+            TerminalSpinner(tick, accent)
             if (indeterminate) {
                 Text("···", color = Palette.TextPrimary, fontSize = 54.sp, fontFamily = LocalTokens.current.display)
             } else {
@@ -554,8 +549,8 @@ internal fun TerminalProgress(progress: Float, modifier: Modifier = Modifier) {
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             // As many cells as fit the width at 13sp mono (≈ 8dp each), between the brackets.
             val cells = ((maxWidth.value - 24f) / 8.2f).toInt().coerceIn(10, 60)
-            val filled = if (indeterminate) 0 else (animated * cells).roundToInt()
-            val sweep = (tick * cells).toInt()
+            val filled by remember(indeterminate, cells) { derivedStateOf { if (indeterminate) 0 else (animated.value * cells).roundToInt() } }
+            val sweep by remember(indeterminate, cells) { derivedStateOf { if (indeterminate) (tick.value * cells).toInt() else 0 } }
             val bar = buildString {
                 for (i in 0 until cells) {
                     append(
@@ -575,6 +570,15 @@ internal fun TerminalProgress(progress: Float, modifier: Modifier = Modifier) {
         }
     }
 }
+
+/** The braille wheel of [TerminalProgress], alone in its scope: ten small steps per turn, nothing else recomposed. */
+@Composable
+private fun TerminalSpinner(tick: State<Float>, color: Color) {
+    val frame by remember(tick) { derivedStateOf { (tick.value * SPINNER.length).toInt().coerceIn(0, SPINNER.length - 1) } }
+    Text(SPINNER[frame].toString(), color = color, fontSize = 30.sp, modifier = Modifier.padding(end = 10.dp))
+}
+
+private const val SPINNER = "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏"
 
 /** "MKV → MP4": the source badge, an arrow nudging right, the target badge breathing. */
 @Composable
