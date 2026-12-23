@@ -43,6 +43,18 @@ data class VaultUiState(
     val fingerprintAvailable: Boolean = false,
     val fingerprintOn: Boolean = false,
     val usedBytes: Long = 0L,
+    /** The capsules, those not opened yet without what they hold. */
+    val capsules: List<Capsule> = emptyList(),
+    /** The time the capsules believe ([CapsuleClock]). */
+    val now: Long = 0L,
+    val clockJumped: Boolean = false,
+    /** The capsule being written, on its own screen. */
+    val draft: CapsuleDraft? = null,
+    /** The opened capsule on screen; [capsuleFresh] when it was opened just now. */
+    val capsuleShown: String? = null,
+    val capsuleFresh: Boolean = false,
+    /** The capsule whose deletion waits for a yes. */
+    val capsuleToDelete: String? = null,
 ) {
     /** Newest first, then the [filter]. */
     val shown: List<VaultItem> get() = items.sortedByDescending { it.addedAt }.filter { filter == null || it.kind == filter }

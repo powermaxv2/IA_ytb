@@ -1,8 +1,10 @@
 package com.powermaxv2.ytdownloader.ui.tools.vault
 
+import android.Manifest
 import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.net.Uri
+import android.os.Build
 import android.view.WindowManager
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -85,6 +87,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.powermaxv2.ytdownloader.core.Skin
+import com.powermaxv2.ytdownloader.core.vault.CapsuleReminders
 import com.powermaxv2.ytdownloader.core.vault.CodeStep
 import com.powermaxv2.ytdownloader.core.vault.VaultCode
 import com.powermaxv2.ytdownloader.core.vault.VaultController
@@ -113,6 +116,8 @@ import com.powermaxv2.ytdownloader.ui.tools.convert.MainButton
 import com.powermaxv2.ytdownloader.ui.tools.convert.SideButton
 import com.powermaxv2.ytdownloader.ui.tools.convert.toolCard
 import com.powermaxv2.ytdownloader.ui.tools.styled.MiniAction
+import kotlinx.coroutines.delay
+import java.time.LocalDate
 
 const val VAULT_TITLE = "Coffre-fort"
 const val VAULT_COMMAND = "vault"
@@ -147,6 +152,7 @@ data class VaultActions(
     val onCloseViewer: () -> Unit = {},
     val onExport: (VaultItem) -> Unit = {},
     val onOpenOutside: (VaultItem) -> Unit = {},
+    val capsule: CapsuleActions = CapsuleActions(),
 )
 
 /**
@@ -209,6 +215,23 @@ fun VaultTool(vm: MainViewModel) {
             waiting = emptyList()
         }
     }
+    val capsulePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        controller.expectingReturn = false
+        controller.addToCapsule(uris)
+    }
+    val notifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        controller.expectingReturn = false
+        val allowed = CapsuleReminders.allowed(context)
+        controller.editCapsule { it.copy(remind = allowed) }
+        if (!allowed) toast("Sans les notifications de Gulp, pas de rappel.", false)
+    }
+    // The countdowns move on while the vault is open.
+    LaunchedEffect(state.phase is VaultPhase.Open, state.capsules.any { !it.isDue(state.now) }) {
+        while (state.phase is VaultPhase.Open && state.capsules.any { !it.isDue(state.now) }) {
+            delay(20_000)
+            controller.refreshCountdowns()
+        }
+    }
 
     // Fingerprint asked by itself once, when the tool opens on the keypad (the key on the keypad asks again).
     var autoAsked by remember { mutableStateOf(false) }
@@ -259,18 +282,51 @@ fun VaultTool(vm: MainViewModel) {
         onCloseViewer = { controller.view(null) },
         onExport = { controller.export(it, toast) },
         onOpenOutside = { controller.openOutside(context, it, toast) },
+        capsule = CapsuleActions(
+            onNew = controller::newCapsule,
+            onEdit = controller::editCapsule,
+            onPick = {
+                controller.expectingReturn = true
+                try {
+                    capsulePicker.launch(arrayOf("image/*", "video/*", "audio/*"))
+                } catch (_: ActivityNotFoundException) {
+                    controller.expectingReturn = false
+                    toast("Aucun sélecteur de fichiers sur ce téléphone.", false)
+                }
+            },
+            onRemind = { on ->
+                when {
+                    !on || CapsuleReminders.allowed(context) -> controller.editCapsule { it.copy(remind = on) }
+                    Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU -> {
+                        controller.expectingReturn = true
+                        notifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    }
+                    else -> toast("Les notifications de Gulp sont coupées dans les réglages du téléphone.", false)
+                }
+            },
+            onClose = { controller.closeCapsule(toast) },
+            onDrop = controller::dropCapsule,
+            onOpen = controller::openCapsule,
+            onLeave = controller::leaveCapsule,
+            onAskDelete = controller::askDeleteCapsule,
+            onDelete = controller::deleteCapsule,
+        ),
     )
 
-    BackHandler(enabled = state.viewing != null || state.selecting || (state.phase as? VaultPhase.Setup)?.changing == true) {
+    BackHandler(enabled = state.viewing != null || state.selecting || state.draft != null || state.capsuleShown != null || (state.phase as? VaultPhase.Setup)?.changing == true) {
         when {
             state.viewing != null -> actions.onCloseViewer()
             state.selecting -> actions.onClearSelection()
+            state.phase is VaultPhase.Open && state.draft != null -> actions.capsule.onDrop()
+            state.phase is VaultPhase.Open && state.capsuleShown != null -> actions.capsule.onLeave()
             else -> actions.onBack()
         }
     }
 
     val weak = (state.phase as? VaultPhase.Setup)?.step == CodeStep.CODE && code.length >= VaultCode.MIN && VaultCode.isWeak(code)
     val scroll = rememberScrollState()
+    // A capsule being written or opened is a screen of its own: it starts at the top.
+    LaunchedEffect(state.draft != null, state.capsuleShown) { scroll.scrollTo(0) }
     Box(Modifier.fillMaxSize()) {
         ToolScaffold(vm, title = VAULT_TITLE, command = VAULT_COMMAND, subtitle = VAULT_SUBTITLE, scrollState = scroll) {
             VaultContent(state, entered = code.length, weak = weak, thumbs = thumbs, actions = actions)
@@ -290,7 +346,13 @@ fun ColumnScope.VaultContent(
 ) {
     AnimatedContent(
         targetState = state,
-        contentKey = { s -> s.phase.let { if (it is VaultPhase.Setup) "setup-${it.step}" else it::class.simpleName } },
+        contentKey = { s ->
+            when (val phase = s.phase) {
+                is VaultPhase.Setup -> "setup-${phase.step}"
+                VaultPhase.Open -> if (s.draft != null) "draft" else "open-${s.capsuleShown}"
+                else -> phase::class.simpleName
+            }
+        },
         transitionSpec = {
             (fadeIn(tween(260, delayMillis = 60)) + slideInVertically(spring(dampingRatio = 0.8f, stiffness = 300f)) { it / 10 }) togetherWith
                 fadeOut(tween(140))
@@ -303,7 +365,16 @@ fun ColumnScope.VaultContent(
                 is VaultPhase.Setup -> if (phase.step == CodeStep.WARNING) WarningStep(actions) else CodeStepScreen(phase, entered, weak, actions)
                 is VaultPhase.Locked -> LockedStep(current, phase, entered, actions)
                 is VaultPhase.Busy -> BusyStep(phase.label)
-                VaultPhase.Open -> OpenStep(current, thumbs, actions)
+                VaultPhase.Open -> {
+                    val shown = current.capsules.firstOrNull { it.id == current.capsuleShown }
+                    when {
+                        current.draft != null && current.importing != null -> ImportingCard(current.importing)
+                        current.draft != null -> CapsuleEditor(current.draft, today = remember { LocalDate.now() }, actions.capsule)
+                        shown != null ->
+                            CapsuleOpened(shown, current.capsuleFresh, current.capsuleToDelete == shown.id, thumbs, onView = actions.onTap, actions.capsule)
+                        else -> OpenStep(current, thumbs, actions)
+                    }
+                }
             }
         }
     }
@@ -555,6 +626,8 @@ private fun OpenStep(state: VaultUiState, thumbs: Map<String, ImageBitmap>, acti
             onClick = actions.onAdd,
         )
     }
+
+    if (!state.selecting) CapsuleSection(state, actions.capsule)
 
     if (state.kinds.size >= 2) {
         Row(Modifier.fillMaxWidth().staggeredEntrance(2), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

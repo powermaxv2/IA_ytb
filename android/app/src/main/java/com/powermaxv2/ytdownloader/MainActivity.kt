@@ -96,6 +96,8 @@ class MainActivity : ComponentActivity() {
             ACTION_APP_UPDATE -> if (intent.component?.className == UPDATE_ENTRY) viewModel.startAppUpdate()
             // From a Minuteur et chrono notification: only opens the tool.
             ACTION_OPEN_TIMERS -> viewModel.openTool(ToolRegistry.TIMER)
+            // From a capsule's reminder: only opens the tool, on its keypad.
+            ACTION_OPEN_VAULT -> viewModel.openTool(ToolRegistry.VAULT)
             // Only from our own reminder (non-exported alias); the card's id is checked, then looked up among the cards.
             ACTION_OPEN_WARRANTY -> if (intent.component?.className == WARRANTY_ENTRY) {
                 intent.data?.schemeSpecificPart?.takeIf(WarrantyStore::isId)?.let(App.instance.warranties::open)
@@ -123,6 +125,7 @@ class MainActivity : ComponentActivity() {
         const val ACTION_SHOW_DOWNLOADS = "com.powermaxv2.ytdownloader.SHOW_DOWNLOADS"
         const val ACTION_APP_UPDATE = "com.powermaxv2.ytdownloader.APP_UPDATE"
         const val ACTION_OPEN_TIMERS = "com.powermaxv2.ytdownloader.OPEN_TIMERS"
+        const val ACTION_OPEN_VAULT = "com.powermaxv2.ytdownloader.OPEN_VAULT"
 
         const val ACTION_OPEN_WARRANTY = "com.powermaxv2.ytdownloader.OPEN_WARRANTY"
 

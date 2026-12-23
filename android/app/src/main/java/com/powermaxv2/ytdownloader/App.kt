@@ -27,6 +27,7 @@ import com.powermaxv2.ytdownloader.core.split.SplitController
 import com.powermaxv2.ytdownloader.core.sticker.StickerController
 import com.powermaxv2.ytdownloader.core.status.StatusController
 import com.powermaxv2.ytdownloader.core.trim.TrimController
+import com.powermaxv2.ytdownloader.core.vault.CapsuleReminders
 import com.powermaxv2.ytdownloader.core.voice.VoiceController
 import com.powermaxv2.ytdownloader.core.warranty.WarrantyController
 import com.powermaxv2.ytdownloader.core.wipe.WipeController
@@ -133,6 +134,7 @@ class App : Application() {
         engine.start()
         // Android forgets the alarms of an app that was force-stopped.
         scope.launch(Dispatchers.IO) { refreshWarrantyReminders() }
+        scope.launch(Dispatchers.IO) { CapsuleReminders.sync(this@App) }
     }
 
     /** Puts the end-of-warranty reminders back in order; nothing is opened when there is no card. */
