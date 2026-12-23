@@ -68,11 +68,13 @@ import com.powermaxv2.ytdownloader.core.wipe.with
 import com.powermaxv2.ytdownloader.ui.LocalAccent
 import com.powermaxv2.ytdownloader.ui.MainViewModel
 import com.powermaxv2.ytdownloader.ui.Palette
+import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
 import com.powermaxv2.ytdownloader.ui.shimmer
 import com.powermaxv2.ytdownloader.ui.skin.LocalSkin
 import com.powermaxv2.ytdownloader.ui.skin.LocalTokens
 import com.powermaxv2.ytdownloader.ui.staggeredEntrance
 import com.powermaxv2.ytdownloader.ui.tools.FileDropZone
+import com.powermaxv2.ytdownloader.ui.tools.SendTo
 import com.powermaxv2.ytdownloader.ui.tools.ToolErrorCard
 import com.powermaxv2.ytdownloader.ui.tools.ToolScaffold
 import com.powermaxv2.ytdownloader.ui.tools.compress.Hint
@@ -129,13 +131,31 @@ fun WipeTool(vm: MainViewModel) {
     // and the screen could not show where they were taken. Asked once per visit, before the first pick.
     var askedLocation by rememberSaveable { mutableStateOf(false) }
     var addNext by remember { mutableStateOf(false) }
+    var sentFiles by remember { mutableStateOf<List<Uri>>(emptyList()) }
+    fun takeSent(uris: List<Uri>) {
+        if (!controller.pick(uris)) vm.toast("Un nettoyage est en cours : attendez-le ou annulez-le.", success = false)
+    }
     val mediaLocation = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
-        if (addNext) launch { adder.launch(MIME_TYPES) } else launch { picker.launch(MIME_TYPES) }
+        if (sentFiles.isNotEmpty()) {
+            takeSent(sentFiles)
+            sentFiles = emptyList()
+        } else if (addNext) launch { adder.launch(MIME_TYPES) } else launch { picker.launch(MIME_TYPES) }
+    }
+    fun needsLocation() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && !askedLocation &&
+        ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_MEDIA_LOCATION) != PackageManager.PERMISSION_GRANTED
+    // "Envoyer vers" from another tool.
+    LaunchedEffect(vm.pendingFile) {
+        val uris = vm.consumePendingFiles(ToolRegistry.WIPER).ifEmpty { return@LaunchedEffect }
+        if (needsLocation()) {
+            askedLocation = true
+            sentFiles = uris
+            mediaLocation.launch(Manifest.permission.ACCESS_MEDIA_LOCATION)
+        } else {
+            takeSent(uris)
+        }
     }
     fun choose(add: Boolean) {
-        val needsAsk = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && !askedLocation &&
-            ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_MEDIA_LOCATION) != PackageManager.PERMISSION_GRANTED
-        if (needsAsk) {
+        if (needsLocation()) {
             askedLocation = true
             addNext = add
             mediaLocation.launch(Manifest.permission.ACCESS_MEDIA_LOCATION)
@@ -445,6 +465,7 @@ private fun DoneStep(state: WipeUiState, phase: WipePhase.Done, actions: WipeAct
             reencoded = phase.results.count { it.reencoded },
         ).forEachIndexed { index, line -> ResultLine(line, index) }
     }
+    SendTo(saved)
     MainButton(
         if (count > 1) "Partager les $count photos" else "Partager la photo",
         icon = Icons.Rounded.Share,

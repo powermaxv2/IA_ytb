@@ -58,11 +58,13 @@ import com.powermaxv2.ytdownloader.core.watermark.WatermarkStyle
 import com.powermaxv2.ytdownloader.core.watermark.WatermarkUiState
 import com.powermaxv2.ytdownloader.ui.MainViewModel
 import com.powermaxv2.ytdownloader.ui.Palette
+import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
 import com.powermaxv2.ytdownloader.ui.shimmer
 import com.powermaxv2.ytdownloader.ui.skin.LocalSkin
 import com.powermaxv2.ytdownloader.ui.staggeredEntrance
 import com.powermaxv2.ytdownloader.ui.tools.DoneHeader
 import com.powermaxv2.ytdownloader.ui.tools.FileDropZone
+import com.powermaxv2.ytdownloader.ui.tools.SendTo
 import com.powermaxv2.ytdownloader.ui.tools.ToolErrorCard
 import com.powermaxv2.ytdownloader.ui.tools.ToolScaffold
 import com.powermaxv2.ytdownloader.ui.tools.compress.Hint
@@ -104,6 +106,11 @@ fun WatermarkTool(vm: MainViewModel) {
     val state by controller.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
 
+    // "Envoyer vers" from another tool.
+    LaunchedEffect(vm.pendingFile) {
+        val uri = vm.consumePendingFile(ToolRegistry.WATERMARK) ?: return@LaunchedEffect
+        if (!controller.pick(uri)) vm.toast("Un filigrane est en cours : attendez-le ou annulez-le.", success = false)
+    }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null && !controller.pick(uri)) vm.toast("Un filigrane est en cours.", success = false)
     }
@@ -376,6 +383,7 @@ private fun DoneStep(state: WatermarkUiState, image: ImageBitmap?, phase: Waterm
         Spacer(Modifier.height(14.dp))
         WatermarkPreview(image, state.source?.let { it.width.toFloat() / it.height.coerceAtLeast(1) } ?: 1.42f, state.style, state.label)
     }
+    SendTo(listOf(saved))
     MainButton(
         if (state.source?.pdf == true) "Partager le PDF" else "Partager l'image",
         icon = Icons.Rounded.Share,

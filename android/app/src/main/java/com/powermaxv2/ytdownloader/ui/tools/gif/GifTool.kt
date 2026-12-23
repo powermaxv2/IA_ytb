@@ -78,11 +78,13 @@ import com.powermaxv2.ytdownloader.ui.LocalAccent
 import com.powermaxv2.ytdownloader.ui.MainViewModel
 import com.powermaxv2.ytdownloader.ui.Palette
 import com.powermaxv2.ytdownloader.ui.bounceClick
+import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
 import com.powermaxv2.ytdownloader.ui.shimmer
 import com.powermaxv2.ytdownloader.ui.skin.LocalSkin
 import com.powermaxv2.ytdownloader.ui.staggeredEntrance
 import com.powermaxv2.ytdownloader.ui.tools.DoneHeader
 import com.powermaxv2.ytdownloader.ui.tools.FileDropZone
+import com.powermaxv2.ytdownloader.ui.tools.SendTo
 import com.powermaxv2.ytdownloader.ui.tools.ToolErrorCard
 import com.powermaxv2.ytdownloader.ui.tools.ToolScaffold
 import com.powermaxv2.ytdownloader.ui.tools.compress.Hint
@@ -133,6 +135,11 @@ fun GifTool(vm: MainViewModel) {
     val state by controller.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
 
+    // "Envoyer vers" from another tool.
+    LaunchedEffect(vm.pendingFile) {
+        val uri = vm.consumePendingFile(ToolRegistry.GIF_MAKER) ?: return@LaunchedEffect
+        if (!controller.pickVideo(uri)) vm.toast("Un GIF est en cours : attendez-le ou annulez-le.", success = false)
+    }
     val video = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri != null && !controller.pickVideo(uri)) vm.toast("Un GIF est en cours : attendez-le ou annulez-le.", success = false)
     }
@@ -476,6 +483,7 @@ private fun DoneStep(state: GifUiState, phase: GifPhase.Done, actions: GifAction
             textAlign = TextAlign.Center,
         )
     }
+    SendTo(listOf(phase.saved))
     MainButton("Partager", icon = Icons.Rounded.Share, modifier = Modifier.staggeredEntrance(1, baseDelay = 200)) { actions.onShare(phase.saved) }
     Row(Modifier.fillMaxWidth().staggeredEntrance(2, baseDelay = 200), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         SideButton("Ouvrir", Icons.Rounded.OpenInNew, Modifier.weight(1f)) { actions.onOpen(phase.saved) }

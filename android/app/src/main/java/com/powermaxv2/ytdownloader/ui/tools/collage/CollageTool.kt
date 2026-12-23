@@ -62,11 +62,13 @@ import com.powermaxv2.ytdownloader.core.collage.CollageSpacing
 import com.powermaxv2.ytdownloader.core.collage.CollageUiState
 import com.powermaxv2.ytdownloader.ui.MainViewModel
 import com.powermaxv2.ytdownloader.ui.Palette
+import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
 import com.powermaxv2.ytdownloader.ui.shimmer
 import com.powermaxv2.ytdownloader.ui.skin.LocalSkin
 import com.powermaxv2.ytdownloader.ui.staggeredEntrance
 import com.powermaxv2.ytdownloader.ui.tools.DoneHeader
 import com.powermaxv2.ytdownloader.ui.tools.FileDropZone
+import com.powermaxv2.ytdownloader.ui.tools.SendTo
 import com.powermaxv2.ytdownloader.ui.tools.ToolErrorCard
 import com.powermaxv2.ytdownloader.ui.tools.ToolScaffold
 import com.powermaxv2.ytdownloader.ui.tools.compress.Hint
@@ -109,6 +111,11 @@ fun CollageTool(vm: MainViewModel) {
     val controller = remember { CollageHolder.get(context) }
     val state by controller.state.collectAsStateWithLifecycle()
 
+    // "Envoyer vers" from another tool.
+    LaunchedEffect(vm.pendingFile) {
+        val uris = vm.consumePendingFiles(ToolRegistry.COLLAGE).ifEmpty { return@LaunchedEffect }
+        if (!controller.pick(uris)) vm.toast("Un collage est en cours : attendez-le.", success = false)
+    }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         if (uris.isNotEmpty() && !controller.pick(uris)) vm.toast("Un collage est en cours.", success = false)
     }
@@ -362,6 +369,7 @@ private fun DoneStep(state: CollageUiState, phase: CollagePhase.Done, actions: C
         Spacer(Modifier.height(10.dp))
         Text(phase.saved.name, color = Palette.TextTertiary, fontSize = 12.sp, maxLines = 1)
     }
+    SendTo(listOf(phase.saved))
     MainButton(
         "Partager le collage",
         icon = Icons.Rounded.Share,

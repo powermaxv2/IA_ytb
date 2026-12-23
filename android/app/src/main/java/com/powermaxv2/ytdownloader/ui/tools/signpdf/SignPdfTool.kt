@@ -72,11 +72,13 @@ import com.powermaxv2.ytdownloader.core.signpdf.SignUiState
 import com.powermaxv2.ytdownloader.ui.LocalAccent
 import com.powermaxv2.ytdownloader.ui.MainViewModel
 import com.powermaxv2.ytdownloader.ui.Palette
+import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
 import com.powermaxv2.ytdownloader.ui.shimmer
 import com.powermaxv2.ytdownloader.ui.skin.LocalSkin
 import com.powermaxv2.ytdownloader.ui.staggeredEntrance
 import com.powermaxv2.ytdownloader.ui.tools.DoneHeader
 import com.powermaxv2.ytdownloader.ui.tools.FileDropZone
+import com.powermaxv2.ytdownloader.ui.tools.SendTo
 import com.powermaxv2.ytdownloader.ui.tools.ToolErrorCard
 import com.powermaxv2.ytdownloader.ui.tools.ToolScaffold
 import com.powermaxv2.ytdownloader.ui.tools.compress.Hint
@@ -133,6 +135,11 @@ fun SignPdfTool(vm: MainViewModel) {
     val state by controller.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
 
+    // "Envoyer vers" from another tool.
+    LaunchedEffect(vm.pendingFile) {
+        val uri = vm.consumePendingFile(ToolRegistry.SIGN_PDF) ?: return@LaunchedEffect
+        if (!controller.pick(uri)) vm.toast("Une signature est en cours d'enregistrement : attendez-la.", success = false)
+    }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null && !controller.pick(uri)) vm.toast("Une signature est en cours d'enregistrement.", success = false)
     }
@@ -499,6 +506,7 @@ private fun DoneStep(state: SignUiState, phase: SignPhase.Done, actions: SignAct
             )
         }
     }
+    SendTo(listOf(phase.saved))
     MainButton("Partager le PDF signé", icon = Icons.Rounded.Share, modifier = Modifier.staggeredEntrance(1, baseDelay = 200)) { actions.onShare(phase.saved) }
     Row(Modifier.fillMaxWidth().staggeredEntrance(2, baseDelay = 200), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         SideButton("Ouvrir", Icons.AutoMirrored.Rounded.OpenInNew, Modifier.weight(1f)) { actions.onOpen(phase.saved) }

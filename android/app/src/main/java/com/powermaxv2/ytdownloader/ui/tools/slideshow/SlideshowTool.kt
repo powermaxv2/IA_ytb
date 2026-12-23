@@ -84,6 +84,7 @@ import com.powermaxv2.ytdownloader.ui.skin.LocalSkin
 import com.powermaxv2.ytdownloader.ui.staggeredEntrance
 import com.powermaxv2.ytdownloader.ui.tools.DoneHeader
 import com.powermaxv2.ytdownloader.ui.tools.FileDropZone
+import com.powermaxv2.ytdownloader.ui.tools.SendTo
 import com.powermaxv2.ytdownloader.ui.tools.ToolErrorCard
 import com.powermaxv2.ytdownloader.ui.tools.ToolScaffold
 import com.powermaxv2.ytdownloader.ui.tools.compress.Hint
@@ -515,6 +516,7 @@ private fun DoneStep(state: SlideUiState, phase: SlidePhase.Done, actions: Slide
         Spacer(Modifier.height(14.dp))
         SlidePreview(state.photos, state.format, state.fit, state.transition, height = 220.dp, paused = still)
     }
+    SendTo(listOf(phase.saved))
     MainButton(
         "Regarder",
         subtitle = phase.saved.name,

@@ -109,6 +109,7 @@ import com.powermaxv2.ytdownloader.ui.shimmer
 import com.powermaxv2.ytdownloader.ui.skin.LocalSkin
 import com.powermaxv2.ytdownloader.ui.skin.LocalTokens
 import com.powermaxv2.ytdownloader.ui.staggeredEntrance
+import com.powermaxv2.ytdownloader.ui.tools.SendTo
 import com.powermaxv2.ytdownloader.ui.tools.ToolScaffold
 import com.powermaxv2.ytdownloader.ui.tools.compress.Hint
 import com.powermaxv2.ytdownloader.ui.tools.compress.bytes
@@ -837,6 +838,7 @@ private fun DoneStep(state: ScanUiState, phase: ScanPhase.Done, actions: Scanner
             Text(if (terminal) "[OUVRIR]" else "Ouvrir", color = accent.start, fontSize = 13.5.sp, fontWeight = FontWeight.Bold)
         }
     }
+    SendTo(listOf(saved))
     MainButton("Ouvrir le PDF", icon = Icons.Rounded.OpenInNew, modifier = Modifier.staggeredEntrance(1, baseDelay = 200)) { actions.onOpen(saved) }
     Row(Modifier.fillMaxWidth().staggeredEntrance(2, baseDelay = 200), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         SideButton("Partager", Icons.Rounded.Share, Modifier.weight(1f)) { actions.onShare(saved) }

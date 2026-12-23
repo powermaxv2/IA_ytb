@@ -42,6 +42,7 @@ import androidx.compose.material.icons.rounded.UploadFile
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -109,18 +110,21 @@ fun ToolScaffold(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val insets = WindowInsets.systemBars.asPaddingValues()
-    ToolScaffold(
-        title = title,
-        command = command,
-        subtitle = subtitle,
-        onHome = vm::goHome,
-        contentPadding = PaddingValues(
-            top = insets.calculateTopPadding() + 16.dp,
-            bottom = insets.calculateBottomPadding() + 32.dp,
-        ),
-        scrollState = scrollState,
-        content = content,
-    )
+    val target = remember(vm) { SendTarget.of(vm, vm.toolId) }
+    CompositionLocalProvider(LocalSendTarget provides target) {
+        ToolScaffold(
+            title = title,
+            command = command,
+            subtitle = subtitle,
+            onHome = vm::goHome,
+            contentPadding = PaddingValues(
+                top = insets.calculateTopPadding() + 16.dp,
+                bottom = insets.calculateBottomPadding() + 32.dp,
+            ),
+            scrollState = scrollState,
+            content = content,
+        )
+    }
 }
 
 /** Stateless form of [ToolScaffold] (also used by the screenshot tests); [onHome] null = logo without the back chevron. */

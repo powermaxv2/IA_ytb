@@ -85,6 +85,7 @@ import com.powermaxv2.ytdownloader.ui.skin.LocalSkin
 import com.powermaxv2.ytdownloader.ui.skin.LocalTokens
 import com.powermaxv2.ytdownloader.ui.staggeredEntrance
 import com.powermaxv2.ytdownloader.ui.tools.DoneHeader
+import com.powermaxv2.ytdownloader.ui.tools.SendTo
 import com.powermaxv2.ytdownloader.ui.tools.ToolErrorCard
 import com.powermaxv2.ytdownloader.ui.tools.ToolScaffold
 import com.powermaxv2.ytdownloader.ui.tools.compress.Hint
@@ -591,6 +592,7 @@ private fun DoneStep(phase: StatusPhase.Done, actions: StatusActions) {
         Spacer(Modifier.height(12.dp))
         Hint(keptWhere(photos, videos))
     }
+    SendTo(saved)
     MainButton(
         if (kept.size > 1) "Partager les ${kept.size} statuts" else "Partager le statut",
         icon = Icons.Rounded.Share,

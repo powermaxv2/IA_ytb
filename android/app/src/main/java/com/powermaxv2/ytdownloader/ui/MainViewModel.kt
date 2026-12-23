@@ -166,22 +166,38 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         place = Place.HOME
     }
 
-    /**
-     * File handed to a tool from outside (Partager → "Convertir avec Gulp" / "Aperçu avec Gulp", Ouvrir avec),
-     * waiting for that tool's screen to take it with [consumePendingFile]. Never persisted.
-     */
-    var pendingFile by mutableStateOf<Uri?>(null)
-        private set
+    /** Files waiting for the screen of the tool [tool]. */
+    private data class PendingFiles(val tool: String, val uris: List<Uri>)
 
-    /** Opens the tool [id] with [uri] (a content:// URI) waiting for it in [pendingFile]. */
-    fun openToolWithFile(id: String, uri: Uri) {
-        if (ToolRegistry.find(id) == null) return
-        pendingFile = uri
+    /**
+     * Files handed to a tool from outside (Partager → "Convertir avec Gulp" / "Aperçu avec Gulp", Ouvrir avec) or by
+     * another tool ("Envoyer vers"), waiting for that tool's screen to take them with [consumePendingFiles]. They are
+     * addressed: the tool being left is still on screen during the transition and must not take them. Never persisted.
+     */
+    private var pending by mutableStateOf<PendingFiles?>(null)
+
+    /** First waiting file: the key of the tools' effects. */
+    val pendingFile: Uri? get() = pending?.uris?.firstOrNull()
+
+    /** Opens the tool [id] with [uri] (a content:// URI) waiting for it. */
+    fun openToolWithFile(id: String, uri: Uri) = openToolWithFiles(id, listOf(uri))
+
+    /** Opens the tool [id] with [uris] (content:// URIs) waiting for it. */
+    fun openToolWithFiles(id: String, uris: List<Uri>) {
+        if (uris.isEmpty() || ToolRegistry.find(id) == null) return
+        pending = PendingFiles(id, uris)
         openTool(id)
     }
 
-    /** The waiting file, once: the tool screen calls it when it appears (and on each new [pendingFile]). */
-    fun consumePendingFile(): Uri? = pendingFile.also { pendingFile = null }
+    /** The files waiting for the tool [id], once: its screen calls it when it appears (and on each new [pendingFile]). */
+    fun consumePendingFiles(id: String): List<Uri> {
+        val waiting = pending?.takeIf { it.tool == id } ?: return emptyList()
+        pending = null
+        return waiting.uris
+    }
+
+    /** [consumePendingFiles] for a tool that takes one file at a time. */
+    fun consumePendingFile(id: String): Uri? = consumePendingFiles(id).firstOrNull()
 
     /** From the home screen: settings over the home screen; inside the downloader: its Réglages tab. */
     fun openSettings() {

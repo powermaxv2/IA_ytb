@@ -63,11 +63,13 @@ import com.powermaxv2.ytdownloader.core.pdfimages.PdfImagesUiState
 import com.powermaxv2.ytdownloader.core.pdfimages.Sharpness
 import com.powermaxv2.ytdownloader.ui.MainViewModel
 import com.powermaxv2.ytdownloader.ui.Palette
+import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
 import com.powermaxv2.ytdownloader.ui.shimmer
 import com.powermaxv2.ytdownloader.ui.skin.LocalSkin
 import com.powermaxv2.ytdownloader.ui.staggeredEntrance
 import com.powermaxv2.ytdownloader.ui.tools.DoneHeader
 import com.powermaxv2.ytdownloader.ui.tools.FileDropZone
+import com.powermaxv2.ytdownloader.ui.tools.SendTo
 import com.powermaxv2.ytdownloader.ui.tools.ToolErrorCard
 import com.powermaxv2.ytdownloader.ui.tools.ToolScaffold
 import com.powermaxv2.ytdownloader.ui.tools.compress.Hint
@@ -117,6 +119,11 @@ fun PdfImagesTool(vm: MainViewModel) {
     val thumbs by controller.thumbs.collectAsStateWithLifecycle()
     val context = LocalContext.current
 
+    // "Envoyer vers" from another tool.
+    LaunchedEffect(vm.pendingFile) {
+        val uri = vm.consumePendingFile(ToolRegistry.PDF_IMAGES) ?: return@LaunchedEffect
+        if (!controller.pick(uri)) vm.toast("Des images sont en cours de création : attendez-les ou annulez.", success = false)
+    }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null && !controller.pick(uri)) vm.toast("Des images sont en cours de création.", success = false)
     }
@@ -445,6 +452,7 @@ private fun DoneStep(state: PdfImagesUiState, covers: List<ImageBitmap>, phase: 
         Spacer(Modifier.height(10.dp))
         FannedPages(covers.ifEmpty { listOf(null, null, null).take(phase.pictures.coerceIn(1, 3)) })
     }
+    SendTo(saved)
     MainButton(
         if (phase.zip) "Partager le ZIP" else if (saved.size > 1) "Partager les images" else "Partager l'image",
         icon = Icons.Rounded.Share,
