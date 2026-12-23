@@ -1,0 +1,58 @@
+[workspace]
+resolver = "2"
+members = ["crates/*"]
+
+[workspace.package]
+version = "1.17.1"
+edition = "2021"
+license = "GPL-3.0-only"
+publish = false
+
+[workspace.dependencies]
+# Internal workspace crates
+gulp-foundation = { path = "crates/gulp-foundation" }
+gulp-security = { path = "crates/gulp-security" }
+gulp-text = { path = "crates/gulp-text" }
+gulp-chat = { path = "crates/gulp-chat" }
+gulp-handy = { path = "crates/gulp-handy" }
+gulp-imaging = { path = "crates/gulp-imaging" }
+gulp-media = { path = "crates/gulp-media" }
+
+# Core / serialization / text
+thiserror = "2.0.21"
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+url = "2.5.9"
+unicode-normalization = "0.1.26"
+pulldown-cmark = "0.13.6"
+regex = "1.13.2"
+quick-xml = "0.42.0"
+
+# Crypto / security
+aes-gcm = { version = "0.11.1", features = ["zeroize"] }
+pbkdf2 = { version = "0.13.0", features = ["hmac"] }
+hmac = "0.13.0"
+sha2 = "0.11.3"
+rand = "0.10.4"
+zeroize = { version = "1.9.2", features = ["derive"] }
+subtle = "2.6.1"
+
+# Compression / archives / encoding / QR / time / CLI
+crc32fast = "1.5.6"
+flate2 = "1.1.11"
+zip = { version = "9.9.0", default-features = false, features = ["deflate"] }
+base64 = "0.23.1"
+hex = "0.4.3"
+qrcode = { version = "0.15.0", default-features = false }
+chrono = { version = "0.4.45", default-features = false, features = ["clock", "std"] }
+clap = { version = "4.6.10", features = ["derive"] }
+
+# UniFFI (`cli` + `cargo-metadata` features are enabled only in `crates/uniffi-bindgen`)
+uniffi = { version = "0.33.0", default-features = false, features = ["macro-scaffolding"] }
+
+[profile.release]
+lto = "thin"
+opt-level = "z"
+codegen-units = 1
+panic = "abort"
+strip = "symbols"

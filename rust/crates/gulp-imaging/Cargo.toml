@@ -1,0 +1,13 @@
+[package]
+name = "gulp-imaging"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+base64.workspace = true
+crc32fast.workspace = true
+flate2.workspace = true
+gulp-foundation.workspace = true
+thiserror.workspace = true

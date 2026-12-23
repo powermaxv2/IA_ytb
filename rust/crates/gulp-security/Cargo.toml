@@ -1,0 +1,20 @@
+[package]
+name = "gulp-security"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+aes-gcm.workspace = true
+crc32fast.workspace = true
+flate2.workspace = true
+gulp-foundation.workspace = true
+hex.workspace = true
+hmac.workspace = true
+pbkdf2.workspace = true
+rand.workspace = true
+sha2.workspace = true
+subtle.workspace = true
+thiserror.workspace = true
+zeroize.workspace = true

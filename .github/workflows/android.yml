@@ -8,9 +8,9 @@ on:
     branches: ["**"]
     tags: ["android-v*"]
     # Path filters only apply to branch pushes: a tag push always builds.
-    paths: ["android/**", ".github/workflows/android.yml"]
+    paths: ["android/**", "rust/**", ".github/workflows/android.yml"]
   pull_request:
-    paths: ["android/**", ".github/workflows/android.yml"]
+    paths: ["android/**", "rust/**", ".github/workflows/android.yml"]
   workflow_dispatch:
 
 permissions:
@@ -49,6 +49,38 @@ jobs:
           java-version: "17"
 
       - uses: gradle/actions/setup-gradle@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android,i686-linux-android
+
+      - name: Cache Cargo dependencies
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+
+      - name: Install cargo-ndk and Android NDK
+        working-directory: .
+        run: |
+          if ! command -v cargo-ndk >/dev/null 2>&1; then
+            mkdir -p "$HOME/.cargo/bin"
+            curl -fsSL https://github.com/bbqsrc/cargo-ndk/releases/download/v4.1.2/cargo-ndk-v4.1.2-x86_64-unknown-linux-gnu.tar.gz \
+              | tar -xz -C "$HOME/.cargo/bin" --strip-components=1
+          fi
+          NDK_VERSION="28.2.13676358"
+          if [ ! -d "$ANDROID_HOME/ndk/$NDK_VERSION" ]; then
+            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$NDK_VERSION" >/dev/null
+          fi
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
+
+      - name: Test Rust workspace
+        working-directory: .
+        run: cargo test --manifest-path rust/Cargo.toml --workspace --locked
+
+      - name: Build Rust core and UniFFI Kotlin bindings
+        working-directory: .
+        run: ./rust/scripts/build-android.sh --profile release
 
       # Same debug key from one build to the next, so a test APK installs over the previous one
       # (branch builds without the release secrets only; a release always uses the release key).
