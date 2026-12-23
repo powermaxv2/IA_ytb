@@ -34,6 +34,7 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -64,11 +65,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.powermaxv2.ytdownloader.core.Skin
 import com.powermaxv2.ytdownloader.core.files.ImportedFile
+import com.powermaxv2.ytdownloader.core.timer.Timers
 import com.powermaxv2.ytdownloader.ui.LocalAccent
 import com.powermaxv2.ytdownloader.ui.LocalEntranceSkipped
 import com.powermaxv2.ytdownloader.ui.MainViewModel
 import com.powermaxv2.ytdownloader.ui.Palette
+import com.powermaxv2.ytdownloader.ui.TonalButton
 import com.powermaxv2.ytdownloader.ui.UpdateBanner
+import com.powermaxv2.ytdownloader.ui.brand.GulpMark
+import com.powermaxv2.ytdownloader.ui.brand.GulpStyle
 import com.powermaxv2.ytdownloader.ui.brand.LocalGulpPulse
 import com.powermaxv2.ytdownloader.ui.skin.LocalSkin
 import com.powermaxv2.ytdownloader.ui.skin.LocalTokens
@@ -80,6 +85,7 @@ import com.powermaxv2.ytdownloader.ui.skin.SkinSearchBar
 import com.powermaxv2.ytdownloader.ui.skin.SkinToolBubble
 import com.powermaxv2.ytdownloader.ui.skin.SkinToolCard
 import com.powermaxv2.ytdownloader.ui.staggeredEntrance
+import java.time.LocalDate
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
@@ -103,6 +109,9 @@ fun HomeScreen(vm: MainViewModel, insets: PaddingValues) {
             if (files != null) vm.openToolWithFiles(tool.id, files) else vm.openTool(tool.id)
         },
         onSettings = vm::openSettings,
+        onWish = vm::openWish,
+        weekly = remember(vm.favorites, vm.lastToolId) { WeeklyTools.of(LocalDate.now(), vm.favorites + listOfNotNull(vm.lastToolId)) },
+        onExample = vm::tryExample,
         contentPadding = PaddingValues(
             top = insets.calculateTopPadding() + 16.dp,
             bottom = insets.calculateBottomPadding() + 32.dp,
@@ -132,6 +141,9 @@ fun HomeScreen(vm: MainViewModel, insets: PaddingValues) {
  * filter the tools; with neither, the starred tools come first, then the last tool used big (unless it is
  * starred), and the others grouped by category. Every tool wears its star when [onStar] is given.
  *
+ * A sentence typed in the search ("mon fichier est trop lourd") is answered by a tool already set ([Wishes]).
+ * [weekly] is the tool of the week, with its example.
+ *
  * With an [importer], a button under the title imports a file; while there is one, the search, the categories and
  * the other tools make way for the tools that take it ([FileTools]).
  */
@@ -148,6 +160,9 @@ fun HomeContent(
     initialQuery: String = "",
     initialCategory: ToolCategory? = null,
     importer: HomeImport? = null,
+    onWish: ((Wish) -> Unit)? = null,
+    weekly: WeeklyTool? = null,
+    onExample: (WeeklyTool) -> Unit = {},
 ) {
     var query by rememberSaveable { mutableStateOf(initialQuery) }
     var categoryName by rememberSaveable { mutableStateOf(initialCategory?.name) }
@@ -163,7 +178,16 @@ fun HomeContent(
         categoryName = null
     }
     val favorites = remember(favoriteIds, catalog) { Favorites.of(favoriteIds, ready) }
-    val found = remember(catalog, query, category, filtering) { if (filtering) catalog.find(query, category) else emptyList() }
+    val wishes = remember(catalog, query, filtering) { if (filtering) Wishes.read(query).filter { catalog[it.toolId] != null } else emptyList() }
+    val wish = wishes.firstOrNull()
+    // Under the best answer: the other ways to read the sentence, then the tools that hold its words.
+    val found = remember(catalog, query, category, filtering) {
+        if (!filtering) emptyList() else (wishes.mapNotNull { catalog[it.toolId] } + catalog.find(query, category)).distinct()
+    }
+    val open = { tool: GulpTool ->
+        val asked = wishes.firstOrNull { it.toolId == tool.id }
+        if (asked != null && onWish != null) onWish(asked) else onOpen(tool)
+    }
     var justStarred by remember { mutableStateOf<String?>(null) }
     val stars = StarRef(
         favoriteIds,
@@ -252,8 +276,8 @@ fun HomeContent(
                 SkinSearchBar(
                     query = query,
                     onQueryChange = { query = it },
-                    suggestions = catalog.names,
-                    onSubmit = { if (found.size == 1) onOpen(found.first()) },
+                    suggestions = catalog.hints,
+                    onSubmit = { if (found.size == 1 || wish != null) open(found.first()) },
                 )
             }
             block("categories") {
@@ -272,6 +296,22 @@ fun HomeContent(
                 }
                 // Keyed by the filter: every new search deals its bubbles again, in cascade.
                 val search = "found:${category?.name}:${ToolCategories.fold(listOf(query))}"
+                if (wish != null) {
+                    val best = found.first()
+                    section("wish") { SkinHomeSection("Compris", order = 0) }
+                    block("wish:${best.id}") {
+                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            WishAnswer(wish)
+                            SkinToolCard(best, catalog.number(best), best.id in favoriteIds, stars.onStar?.let { star -> { star(best) } }) { open(best) }
+                        }
+                    }
+                    val others = found.drop(1)
+                    if (others.isNotEmpty()) {
+                        section(search) { SkinHomeSection("Ou bien", order = 1) }
+                        bubbles(search, others, catalog, firstOrder = 2, stars, open, glide)
+                    }
+                    return@LazyColumn
+                }
                 section(search) { SkinHomeSection(title, order = 0) }
                 if (found.isEmpty()) {
                     block("$search:empty") {
@@ -297,7 +337,8 @@ fun HomeContent(
                     block("favoritesHint") { FavoritesHint(order = hintOrder) }
                 }
                 // The big card shows the last tool used, unless it is already up there in the favourites.
-                val others = ready.filterNot { it in favorites }
+                val week = weekly?.let { catalog[it.toolId] }?.takeIf { it !in favorites }
+                val others = ready.filterNot { it in favorites || it == week }
                 val featured = if (others.isEmpty() || favorites.any { it.id == lastUsedId }) null else featuredTool(others, lastUsedId)
                 if (featured != null) {
                     val titleOrder = order++
@@ -309,8 +350,20 @@ fun HomeContent(
                         }
                     }
                 }
+                if (week != null) {
+                    val titleOrder = order++
+                    section("weekly") { SkinHomeSection("L'outil de la semaine", order = titleOrder) }
+                    block("weekly:${week.id}") {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            GlideBox(week.id, glide) {
+                                SkinToolCard(week, catalog.number(week), false, stars.onStar?.let { star -> { star(week) } }) { onOpen(week) }
+                            }
+                            TonalButton("Essayer avec un exemple", Icons.Rounded.AutoAwesome, Modifier.fillMaxWidth()) { onExample(weekly) }
+                        }
+                    }
+                }
                 catalog.byCategory.forEach { (c, all) ->
-                    val inCategory = all.filter { it != featured && it !in favorites }
+                    val inCategory = all.filter { it != featured && it != week && it !in favorites }
                     if (inCategory.isNotEmpty()) {
                         val titleOrder = order++
                         section(c.name) { SkinHomeSection(c.label, order = titleOrder) }
@@ -329,11 +382,16 @@ fun HomeContent(
 private class HomeCatalog(tools: List<GulpTool>) {
     val ready = tools.filter { it.available }
     val upcoming = tools.filterNot { it.available }
-    val names = ready.map { it.name }
+
+    /** What the empty search bar shows in turn: a sentence, a few tools, another sentence… */
+    val hints = Wishes.examples.zip(ready.map { it.name }.chunked(3).take(Wishes.examples.size)).flatMap { (sentence, names) -> listOf(sentence) + names }
+    private val byId = ready.associateBy { it.id }
     val categories = ToolCategories.present(ready)
     val byCategory = categories.map { c -> c to ready.filter { ToolCategories.of(it) == c } }
     val counts = byCategory.associate { (c, inCategory) -> c to inCategory.size }
     private val numbers = ready.withIndex().associate { (i, tool) -> tool.id to i }
+
+    operator fun get(id: String): GulpTool? = byId[id]
 
     /** Numbers follow the registry, so a tool keeps its number wherever it sits on the screen. */
     fun number(tool: GulpTool): Int = numbers[tool.id] ?: -1
@@ -394,6 +452,31 @@ private fun LazyListScope.bubbles(
         }
     }
 }
+
+/** What Gulp understood of the sentence, next to its logo that swallows it. */
+@Composable
+private fun WishAnswer(wish: Wish) {
+    val terminal = LocalSkin.current == Skin.TERMINAL
+    Row(Modifier.fillMaxWidth().staggeredEntrance(0), verticalAlignment = Alignment.CenterVertically) {
+        GulpMark(34.dp, loop = false, gulpKey = wish, style = if (terminal) GulpStyle.outline(LocalAccent.current.start) else GulpStyle.Brand)
+        Spacer(Modifier.width(11.dp))
+        Text(
+            listOfNotNull(wish.answer, wish.setup?.words).joinToString(" "),
+            color = Palette.TextPrimary,
+            fontSize = 15.sp,
+            lineHeight = 20.sp,
+            fontWeight = FontWeight.SemiBold,
+        )
+    }
+}
+
+/** What is already set, in the answer. */
+private val WishSetup.words: String
+    get() = when (this) {
+        is WishSetup.Compress -> goal?.let { "Réglé pour tenir dans ${it.bytes / 1_000_000} Mo (${it.label})." } ?: "Réglé au plus petit."
+        is WishSetup.Speed -> "Réglé sur ×${if (speed % 1.0 == 0.0) speed.toInt() else speed.toString().replace('.', ',')}."
+        is WishSetup.Timer -> "Réglé sur ${Timers.words(durationMs)}."
+    }
 
 /** Title of the starred tools: the skin's section title, with a slowly turning star in front. */
 @Composable
@@ -465,7 +548,7 @@ private fun HomeEmpty(query: String, category: ToolCategory?, onReset: () -> Uni
         )
         Spacer(Modifier.height(6.dp))
         Text(
-            if (category != null) "Essaie un autre mot, ou la catégorie « Tout »." else "Essaie un autre mot : vidéo, PDF, WhatsApp…",
+            if (category != null) "Essaie un autre mot, ou la catégorie « Tout »." else "Essaie un autre mot, ou une phrase : « ${Wishes.examples.first()} ».",
             color = Palette.TextSecondary,
             fontSize = 13.5.sp,
             textAlign = TextAlign.Center,

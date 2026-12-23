@@ -28,13 +28,13 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -87,6 +87,8 @@ import com.powermaxv2.ytdownloader.core.timer.Timers
 import com.powermaxv2.ytdownloader.ui.LocalAccent
 import com.powermaxv2.ytdownloader.ui.MainViewModel
 import com.powermaxv2.ytdownloader.ui.Palette
+import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
+import com.powermaxv2.ytdownloader.ui.hub.Wishes
 import com.powermaxv2.ytdownloader.ui.skin.LocalSkin
 import com.powermaxv2.ytdownloader.ui.staggeredEntrance
 import com.powermaxv2.ytdownloader.ui.tools.ToolScaffold
@@ -97,10 +99,10 @@ import com.powermaxv2.ytdownloader.ui.tools.convert.SideButton
 import com.powermaxv2.ytdownloader.ui.tools.convert.toolCard
 import com.powermaxv2.ytdownloader.ui.tools.qr.QrField
 import com.powermaxv2.ytdownloader.ui.tools.styled.MiniAction
-import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlinx.coroutines.delay
 
 const val TIMER_TITLE = "Minuteur et chrono"
 const val TIMER_COMMAND = "timer"
@@ -161,6 +163,13 @@ fun TimerTool(vm: MainViewModel) {
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var notificationsOff by remember { mutableStateOf(!TimerAlarms.canPost(app)) }
     var exactOff by remember { mutableStateOf(!TimerAlarms.exactAllowed(app)) }
+
+    // "Sonne dans 10 minutes", typed on the home screen: the timer is set, one touch away.
+    LaunchedEffect(vm.pendingText) {
+        val duration = vm.consumePendingText(ToolRegistry.TIMER)?.let(Wishes::durationIn) ?: return@LaunchedEffect
+        watchTab = false
+        draft = TimerDraft(durationMs = duration.coerceAtMost(Timers.MAX_DURATION_MS))
+    }
 
     // "Arrêter" / "+1 min" from a notification, or a timer ringing: the receiver writes the preferences.
     DisposableEffect(Unit) {

@@ -36,9 +36,14 @@ import com.powermaxv2.ytdownloader.core.entry.SelectedText
 import com.powermaxv2.ytdownloader.core.files.CacheCleaner
 import com.powermaxv2.ytdownloader.core.files.DocType
 import com.powermaxv2.ytdownloader.core.files.ImportedFile
+import com.powermaxv2.ytdownloader.core.samples.Samples
+import com.powermaxv2.ytdownloader.core.speed.SpeedController
 import com.powermaxv2.ytdownloader.core.str
 import com.powermaxv2.ytdownloader.ui.hub.Favorites
 import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
+import com.powermaxv2.ytdownloader.ui.hub.WeeklyTool
+import com.powermaxv2.ytdownloader.ui.hub.Wish
+import com.powermaxv2.ytdownloader.ui.hub.WishSetup
 import com.yausername.youtubedl_android.YoutubeDLException
 import java.util.Locale
 import kotlinx.coroutines.CancellationException
@@ -166,6 +171,31 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         if (lastToolId != id) {
             lastToolId = id
             prefs.lastToolId = id
+        }
+    }
+
+    /** Opens the tool of [wish], set the way the sentence said. A tool at work keeps its own settings. */
+    fun openWish(wish: Wish) {
+        when (val setup = wish.setup) {
+            is WishSetup.Compress -> App.instance.compressor.let { it.setSettings(it.state.value.settings.copy(level = setup.level, goal = setup.goal)) }
+            is WishSetup.Speed -> SpeedController.shared.setSpeed(setup.speed)
+            is WishSetup.Timer -> return openToolWithText(wish.toolId, "${setup.durationMs / 1000} secondes")
+            null -> Unit
+        }
+        openTool(wish.toolId)
+    }
+
+    private var exampleJob: Job? = null
+
+    /** Opens the tool of the week on its example, painted on the spot. */
+    fun tryExample(weekly: WeeklyTool) {
+        if (weekly.photos == 0) return openToolWithText(weekly.toolId, weekly.text)
+        if (exampleJob?.isActive == true) return
+        exampleJob = viewModelScope.launch {
+            val photos = withContext(Dispatchers.IO) { runCatching { Samples.photos(getApplication(), weekly.photos) }.getOrDefault(emptyList()) }
+            // Gone elsewhere meanwhile: stay there.
+            if (place != Place.HOME) return@launch
+            if (photos.isEmpty()) toast("L'exemple n'a pas pu être préparé.", success = false) else openToolWithFiles(weekly.toolId, photos)
         }
     }
 

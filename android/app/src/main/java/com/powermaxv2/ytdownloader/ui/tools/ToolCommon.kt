@@ -44,6 +44,7 @@ import com.powermaxv2.ytdownloader.ui.MainViewModel
 import com.powermaxv2.ytdownloader.ui.Palette
 import com.powermaxv2.ytdownloader.ui.SuccessBurst
 import com.powermaxv2.ytdownloader.ui.bounceClick
+import com.powermaxv2.ytdownloader.ui.brand.FileGulp
 import com.powermaxv2.ytdownloader.ui.shakeOnAppear
 import com.powermaxv2.ytdownloader.ui.skin.LocalSkin
 import com.powermaxv2.ytdownloader.ui.skin.LocalTokens
@@ -109,7 +110,8 @@ internal fun DoneHeader(title: String, subtitle: String?) {
     val accent = LocalAccent.current
     val terminal = LocalSkin.current == Skin.TERMINAL
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.size(104.dp), contentAlignment = Alignment.Center) {
+        // Gulp swallows the file, then hands it back done.
+        FileGulp(Modifier.size(104.dp), accent.start) {
             SuccessBurst(play = true, color = accent.start, modifier = Modifier.size(104.dp))
             AnimatedCheck(Modifier.size(60.dp))
         }
