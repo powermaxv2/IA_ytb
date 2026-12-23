@@ -84,6 +84,11 @@ object ToolCategories {
         ToolRegistry.COLOR_PICKER to ToolCategory.HANDY,
         ToolRegistry.TIMER to ToolCategory.HANDY,
         ToolRegistry.YT_PLAYER to ToolCategory.MEDIA,
+        ToolRegistry.REWIND to ToolCategory.WHATSAPP,
+        ToolRegistry.DOSSIER to ToolCategory.FILES,
+        ToolRegistry.CHAT_QUIZ to ToolCategory.WHATSAPP,
+        ToolRegistry.WARRANTIES to ToolCategory.HANDY,
+        ToolRegistry.HISTORY to ToolCategory.FILES,
     )
 
     /** Extra words people may type to find a tool (synonyms, formats, sites), on top of its name, tagline and tags. */
@@ -127,6 +132,11 @@ object ToolCategories {
         ToolRegistry.COLOR_PICKER to "couleur pipette hex rgb palette teinte peinture",
         ToolRegistry.TIMER to "minuteur chrono chronometre compte rebours temps cuisson sport tours",
         ToolRegistry.YT_PLAYER to "youtube ytb regarder visionner lecteur video stream chaine recherche plein ecran chapitres",
+        ToolRegistry.REWIND to "rewind bilan annee groupe story wrapped retrospective discussion whatsapp souvenir",
+        ToolRegistry.DOSSIER to "dossier location appartement papiers pieces justificatifs identite ecole emploi assembler",
+        ToolRegistry.CHAT_QUIZ to "quiz jeu deviner soiree amis discussion whatsapp joueur",
+        ToolRegistry.WARRANTIES to "ticket caisse garantie achat facture rappel preuve remboursement magasin",
+        ToolRegistry.HISTORY to "historique recent retrouver fichiers produits journal ventre recherche",
     )
 
     /** Words that file a tool missing from [byId] in a category (checked in this order). */

@@ -38,6 +38,11 @@ import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material.icons.rounded.TextFormat
 import androidx.compose.material.icons.rounded.Timer
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.FolderCopy
+import androidx.compose.material.icons.rounded.Quiz
+import androidx.compose.material.icons.rounded.Receipt
+import androidx.compose.material.icons.rounded.History
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -94,6 +99,11 @@ import com.powermaxv2.ytdownloader.ui.tools.watermark.WatermarkTool
 import com.powermaxv2.ytdownloader.ui.tools.wipe.EraserIcon
 import com.powermaxv2.ytdownloader.ui.tools.wipe.WipeTool
 import com.powermaxv2.ytdownloader.ui.tools.ytplayer.YouTubePlayerTool
+import com.powermaxv2.ytdownloader.ui.tools.rewind.RewindTool
+import com.powermaxv2.ytdownloader.ui.tools.dossier.DossierTool
+import com.powermaxv2.ytdownloader.ui.tools.quiz.QuizTool
+import com.powermaxv2.ytdownloader.ui.tools.warranty.WarrantyTool
+import com.powermaxv2.ytdownloader.ui.tools.history.HistoryTool
 
 // Gulp is a hub: the home screen lists the tools, each tool is a full screen of its own.
 // Adding a tool = one entry in ToolRegistry.tools and one composable for its screen.
@@ -249,6 +259,21 @@ object ToolRegistry {
 
     /** Lecteur YouTube: search and watch YouTube videos directly inside Gulp (quality, speed, fullscreen, chapters). */
     const val YT_PLAYER = "yt-player"
+
+    /** Gulp Rewind: Le bilan animé de ton groupe : podium, heures folles et refrains, en story à partager. */
+    const val REWIND = "rewind"
+
+    /** Mon dossier: Photographie, masque, marque et assemble tes papiers en un seul PDF prêt à envoyer. */
+    const val DOSSIER = "dossier"
+
+    /** Qui a écrit ça ?: Un quiz tiré de vos vrais messages : devine qui a écrit quoi, en se passant le téléphone. */
+    const val CHAT_QUIZ = "chat-quiz"
+
+    /** Tickets et garanties: Garde tes tickets de caisse et sois prévenu avant la fin de chaque garantie. */
+    const val WARRANTIES = "warranties"
+
+    /** Le ventre de Gulp: Tout ce que Gulp a produit, tous outils confondus : retrouve un fichier et refais pareil. */
+    const val HISTORY = "history"
 
     private fun comingSoon(slot: Int) = GulpTool(
         id = "soon-$slot",
@@ -617,7 +642,47 @@ object ToolRegistry {
             icon = Icons.Rounded.SmartDisplay,
             screen = { vm -> YouTubePlayerTool(vm) },
         ),
-        comingSoon(46),
+        GulpTool(
+            id = REWIND,
+            name = "Gulp Rewind",
+            tagline = "Le bilan animé de ton groupe : podium, heures folles et refrains, en story à partager.",
+            tags = listOf("Story animée", "Vidéo MP4", "Prénoms masquables"),
+            icon = Icons.Rounded.AutoAwesome,
+            screen = { vm -> RewindTool(vm) },
+        ),
+        GulpTool(
+            id = DOSSIER,
+            name = "Mon dossier",
+            tagline = "Photographie, masque, marque et assemble tes papiers en un seul PDF prêt à envoyer.",
+            tags = listOf("Location · École · Emploi", "Pas à pas", "Hors ligne"),
+            icon = Icons.Rounded.FolderCopy,
+            screen = { vm -> DossierTool(vm) },
+        ),
+        GulpTool(
+            id = CHAT_QUIZ,
+            name = "Qui a écrit ça ?",
+            tagline = "Un quiz tiré de vos vrais messages : devine qui a écrit quoi, en se passant le téléphone.",
+            tags = listOf("Jeu à plusieurs", "Vos messages", "Hors ligne"),
+            icon = Icons.Rounded.Quiz,
+            screen = { vm -> QuizTool(vm) },
+        ),
+        GulpTool(
+            id = WARRANTIES,
+            name = "Tickets et garanties",
+            tagline = "Garde tes tickets de caisse et sois prévenu avant la fin de chaque garantie.",
+            tags = listOf("Photo du ticket", "Rappel", "Hors ligne"),
+            icon = Icons.Rounded.Receipt,
+            screen = { vm -> WarrantyTool(vm) },
+        ),
+        GulpTool(
+            id = HISTORY,
+            name = "Le ventre de Gulp",
+            tagline = "Tout ce que Gulp a produit, tous outils confondus : retrouve un fichier et refais pareil.",
+            tags = listOf("Recherche", "Tous les outils", "Refaire pareil"),
+            icon = Icons.Rounded.History,
+            screen = { vm -> HistoryTool(vm) },
+        ),
+        comingSoon(51),
     )
 
     val available: List<GulpTool> get() = tools.filter { it.available }
