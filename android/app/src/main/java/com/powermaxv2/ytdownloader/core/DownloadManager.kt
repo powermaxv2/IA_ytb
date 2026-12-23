@@ -2,6 +2,7 @@ package com.powermaxv2.ytdownloader.core
 
 import android.content.Context
 import android.os.SystemClock
+import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
 import com.yausername.youtubedl_android.YoutubeDL
 import com.yausername.youtubedl_android.YoutubeDLException
 import kotlinx.coroutines.CancellationException
@@ -127,6 +128,9 @@ class DownloadManager(
             if (run.canceled) return
             update(id, run) { it.copy(state = JobState.PROCESSING, status = "Enregistrement dans la galerie…", progress = -1f) }
             val saved = files.map { MediaExporter.export(context, it) }
+            if (id in canceled) return
+            update(id) { it.copy(state = JobState.PROCESSING, status = "Enregistrement dans la galerie…", progress = -1f) }
+            val saved = files.map { MediaExporter.export(context, it, ToolRegistry.DOWNLOADER) }
             val size = saved.sumOf { it.size }.toDouble()
             val detail = if (saved.size > 1) "${saved.size} fichiers · ${Fmt.bytes(size)}" else Fmt.bytes(size)
             // Already retried: the new run has the last word. Canceled too late, the files are there all the same: say so.

@@ -21,6 +21,7 @@ import com.powermaxv2.ytdownloader.core.files.SafeNames
 import com.powermaxv2.ytdownloader.core.files.UnsupportedSource
 import com.powermaxv2.ytdownloader.core.files.WorkDir
 import com.powermaxv2.ytdownloader.core.preview.WaveformDecoder
+import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -304,7 +305,7 @@ class TrimController(
                 val named = FileIntake.uniqueFile(File(dir, "out").apply { mkdirs() }, TrimPlan.outputName(source.file.name, range, output, ext))
                 named.delete()
                 if (!work.renameTo(named)) throw ConversionError("Impossible d'enregistrer le passage.")
-                val saved = MediaExporter.export(context, named)
+                val saved = MediaExporter.export(context, named, ToolRegistry.TRIMMER)
                 update(token) { it.copy(phase = TrimPhase.Done(saved, source.file.size, output, range.durationMs, copied)) }
             } catch (e: CancellationException) {
                 throw e

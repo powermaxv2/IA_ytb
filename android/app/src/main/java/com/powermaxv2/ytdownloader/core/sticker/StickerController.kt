@@ -20,6 +20,7 @@ import com.powermaxv2.ytdownloader.core.files.FileTooLarge
 import com.powermaxv2.ytdownloader.core.files.LocalFile
 import com.powermaxv2.ytdownloader.core.files.UnsupportedSource
 import com.powermaxv2.ytdownloader.core.files.WorkDir
+import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -509,7 +510,7 @@ class StickerController(
                     val source = StickerStore.asset(context, done.pack.id, name) ?: return@mapIndexedNotNull null
                     val out = File(dir, "${safe(done.pack.name)} ${i + 1}.webp")
                     source.copyTo(out, overwrite = true)
-                    MediaExporter.export(context, out).also { out.delete() }
+                    MediaExporter.export(context, out, ToolRegistry.STICKERS).also { out.delete() }
                 }
                 _state.update { s -> (s.phase as? StickerPhase.Done)?.takeIf { it.pack.id == done.pack.id }?.let { s.copy(phase = it.copy(saved = saved)) } ?: s }
             } catch (e: Exception) {

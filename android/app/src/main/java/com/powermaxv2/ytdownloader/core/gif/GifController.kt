@@ -20,6 +20,7 @@ import com.powermaxv2.ytdownloader.core.files.FileTooLarge
 import com.powermaxv2.ytdownloader.core.files.LocalFile
 import com.powermaxv2.ytdownloader.core.files.UnsupportedSource
 import com.powermaxv2.ytdownloader.core.files.WorkDir
+import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -459,7 +460,7 @@ class GifController(
                 val named = FileIntake.uniqueFile(out, name)
                 named.delete()
                 if (!work.renameTo(named)) throw ConversionError("Impossible d'enregistrer le GIF.")
-                val saved = MediaExporter.export(context, named)
+                val saved = MediaExporter.export(context, named, ToolRegistry.GIF_MAKER)
                 update(token) { it.copy(phase = GifPhase.Done(saved, geometry.width, geometry.height, current.frames, current.outputMs)) }
             } catch (e: CancellationException) {
                 throw e

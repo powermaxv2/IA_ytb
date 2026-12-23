@@ -7,6 +7,7 @@ import android.os.SystemClock
 import com.powermaxv2.ytdownloader.App
 import com.powermaxv2.ytdownloader.core.MediaExporter
 import com.powermaxv2.ytdownloader.core.SavedFile
+import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -248,7 +249,7 @@ class RecorderController(private val app: Context) {
     }
 
     /** Copies the memo to Music/Gulp, where music players and file managers see it. */
-    suspend fun export(fileName: String): SavedFile? = runCatching { MediaExporter.export(app, File(dir, fileName)) }.getOrNull()
+    suspend fun export(fileName: String): SavedFile? = runCatching { MediaExporter.export(app, File(dir, fileName), ToolRegistry.VOICE_RECORDER) }.getOrNull()
 
     companion object {
         const val EXT = Memos.EXTENSION

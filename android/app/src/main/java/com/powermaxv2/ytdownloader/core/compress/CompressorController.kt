@@ -2,6 +2,7 @@ package com.powermaxv2.ytdownloader.core.compress
 
 import android.content.Context
 import android.net.Uri
+import com.powermaxv2.ytdownloader.App
 import com.powermaxv2.ytdownloader.core.Engine
 import com.powermaxv2.ytdownloader.core.MediaExporter
 import com.powermaxv2.ytdownloader.core.SavedFile
@@ -13,6 +14,7 @@ import com.powermaxv2.ytdownloader.core.files.FileTooLarge
 import com.powermaxv2.ytdownloader.core.files.LocalFile
 import com.powermaxv2.ytdownloader.core.files.UnsupportedSource
 import com.powermaxv2.ytdownloader.core.files.WorkDir
+import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -222,7 +224,7 @@ class CompressorController(
                     val zip = worker.zip(current.items, settings)
                     coroutineContext.ensureActive()
                     progress(token, -1f, "Enregistrement…", zip.length())
-                    listOf(CompressResult(zip.name, current.items.sumOf { it.file.size ?: 0L }, zip.length(), MediaExporter.export(context, zip)))
+                    listOf(CompressResult(zip.name, current.items.sumOf { it.file.size ?: 0L }, zip.length(), MediaExporter.export(context, zip, ToolRegistry.COMPRESSOR)))
                 } else {
                     current.items.mapIndexed { index, item ->
                         coroutineContext.ensureActive()
@@ -234,11 +236,12 @@ class CompressorController(
                             CompressResult(item.file.name, before, before, null)
                         } else {
                             progress(token, -1f, "${prefix}Enregistrement…", file.length())
-                            val saved = MediaExporter.export(context, file)
+                            val saved = MediaExporter.export(context, file, ToolRegistry.COMPRESSOR)
                             CompressResult(saved.name, before, saved.size, saved).also { file.delete() }
                         }
                     }
                 }
+                App.instance.savings.add(results.sumOf { it.before - it.after }, ToolRegistry.COMPRESSOR)
                 update(token) { it.copy(phase = CompressPhase.Done(results)) }
             } catch (e: CancellationException) {
                 throw e

@@ -10,6 +10,7 @@ import com.powermaxv2.ytdownloader.core.convert.Images
 import com.powermaxv2.ytdownloader.core.files.FileIntake
 import com.powermaxv2.ytdownloader.core.files.FileKind
 import com.powermaxv2.ytdownloader.core.files.WorkDir
+import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -204,7 +205,7 @@ class CollageController(private val context: Context, private val scope: Corouti
                     if (!picture.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, out)) throw ConversionError("Impossible d'écrire le collage.")
                 }
                 picture.recycle()
-                val saved = MediaExporter.export(context, file)
+                val saved = MediaExporter.export(context, file, ToolRegistry.COLLAGE)
                 _state.update { it.copy(phase = CollagePhase.Done(saved)) }
             } catch (e: CancellationException) {
                 throw e

@@ -23,6 +23,7 @@ import com.powermaxv2.ytdownloader.core.trim.TrimOutput
 import com.powermaxv2.ytdownloader.core.trim.TrimPlan
 import com.powermaxv2.ytdownloader.core.trim.TrimRange
 import com.powermaxv2.ytdownloader.core.trim.TrimSource
+import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -277,7 +278,7 @@ class SplitController(
                     val named = File(out, SplitPlan.outputName(source.file.name, index, parts.size, ext))
                     named.delete()
                     if (!work.renameTo(named)) throw ConversionError("Impossible d'enregistrer le statut ${index + 1}.")
-                    saved += MediaExporter.export(context, named)
+                    saved += MediaExporter.export(context, named, ToolRegistry.STATUS_SPLIT)
                     named.delete()
                 }
                 input.delete()

@@ -15,6 +15,7 @@ import android.text.TextPaint
 import android.text.TextUtils
 import com.powermaxv2.ytdownloader.core.MediaExporter
 import com.powermaxv2.ytdownloader.core.SavedFile
+import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
@@ -65,7 +66,7 @@ object ChatPdf {
         val file = File(dir, "Discussion $safe.pdf")
         try {
             write(chat, me, file, progress)
-            MediaExporter.export(context, file)
+            MediaExporter.export(context, file, ToolRegistry.CHAT_READER)
         } finally {
             file.delete()
         }

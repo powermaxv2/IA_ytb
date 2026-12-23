@@ -11,6 +11,7 @@ import com.powermaxv2.ytdownloader.core.files.FileIntake
 import com.powermaxv2.ytdownloader.core.files.MimeTypes
 import com.powermaxv2.ytdownloader.core.files.SafeNames
 import com.powermaxv2.ytdownloader.core.files.WorkDir
+import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -400,7 +401,7 @@ class RenameController(private val context: Context, private val scope: Coroutin
         val out = FileIntake.uniqueFile(dir, SafeNames.sanitize(newName))
         val input = context.contentResolver.openInputStream(file.uri) ?: throw IOException("Impossible de lire ${file.source.name}.")
         input.use { i -> out.outputStream().use { o -> FileIntake.copyCapped(i, o, FileIntake.MEDIA_MAX_BYTES) { job.ensureActive() } } }
-        return MediaExporter.export(context, out).also { out.delete() }
+        return MediaExporter.export(context, out, ToolRegistry.RENAMER).also { out.delete() }
     }
 
     companion object {

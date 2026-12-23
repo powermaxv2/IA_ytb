@@ -15,6 +15,7 @@ import com.powermaxv2.ytdownloader.core.files.FileIntake
 import com.powermaxv2.ytdownloader.core.files.FileKind
 import com.powermaxv2.ytdownloader.core.files.LocalFile
 import com.powermaxv2.ytdownloader.core.files.WorkDir
+import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -382,7 +383,7 @@ class CaptureController(
                         Images.encode(full, if (format == CaptureFormat.PNG) Target.PNG else Target.JPG, CapturePlan.JPG_QUALITY, out)
                         val (w, h) = CapturePlan.fit(full.width, full.height, SHOT_SIDE)
                         shots += Bitmap.createScaledBitmap(full, w, h, true)
-                        saved += MediaExporter.export(context, out)
+                        saved += MediaExporter.export(context, out, ToolRegistry.FRAME_GRAB)
                         out.delete()
                     } finally {
                         full.recycle()

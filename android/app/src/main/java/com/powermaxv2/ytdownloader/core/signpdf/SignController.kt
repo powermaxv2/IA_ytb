@@ -13,6 +13,7 @@ import com.powermaxv2.ytdownloader.core.files.SafeNames
 import com.powermaxv2.ytdownloader.core.files.WorkDir
 import com.powermaxv2.ytdownloader.core.preview.PdfPages
 import com.powermaxv2.ytdownloader.core.preview.PdfUnreadable
+import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -253,7 +254,7 @@ class SignController(private val context: Context, private val scope: CoroutineS
                 } finally {
                     signature.recycle()
                 }
-                val saved = MediaExporter.export(context, out)
+                val saved = MediaExporter.export(context, out, ToolRegistry.SIGN_PDF)
                 val paraphs = if (s.stamp.initialsEverywhere && s.stamp.cleanInitials.isNotEmpty()) doc.pages - 1 else 0
                 if (generation.get() == token) _state.update { it.copy(phase = SignPhase.Done(saved, s.page, doc.pages, paraphs)) }
             } catch (e: CancellationException) {

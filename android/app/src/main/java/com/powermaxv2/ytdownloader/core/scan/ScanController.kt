@@ -12,6 +12,7 @@ import com.powermaxv2.ytdownloader.core.files.FileIntake
 import com.powermaxv2.ytdownloader.core.files.FileTooLarge
 import com.powermaxv2.ytdownloader.core.files.UnsupportedSource
 import com.powermaxv2.ytdownloader.core.files.WorkDir
+import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -364,7 +365,7 @@ class ScanController(
                 }
                 coroutineContext.ensureActive()
                 step(1f, "Enregistrement…")
-                val saved = MediaExporter.export(context, file)
+                val saved = MediaExporter.export(context, file, ToolRegistry.SCANNER)
                 file.delete()
                 _state.update { it.copy(phase = ScanPhase.Done(saved, pages.size)) }
             } catch (e: CancellationException) {

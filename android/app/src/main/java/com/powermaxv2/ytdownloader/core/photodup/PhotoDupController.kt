@@ -9,6 +9,8 @@ import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
 import android.util.Size
+import com.powermaxv2.ytdownloader.App
+import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -220,6 +222,8 @@ class PhotoDupController(private val context: Context, private val scope: Corout
 
     private fun finish(deleted: List<Photo>, failed: Int) {
         val start = _state.value
+        // The bin keeps the photos for 30 days: nothing is freed yet.
+        App.instance.savings.add(deleted.sumOf { it.size }, ToolRegistry.PHOTO_DUPLICATES, freed = !start.toTrash)
         val gone = deleted.map { it.id }.toSet()
         val photos = start.report.photos.filterNot { it.id in gone }
         contents = contents - gone

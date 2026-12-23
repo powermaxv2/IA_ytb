@@ -19,6 +19,7 @@ import com.powermaxv2.ytdownloader.core.files.FileTooLarge
 import com.powermaxv2.ytdownloader.core.files.LocalFile
 import com.powermaxv2.ytdownloader.core.files.UnsupportedSource
 import com.powermaxv2.ytdownloader.core.files.WorkDir
+import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -292,7 +293,7 @@ class VoiceController(private val context: Context, private val scope: Coroutine
             try {
                 val file = File(dir, VoiceText.outputName(source.file.name))
                 file.writeText(VoiceText.fileText(source.file.name, phase.durationMs, phase.sentences))
-                val saved = MediaExporter.export(context, file)
+                val saved = MediaExporter.export(context, file, ToolRegistry.VOICE_TEXT)
                 update(token) { s -> (s.phase as? VoicePhase.Done)?.let { s.copy(phase = it.copy(saved = saved)) } ?: s }
             } catch (e: CancellationException) {
                 throw e

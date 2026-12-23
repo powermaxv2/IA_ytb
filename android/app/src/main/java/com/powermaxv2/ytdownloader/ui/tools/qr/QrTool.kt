@@ -102,6 +102,7 @@ import com.powermaxv2.ytdownloader.core.qr.WifiSecurity
 import com.powermaxv2.ytdownloader.ui.LocalAccent
 import com.powermaxv2.ytdownloader.ui.MainViewModel
 import com.powermaxv2.ytdownloader.ui.Palette
+import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
 import com.powermaxv2.ytdownloader.ui.shakeOnAppear
 import com.powermaxv2.ytdownloader.ui.shimmer
 import com.powermaxv2.ytdownloader.ui.skin.LocalSkin
@@ -238,7 +239,9 @@ fun QrTool(vm: MainViewModel) {
                 val bitmap = withContext(Dispatchers.Default) { QrImage.render(matrix) }
                 val file = QrImage.writePng(bitmap, File(context.cacheDir, "gulp-work/qr"), draft.fileName)
                 bitmap.recycle()
-                MediaExporter.export(context, file).also { file.delete() }
+                // A Wi-Fi code holds a password: like the passwords, it leaves no trace in the history.
+                val tool = if (QrPayload.parse(text) is QrPayload.Wifi) ToolRegistry.PASSWORDS else ToolRegistry.QR_CODE
+                MediaExporter.export(context, file, tool).also { file.delete() }
             }
             saved.onSuccess {
                 state = state.copy(saved = it, savedFor = text)

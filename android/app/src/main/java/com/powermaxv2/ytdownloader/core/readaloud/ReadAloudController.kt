@@ -18,6 +18,7 @@ import com.powermaxv2.ytdownloader.core.files.FileIntake
 import com.powermaxv2.ytdownloader.core.files.FileTooLarge
 import com.powermaxv2.ytdownloader.core.files.UnsupportedSource
 import com.powermaxv2.ytdownloader.core.files.WorkDir
+import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.pdmodel.encryption.InvalidPasswordException
@@ -501,7 +502,7 @@ class ReadAloudController(private val context: Context, private val scope: Corou
                 }
                 val named = File(dir, name)
                 if (!audio.renameTo(named)) throw IOException("rename")
-                val saved = MediaExporter.export(context, named)
+                val saved = MediaExporter.export(context, named, ToolRegistry.READ_ALOUD)
                 update(token) { it.copy(export = SpeechExport.Done(saved, seconds)) }
             } catch (e: CancellationException) {
                 throw e

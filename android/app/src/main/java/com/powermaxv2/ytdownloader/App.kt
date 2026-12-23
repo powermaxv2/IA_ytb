@@ -5,6 +5,7 @@ import com.powermaxv2.ytdownloader.core.AppUpdater
 import com.powermaxv2.ytdownloader.core.DownloadManager
 import com.powermaxv2.ytdownloader.core.Engine
 import com.powermaxv2.ytdownloader.core.Instagram
+import com.powermaxv2.ytdownloader.core.MediaExporter
 import com.powermaxv2.ytdownloader.core.Notifications
 import com.powermaxv2.ytdownloader.core.Prefs
 import com.powermaxv2.ytdownloader.core.UpdateCheckJob
@@ -14,6 +15,8 @@ import com.powermaxv2.ytdownloader.core.convert.ConverterController
 import com.powermaxv2.ytdownloader.core.files.LaunchSweep
 import com.powermaxv2.ytdownloader.core.dossier.DossierController
 import com.powermaxv2.ytdownloader.core.files.WorkDir
+import com.powermaxv2.ytdownloader.core.history.History
+import com.powermaxv2.ytdownloader.core.history.Savings
 import com.powermaxv2.ytdownloader.core.pdfjoin.JoinController
 import com.powermaxv2.ytdownloader.core.rename.RenameController
 import com.powermaxv2.ytdownloader.core.photodup.PhotoDupController
@@ -96,6 +99,11 @@ class App : Application() {
     val dossier: DossierController by lazy { DossierController(this, scope) }
     /** Tickets et garanties' cards and the one being written, kept the same way; also read by its reminders. */
     val warranties: WarrantyController by lazy { WarrantyController(this, scope) }
+    /** "Le ventre de Gulp": what every tool saved, fed by [MediaExporter.onExported]. */
+    val history: History by lazy { History(this, scope) }
+
+    /** "Mégaoctets avalés": the weight won by the compressing and cleaning tools. */
+    val savings: Savings by lazy { Savings(this) }
 
     /** True while the main screen is visible (Android only lets a visible app open the install confirmation). */
     @Volatile
@@ -114,6 +122,7 @@ class App : Application() {
         }
 
         prefs = Prefs(this)
+        MediaExporter.onExported = { saved, tool -> history.record(saved, tool) }
         engine = Engine(this, prefs, scope)
         downloads = DownloadManager(this, scope, engine, prefs)
         updater = AppUpdater(this, prefs, scope)
