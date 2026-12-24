@@ -33,6 +33,7 @@ import androidx.compose.material.icons.rounded.Quickreply
 import androidx.compose.material.icons.rounded.RecordVoiceOver
 import androidx.compose.material.icons.rounded.RingVolume
 import androidx.compose.material.icons.rounded.School
+import androidx.compose.material.icons.rounded.Storefront
 import androidx.compose.material.icons.rounded.Slideshow
 import androidx.compose.material.icons.rounded.SmartDisplay
 import androidx.compose.material.icons.rounded.Speed
@@ -61,6 +62,7 @@ import com.powermaxv2.ytdownloader.ui.tools.colors.ColorPickerTool
 import com.powermaxv2.ytdownloader.ui.tools.compress.CompressorTool
 import com.powermaxv2.ytdownloader.ui.tools.convert.ConverterTool
 import com.powermaxv2.ytdownloader.ui.tools.course.CourseTool
+import com.powermaxv2.ytdownloader.ui.tools.shop.ShopTool
 import com.powermaxv2.ytdownloader.ui.tools.direct.DirectTool
 import com.powermaxv2.ytdownloader.ui.tools.gif.GifTool
 import com.powermaxv2.ytdownloader.ui.tools.level.LevelIcon
@@ -284,6 +286,9 @@ object ToolRegistry {
 
     /** Mes cours en texte: Enregistre un cours, lis-le en texte découpé par moments et garde-le en PDF. */
     const val COURSE = "course-notes"
+
+    /** Gulp Boutique: Affiche, menu, lien WhatsApp et réponses prêtes pour ta boutique, à ses couleurs. */
+    const val SHOP = "shop"
 
     private fun comingSoon(slot: Int) = GulpTool(
         id = "soon-$slot",
@@ -708,7 +713,15 @@ object ToolRegistry {
             icon = Icons.Rounded.School,
             screen = { vm -> CourseTool(vm) },
         ),
-        comingSoon(53),
+        GulpTool(
+            id = SHOP,
+            name = "Gulp Boutique",
+            tagline = "Affiche, menu, lien WhatsApp et réponses prêtes pour ta boutique, à ses couleurs.",
+            tags = listOf("Affiche", "Menu", "QR code"),
+            icon = Icons.Rounded.Storefront,
+            screen = { vm -> ShopTool(vm) },
+        ),
+        comingSoon(54),
     )
 
     val available: List<GulpTool> get() = tools.filter { it.available }

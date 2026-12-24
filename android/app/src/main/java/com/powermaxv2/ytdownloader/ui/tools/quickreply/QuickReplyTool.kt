@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.powermaxv2.ytdownloader.core.quickreply.QuickReplies
 import com.powermaxv2.ytdownloader.core.quickreply.QuickReply
+import com.powermaxv2.ytdownloader.core.quickreply.QuickReplyStore
 import com.powermaxv2.ytdownloader.core.quickreply.QuickVars
 import com.powermaxv2.ytdownloader.ui.MainViewModel
 import com.powermaxv2.ytdownloader.ui.Palette
@@ -105,8 +106,7 @@ private const val SEARCH_FROM = 6
 @Composable
 fun QuickReplyTool(vm: MainViewModel) {
     val context = LocalContext.current
-    val prefs = remember { context.getSharedPreferences(PREFS, Context.MODE_PRIVATE) }
-    var replies by remember { mutableStateOf(QuickReplies.decode(prefs.getString(KEY_LIST, null))) }
+    var replies by remember { mutableStateOf(QuickReplyStore.load(context)) }
     var query by rememberSaveable { mutableStateOf("") }
     var values by remember { mutableStateOf(mapOf<String, String>()) }
     var open by remember { mutableStateOf<Long?>(null) }
@@ -131,7 +131,7 @@ fun QuickReplyTool(vm: MainViewModel) {
 
     fun save(list: List<QuickReply>) {
         replies = list
-        prefs.edit().putString(KEY_LIST, QuickReplies.encode(list)).apply()
+        QuickReplyStore.save(context, list)
     }
 
     /** The text of [reply] ready to send, or null after unfolding its fields when a variable is still empty. */
@@ -281,16 +281,13 @@ internal fun countText(n: Int): String = when (n) {
 
 // MARK: - Intents
 
-private const val PREFS = "quick_replies"
-private const val KEY_LIST = "list"
-
 private fun copy(context: Context, text: String) {
     val clipboard = context.getSystemService(ClipboardManager::class.java) ?: return
     clipboard.setPrimaryClip(ClipData.newPlainText("Réponse rapide", text))
 }
 
 /** Opens WhatsApp (or WhatsApp Business) on "send to…" with [text]; any other app through the chooser otherwise. */
-private fun sendToWhatsApp(context: Context, text: String, vm: MainViewModel) {
+internal fun sendToWhatsApp(context: Context, text: String, vm: MainViewModel) {
     val base = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
     for (app in WHATSAPP_PACKAGES) {
         try {

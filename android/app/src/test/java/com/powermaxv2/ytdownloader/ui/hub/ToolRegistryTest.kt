@@ -126,8 +126,8 @@ class ToolRegistryTest {
     }
 
     @Test fun oneSlotStaysComingSoon() {
-        assertEquals(listOf("soon-53"), ToolRegistry.upcoming.map { it.id })
-        assertEquals(52, ToolRegistry.available.size)
+        assertEquals(listOf("soon-54"), ToolRegistry.upcoming.map { it.id })
+        assertEquals(53, ToolRegistry.available.size)
     }
 
     @Test fun honestWording() {
@@ -163,7 +163,7 @@ class ToolRegistryTest {
         assertEquals(ToolRegistry.DOWNLOADER, featuredTool(ready, null).id)
         // A tool removed in a later version (or an "À venir" id) falls back to the downloader too.
         assertEquals(ToolRegistry.DOWNLOADER, featuredTool(ready, "gone").id)
-        assertEquals(ToolRegistry.DOWNLOADER, featuredTool(ready, "soon-53").id)
+        assertEquals(ToolRegistry.DOWNLOADER, featuredTool(ready, "soon-54").id)
     }
 
     @Test fun lastUsedToolIsFeatured() {
@@ -211,7 +211,7 @@ class ToolRegistryTest {
         assertTrue(ToolRegistry.PDF_JOIN in found("pdf"))
         assertTrue(ToolRegistry.SCANNER in found("pdf"))
         assertTrue(ToolRegistry.PDF_IMAGES in found("pdf jpg"))
-        assertEquals(listOf(ToolRegistry.CHAT_STATS, ToolRegistry.QUICK_REPLIES), found("whatsapp réponse"))
+        assertEquals(listOf(ToolRegistry.CHAT_STATS, ToolRegistry.QUICK_REPLIES, ToolRegistry.SHOP), found("whatsapp réponse"))
         assertEquals(listOf(ToolRegistry.QUICK_REPLIES), found("message tout fait"))
         assertEquals(listOf(ToolRegistry.DIRECT_CHAT), found("numéro"))
         assertTrue(ToolRegistry.CHAT_READER in found("relire pdf"))

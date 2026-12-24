@@ -83,6 +83,7 @@ object Wishes {
         Rule(ToolRegistry.HISTORY, "Tout ce que Gulp a fait est là.", "retrouve ou_est perdu ou_sont", "fichier enregistre fait"),
         Rule(ToolRegistry.STYLED_TEXT, "Écris, je m'occupe du style.", "gras italique gothique joli stylee style", "texte ecrire bio pseudo message"),
         Rule(ToolRegistry.QUICK_REPLIES, "Garde-le tout prêt.", "meme= pareil toujours tout_fait", "message reponse repondre texte"),
+        Rule(ToolRegistry.SHOP, "Ouvrons la boutique.", "boutique magasin commerce affiche menu= clients=", "imprimer prix horaires lien whatsapp faire creer commande restaurant vendre"),
         Rule(ToolRegistry.MY_LINK, "On fait ton lien.", "lien", "whatsapp boutique clients ecrire"),
         Rule(ToolRegistry.RECIPES, "On enchaîne tout d'un coup.", "vente vendre vinted leboncoin annonce toujours_la_meme meme_chose enchainer plusieurs_choses", "photos fichiers faire etapes outils"),
         Rule(ToolRegistry.PREVIEW, "On regarde ce qu'il y a dedans.", "ouvrir ouvre voir dedans contient", "zip archive fichier"),
