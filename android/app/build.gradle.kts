@@ -77,6 +77,11 @@ android {
         buildConfig = true
     }
 
+    lint {
+        // False alarm: every producer here does assign its value, some of them after a withContext.
+        disable += "ProduceStateDoesNotAssignValue"
+    }
+
     testOptions {
         unitTests {
             isIncludeAndroidResources = true

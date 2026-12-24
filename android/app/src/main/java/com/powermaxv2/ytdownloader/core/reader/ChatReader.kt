@@ -74,9 +74,18 @@ object ChatReader {
 
     /** "18:02" as the export wrote it. */
     fun time(message: ChatMessage): String {
-        val t = LocalDateTime.ofEpochSecond(message.clock, 0, ZoneOffset.UTC)
-        return "%02d:%02d".format(t.hour, t.minute)
+        // Once per message of a discussion that can hold a hundred thousand: no formatter here.
+        val minutes = Math.floorMod(message.clock, DAY_SECONDS).toInt() / 60
+        val hour = minutes / 60
+        val minute = minutes % 60
+        return buildString(5) {
+            append('0' + hour / 10).append('0' + hour % 10).append(':').append('0' + minute / 10).append('0' + minute % 10)
+        }
     }
+
+    private const val DAY_SECONDS = 86_400L
+
+    private fun dayNumber(message: ChatMessage): Long = Math.floorDiv(message.clock, DAY_SECONDS)
 
     /** "Mardi 15 septembre 2026". */
     fun dayLabel(date: LocalDate): String = DAY.format(date).replaceFirstChar { it.titlecase(Lang.locale) }
@@ -87,18 +96,18 @@ object ChatReader {
     /** The rows of the discussion, oldest first: a header at each new day, then its messages. */
     fun rows(messages: List<ChatMessage>, me: String?, group: Boolean = authors(messages).size > 2): List<ReaderRow> {
         val rows = ArrayList<ReaderRow>(messages.size + messages.size / 8)
-        var day: LocalDate? = null
+        var day: Long? = null
         messages.forEachIndexed { i, m ->
-            val d = date(m)
+            val d = dayNumber(m)
             val newDay = d != day
             if (newDay) {
-                rows.add(ReaderRow.Day(d, dayLabel(d)))
+                rows.add(date(m).let { ReaderRow.Day(it, dayLabel(it)) })
                 day = d
             }
             val prev = messages.getOrNull(i - 1)
             val next = messages.getOrNull(i + 1)
             val sameAsPrev = !newDay && prev != null && prev.author == m.author && m.time - prev.time < RUN_SECONDS
-            val sameAsNext = next != null && next.author == m.author && date(next) == d && next.time - m.time < RUN_SECONDS
+            val sameAsNext = next != null && next.author == m.author && dayNumber(next) == d && next.time - m.time < RUN_SECONDS
             val mine = m.author == me
             rows.add(
                 ReaderRow.Message(
@@ -161,12 +170,25 @@ object ChatReader {
 
     /** Lower case without accents, one character per character ("Élodie" → "elodie"). */
     internal fun fold(text: String): String {
-        val sb = StringBuilder(text.length)
-        for (ch in text) {
-            val base = Normalizer.normalize(ch.toString(), Normalizer.Form.NFD).firstOrNull() ?: ch
-            sb.append(if (base.isSurrogate()) ch else base.lowercaseChar())
-        }
-        return sb.toString()
+        val out = CharArray(text.length)
+        for (i in text.indices) out[i] = fold(text[i])
+        return String(out)
+    }
+
+    /** The letters already folded (0 = not yet): the search reads the whole discussion again at each key pressed. */
+    private val folded = CharArray(0x3000)
+
+    private fun fold(ch: Char): Char {
+        if (ch < '\u0080') return if (ch in 'A'..'Z') ch + 32 else ch
+        if (ch.isSurrogate()) return ch
+        if (ch.code >= folded.size) return slowFold(ch)
+        val known = folded[ch.code]
+        return if (known != '\u0000') known else slowFold(ch).also { folded[ch.code] = it }
+    }
+
+    private fun slowFold(ch: Char): Char {
+        val base = Normalizer.normalize(ch.toString(), Normalizer.Form.NFD).firstOrNull() ?: ch
+        return if (base.isSurrogate()) ch else base.lowercaseChar()
     }
 
     /** "1 234 messages · 3 personnes · du 15 sept. 2026 au 6 oct. 2026". */

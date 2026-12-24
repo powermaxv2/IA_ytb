@@ -170,6 +170,8 @@ private fun ImportButton(busy: Boolean, onPick: () -> Unit) {
     val accent = LocalAccent.current
     val content = if (terminal) accent.start else Palette.OnAccent
     val clock = rememberInfiniteTransition(label = "import").animateFloat(0f, 1f, infiniteRepeatable(tween(3_600, easing = LinearEasing)), label = "importClock")
+    // Still while it rests: the button is only drawn again when the glint moves.
+    val glint = remember { derivedStateOf { (clock.value / 0.35f).coerceAtMost(1f) } }
     val spin = animateFloatAsState(if (busy) 1f else 0f, tween(300), label = "importBusy")
     Row(
         Modifier
@@ -180,7 +182,7 @@ private fun ImportButton(busy: Boolean, onPick: () -> Unit) {
             // A glint crosses the button, then rests.
             .drawWithContent {
                 drawContent()
-                val t = clock.value / 0.35f
+                val t = glint.value
                 if (t < 1f) {
                     val band = size.width * 0.35f
                     val x = -band + t * (size.width + band)

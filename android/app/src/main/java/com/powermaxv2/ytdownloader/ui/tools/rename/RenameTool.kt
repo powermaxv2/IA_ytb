@@ -407,10 +407,11 @@ private fun RuleCard(rule: RenameRule, preview: RenamePreview, actions: RenameAc
         blocks.getOrNull(chosen)?.let { block ->
             Spacer(Modifier.height(12.dp))
             AnimatedContent(
-                targetState = block::class to chosen,
+                targetState = chosen to block,
+                contentKey = { (place, shown) -> place to shown::class },
                 transitionSpec = { (fadeIn(tween(200)) + expandVertically()) togetherWith (fadeOut(tween(120)) + shrinkVertically()) },
                 label = "blockEditor",
-            ) { _ -> BlockEditor(block, ::edit) }
+            ) { (place, shown) -> BlockEditor(shown) { if (place == chosen) edit(it) } }
         }
         Spacer(Modifier.height(12.dp))
         AddBlockRow { block ->

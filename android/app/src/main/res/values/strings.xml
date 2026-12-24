@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- English: what a phone set to neither French (values-fr) nor Spanish (values-es) shows. -->
 <resources>
-    <string name="app_name">Gulp</string>
+    <string name="app_name" translatable="false">Gulp</string>
     <string name="share_label">Download with Gulp</string>
     <string name="channel_progress">Downloads in progress</string>
     <string name="channel_done">Downloads finished</string>

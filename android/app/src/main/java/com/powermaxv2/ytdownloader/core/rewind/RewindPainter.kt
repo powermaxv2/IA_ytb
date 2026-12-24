@@ -600,8 +600,11 @@ class RewindPainter(internal val display: Typeface, internal val poster: Typefac
 
     private class Laid(val lines: List<String>, val size: Float)
 
-    private val laid = HashMap<String, Laid>()
-    private val sizes = HashMap<String, Float>()
+    private data class Ask(val text: String, val face: Typeface, val size: Float, val smallest: Float, val maxW: Float, val maxLines: Int)
+
+    // Asked again at each frame, by the player and by the export.
+    private val laid = HashMap<Ask, Laid>()
+    private val sizes = HashMap<Ask, Float>()
 
     internal fun measure(text: String, face: Typeface, size: Float): Float {
         ink.typeface = face
@@ -611,7 +614,7 @@ class RewindPainter(internal val display: Typeface, internal val poster: Typefac
 
     /** The biggest size up to [size] at which [text] is at most [maxW] wide. */
     internal fun fit(text: String, face: Typeface, size: Float, maxW: Float, smallest: Float = 20f): Float =
-        sizes.getOrPut("$text|${face.hashCode()}|$size|$maxW") {
+        sizes.getOrPut(Ask(text, face, size, smallest, maxW, 1)) {
             val w = measure(text, face, size)
             if (w <= maxW) size else (size * maxW / w).coerceAtLeast(smallest)
         }
@@ -645,7 +648,7 @@ class RewindPainter(internal val display: Typeface, internal val poster: Typefac
 
     /** [text] on at most [maxLines] lines of [maxW], from [size] down to [smallest], then cut. */
     private fun lay(text: String, face: Typeface, size: Float, smallest: Float, maxW: Float, maxLines: Int): Laid =
-        laid.getOrPut("$text|${face.hashCode()}|$size|$smallest|$maxW|$maxLines") { layOut(text, face, size, smallest, maxW, maxLines) }
+        laid.getOrPut(Ask(text, face, size, smallest, maxW, maxLines)) { layOut(text, face, size, smallest, maxW, maxLines) }
 
     private fun layOut(text: String, face: Typeface, size: Float, smallest: Float, maxW: Float, maxLines: Int): Laid {
         var at = size

@@ -61,15 +61,15 @@ object WhatsAppChat {
     private val AUTHOR = Regex("""^([^:]{1,60}?):\s?([\s\S]*)$""")
 
     /** Invisible direction marks WhatsApp puts around names, dates and its own notices. */
-    private val INVISIBLE = Regex("[‎‏‪-‮⁦-⁩﻿]")
-    private val NBSP = Regex("[  ]")
+    private val INVISIBLE = Regex("[\u200E\u200F\u202A-\u202E\u2066-\u2069\uFEFF]")
+    private val NBSP = Regex("[ \u202F]")
 
     /**
      * Left-to-right mark: the iPhone puts it in front of every text WhatsApp writes itself (media, calls, notices),
      * never in front of what a person typed. Swapped for this private character while reading, so it survives
      * the cleaning of the line.
      */
-    private const val LRM = '‎'
+    private const val LRM = '\u200E'
     private const val MARK = ''
 
     /** Android notices with a colon in them ("Inès a changé le sujet en « Soirée : samedi »") are not authors. */

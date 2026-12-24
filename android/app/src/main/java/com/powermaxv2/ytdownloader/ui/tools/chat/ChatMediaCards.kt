@@ -28,6 +28,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -58,22 +60,32 @@ import com.powermaxv2.ytdownloader.ui.Palette
 import com.powermaxv2.ytdownloader.ui.skin.LocalSkin
 import com.powermaxv2.ytdownloader.ui.skin.LocalTokens
 import com.powermaxv2.ytdownloader.ui.staggeredEntrance
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlin.math.max
 
 // The cards of an export "with media" (1.14): the most used stickers on a podium, wobbling like stickers;
 // who talks the most in vocals; who fills the phone (weight per kind, stacked bars); the last photos as a mosaic
 // that pops in and slowly zooms. Images are decoded once, in memory only.
 
-/** An image file (sticker .webp, photo thumbnail) decoded once; null when Android cannot read it. */
+/** An image file (sticker .webp, photo thumbnail) decoded once, beside the scrolling; null until then. */
 @Composable
-internal fun rememberImage(bytes: ByteArray?, key: Any?): ImageBitmap? = remember(key, bytes) {
-    bytes?.let { runCatching { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() }.getOrNull() }
+internal fun rememberImage(bytes: ByteArray?, key: Any?): Decoded? {
+    val read by produceState<Decoded?>(null, key, bytes) {
+        value = if (bytes == null) Decoded(null) else withContext(Dispatchers.Default) { Decoded(runCatching { BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap() }.getOrNull()) }
+    }
+    return read
 }
+
+/** What was read; no [image] when Android cannot read it. */
+@Immutable
+internal class Decoded(val image: ImageBitmap?)
 
 /** A sticker: its image, or its emoji on a white die-cut blob (example discussion); it sways gently. */
 @Composable
 internal fun Sticker(use: StickerUse, size: Dp, index: Int, modifier: Modifier = Modifier) {
-    val image = rememberImage(use.image, use.hash)
+    val read = rememberImage(use.image, use.hash)
+    val image = read?.image
     val skin = LocalSkin.current
     val sway = rememberInfiniteTransition(label = "sticker").animateFloat(
         initialValue = -1f,
@@ -98,7 +110,7 @@ internal fun Sticker(use: StickerUse, size: Dp, index: Int, modifier: Modifier =
     ) {
         if (image != null) {
             Image(image, contentDescription = "Sticker", contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
-        } else {
+        } else if (use.image == null || read != null) {
             Box(
                 Modifier
                     .fillMaxSize()
@@ -373,7 +385,7 @@ internal fun Gallery(media: MediaStats, key: Any?) {
     @Composable
     fun Tile(i: Int, modifier: Modifier) {
         val bytes = photos.getOrNull(i)
-        val image = rememberImage(bytes, bytes)
+        val image = rememberImage(bytes, bytes)?.image
         Box(
             modifier
                 .popIn(150 + i * 110, key)

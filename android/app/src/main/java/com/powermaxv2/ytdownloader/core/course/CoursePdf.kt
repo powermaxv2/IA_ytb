@@ -1,5 +1,6 @@
 package com.powermaxv2.ytdownloader.core.course
 
+import android.annotation.SuppressLint
 import android.content.Context
 import com.powermaxv2.ytdownloader.R
 import com.powermaxv2.ytdownloader.core.i18n.tr
@@ -329,6 +330,8 @@ class CoursePdf(private val regular: () -> InputStream, private val bold: () -> 
         private val BODY = Style(Face.REGULAR, 10.5f, 15.5f, 30)
         private val SMALL = Style(Face.REGULAR, 8f, 12f, 125)
 
+        // A font is read as raw bytes: Android allows it, lint does not know.
+        @SuppressLint("ResourceType")
         fun of(context: Context): CoursePdf {
             PDFBoxResourceLoader.init(context.applicationContext)
             return CoursePdf(

@@ -238,22 +238,26 @@ internal fun KaraokeCard(
     val skin = LocalSkin.current
     Column(modifier.fillMaxWidth().heightIn(min = 180.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         AnimatedContent(
-            targetState = index,
+            // The sentences travel with their number: the ones that leave keep their own words.
+            targetState = Passage(index, previous, current, next),
+            contentKey = { it.index },
             transitionSpec = {
-                val down = targetState > initialState
+                val down = targetState.index > initialState.index
                 (slideInVertically(spring(dampingRatio = 0.85f, stiffness = 260f)) { h -> if (down) h / 2 else -h / 2 } + fadeIn(tween(240))) togetherWith
                     (slideOutVertically(tween(220)) { h -> if (down) -h / 2 else h / 2 } + fadeOut(tween(160)))
             },
             label = "karaoke",
-        ) { _ ->
+        ) { shown ->
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                previous?.let { Faded(it, onPrevious) }
-                LitSentence(current, word, skin)
-                next?.let { Faded(it, onNext) }
+                shown.previous?.let { Faded(it, onPrevious) }
+                LitSentence(shown.current, word.takeIf { shown.index == index }, skin)
+                shown.next?.let { Faded(it, onNext) }
             }
         }
     }
 }
+
+private data class Passage(val index: Int, val previous: String?, val current: String, val next: String?)
 
 @Composable
 private fun Faded(text: String, onClick: () -> Unit) {

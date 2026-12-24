@@ -2,6 +2,8 @@
 <!-- Widget "Outils Gulp", one row: the logo and up to four tools. ToolsWidget hides what does not fit; as is, it is the preview
      of the widget picker (Android 12+). -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    tools:ignore="UseAppTint"
     android:id="@android:id/background"
     android:layout_width="match_parent"
     android:layout_height="match_parent"

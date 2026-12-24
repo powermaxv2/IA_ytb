@@ -92,4 +92,15 @@ class ChatReaderTest {
         listOf("Élodie 😂 ça", "Œuvre", "ñandú").forEach { assertEquals(it.length, ChatReader.fold(it).length) }
         assertEquals("elodie", ChatReader.fold("ÉLODIE"))
     }
+
+    @Test
+    fun foldingLettersGivesTheSameAsTheLongWay() {
+        for (code in 0..0xFFFF) {
+            val ch = code.toChar()
+            val base = java.text.Normalizer.normalize(ch.toString(), java.text.Normalizer.Form.NFD).firstOrNull() ?: ch
+            val expected = if (base.isSurrogate()) ch else base.lowercaseChar()
+            // Twice: read, then remembered.
+            repeat(2) { assertEquals("U+%04X".format(code), expected.toString(), ChatReader.fold(ch.toString())) }
+        }
+    }
 }

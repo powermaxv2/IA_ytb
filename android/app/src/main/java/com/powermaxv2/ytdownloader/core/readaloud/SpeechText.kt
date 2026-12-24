@@ -209,8 +209,8 @@ object SpeechText {
         val lines = raw
             .replace("\r\n", "\n")
             .replace('\r', '\n')
-            .replace(Regex("""[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F​-‍﻿­]"""), "")
-            .replace(Regex("""[\t   ]"""), " ")
+            .replace(Regex("""[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F\u200B-\u200D\uFEFF\u00AD]"""), "")
+            .replace(Regex("""[\t \u202F ]"""), " ")
             .lines()
             .map { it.replace(Regex(""" {2,}"""), " ").trim() }
         val out = StringBuilder()

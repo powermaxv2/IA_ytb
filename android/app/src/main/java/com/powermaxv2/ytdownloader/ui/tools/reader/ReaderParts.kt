@@ -25,7 +25,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -58,17 +57,24 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.painter.BitmapPainter
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -96,13 +102,19 @@ import com.powermaxv2.ytdownloader.ui.tools.convert.BlockLabel
 import com.powermaxv2.ytdownloader.ui.tools.convert.toolCard
 import com.powermaxv2.ytdownloader.ui.tools.qr.QrField
 import com.powermaxv2.ytdownloader.ui.tools.styled.MiniAction
+import kotlin.math.roundToInt
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 // Pieces of the Lecteur de discussion: the open discussion (top bar, search, header card, then the bubbles in a
 // lazy list), and the start screen's little animated chat and "how to export" card.
 
 /** WhatsApp's own green, softened on every skin for "my" bubbles. */
 private val WhatsAppGreen = Color(0xFF25D366)
+
+/** Messages beyond which a search is too long for the frame of a key press. */
+private const val LONG_CHAT = 3_000
 
 object ReaderList {
     /** Items above the first row in the list (the header card). */
@@ -123,7 +135,13 @@ fun ReaderScreen(
 ) {
     val chat = state.chat
     val rows = remember(chat, state.me) { ChatReader.rows(chat.messages, state.me) }
-    val matches = remember(chat, state.query) { ChatReader.search(chat.messages, state.query) }
+    // A long discussion is searched beside the typing; the matches of the word before stay until then.
+    val long = chat.messages.size > LONG_CHAT
+    val found = remember(chat, state.query) { if (long) null else ChatReader.search(chat.messages, state.query) }
+    val foundLater by produceState(emptyList<Int>(), chat, state.query) {
+        if (long) value = withContext(Dispatchers.Default) { ChatReader.search(chat.messages, state.query) }
+    }
+    val matches = found ?: foundLater
     val current = if (matches.isEmpty()) null else matches[Math.floorMod(state.match, matches.size)]
     val scope = rememberCoroutineScope()
 
@@ -179,8 +197,9 @@ fun ReaderScreen(
             }
         }
         // "Derniers messages": jumps to the end, shown while there is more below.
+        val jump by remember(listState) { derivedStateOf { listState.canScrollForward && listState.firstVisibleItemIndex > 2 } }
         AnimatedVisibility(
-            visible = listState.canScrollForward && listState.firstVisibleItemIndex > 2,
+            visible = jump,
             enter = scaleIn(spring(dampingRatio = 0.5f, stiffness = 500f)) + fadeIn(),
             exit = scaleOut() + fadeOut(),
             modifier = Modifier
@@ -368,13 +387,14 @@ private fun Bubble(row: ReaderRow.Message, photo: ByteArray?, query: String, cur
         else -> Palette.Surface2
     }
     val edge = if (skin == Skin.TERMINAL) (if (row.mine) accent.start.copy(alpha = 0.6f) else Palette.Stroke) else Color.Transparent
-    val image = remember(photo) { photo?.let { decode(it) } }
+    // Its place is known at once, the picture itself is read beside the scrolling.
+    val photoSize = remember(photo) { photo?.let(::sizeOf) }
+    val image by produceState<ImageBitmap?>(null, photo) { value = photo?.let { withContext(Dispatchers.Default) { decode(it) } } }
     val media = ChatReader.mediaLabel(m.kind)
     val body = ChatReader.body(m)
     val highlight = accent.start.copy(alpha = 0.32f)
 
-    BoxWithConstraints(modifier.fillMaxWidth().padding(top = if (row.showAuthor) 6.dp else 0.dp, bottom = if (row.last) 6.dp else 0.dp)) {
-        val max = maxWidth * 0.8f
+    Box(modifier.fillMaxWidth().padding(top = if (row.showAuthor) 6.dp else 0.dp, bottom = if (row.last) 6.dp else 0.dp)) {
         Column(
             Modifier
                 .align(if (row.mine) Alignment.CenterEnd else Alignment.CenterStart)
@@ -385,7 +405,10 @@ private fun Bubble(row: ReaderRow.Message, photo: ByteArray?, query: String, cur
                     scaleX = 0.94f + 0.06f * p
                     scaleY = 0.94f + 0.06f * p
                 }
-                .widthIn(max = max)
+                .layout { measurable, constraints ->
+                    val bubble = measurable.measure(constraints.copy(minWidth = 0, maxWidth = (constraints.maxWidth * 0.8f).roundToInt()))
+                    layout(bubble.width, bubble.height) { bubble.place(0, 0) }
+                }
                 .clip(shape)
                 .background(fill)
                 .border(if (current) 2.dp else 1.dp, if (current) ring else edge, shape)
@@ -402,10 +425,12 @@ private fun Bubble(row: ReaderRow.Message, photo: ByteArray?, query: String, cur
                     fontWeight = FontWeight.SemiBold,
                 )
             }
-            if (image != null) {
+            if (photoSize != null) {
+                val shown = image
+                val painter = remember(shown, photoSize) { if (shown != null) BitmapPainter(shown) else EmptyPhoto(photoSize) }
                 Spacer(Modifier.height(4.dp))
                 Image(
-                    image,
+                    painter,
                     contentDescription = m.file,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
@@ -441,6 +466,18 @@ private fun highlighted(text: String, query: String, color: Color): AnnotatedStr
         append(text)
         ranges.forEach { addStyle(SpanStyle(background = color, fontWeight = FontWeight.Bold), it.first, it.last + 1) }
     }
+}
+
+/** The size of a picture, without reading its pixels; null when it is not one. */
+private fun sizeOf(bytes: ByteArray): Size? {
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    runCatching { BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds) }
+    return if (bounds.outWidth > 0 && bounds.outHeight > 0) Size(bounds.outWidth.toFloat(), bounds.outHeight.toFloat()) else null
+}
+
+/** Keeps the place of a picture that is being read. */
+private class EmptyPhoto(override val intrinsicSize: Size) : Painter() {
+    override fun DrawScope.onDraw() = Unit
 }
 
 private fun decode(bytes: ByteArray): ImageBitmap? =

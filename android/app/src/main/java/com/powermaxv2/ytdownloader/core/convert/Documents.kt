@@ -142,7 +142,7 @@ object CsvJson {
      * [MAX_COLUMNS] or [MAX_CELLS].
      */
     fun jsonToCsv(text: String): String {
-        val items = readItems(text.removePrefix("﻿"))
+        val items = readItems(text.removePrefix("\uFEFF"))
         if (items.isEmpty()) throw DocumentError(tr("Ce JSON ne contient aucune ligne à mettre en tableau."))
         val columns = LinkedHashSet<String>()
         val scalarColumn = tr("valeur")

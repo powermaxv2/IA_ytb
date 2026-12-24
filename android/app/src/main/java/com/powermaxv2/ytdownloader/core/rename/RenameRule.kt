@@ -234,7 +234,7 @@ object RenamePlan {
     /** Characters the phone refuses become "_", blanks and dots around are trimmed; null when nothing is left. */
     private fun clean(base: String): String? {
         val out = base
-            .replace(Regex("""[\\/:*?"<>|\u0000-\u001F\u007F‎‏‪-‮⁦-⁩]"""), "_")
+            .replace(Regex("""[\\/:*?"<>|\u0000-\u001F\u007F\u200E\u200F\u202A-\u202E\u2066-\u2069]"""), "_")
             .trim()
             .trimStart('.')
             .trimEnd('.', ' ')

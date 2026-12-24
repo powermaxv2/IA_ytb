@@ -58,7 +58,7 @@ object Lang {
 
     /** Reads the texts of [language] from its catalog, given by [open]. */
     internal fun use(language: Language, open: (String) -> InputStream) {
-        texts = language.catalog?.let { open(it).bufferedReader().useLines(Catalog::parse) }.orEmpty()
+        texts = language.catalog?.let { path -> Catalog.parse(open(path).use { it.readBytes() }.decodeToString()) }.orEmpty()
         current = language
     }
 
@@ -84,11 +84,15 @@ object Lang {
 internal object Catalog {
     const val SEPARATOR = '¦'
 
-    fun parse(lines: Sequence<String>): Map<String, String> {
+    /** Read before the first screen shows: the file is decoded in one go, and only the texts themselves are copied out of it. */
+    fun parse(file: String): Map<String, String> {
         val map = HashMap<String, String>(12_000)
-        for (line in lines) {
-            val cut = line.indexOf(SEPARATOR)
-            if (cut > 0) map[unescape(line.substring(0, cut))] = unescape(line.substring(cut + 1))
+        var start = 0
+        while (start < file.length) {
+            val end = file.indexOf('\n', start).let { if (it < 0) file.length else it }
+            val cut = file.indexOf(SEPARATOR, start)
+            if (cut in start + 1 until end) map[unescape(file.substring(start, cut))] = unescape(file.substring(cut + 1, end))
+            start = end + 1
         }
         return map
     }

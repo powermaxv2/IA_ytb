@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
@@ -138,7 +139,7 @@ class CourseScreenshotTest {
             val wave = List(180) { (0.25f + 0.6f * abs(sin(it * 0.7f) * sin(it * 0.13f))).coerceIn(0f, 1f) }
             val info = CourseInfo("bbbbbbbb", "Histoire : la Renaissance", 1_766_400_000_000, 92 * 60_000L, wave = wave, hasAudio = true, heardMs = 40 * 60_000L)
             ToolScaffold(COURSE_TITLE, COURSE_COMMAND, COURSE_SUBTITLE, onHome = {}, contentPadding = PaddingValues(16.dp)) {
-                CourseContent(CourseUiState(loaded = true, courses = listOf(info), open = CourseOpen(info.id)), mutableStateOf(CourseTick()), CoursePlayback(false, mutableLongStateOf(0)), false, CourseActions())
+                CourseContent(CourseUiState(loaded = true, courses = listOf(info), open = CourseOpen(info.id)), remember { mutableStateOf(CourseTick()) }, remember { CoursePlayback(false, mutableLongStateOf(0)) }, false, CourseActions())
             }
         }
     }

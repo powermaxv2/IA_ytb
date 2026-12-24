@@ -9,7 +9,7 @@ import java.util.Locale
 /** The catalogs hold every text of the code, with the same values in it. */
 class LangTest {
     private val catalogs = Language.entries.mapNotNull { language ->
-        language.catalog?.let { path -> language to File("src/main/assets/$path").bufferedReader().useLines(Catalog::parse) }
+        language.catalog?.let { path -> language to Catalog.parse(File("src/main/assets/$path").readText()) }
     }
 
     private fun fill(template: String, vararg args: Any?) = Template.fill(template, args)
@@ -44,6 +44,12 @@ class LangTest {
         assertEquals(Language.SPANISH, Language.forPhone(Locale("es", "MX")))
         assertEquals(Language.ENGLISH, Language.forPhone(Locale.US))
         assertEquals(Language.ENGLISH, Language.forPhone(Locale.GERMANY))
+    }
+
+    @Test
+    fun aCatalogIsReadLineByLine() {
+        val read = Catalog.parse("Oui¦Yes\n\nsans traduction\n¦rien\nDeux\\nlignes¦Two\\nlines\nA¦B¦C\nFin¦End")
+        assertEquals(mapOf("Oui" to "Yes", "Deux\nlignes" to "Two\nlines", "A" to "B¦C", "Fin" to "End"), read)
     }
 
     @Test

@@ -46,6 +46,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.powermaxv2.ytdownloader.core.Skin
@@ -80,7 +81,7 @@ internal fun ToggleRow(title: String, sub: String, checked: Boolean, onToggle: (
     val skin = LocalSkin.current
     val accent = LocalAccent.current.start
     val track by animateColorAsState(if (checked) accent else Palette.Surface2, tween(220), label = "track")
-    val knobX by animateDpAsState(if (checked) 20.dp else 2.dp, spring(dampingRatio = 0.55f, stiffness = 500f), label = "knob")
+    val knobX = animateDpAsState(if (checked) 20.dp else 2.dp, spring(dampingRatio = 0.55f, stiffness = 500f), label = "knob")
     val radius = if (skin == Skin.TERMINAL) 3.dp else 12.dp
     Row(
         Modifier
@@ -99,7 +100,7 @@ internal fun ToggleRow(title: String, sub: String, checked: Boolean, onToggle: (
         ) {
             Box(
                 Modifier
-                    .offset(x = knobX, y = 2.dp)
+                    .offset { IntOffset(knobX.value.roundToPx(), 2.dp.roundToPx()) }
                     .size(20.dp)
                     .clip(if (skin == Skin.TERMINAL) RoundedCornerShape(2.dp) else CircleShape)
                     .background(if (checked) Palette.OnAccent else Palette.TextTertiary),

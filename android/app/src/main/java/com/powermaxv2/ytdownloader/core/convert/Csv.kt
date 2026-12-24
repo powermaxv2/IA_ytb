@@ -80,7 +80,7 @@ object Csv {
         var inQuotes = false
         // The field started with a quote (text after its closing quote is kept as is, leniently).
         var quotedField = false
-        var i = if (text.startsWith('﻿')) 1 else 0
+        var i = if (text.startsWith('\uFEFF')) 1 else 0
         var truncated = false
 
         fun endField() {

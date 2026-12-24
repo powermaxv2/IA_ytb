@@ -2,11 +2,22 @@
 # interpreted: the start of the app, the home screen, the three interfaces and what every tool shares.
 HSPLcom/powermaxv2/ytdownloader/App;->**(**)**
 HSPLcom/powermaxv2/ytdownloader/GulpActivity;->**(**)**
+HSPLcom/powermaxv2/ytdownloader/core/*;->**(**)**
+HSPLcom/powermaxv2/ytdownloader/core/i18n/*;->**(**)**
 HSPLcom/powermaxv2/ytdownloader/ui/*;->**(**)**
 HSPLcom/powermaxv2/ytdownloader/ui/brand/**;->**(**)**
 HSPLcom/powermaxv2/ytdownloader/ui/hub/**;->**(**)**
 HSPLcom/powermaxv2/ytdownloader/ui/skin/**;->**(**)**
+HSPLcom/powermaxv2/ytdownloader/ui/simple/*;->**(**)**
 HSPLcom/powermaxv2/ytdownloader/ui/tools/*;->**(**)**
+# Drawn at each frame.
+HPLcom/powermaxv2/ytdownloader/core/rewind/RewindPainter;->**(**)**
+HPLcom/powermaxv2/ytdownloader/core/rewind/RewindPainter$Companion;->**(**)**
+HPLcom/powermaxv2/ytdownloader/core/rewind/RewindPainterStoriesKt;->**(**)**
+HPLcom/powermaxv2/ytdownloader/core/history/BellyPhysics;->**(**)**
+HPLcom/powermaxv2/ytdownloader/ui/tools/rewind/*;->**(**)**
+HPLcom/powermaxv2/ytdownloader/ui/tools/history/*;->**(**)**
 Lcom/powermaxv2/ytdownloader/App;
+Lcom/powermaxv2/ytdownloader/core/i18n/**;
 Lcom/powermaxv2/ytdownloader/GulpActivity;
 Lcom/powermaxv2/ytdownloader/ui/**;
