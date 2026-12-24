@@ -63,6 +63,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.powermaxv2.ytdownloader.core.Skin
+import com.powermaxv2.ytdownloader.core.i18n.Lang
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.scan.IndexedScan
 import com.powermaxv2.ytdownloader.core.scan.OpenText
 import com.powermaxv2.ytdownloader.core.scan.ReadPage
@@ -91,7 +93,6 @@ import com.powermaxv2.ytdownloader.ui.tools.dossier.LineField
 import com.powermaxv2.ytdownloader.ui.tools.dossier.SquareButton
 import java.text.DateFormat
 import java.util.Date
-import java.util.Locale
 import kotlinx.coroutines.delay
 
 // "Scans qui se cherchent": the reading of a scan just saved, its text, and "Mes scans" with its search.
@@ -124,24 +125,24 @@ internal fun ScanTabs(tab: ScannerTab, onTab: (ScannerTab) -> Unit) = OptionChip
 internal fun ReadCard(state: ScanTextState, thumbs: Map<Long, Bitmap>, actions: ScanTextActions) {
     val reading = state.reading
     val result = state.result
-    state.error?.let { ToolErrorCard(it, title = "Texte non lu") }
+    state.error?.let { ToolErrorCard(it, title = tr("Texte non lu")) }
     Column(Modifier.fillMaxWidth().staggeredEntrance(1, baseDelay = 200).toolCard().padding(16.dp)) {
         when {
             reading != null -> ReadingView(reading, thumbs, actions.onStop)
             result != null -> ResultView(result, thumbs, actions)
             else -> {
-                BlockLabel("Retrouver ce scan par un mot")
+                BlockLabel(tr("Retrouver ce scan par un mot"))
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    "Gulp lit les mots de la page : tu peux les copier, et chercher ce scan plus tard dans « Mes scans ». Tout reste sur le téléphone.",
+                    tr("Gulp lit les mots de la page : tu peux les copier, et chercher ce scan plus tard dans « Mes scans ». Tout reste sur le téléphone."),
                     color = Palette.TextSecondary,
                     fontSize = 13.5.sp,
                     lineHeight = 19.sp,
                 )
                 Spacer(Modifier.height(12.dp))
-                SideButton(if (state.error == null) "Lire le texte" else "Réessayer", Icons.Rounded.TextFields, Modifier.fillMaxWidth(), onClick = actions.onRead)
+                SideButton(if (state.error == null) tr("Lire le texte") else tr("Réessayer"), Icons.Rounded.TextFields, Modifier.fillMaxWidth(), onClick = actions.onRead)
                 Spacer(Modifier.height(10.dp))
-                SwitchRow("Lire chaque nouveau scan", "Sans avoir à le demander", state.auto, actions.onAuto)
+                SwitchRow(tr("Lire chaque nouveau scan"), tr("Sans avoir à le demander"), state.auto, actions.onAuto)
             }
         }
     }
@@ -154,18 +155,18 @@ private fun ReadingView(reading: Reading, thumbs: Map<Long, Bitmap>, onStop: () 
         Spacer(Modifier.width(16.dp))
         Column(Modifier.weight(1f)) {
             val count = reading.pageIds.size
-            Text(if (count > 1) "Lecture de la page ${reading.index + 1} sur $count" else "Lecture de la page", color = Palette.TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            Text(if (count > 1) tr("Lecture de la page {0} sur {1}", reading.index + 1, count) else tr("Lecture de la page"), color = Palette.TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(10.dp))
             ThinBar(reading.progress)
             // The words come out one page after the other.
             reading.last?.text?.text?.takeIf { it.isNotBlank() }?.let {
                 Spacer(Modifier.height(10.dp))
-                Text("« ${it.replace('\n', ' ').take(90)}… »", color = Palette.TextSecondary, fontSize = 12.5.sp, lineHeight = 17.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                Text(tr("« {0}… »", it.replace('\n', ' ').take(90)), color = Palette.TextSecondary, fontSize = 12.5.sp, lineHeight = 17.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
             }
         }
     }
     Spacer(Modifier.height(12.dp))
-    SideButton("Arrêter", null, Modifier.fillMaxWidth(), onClick = onStop)
+    SideButton(tr("Arrêter"), null, Modifier.fillMaxWidth(), onClick = onStop)
 }
 
 @Composable
@@ -183,10 +184,10 @@ private fun ThinBar(progress: Float) {
 @Composable
 private fun ResultView(result: ReadResult, thumbs: Map<Long, Bitmap>, actions: ScanTextActions) {
     if (result.words == 0) {
-        BlockLabel("Aucun mot trouvé")
+        BlockLabel(tr("Aucun mot trouvé"))
         Spacer(Modifier.height(6.dp))
         Text(
-            "Gulp lit les textes imprimés. L'écriture à la main et les photos floues lui échappent souvent.",
+            tr("Gulp lit les textes imprimés. L'écriture à la main et les photos floues lui échappent souvent."),
             color = Palette.TextSecondary,
             fontSize = 13.5.sp,
             lineHeight = 19.sp,
@@ -201,20 +202,20 @@ private fun ResultView(result: ReadResult, thumbs: Map<Long, Bitmap>, actions: S
         ScannedPage(thumbs[best.pageId], best, beam = false, Modifier.width(92.dp))
         Spacer(Modifier.width(16.dp))
         Column(Modifier.weight(1f)) {
-            Text(if (result.words > 1) "${result.words} mots lus" else "1 mot lu", color = Palette.TextPrimary, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, fontFamily = LocalTokens.current.display)
+            Text(if (result.words > 1) tr("{0} mots lus", result.words) else tr("1 mot lu"), color = Palette.TextPrimary, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, fontFamily = LocalTokens.current.display)
             Spacer(Modifier.height(4.dp))
             val where = listOfNotNull(
-                "Tu peux les chercher dans « Mes scans »".takeIf { result.kept },
-                "les sélectionner dans le PDF".takeIf { result.inPdf },
-            ).joinToString(" et ")
+                tr("Tu peux les chercher dans « Mes scans »").takeIf { result.kept },
+                tr("les sélectionner dans le PDF").takeIf { result.inPdf },
+            ).joinToString(tr(" et "))
             if (where.isNotEmpty()) Text("$where.".replaceFirstChar(Char::uppercase), color = Palette.TextSecondary, fontSize = 13.sp, lineHeight = 18.sp)
-            if (result.failed > 0) Text(if (result.failed > 1) "${result.failed} pages n'ont pas pu être lues." else "Une page n'a pas pu être lue.", color = Palette.Danger, fontSize = 13.sp)
+            if (result.failed > 0) Text(if (result.failed > 1) tr("{0} pages n'ont pas pu être lues.", result.failed) else tr("Une page n'a pas pu être lue."), color = Palette.Danger, fontSize = 13.sp)
         }
     }
     Spacer(Modifier.height(12.dp))
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        SideButton("Voir le texte", Icons.Rounded.TextFields, Modifier.weight(1f), onClick = actions.onShowResult)
-        SideButton("Copier", Icons.Rounded.ContentCopy, Modifier.weight(1f)) {
+        SideButton(tr("Voir le texte"), Icons.Rounded.TextFields, Modifier.weight(1f), onClick = actions.onShowResult)
+        SideButton(tr("Copier"), Icons.Rounded.ContentCopy, Modifier.weight(1f)) {
             actions.onCopy(result.pages.map { it.text.text }.filter { it.isNotBlank() }.joinToString("\n\n"))
         }
     }
@@ -268,28 +269,28 @@ private fun ScannedPage(picture: Bitmap?, last: ReadPage?, beam: Boolean, modifi
 internal fun TextView(open: OpenText, thumbs: Map<Long, Bitmap>, actions: ScanTextActions) {
     val page = open.pages.getOrNull(open.page).orEmpty()
     Row(verticalAlignment = Alignment.CenterVertically) {
-        SquareButton(Icons.AutoMirrored.Rounded.ArrowBack, "Fermer le texte", onClick = actions.onClose)
+        SquareButton(Icons.AutoMirrored.Rounded.ArrowBack, tr("Fermer le texte"), onClick = actions.onClose)
         Spacer(Modifier.width(12.dp))
         Text(open.name, color = Palette.TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
     }
-    if (open.pages.size > 1) OptionChips(open.pages.indices.toList(), open.page, { "Page ${it + 1}" }, actions.onPage)
+    if (open.pages.size > 1) OptionChips(open.pages.indices.toList(), open.page, { tr("Page {0}", it + 1) }, actions.onPage)
     Column(Modifier.fillMaxWidth().toolCard().padding(16.dp)) {
         open.read.getOrNull(open.page)?.takeIf { thumbs[it.pageId] != null }?.let {
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { ScannedPage(thumbs[it.pageId], it, beam = false, Modifier.width(190.dp)) }
             Spacer(Modifier.height(16.dp))
         }
         if (page.isBlank()) {
-            Text("Aucun mot sur cette page.", color = Palette.TextSecondary, fontSize = 15.sp)
+            Text(tr("Aucun mot sur cette page."), color = Palette.TextSecondary, fontSize = 15.sp)
         } else {
             val marks = remember(page, open.query) { if (open.query.isBlank()) emptyList() else ScanSearch.marks(page, open.query) }
             // A long press takes just a phone number, an address…
             SelectionContainer { Text(marked(page, marks), color = Palette.TextPrimary, fontSize = 15.5.sp, lineHeight = 23.sp) }
         }
     }
-    if (open.truncated) Hint("Ce texte était très long : la fin n'a pas été gardée ici, elle est dans le PDF.")
+    if (open.truncated) Hint(tr("Ce texte était très long : la fin n'a pas été gardée ici, elle est dans le PDF."))
     if (open.all.isNotBlank()) {
-        MainButton(if (open.pages.size > 1) "Copier tout le texte" else "Copier le texte", icon = Icons.Rounded.ContentCopy) { actions.onCopy(open.all) }
-        SideButton("Partager le texte", Icons.Rounded.Share, Modifier.fillMaxWidth()) { actions.onShareText(open.all) }
+        MainButton(if (open.pages.size > 1) tr("Copier tout le texte") else tr("Copier le texte"), icon = Icons.Rounded.ContentCopy) { actions.onCopy(open.all) }
+        SideButton(tr("Partager le texte"), Icons.Rounded.Share, Modifier.fillMaxWidth()) { actions.onShareText(open.all) }
     }
 }
 
@@ -305,30 +306,30 @@ private fun marked(text: String, marks: List<IntRange>): AnnotatedString {
 
 @Composable
 internal fun LibraryView(library: ScanLibrary, actions: ScanTextActions) {
-    if (library.damaged > 0) ToolErrorCard(if (library.damaged > 1) "${library.damaged} textes étaient abîmés : Gulp les a mis de côté. Leurs PDF n'ont rien." else "Un texte était abîmé : Gulp l'a mis de côté. Son PDF n'a rien.")
+    if (library.damaged > 0) ToolErrorCard(if (library.damaged > 1) tr("{0} textes étaient abîmés : Gulp les a mis de côté. Leurs PDF n'ont rien.", library.damaged) else tr("Un texte était abîmé : Gulp l'a mis de côté. Son PDF n'a rien."))
     if (library.loading) return
     if (library.scans.isEmpty()) {
         Column(Modifier.fillMaxWidth().staggeredEntrance(0).toolCard().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Icon(Icons.Rounded.TextFields, contentDescription = null, tint = LocalAccent.current.start, modifier = Modifier.size(38.dp))
             Spacer(Modifier.height(10.dp))
-            Text("Aucun scan lu pour l'instant", color = Palette.TextPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+            Text(tr("Aucun scan lu pour l'instant"), color = Palette.TextPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(4.dp))
-            Text("Scanne une page, puis touche « Lire le texte » : elle se retrouvera ici par n'importe lequel de ses mots.", color = Palette.TextSecondary, fontSize = 13.5.sp, lineHeight = 19.sp)
+            Text(tr("Scanne une page, puis touche « Lire le texte » : elle se retrouvera ici par n'importe lequel de ses mots."), color = Palette.TextSecondary, fontSize = 13.5.sp, lineHeight = 19.sp)
         }
-        SideButton("Scanner une page", null, Modifier.fillMaxWidth()) { actions.onTab(ScannerTab.SCAN) }
+        SideButton(tr("Scanner une page"), null, Modifier.fillMaxWidth()) { actions.onTab(ScannerTab.SCAN) }
         return
     }
-    LineField(library.query, "Un mot : loyer, facture, un nom…", actions.onQuery, Modifier.fillMaxWidth())
+    LineField(library.query, tr("Un mot : loyer, facture, un nom…"), actions.onQuery, Modifier.fillMaxWidth())
     val hits = library.hits ?: library.scans.map { ScanHit(it, null, -1) }
     if (library.hits != null) {
-        Hint(if (hits.isEmpty()) "Aucun scan ne contient « ${library.query.trim()} »." else if (hits.size > 1) "${hits.size} scans trouvés" else "1 scan trouvé")
+        Hint(if (hits.isEmpty()) tr("Aucun scan ne contient « {0} ».", library.query.trim()) else if (hits.size > 1) tr("{0} scans trouvés", hits.size) else tr("1 scan trouvé"))
     }
     hits.take(SHOWN_SCANS).forEachIndexed { i, hit ->
         key(hit.scan.id) { ScanRow(hit, missing = hit.scan.id in library.missing, order = i, actions) }
     }
-    if (hits.size > SHOWN_SCANS) Hint("et ${hits.size - SHOWN_SCANS} autres : tape un mot pour trouver le bon.")
-    Hint("Seul le texte est gardé dans Gulp, sur ce téléphone. Les PDF sont dans Download/Gulp.", modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp))
-    if (library.hits == null) TwiceButton("Oublier tous les textes", "Toucher encore pour tout oublier", actions.onForgetAll)
+    if (hits.size > SHOWN_SCANS) Hint(tr("et {0} autres : tape un mot pour trouver le bon.", hits.size - SHOWN_SCANS))
+    Hint(tr("Seul le texte est gardé dans Gulp, sur ce téléphone. Les PDF sont dans Download/Gulp."), modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp))
+    if (library.hits == null) TwiceButton(tr("Oublier tous les textes"), tr("Toucher encore pour tout oublier"), actions.onForgetAll)
 }
 
 @Composable
@@ -350,9 +351,9 @@ private fun ScanRow(hit: ScanHit, missing: Boolean, order: Int, actions: ScanTex
                 .padding(end = 8.dp),
         ) {
             Text(scan.name, color = Palette.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            val date = remember(scan.date) { DateFormat.getDateInstance(DateFormat.LONG, Locale.FRENCH).format(Date(scan.date)) }
-            val pages = if (scan.pages.size > 1) "${scan.pages.size} pages" else "1 page"
-            Text("$date · $pages" + if (hit.page > 0) " · trouvé page ${hit.page + 1}" else "", color = Palette.TextTertiary, fontSize = 12.sp)
+            val date = remember(scan.date) { DateFormat.getDateInstance(DateFormat.LONG, Lang.locale).format(Date(scan.date)) }
+            val pages = if (scan.pages.size > 1) tr("{0} pages", scan.pages.size) else tr("1 page")
+            Text("$date · $pages" + if (hit.page > 0) tr(" · trouvé page {0}", hit.page + 1) else "", color = Palette.TextTertiary, fontSize = 12.sp)
             Spacer(Modifier.height(6.dp))
             val excerpt = hit.excerpt
             Text(
@@ -363,12 +364,12 @@ private fun ScanRow(hit: ScanHit, missing: Boolean, order: Int, actions: ScanTex
                 maxLines = 3,
                 overflow = TextOverflow.Ellipsis,
             )
-            if (missing) Text("Le PDF n'est plus sur le téléphone.", color = Palette.Danger, fontSize = 12.5.sp)
+            if (missing) Text(tr("Le PDF n'est plus sur le téléphone."), color = Palette.Danger, fontSize = 12.5.sp)
         }
         Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-            if (sure) Text("Oublier ce texte ? Le PDF reste.", color = Palette.Danger, fontSize = 13.sp, modifier = Modifier.weight(1f))
-            if (!missing) SquareButton(if (sure) Icons.Rounded.PictureAsPdf else Icons.Rounded.OpenInNew, "Ouvrir ${scan.name}", bare = true) { actions.onOpenPdf(scan) }
-            SquareButton(if (sure) Icons.Rounded.DeleteForever else Icons.Rounded.DeleteOutline, "Oublier ${scan.name}", bare = true, danger = sure) {
+            if (sure) Text(tr("Oublier ce texte ? Le PDF reste."), color = Palette.Danger, fontSize = 13.sp, modifier = Modifier.weight(1f))
+            if (!missing) SquareButton(if (sure) Icons.Rounded.PictureAsPdf else Icons.Rounded.OpenInNew, tr("Ouvrir {0}", scan.name), bare = true) { actions.onOpenPdf(scan) }
+            SquareButton(if (sure) Icons.Rounded.DeleteForever else Icons.Rounded.DeleteOutline, tr("Oublier {0}", scan.name), bare = true, danger = sure) {
                 if (sure) actions.onForget(scan.id) else sure = true
             }
         }

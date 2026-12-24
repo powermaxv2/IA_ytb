@@ -51,6 +51,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.ui.LocalAccent
 import com.powermaxv2.ytdownloader.ui.Palette
 import com.powermaxv2.ytdownloader.ui.bounceClick
@@ -134,7 +135,7 @@ fun ClassicSearchBar(query: String, onQueryChange: (String) -> Unit, suggestions
         Spacer(Modifier.width(12.dp))
         val style = TextStyle(color = Palette.TextPrimary, fontSize = 16.sp, fontFamily = LocalTokens.current.body)
         SearchField(query, onQueryChange, style, accent.start, interaction, Modifier.weight(1f), onSubmit = onSubmit) {
-            RollingHint("Chercher ", suggestions, style.copy(color = Palette.TextTertiary), Palette.TextTertiary)
+            RollingHint(tr("Chercher "), suggestions, style.copy(color = Palette.TextTertiary), Palette.TextTertiary)
         }
         ClearPop(query.isNotEmpty()) {
             Box(
@@ -145,7 +146,7 @@ fun ClassicSearchBar(query: String, onQueryChange: (String) -> Unit, suggestions
                     .background(Palette.Surface2),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(Icons.Rounded.Close, contentDescription = "Effacer", tint = Palette.TextSecondary, modifier = Modifier.size(18.dp))
+                Icon(Icons.Rounded.Close, contentDescription = tr("Effacer"), tint = Palette.TextSecondary, modifier = Modifier.size(18.dp))
             }
         }
     }
@@ -168,7 +169,7 @@ fun ClassicCategoryChips(
             .padding(horizontal = 4.dp, vertical = 3.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        ClassicChip("Tout", AllToolsIcon, total, selected == null, order = 0) { onSelect(null) }
+        ClassicChip(tr("Tout"), AllToolsIcon, total, selected == null, order = 0) { onSelect(null) }
         categories.forEachIndexed { i, c ->
             ClassicChip(c.label, c.icon, counts[c] ?: 0, selected == c, order = i + 1) { onSelect(if (selected == c) null else c) }
         }
@@ -192,7 +193,7 @@ private fun ClassicChip(label: String, icon: ImageVector, count: Int, picked: Bo
             .semantics(mergeDescendants = true) {
                 role = Role.Tab
                 selected = picked
-                contentDescription = "$label, $count outils"
+                contentDescription = tr("{0}, {1} outils", label, count)
             }
             .bounceClick(pressedScale = 0.9f, onClick = onClick)
             .graphicsLayer {

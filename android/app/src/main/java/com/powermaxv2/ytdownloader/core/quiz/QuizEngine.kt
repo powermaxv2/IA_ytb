@@ -5,10 +5,11 @@ import com.powermaxv2.ytdownloader.core.chat.ChatStats
 import com.powermaxv2.ytdownloader.core.chat.Kind
 import com.powermaxv2.ytdownloader.core.chat.ReplyOptions
 import com.powermaxv2.ytdownloader.core.chat.duration
+import com.powermaxv2.ytdownloader.core.i18n.Lang
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import java.time.LocalDateTime
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
-import java.util.Locale
 import kotlin.random.Random
 
 // The questions of "Qui a écrit ça ?". Two steps: once per discussion, [QuizEngine.pool] keeps only what can be
@@ -16,11 +17,11 @@ import kotlin.random.Random
 // with a seed. Same pool and same seed = same questions. Pure Kotlin: tested on the JVM.
 
 enum class QuizKind(val label: String) {
-    QUOTE("Qui a écrit ça ?"),
-    MIDNIGHT("Avant ou après minuit ?"),
-    FASTEST("Chrono"),
-    MEDIA("Champion"),
-    EMOJI("Emoji préféré"),
+    QUOTE(tr("Qui a écrit ça ?")),
+    MIDNIGHT(tr("Avant ou après minuit ?")),
+    FASTEST(tr("Chrono")),
+    MEDIA(tr("Champion")),
+    EMOJI(tr("Emoji préféré")),
 }
 
 /**
@@ -83,14 +84,14 @@ object QuizEngine {
     /** Quotes needed on each side of midnight; also the most asked in a game. */
     private const val MIN_CLOCKED = 3
 
-    const val TWO_PEOPLE = "Il faut au moins deux personnes avec un nom dans la discussion. Un numéro sans nom n'est jamais montré."
+    val TWO_PEOPLE = tr("Il faut au moins deux personnes avec un nom dans la discussion. Un numéro sans nom n'est jamais montré.")
 
     fun tooFew(found: Int): String = when (found) {
-        0 -> "Aucun message utilisable pour jouer."
-        1 -> "Un seul message utilisable pour jouer."
-        else -> "Seulement $found questions possibles."
-    } + " Il en faut au moins $MIN_QUESTIONS. Gulp écarte les messages courts, les liens, les numéros et les sujets délicats : " +
-        "choisis une discussion plus longue."
+        0 -> tr("Aucun message utilisable pour jouer.")
+        1 -> tr("Un seul message utilisable pour jouer.")
+        else -> tr("Seulement {0} questions possibles.", found)
+    } + tr(" Il en faut au moins {0}. Gulp écarte les messages courts, les liens, les numéros et les sujets délicats : " +
+        "choisis une discussion plus longue.", MIN_QUESTIONS)
 
     // MARK: - Pool
 
@@ -149,16 +150,16 @@ object QuizEngine {
         }
         fastest(
             "fastest",
-            "Qui répond le plus vite ?",
+            tr("Qui répond le plus vite ?"),
             replies.rows.filter { it.count >= ChatStats.PODIUM_MIN }.mapNotNull { r -> r.average?.let { r.person.name to it } },
-        ) { name, time -> "$name répond en $time en moyenne." }
+        ) { name, time -> tr("{0} répond en {1} en moyenne.", name, time) }
         if (people.size > 2) {
             replies.fastestPairs.groupBy { it.from.name }.filterKeys { it in named }.forEach { (from, rows) ->
                 fastest(
                     "fastest:$from",
-                    "Qui répond le plus vite à $from ?",
+                    tr("Qui répond le plus vite à {0} ?", from),
                     rows.mapNotNull { r -> r.average?.let { r.to.name to it } },
-                ) { name, time -> "$name lui répond en $time en moyenne." }
+                ) { name, time -> tr("{0} lui répond en {1} en moyenne.", name, time) }
             }
         }
 
@@ -166,13 +167,13 @@ object QuizEngine {
             val totals = stats.people.filter { it.name in named }.map { it.name to it.count(kind) }.sortedByDescending { it.second }
             if (totals.size < 2 || totals[0].second < MIN_MEDIA || totals[0].second == totals[1].second) return
             val (name, n) = totals[0]
-            add(QuizFact(id, QuizKind.MEDIA, prompt, name, totals.drop(1).map { it.first }, "$name en a envoyé $n.", null))
+            add(QuizFact(id, QuizKind.MEDIA, prompt, name, totals.drop(1).map { it.first }, tr("{0} en a envoyé {1}.", name, n), null))
         }
-        champion("voices", "Qui a envoyé le plus de vocaux ?", Kind.VOICE)
-        champion("photos", "Qui a envoyé le plus de photos ?", Kind.PHOTO)
-        champion("stickers", "Qui a envoyé le plus de stickers ?", Kind.STICKER)
+        champion("voices", tr("Qui a envoyé le plus de vocaux ?"), Kind.VOICE)
+        champion("photos", tr("Qui a envoyé le plus de photos ?"), Kind.PHOTO)
+        champion("stickers", tr("Qui a envoyé le plus de stickers ?"), Kind.STICKER)
         // "<Médias omis>": the export does not say which kind.
-        champion("media", "Qui a envoyé le plus de photos, vocaux et stickers ?", Kind.MEDIA)
+        champion("media", tr("Qui a envoyé le plus de photos, vocaux et stickers ?"), Kind.MEDIA)
 
         addAll(emojis(stats.messages, people))
     }
@@ -193,8 +194,8 @@ object QuizEngine {
             if (best.value < MIN_EMOJI || best.value == sorted.getOrNull(1)?.value) return@mapNotNull null
             val wrong = (popular + DEFAULT_EMOJIS).distinct().filter { it != best.key }.take(8)
             QuizFact(
-                "emoji:$name", QuizKind.EMOJI, "Quel emoji préfère $name ?", shown(best.key), wrong.map(::shown),
-                "${shown(best.key)} : ${best.value} fois.", name,
+                "emoji:$name", QuizKind.EMOJI, tr("Quel emoji préfère {0} ?", name), shown(best.key), wrong.map(::shown),
+                tr("{0} : {1} fois.", shown(best.key), best.value), name,
             )
         }
     }
@@ -263,7 +264,7 @@ object QuizEngine {
         val wrong = people.take(DECOYS).filter { it != quote.author }.shuffled(random).take(MAX_CHOICES - 1)
         val choices = (wrong + quote.author).shuffled(random)
         return QuizQuestion(
-            quote.id, QuizKind.QUOTE, "Qui a écrit ça ?", quote.text, choices, choices.indexOf(quote.author),
+            quote.id, QuizKind.QUOTE, tr("Qui a écrit ça ?"), quote.text, choices, choices.indexOf(quote.author),
             "${quote.author}, ${longDate(quote.clock)}.", quote.author,
         )
     }
@@ -271,7 +272,7 @@ object QuizEngine {
     private fun askMidnight(quote: QuizQuote): QuizQuestion {
         val choices = listOf(BEFORE, AFTER)
         return QuizQuestion(
-            quote.id, QuizKind.MIDNIGHT, "Écrit avant ou après minuit ?", quote.text, choices, if (hour(quote.clock) < 5) 1 else 0,
+            quote.id, QuizKind.MIDNIGHT, tr("Écrit avant ou après minuit ?"), quote.text, choices, if (hour(quote.clock) < 5) 1 else 0,
             "${quote.author}, ${longDate(quote.clock)}.", quote.author,
         )
     }
@@ -281,13 +282,16 @@ object QuizEngine {
         return QuizQuestion(fact.id, fact.kind, fact.prompt, null, choices, choices.indexOf(fact.right), fact.detail, fact.about)
     }
 
-    const val BEFORE = "Avant minuit"
-    const val AFTER = "Après minuit"
+    val BEFORE = tr("Avant minuit")
+    val AFTER = tr("Après minuit")
 
     private fun hour(clock: Long): Int = (Math.floorMod(clock, 86_400L) / 3_600L).toInt()
 
-    private val DATE = DateTimeFormatter.ofPattern("EEEE d MMMM yyyy 'à' HH:mm", Locale.FRENCH)
+    private val DATE = DateTimeFormatter.ofPattern(
+        Lang.pattern("EEEE d MMMM yyyy 'à' HH:mm", "EEEE d MMMM yyyy 'at' HH:mm", "EEEE d 'de' MMMM 'de' yyyy 'a las' HH:mm"),
+        Lang.locale,
+    )
 
     /** "le samedi 3 octobre 2026 à 21:04". */
-    fun longDate(clock: Long): String = "le " + LocalDateTime.ofEpochSecond(clock, 0, ZoneOffset.UTC).format(DATE)
+    fun longDate(clock: Long): String = tr("le ") + LocalDateTime.ofEpochSecond(clock, 0, ZoneOffset.UTC).format(DATE)
 }

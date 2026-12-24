@@ -1,5 +1,6 @@
 package com.powermaxv2.ytdownloader.ui.skin.terminal
 
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.ui.FitText
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.draw.clipToBounds
@@ -333,7 +334,7 @@ private val SCAN_BAND = 140.dp
 private fun terminalTitle(platform: Platform) = when (platform) {
     Platform.YOUTUBE -> "YOUTUBE"
     Platform.INSTAGRAM -> "INSTAGRAM"
-    else -> "AUTRES"
+    else -> tr("AUTRES")
 }
 
 /**
@@ -351,10 +352,10 @@ fun TerminalHeader(platform: Platform, engineState: EngineState, onSettings: () 
 
     val (dotColor, engineText) = when (engineState) {
         // Short words: the prompt line has to fit next to the menu square on a 360dp screen.
-        EngineState.Ready -> accent to "PRÊT"
-        EngineState.Starting -> Palette.TextSecondary to "DÉMARRAGE"
-        EngineState.Absent -> Palette.TextSecondary to "EN VEILLE"
-        is EngineState.Failed -> Palette.Danger to "ÉCHEC"
+        EngineState.Ready -> accent to tr("PRÊT")
+        EngineState.Starting -> Palette.TextSecondary to tr("DÉMARRAGE")
+        EngineState.Absent -> Palette.TextSecondary to tr("EN VEILLE")
+        is EngineState.Failed -> Palette.Danger to tr("ÉCHEC")
     }
     val dot by animateColorAsState(dotColor, label = "termEngineDot")
     val dotPhase = rememberBlink(900)
@@ -443,7 +444,7 @@ fun TerminalHeader(platform: Platform, engineState: EngineState, onSettings: () 
                 .termPanel(),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(Icons.Rounded.Menu, contentDescription = "Réglages", tint = accent, modifier = Modifier.size(24.dp))
+            Icon(Icons.Rounded.Menu, contentDescription = tr("Réglages"), tint = accent, modifier = Modifier.size(24.dp))
         }
     }
 }
@@ -454,7 +455,7 @@ private val terminalTabs = listOf(
     Tab.YOUTUBE to "YT",
     Tab.INSTAGRAM to "INSTA",
     Tab.OTHER to "WEB",
-    Tab.DOWNLOADS to "FICHIERS",
+    Tab.DOWNLOADS to tr("FICHIERS"),
 )
 
 /**
@@ -629,7 +630,7 @@ fun TerminalLinkCard(
             .padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        TermLabel("> LIEN")
+        TermLabel(tr("> LIEN"))
         Row(
             Modifier
                 .fillMaxWidth()
@@ -699,11 +700,11 @@ fun TerminalLinkCard(
             label = "termLinkAction",
         ) { blank ->
             if (blank) {
-                TermButton("[ COLLER LE LIEN ]", Modifier.fillMaxWidth(), enabled = enabled, onClick = paste)
+                TermButton(tr("[ COLLER LE LIEN ]"), Modifier.fillMaxWidth(), enabled = enabled, onClick = paste)
             } else {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    TermButton("[ COLLER ]", Modifier.weight(1f), solid = false, onClick = paste)
-                    TermButton("ANALYSER ↵", Modifier.weight(1.4f), enabled = enabled, loading = loading) {
+                    TermButton(tr("[ COLLER ]"), Modifier.weight(1f), solid = false, onClick = paste)
+                    TermButton(tr("ANALYSER ↵"), Modifier.weight(1.4f), enabled = enabled, loading = loading) {
                         focus.clearFocus()
                         onAnalyze()
                     }
@@ -746,7 +747,7 @@ fun TerminalGuide(platform: Platform) {
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            TermLabel("> COMMENT FAIRE")
+            TermLabel(tr("> COMMENT FAIRE"))
             val steps = guideSteps(platform)
             steps.forEachIndexed { index, step ->
                 Row(Modifier.staggeredEntrance(index, key = platform, baseDelay = 80)) {

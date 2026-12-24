@@ -1,5 +1,6 @@
 package com.powermaxv2.ytdownloader.core.signpdf
 
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import kotlin.math.abs
@@ -83,7 +84,7 @@ object SignPlan {
     fun caption(stamp: SignStamp, today: LocalDate): String? {
         val parts = buildList {
             stamp.cleanInitials.takeIf { it.isNotEmpty() }?.let { add(it) }
-            if (stamp.date) add("le ${today.format(DAY)}")
+            if (stamp.date) add(tr("le {0}", today.format(DAY)))
         }
         return parts.takeIf { it.isNotEmpty() }?.joinToString(", ")
     }

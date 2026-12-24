@@ -68,6 +68,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.powermaxv2.ytdownloader.core.Skin
 import com.powermaxv2.ytdownloader.core.files.FileKind
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.preview.HexDump
 import com.powermaxv2.ytdownloader.core.preview.HumanSize
 import com.powermaxv2.ytdownloader.core.preview.KindNames
@@ -134,7 +135,7 @@ internal fun KindBadge(kind: FileKind?, modifier: Modifier = Modifier) {
         label = "kindBadge",
         modifier = modifier,
     ) { k ->
-        val label = k?.let { KindNames.label(it).substringAfter("Archive ").uppercase() } ?: "…"
+        val label = k?.let { KindNames.label(it).substringAfter(tr("Archive ")).uppercase() } ?: "…"
         val shape = RoundedCornerShape(if (skin == Skin.TERMINAL) tokens.chipRadius else 10.dp)
         val text = if (skin == Skin.TERMINAL) "[$label]" else label
         val base = Modifier
@@ -205,7 +206,7 @@ internal fun InfoCard(
                 if (file == null) {
                     SkeletonLine(0.75f, 15.dp)
                     Spacer(Modifier.height(8.dp))
-                    Text(if (terminal) "# lecture du fichier…" else "Lecture du fichier…", color = Palette.TextSecondary, fontSize = 13.sp)
+                    Text(if (terminal) tr("# lecture du fichier…") else tr("Lecture du fichier…"), color = Palette.TextSecondary, fontSize = 13.sp)
                 } else {
                     Text(
                         file.name,
@@ -234,7 +235,7 @@ internal fun InfoCard(
                     Spacer(Modifier.height(6.dp))
                     Icon(
                         Icons.Rounded.ExpandMore,
-                        contentDescription = if (open) "Masquer les détails" else "Détails du fichier",
+                        contentDescription = if (open) tr("Masquer les détails") else tr("Détails du fichier"),
                         tint = Palette.TextSecondary,
                         modifier = Modifier
                             .size(22.dp)
@@ -245,7 +246,7 @@ internal fun InfoCard(
         }
         file?.expectedExtension?.let { expected ->
             Spacer(Modifier.height(10.dp))
-            WarningChip("Extension trompeuse : le contenu est un fichier ${expected.uppercase()}")
+            WarningChip(tr("Extension trompeuse : le contenu est un fichier {0}", expected.uppercase()))
         }
         if (file != null) {
             AnimatedVisibility(
@@ -267,27 +268,27 @@ private fun InfoDetails(file: PreviewFile, body: PreviewBody?, hash: HashState, 
     val terminal = LocalSkin.current == Skin.TERMINAL
     Column(Modifier.padding(top = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Divider()
-        InfoRow("Nom", file.name)
-        InfoRow("Taille", file.size?.let { "${HumanSize.format(it)} · ${HumanSize.exact(it)}" } ?: "Inconnue")
-        InfoRow("Type MIME", file.mime)
+        InfoRow(tr("Nom"), file.name)
+        InfoRow(tr("Taille"), file.size?.let { "${HumanSize.format(it)} · ${HumanSize.exact(it)}" } ?: tr("Inconnue"))
+        InfoRow(tr("Type MIME"), file.mime)
         val detail = when (body) {
             is PreviewBody.Code -> "${KindNames.label(file.kind)} · ${body.lang.label}"
             is PreviewBody.Text -> "${KindNames.label(file.kind)} · ${body.charset}"
             else -> KindNames.label(file.kind)
         }
-        InfoRow("Nature détectée", detail)
+        InfoRow(tr("Nature détectée"), detail)
         file.expectedExtension?.let {
             InfoRow(
-                "Extension",
-                "« .${file.name.substringAfterLast('.', "")} » ne correspond pas au contenu, qui est un fichier ${it.uppercase()}. " +
-                    "Renommez-le en .$it pour que les autres apps l'ouvrent.",
+                tr("Extension"),
+                tr("« .{0} » ne correspond pas au contenu, qui est un fichier {1}. " +
+                    "Renommez-le en .{2} pour que les autres apps l'ouvrent.", file.name.substringAfterLast('.', ""), it.uppercase(), it),
                 danger = true,
             )
         }
-        BlockLabel("Premiers octets")
+        BlockLabel(tr("Premiers octets"))
         val lines = remember(file.head) { HexDump.lines(file.head) }
         if (lines.isEmpty()) {
-            Text("Fichier vide.", color = Palette.TextSecondary, fontSize = 13.sp)
+            Text(tr("Fichier vide."), color = Palette.TextSecondary, fontSize = 13.sp)
         } else {
             Box(
                 Modifier
@@ -307,7 +308,7 @@ private fun InfoDetails(file: PreviewFile, body: PreviewBody?, hash: HashState, 
                 )
             }
         }
-        BlockLabel("Empreinte SHA-256")
+        BlockLabel(tr("Empreinte SHA-256"))
         HashBlock(hash, onHash, onCopyHash, terminal)
     }
 }
@@ -337,7 +338,7 @@ private fun HashBlock(hash: HashState, onHash: () -> Unit, onCopyHash: (String) 
                     Icon(Icons.Rounded.Fingerprint, contentDescription = null, tint = accent, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
                     Text(
-                        if (terminal) "CALCULER" else "Calculer l'empreinte",
+                        if (terminal) tr("CALCULER") else tr("Calculer l'empreinte"),
                         color = accent,
                         fontSize = 13.5.sp,
                         fontWeight = FontWeight.Bold,
@@ -349,7 +350,7 @@ private fun HashBlock(hash: HashState, onHash: () -> Unit, onCopyHash: (String) 
                 val p = hash.progress ?: 0f
                 ProgressBar(if (p < 0f) 0.5f else p, Modifier.fillMaxWidth())
                 Text(
-                    if (p < 0f) "Lecture du fichier…" else "Lecture du fichier… ${(p * 100).toInt()} %",
+                    if (p < 0f) tr("Lecture du fichier…") else tr("Lecture du fichier… {0} %", (p * 100).toInt()),
                     color = Palette.TextSecondary,
                     fontSize = 12.5.sp,
                 )
@@ -381,7 +382,7 @@ private fun HashBlock(hash: HashState, onHash: () -> Unit, onCopyHash: (String) 
                     Icon(Icons.Rounded.ContentCopy, contentDescription = null, tint = accent, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(8.dp))
                     Text(
-                        if (terminal) "COPIER" else "Copier l'empreinte",
+                        if (terminal) tr("COPIER") else tr("Copier l'empreinte"),
                         color = accent,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Bold,

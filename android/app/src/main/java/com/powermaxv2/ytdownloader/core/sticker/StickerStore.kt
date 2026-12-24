@@ -1,6 +1,7 @@
 package com.powermaxv2.ytdownloader.core.sticker
 
 import android.content.Context
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -61,13 +62,13 @@ object StickerStore {
 
     /** Writes a new pack (stickers already encoded, [tray] PNG) and returns it. */
     fun save(context: Context, name: String, animated: Boolean, stickers: List<ByteArray>, tray: ByteArray, emoji: String): StickerPack {
-        require(stickers.size in StickerRules.MIN_STICKERS..StickerRules.MAX_STICKERS) { "Un pack WhatsApp a de 3 à 30 stickers." }
+        require(stickers.size in StickerRules.MIN_STICKERS..StickerRules.MAX_STICKERS) { tr("Un pack WhatsApp a de 3 à 30 stickers.") }
         val now = System.currentTimeMillis()
         val id = StickerRules.packId(now, Random.nextInt())
         val root = root(context).apply { mkdirs() }
         val temp = File(root, ".tmp-$id")
         temp.deleteRecursively()
-        if (!temp.mkdirs()) throw IOException("Impossible de créer le pack.")
+        if (!temp.mkdirs()) throw IOException(tr("Impossible de créer le pack."))
         try {
             val files = stickers.mapIndexed { i, bytes ->
                 StickerRules.stickerFile(i).also { File(temp, it).writeBytes(bytes) }
@@ -82,8 +83,8 @@ object StickerStore {
                 .put("stickers", JSONArray(files))
             File(temp, META).writeText(json.toString())
             val dir = File(root, id)
-            if (!temp.renameTo(dir)) throw IOException("Impossible d'enregistrer le pack.")
-            return read(dir) ?: throw IOException("Le pack enregistré est illisible.")
+            if (!temp.renameTo(dir)) throw IOException(tr("Impossible d'enregistrer le pack."))
+            return read(dir) ?: throw IOException(tr("Le pack enregistré est illisible."))
         } catch (e: Exception) {
             temp.deleteRecursively()
             throw e

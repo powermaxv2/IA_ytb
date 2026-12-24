@@ -6,6 +6,7 @@ import com.powermaxv2.ytdownloader.core.convert.ConversionError
 import com.powermaxv2.ytdownloader.core.convert.Images
 import com.powermaxv2.ytdownloader.core.files.FileIntake
 import com.powermaxv2.ytdownloader.core.files.SafeNames
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import java.io.ByteArrayOutputStream
 import java.io.File
 
@@ -26,7 +27,7 @@ object WipeWork {
             val bitmap = Images.decode(copy)
             try {
                 val out = ByteArrayOutputStream()
-                if (!bitmap.compress(Bitmap.CompressFormat.JPEG, REENCODE_QUALITY, out)) throw ConversionError("Impossible d'écrire la photo.")
+                if (!bitmap.compress(Bitmap.CompressFormat.JPEG, REENCODE_QUALITY, out)) throw ConversionError(tr("Impossible d'écrire la photo."))
                 MetaStrip.jpeg(out.toByteArray(), ExifWriter.build(kept(facts, choices).copy(orientation = 1)))
             } finally {
                 bitmap.recycle()
@@ -73,7 +74,7 @@ object WipeWork {
         val facts = runCatching { facts(ExifInterface(file.absolutePath)) }.getOrNull() ?: return PhotoFacts()
         val left = (choices.location && facts.hasLocation) || (choices.device && facts.hasDevice) ||
             (choices.author && facts.hasAuthor) || (choices.date && facts.hasDate)
-        if (left) throw ConversionError("Gulp n'a pas réussi à tout effacer de « ${file.name} » : rien n'a été enregistré.")
+        if (left) throw ConversionError(tr("Gulp n'a pas réussi à tout effacer de « {0} » : rien n'a été enregistré.", file.name))
         return facts
     }
 

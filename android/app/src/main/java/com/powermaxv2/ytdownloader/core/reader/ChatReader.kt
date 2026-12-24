@@ -2,13 +2,14 @@ package com.powermaxv2.ytdownloader.core.reader
 
 import com.powermaxv2.ytdownloader.core.chat.ChatMessage
 import com.powermaxv2.ytdownloader.core.chat.Kind
+import com.powermaxv2.ytdownloader.core.i18n.Lang
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import java.text.Normalizer
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.YearMonth
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
-import java.util.Locale
 
 // Lecteur de discussion: a WhatsApp export read back as the chat it was, in bubbles, one day after the other,
 // with a search and a jump to any month. This part only lays the messages out (pure Kotlin, tested on the JVM);
@@ -44,10 +45,9 @@ sealed interface ReaderRow {
 data class ReaderMonth(val month: YearMonth, val label: String, val firstIndex: Int)
 
 object ChatReader {
-    private val FRENCH: Locale = Locale.FRENCH
-    private val DAY = DateTimeFormatter.ofPattern("EEEE d MMMM yyyy", FRENCH)
-    private val MONTH = DateTimeFormatter.ofPattern("MMM yyyy", FRENCH)
-    private val SHORT = DateTimeFormatter.ofPattern("d MMM yyyy", FRENCH)
+    private val DAY = DateTimeFormatter.ofPattern(Lang.pattern("EEEE d MMMM yyyy", spanish = "EEEE d 'de' MMMM 'de' yyyy"), Lang.locale)
+    private val MONTH = DateTimeFormatter.ofPattern("MMM yyyy", Lang.locale)
+    private val SHORT = DateTimeFormatter.ofPattern("d MMM yyyy", Lang.locale)
 
     /** Two messages by the same person less than this apart share their run (one name, one tail). */
     private const val RUN_SECONDS = 10 * 60
@@ -79,7 +79,7 @@ object ChatReader {
     }
 
     /** "Mardi 15 septembre 2026". */
-    fun dayLabel(date: LocalDate): String = DAY.format(date).replaceFirstChar { it.titlecase(FRENCH) }
+    fun dayLabel(date: LocalDate): String = DAY.format(date).replaceFirstChar { it.titlecase(Lang.locale) }
 
     /** "15 sept. 2026". */
     fun shortDate(date: LocalDate): String = SHORT.format(date)
@@ -171,31 +171,31 @@ object ChatReader {
 
     /** "1 234 messages · 3 personnes · du 15 sept. 2026 au 6 oct. 2026". */
     fun summary(messages: List<ChatMessage>): String {
-        if (messages.isEmpty()) return "Aucun message"
+        if (messages.isEmpty()) return tr("Aucun message")
         val people = authors(messages).size
         val first = shortDate(date(messages.first()))
         val last = shortDate(date(messages.last()))
-        val count = "%,d".format(FRENCH, messages.size).replace('\u202F', ' ').replace('\u00A0', ' ')
-        val span = if (first == last) "le $first" else "du $first au $last"
-        return "$count message${if (messages.size > 1) "s" else ""} · $people personne${if (people > 1) "s" else ""} · $span"
+        val count = "%,d".format(Lang.locale, messages.size).replace('\u202F', ' ').replace('\u00A0', ' ')
+        val span = if (first == last) tr("le {0}", first) else tr("du {0} au {1}", first, last)
+        return tr("{0} message{1} · {2} personne{3} · {4}", count, if (messages.size > 1) "s" else "", people, if (people > 1) "s" else "", span)
     }
 
     /** What WhatsApp put instead of a text, said for people ("📷 Photo", "🎤 Vocal"…); null for a written message. */
     fun mediaLabel(kind: Kind): String? = when (kind) {
         Kind.TEXT -> null
-        Kind.PHOTO -> "📷 Photo"
-        Kind.VIDEO -> "🎬 Vidéo"
-        Kind.VOICE -> "🎤 Message vocal"
+        Kind.PHOTO -> tr("📷 Photo")
+        Kind.VIDEO -> tr("🎬 Vidéo")
+        Kind.VOICE -> tr("🎤 Message vocal")
         Kind.AUDIO -> "🎵 Audio"
         Kind.STICKER -> "🏷️ Sticker"
         Kind.GIF -> "🎞️ GIF"
-        Kind.DOCUMENT -> "📄 Document"
+        Kind.DOCUMENT -> tr("📄 Document")
         Kind.CONTACT -> "👤 Contact"
-        Kind.LOCATION -> "📍 Position"
-        Kind.POLL -> "📊 Sondage"
-        Kind.CALL -> "📞 Appel"
-        Kind.MEDIA -> "📎 Média non inclus"
-        Kind.DELETED -> "🚫 Message supprimé"
+        Kind.LOCATION -> tr("📍 Position")
+        Kind.POLL -> tr("📊 Sondage")
+        Kind.CALL -> tr("📞 Appel")
+        Kind.MEDIA -> tr("📎 Média non inclus")
+        Kind.DELETED -> tr("🚫 Message supprimé")
     }
 
     /** The text a message shows under its media label (the file's line is dropped, a caption is kept). */

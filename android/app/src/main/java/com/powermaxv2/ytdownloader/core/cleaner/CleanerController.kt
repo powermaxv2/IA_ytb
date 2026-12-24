@@ -8,6 +8,7 @@ import android.net.Uri
 import android.os.Build
 import android.provider.DocumentsContract
 import com.powermaxv2.ytdownloader.App
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -42,7 +43,7 @@ sealed interface CleanerPhase {
 }
 
 /** The three lists of the results. */
-enum class CleanerTab(val label: String) { DUPLICATES("Doublons"), BIG("Gros fichiers"), TYPES("Par type") }
+enum class CleanerTab(val label: String) { DUPLICATES(tr("Doublons")), BIG(tr("Gros fichiers")), TYPES(tr("Par type")) }
 
 data class CleanerUiState(
     val phase: CleanerPhase = CleanerPhase.Idle,
@@ -121,10 +122,10 @@ class CleanerController(private val context: Context, private val scope: Corouti
             } catch (e: CancellationException) {
                 throw e
             } catch (e: SecurityException) {
-                _state.update { it.copy(phase = CleanerPhase.Failed("Android ne donne plus accès à ce dossier : choisis-le à nouveau.")) }
+                _state.update { it.copy(phase = CleanerPhase.Failed(tr("Android ne donne plus accès à ce dossier : choisis-le à nouveau."))) }
                 return@launch
             } catch (e: Exception) {
-                _state.update { it.copy(phase = CleanerPhase.Failed(e.message ?: "Impossible de lire ce dossier.")) }
+                _state.update { it.copy(phase = CleanerPhase.Failed(e.message ?: tr("Impossible de lire ce dossier."))) }
                 return@launch
             }
             _state.update {
@@ -327,7 +328,7 @@ class CleanerController(private val context: Context, private val scope: Corouti
         fun folderLabel(tree: Uri): String {
             val id = runCatching { DocumentsContract.getTreeDocumentId(tree) }.getOrDefault(tree.lastPathSegment.orEmpty())
             val parts = id.substringAfter(':').split('/').filter { it.isNotBlank() && it != "Android" && it != "media" && !it.startsWith("com.") }
-            return parts.takeLast(2).joinToString(" › ").ifEmpty { "Stockage du téléphone" }
+            return parts.takeLast(2).joinToString(" › ").ifEmpty { tr("Stockage du téléphone") }
         }
 
         fun looksLikeWhatsApp(tree: Uri): Boolean =

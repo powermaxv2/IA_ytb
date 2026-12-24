@@ -18,6 +18,7 @@ import com.powermaxv2.ytdownloader.core.files.FileTooLarge
 import com.powermaxv2.ytdownloader.core.files.LocalFile
 import com.powermaxv2.ytdownloader.core.files.UnsupportedSource
 import com.powermaxv2.ytdownloader.core.files.WorkDir
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.preview.WaveformDecoder
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -122,9 +123,9 @@ class RingtoneController(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: SecurityException) {
-                RingUiState(phase = RingPhase.Unsupported("Android a refusé l'accès : choisissez le fichier à nouveau."))
+                RingUiState(phase = RingPhase.Unsupported(tr("Android a refusé l'accès : choisissez le fichier à nouveau.")))
             } catch (e: Exception) {
-                RingUiState(phase = RingPhase.Unsupported(e.message ?: "Impossible de lire ce fichier."))
+                RingUiState(phase = RingPhase.Unsupported(e.message ?: tr("Impossible de lire ce fichier.")))
             }
             _state.update { current -> if (current.phase is RingPhase.Working) current else next }
             val source = next.source ?: return@launch
@@ -145,18 +146,18 @@ class RingtoneController(
         val head = runCatching { FileIntake.readHead(context, uri) }.getOrDefault(ByteArray(0))
         val kind = FileKind.detect(info.name, info.mime, head)
         if (kind != FileKind.VIDEO && kind != FileKind.AUDIO) {
-            return RingUiState(phase = RingPhase.Unsupported("Choisissez un morceau ou un son (une vidéo marche aussi). « ${info.name} » n'en est pas un."))
+            return RingUiState(phase = RingPhase.Unsupported(tr("Choisissez un morceau ou un son (une vidéo marche aussi). « {0} » n'en est pas un.", info.name)))
         }
         FfmpegInput.refusal(head)?.let { return RingUiState(phase = RingPhase.Unsupported(it)) }
         val retriever = MediaMetadataRetriever()
         try {
             retriever.setDataSource(context, uri)
             val duration = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull()?.takeIf { it > 0 }
-                ?: return RingUiState(phase = RingPhase.Unsupported("Gulp ne trouve pas la durée de ce son : il est peut-être abîmé."))
+                ?: return RingUiState(phase = RingPhase.Unsupported(tr("Gulp ne trouve pas la durée de ce son : il est peut-être abîmé.")))
             if (retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_HAS_AUDIO) == null &&
                 retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_HAS_VIDEO) == "yes"
             ) {
-                return RingUiState(phase = RingPhase.Unsupported("Cette vidéo n'a pas de son."))
+                return RingUiState(phase = RingPhase.Unsupported(tr("Cette vidéo n'a pas de son.")))
             }
             val hasVideo = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_HAS_VIDEO) == "yes"
             val previous = _state.value
@@ -169,7 +170,7 @@ class RingtoneController(
                 louder = previous.louder,
             )
         } catch (e: RuntimeException) {
-            return RingUiState(phase = RingPhase.Unsupported("Gulp ne sait pas lire ce son sur ce téléphone."))
+            return RingUiState(phase = RingPhase.Unsupported(tr("Gulp ne sait pas lire ce son sur ce téléphone.")))
         } finally {
             runCatching { retriever.release() }
         }
@@ -314,14 +315,14 @@ class RingtoneController(
         val use = current.use
         val fade = current.fade
         val louder = current.louder
-        _state.update { it.copy(phase = RingPhase.Working(-1f, "Copie du morceau…")) }
+        _state.update { it.copy(phase = RingPhase.Working(-1f, tr("Copie du morceau…"))) }
         val previous = workJob
         workJob = scope.launch(Dispatchers.IO) {
             previous?.cancelAndJoin()
             val dir = try {
                 WorkDir.create(context)
             } catch (e: IOException) {
-                fail(token, e.message ?: "Impossible de préparer la coupe.")
+                fail(token, e.message ?: tr("Impossible de préparer la coupe."))
                 return@launch
             }
             try {
@@ -330,7 +331,7 @@ class RingtoneController(
                 val head = copy.inputStream().use { input -> ByteArray(FileKind.HEAD_SIZE).let { b -> b.copyOf(max(0, input.read(b))) } }
                 FfmpegInput.refusal(head)?.let { throw ConversionError(it) }
                 val input = File(dir, "input.${FfmpegInput.workExt(head, source.file.name)}")
-                if (!copy.renameTo(input)) throw ConversionError("Impossible de préparer le fichier.")
+                if (!copy.renameTo(input)) throw ConversionError(tr("Impossible de préparer le fichier."))
                 val work = File(dir, "output.mp3")
                 val title = RingtonePlan.title(source.file.name)
                 val args = RingtonePlan.args(WorkDir.root(context).absolutePath, input.absolutePath, work.absolutePath, range, fade, louder, title)
@@ -339,9 +340,9 @@ class RingtoneController(
                 FfmpegRunner(context, engine()).run(args, work, Target.MP3, range.durationMs / 1000.0) { progress(token, it, step) }
                 input.delete()
                 coroutineContext.ensureActive()
-                progress(token, -1f, "Rangement dans les sons du téléphone…")
+                progress(token, -1f, tr("Rangement dans les sons du téléphone…"))
                 val named = File(File(dir, "out").apply { mkdirs() }, RingtonePlan.outputName(source.file.name, use))
-                if (!work.renameTo(named)) throw ConversionError("Impossible d'enregistrer le son.")
+                if (!work.renameTo(named)) throw ConversionError(tr("Impossible d'enregistrer le son."))
                 val saved = RingtoneSaver.save(context, named, use, title)
                 update(token) { it.copy(phase = RingPhase.Done(saved, use, range.durationMs)) }
             } catch (e: CancellationException) {
@@ -349,13 +350,13 @@ class RingtoneController(
             } catch (e: ConversionError) {
                 fail(token, e.message ?: FfmpegErrors.GENERIC, e.debug)
             } catch (e: FileTooLarge) {
-                fail(token, e.message ?: "Fichier trop volumineux.")
+                fail(token, e.message ?: tr("Fichier trop volumineux."))
             } catch (e: UnsupportedSource) {
-                fail(token, e.message ?: "Ce fichier ne peut pas être ouvert.")
+                fail(token, e.message ?: tr("Ce fichier ne peut pas être ouvert."))
             } catch (e: SecurityException) {
-                fail(token, "Android a refusé l'accès : choisissez le fichier à nouveau, ou autorisez le stockage.", e.toString())
+                fail(token, tr("Android a refusé l'accès : choisissez le fichier à nouveau, ou autorisez le stockage."), e.toString())
             } catch (e: IOException) {
-                fail(token, "Lecture ou écriture impossible : vérifiez l'espace libre et réessayez.", e.toString())
+                fail(token, tr("Lecture ou écriture impossible : vérifiez l'espace libre et réessayez."), e.toString())
             } catch (e: Throwable) {
                 fail(token, FfmpegErrors.GENERIC, e.toString())
             } finally {
@@ -365,10 +366,10 @@ class RingtoneController(
     }
 
     private fun step(use: RingtoneUse, louder: Boolean): String = when {
-        louder -> "Coupe et mise à niveau du son…"
-        use == RingtoneUse.NOTIFICATION -> "Création de la notification…"
-        use == RingtoneUse.ALARM -> "Création du réveil…"
-        else -> "Création de la sonnerie…"
+        louder -> tr("Coupe et mise à niveau du son…")
+        use == RingtoneUse.NOTIFICATION -> tr("Création de la notification…")
+        use == RingtoneUse.ALARM -> tr("Création du réveil…")
+        else -> tr("Création de la sonnerie…")
     }
 
     private inline fun update(token: Int, crossinline change: (RingUiState) -> RingUiState) {

@@ -15,6 +15,7 @@ import com.powermaxv2.ytdownloader.core.files.FileIntake
 import com.powermaxv2.ytdownloader.core.files.FileKind
 import com.powermaxv2.ytdownloader.core.files.LocalFile
 import com.powermaxv2.ytdownloader.core.files.WorkDir
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.recorder.Memos
 import com.powermaxv2.ytdownloader.core.voice.VoiceModelStatus
 import com.powermaxv2.ytdownloader.core.voice.VoiceModelStore
@@ -125,14 +126,14 @@ class FfmpegSound(private val context: Context, engine: Engine) : CourseSound {
         val job = coroutineContext
         val info = describe(uri)
         val kind = FileKind.detect(info.name, info.mime, runCatching { FileIntake.readHead(context, uri) }.getOrDefault(ByteArray(0)))
-        if (kind != FileKind.AUDIO && kind != FileKind.VIDEO) throw ConversionError("« ${info.name} » n'est ni un son ni une vidéo.")
+        if (kind != FileKind.AUDIO && kind != FileKind.VIDEO) throw ConversionError(tr("« {0} » n'est ni un son ni une vidéo.", info.name))
         val size = info.size ?: 0
-        if (dir.usableSpace < size + CourseSpace.STOP_BYTES) throw ConversionError("Il n'y a pas assez de place libre pour lire ce fichier.")
+        if (dir.usableSpace < size + CourseSpace.STOP_BYTES) throw ConversionError(tr("Il n'y a pas assez de place libre pour lire ce fichier."))
         val copy = FileIntake.copyToWork(context, uri, FileIntake.MEDIA_MAX_BYTES, dir) { job.ensureActive() }
         val head = copy.inputStream().use { input -> ByteArray(FileKind.HEAD_SIZE).let { b -> b.copyOf(input.read(b).coerceAtLeast(0)) } }
         FfmpegInput.refusal(head)?.let { throw ConversionError(it) }
         val input = File(dir, "input.${FfmpegInput.workExt(head, info.name)}")
-        if (copy != input && !copy.renameTo(input)) throw ConversionError("Impossible de préparer ce fichier.")
+        if (copy != input && !copy.renameTo(input)) throw ConversionError(tr("Impossible de préparer ce fichier."))
         val made = File(dir, "output.m4a")
         runner.run(CourseArgs.encode(input.path, made.path), made, Target.M4A, null, onProgress)
         move(made, out)
@@ -140,7 +141,7 @@ class FfmpegSound(private val context: Context, engine: Engine) : CourseSound {
 
     override suspend fun join(parts: List<File>, out: File, onProgress: (Float) -> Unit) = inWorkDir { dir ->
         val total = parts.sumOf { it.length() }
-        if (dir.usableSpace < total * 2 + 10_000_000) throw ConversionError("Il n'y a pas assez de place libre pour assembler l'enregistrement.")
+        if (dir.usableSpace < total * 2 + 10_000_000) throw ConversionError(tr("Il n'y a pas assez de place libre pour assembler l'enregistrement."))
         val input = File(dir, "input.aac")
         input.outputStream().buffered().use { output ->
             parts.forEach { part ->
@@ -183,7 +184,7 @@ class FfmpegSound(private val context: Context, engine: Engine) : CourseSound {
         from.copyTo(tmp, overwrite = true)
         if (!tmp.renameTo(to)) {
             tmp.delete()
-            throw IOException("Écriture refusée.")
+            throw IOException(tr("Écriture refusée."))
         }
     }
 

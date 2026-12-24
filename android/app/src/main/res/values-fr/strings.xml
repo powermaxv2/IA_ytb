@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The texts Android reads itself (launcher, share sheet, widget). All the others: core/i18n. -->
+<resources>
+    <string name="share_label">Télécharger avec Gulp</string>
+    <string name="channel_progress">Téléchargements en cours</string>
+    <string name="channel_done">Téléchargements terminés</string>
+    <string name="channel_updates">Mises à jour de l\'app</string>
+    <string name="quick_scanner">Scanner</string>
+    <string name="quick_recorder">Enregistrer</string>
+    <string name="quick_timer">Minuteur</string>
+    <string name="quick_qr">QR code</string>
+    <string name="quick_download">Télécharger</string>
+    <string name="quick_compress">Compresser</string>
+    <string name="quick_pdf">Assembler PDF</string>
+    <string name="quick_transcribe">Transcrire</string>
+    <string name="quick_read">Lire</string>
+    <string name="quick_count">Compter</string>
+    <string name="quick_bill">Addition</string>
+    <string name="quick_level">Niveau</string>
+    <string name="shortcut_scanner_long">Scanner un papier</string>
+    <string name="shortcut_recorder_long">Enregistreur vocal</string>
+    <string name="shortcut_timer_long">Minuteur et chrono</string>
+    <string name="shortcut_qr_long">Lire ou créer un QR code</string>
+    <string name="select_read_label">Lire avec Gulp</string>
+    <string name="select_count_label">Compter avec Gulp</string>
+    <string name="select_qr_label">QR code avec Gulp</string>
+    <string name="widget_label">Outils Gulp</string>
+    <string name="widget_description">Tes outils préférés à un toucher. Choisis lesquels, étire-le pour en voir jusqu\'à 4.</string>
+    <string name="widget_open_gulp">Ouvrir Gulp</string>
+</resources>

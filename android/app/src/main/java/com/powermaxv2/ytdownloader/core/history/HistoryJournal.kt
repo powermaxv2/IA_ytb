@@ -1,5 +1,6 @@
 package com.powermaxv2.ytdownloader.core.history
 
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import org.json.JSONObject
 import java.io.File
 import java.io.FileOutputStream
@@ -88,7 +89,7 @@ class HistoryJournal(private val file: File, private val cap: Int = CAP) {
                 out.write(list.joinToString("") { encode(it) + "\n" }.toByteArray())
                 out.fd.sync()
             }
-            if (!temp.renameTo(file)) throw IOException("Impossible d'écrire l'historique.")
+            if (!temp.renameTo(file)) throw IOException(tr("Impossible d'écrire l'historique."))
         } finally {
             temp.delete()
         }

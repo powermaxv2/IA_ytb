@@ -57,6 +57,7 @@ import com.powermaxv2.ytdownloader.core.Skin
 import com.powermaxv2.ytdownloader.core.compress.Media as CompressMedia
 import com.powermaxv2.ytdownloader.core.convert.Category
 import com.powermaxv2.ytdownloader.core.files.FileKind
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.preview.PreviewBody
 import com.powermaxv2.ytdownloader.core.preview.PreviewDoc
 import com.powermaxv2.ytdownloader.core.preview.PreviewFile
@@ -80,9 +81,9 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
-const val PREVIEW_TITLE = "Aperçu"
+val PREVIEW_TITLE = tr("Aperçu")
 const val PREVIEW_COMMAND = "preview"
-const val PREVIEW_SUBTITLE = "Regarde ce qu'il y a dans une image, une vidéo, un son, un PDF, un texte ou une archive ZIP."
+val PREVIEW_SUBTITLE = tr("Regarde ce qu'il y a dans une image, une vidéo, un son, un PDF, un texte ou une archive ZIP.")
 
 /** What the screen can ask for; every callback defaults to nothing (screenshot tests). */
 data class PreviewActions(
@@ -139,7 +140,7 @@ fun PreviewTool(vm: MainViewModel) {
                 try {
                     picker.launch(arrayOf("*/*"))
                 } catch (e: ActivityNotFoundException) {
-                    vm.toast("Aucun sélecteur de fichiers sur ce téléphone.", success = false)
+                    vm.toast(tr("Aucun sélecteur de fichiers sur ce téléphone."), success = false)
                 }
             },
             onConvert = { vm.openToolWithFile(ToolRegistry.CONVERTER, it) },
@@ -163,7 +164,7 @@ fun PreviewTool(vm: MainViewModel) {
                         } catch (e: CancellationException) {
                             throw e
                         } catch (e: Throwable) {
-                            HashState(error = "Lecture impossible : l'empreinte n'a pas pu être calculée.")
+                            HashState(error = tr("Lecture impossible : l'empreinte n'a pas pu être calculée."))
                         }
                         if (current()) hash = result
                     }
@@ -171,8 +172,8 @@ fun PreviewTool(vm: MainViewModel) {
             },
             onCopyHash = { digest ->
                 val clipboard = context.getSystemService(ClipboardManager::class.java)
-                clipboard?.setPrimaryClip(ClipData.newPlainText("Empreinte SHA-256", digest))
-                vm.toast("Empreinte SHA-256 copiée")
+                clipboard?.setPrimaryClip(ClipData.newPlainText(tr("Empreinte SHA-256"), digest))
+                vm.toast(tr("Empreinte SHA-256 copiée"))
             },
         )
     }
@@ -189,8 +190,8 @@ private fun openWith(context: Context, file: PreviewFile, vm: MainViewModel) {
     val intent = Intent(Intent.ACTION_VIEW)
         .setDataAndType(file.uri, file.mime)
         .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-    runCatching { context.startActivity(Intent.createChooser(intent, "Ouvrir avec")) }
-        .onFailure { vm.toast("Aucune app ne peut ouvrir ce fichier", success = false) }
+    runCatching { context.startActivity(Intent.createChooser(intent, tr("Ouvrir avec"))) }
+        .onFailure { vm.toast(tr("Aucune app ne peut ouvrir ce fichier"), success = false) }
 }
 
 /** Steps of the screen, for the transitions. */
@@ -233,8 +234,8 @@ fun ColumnScope.PreviewContent(
 @Composable
 private fun IdleStep(actions: PreviewActions) {
     FileDropZone(
-        title = "Choisir un fichier",
-        hint = "Image, vidéo, son, PDF, texte, code, CSV ou archive ZIP",
+        title = tr("Choisir un fichier"),
+        hint = tr("Image, vidéo, son, PDF, texte, code, CSV ou archive ZIP"),
         icon = Icons.Rounded.UploadFile,
         onClick = actions.onChooseFile,
     )
@@ -302,7 +303,7 @@ private fun Viewer(doc: PreviewDoc) {
             MarkdownViewer(body)
         }
         is PreviewBody.Table -> {
-            if (body.cut) NoteBanner("Aperçu limité au premier Mo et aux 500 premières lignes")
+            if (body.cut) NoteBanner(tr("Aperçu limité au premier Mo et aux 500 premières lignes"))
             TableViewer(body)
         }
         is PreviewBody.Zip -> ZipViewer(body)
@@ -315,7 +316,7 @@ private fun Viewer(doc: PreviewDoc) {
     }
 }
 
-private const val CUT_NOTE = "Aperçu limité au premier Mo"
+private val CUT_NOTE = tr("Aperçu limité au premier Mo")
 
 @Composable
 private fun OtherViewer(file: PreviewFile) {
@@ -330,7 +331,7 @@ private fun OtherViewer(file: PreviewFile) {
         KindTile(previewIcon(FileKind.OTHER), size = 56.dp)
         Spacer(Modifier.padding(top = 12.dp))
         Text(
-            if (terminal) "FORMAT NON AFFICHABLE" else "Gulp ne sait pas afficher ce type de fichier",
+            if (terminal) tr("FORMAT NON AFFICHABLE") else tr("Gulp ne sait pas afficher ce type de fichier"),
             color = Palette.TextPrimary,
             fontSize = 16.sp,
             fontWeight = FontWeight.Bold,
@@ -338,7 +339,7 @@ private fun OtherViewer(file: PreviewFile) {
         )
         Spacer(Modifier.padding(top = 4.dp))
         Text(
-            "Les détails ci-dessus disent ce qu'il contient ; « Ouvrir avec… » le confie à une autre app.",
+            tr("Les détails ci-dessus disent ce qu'il contient ; « Ouvrir avec… » le confie à une autre app."),
             color = Palette.TextSecondary,
             fontSize = 13.sp,
             lineHeight = 18.sp,
@@ -371,15 +372,15 @@ private fun ActionsBlock(doc: PreviewDoc, actions: PreviewActions) {
         var order = 0
         if (Category.of(doc.file.kind) != null) {
             MainButton(
-                "Convertir",
-                subtitle = "Ouvre le Convertisseur avec ce fichier",
+                tr("Convertir"),
+                subtitle = tr("Ouvre le Convertisseur avec ce fichier"),
                 icon = Icons.Rounded.SwapHoriz,
                 modifier = Modifier.staggeredEntrance(order++, key = doc.file.uri, baseDelay = 200),
             ) { actions.onConvert(doc.file.uri) }
         }
         if (canCompress) {
             SideButton(
-                "Compresser",
+                tr("Compresser"),
                 Icons.Rounded.Compress,
                 Modifier
                     .fillMaxWidth()
@@ -387,14 +388,14 @@ private fun ActionsBlock(doc: PreviewDoc, actions: PreviewActions) {
             ) { actions.onCompress(doc.file.uri) }
         }
         SideButton(
-            "Ouvrir avec…",
+            tr("Ouvrir avec…"),
             Icons.AutoMirrored.Rounded.OpenInNew,
             Modifier
                 .fillMaxWidth()
                 .staggeredEntrance(order++, key = doc.file.uri, baseDelay = 200),
         ) { actions.onOpenWith(doc.file) }
         SideButton(
-            "Choisir un autre fichier",
+            tr("Choisir un autre fichier"),
             Icons.Rounded.UploadFile,
             Modifier
                 .fillMaxWidth()
@@ -419,7 +420,7 @@ private fun FailedStep(message: String, actions: PreviewActions) {
             Icon(Icons.Rounded.ErrorOutline, contentDescription = null, tint = Palette.Danger, modifier = Modifier.size(24.dp))
             Spacer(Modifier.width(10.dp))
             Text(
-                if (terminal) "ERREUR" else "Aperçu impossible",
+                if (terminal) tr("ERREUR") else tr("Aperçu impossible"),
                 color = Palette.TextPrimary,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Bold,
@@ -428,19 +429,19 @@ private fun FailedStep(message: String, actions: PreviewActions) {
         Spacer(Modifier.padding(top = 8.dp))
         Text(message, color = Palette.TextPrimary, fontSize = 14.sp, lineHeight = 20.sp)
     }
-    SideButton("Choisir un autre fichier", Icons.Rounded.UploadFile, Modifier.fillMaxWidth(), onClick = actions.onChooseFile)
+    SideButton(tr("Choisir un autre fichier"), Icons.Rounded.UploadFile, Modifier.fillMaxWidth(), onClick = actions.onChooseFile)
 }
 
 /** What the Aperçu shows, on the empty screen. */
 @Composable
 private fun ShowsCard() {
     val rows = listOf(
-        Triple(FileKind.IMAGE, "Image", "JPG, PNG, WebP, GIF animé, HEIC… zoom au doigt"),
-        Triple(FileKind.VIDEO, "Vidéo et son", "Lecture, et la forme d'onde du son"),
-        Triple(FileKind.PDF, "PDF", "Page par page, avec le zoom"),
-        Triple(FileKind.CODE, "Texte et code", "Coloration Kotlin, Java, JS, Python, XML, YAML… (premier Mo)"),
-        Triple(FileKind.CSV, "CSV, JSON, Markdown", "Tableau des 500 premières lignes, JSON indenté, Markdown mis en page"),
-        Triple(FileKind.ZIP, "Archive ZIP", "La liste du contenu, sans rien extraire"),
+        Triple(FileKind.IMAGE, tr("Image"), tr("JPG, PNG, WebP, GIF animé, HEIC… zoom au doigt")),
+        Triple(FileKind.VIDEO, tr("Vidéo et son"), tr("Lecture, et la forme d'onde du son")),
+        Triple(FileKind.PDF, "PDF", tr("Page par page, avec le zoom")),
+        Triple(FileKind.CODE, tr("Texte et code"), tr("Coloration Kotlin, Java, JS, Python, XML, YAML… (premier Mo)")),
+        Triple(FileKind.CSV, "CSV, JSON, Markdown", tr("Tableau des 500 premières lignes, JSON indenté, Markdown mis en page")),
+        Triple(FileKind.ZIP, tr("Archive ZIP"), tr("La liste du contenu, sans rien extraire")),
     )
     val skin = LocalSkin.current
     Column(
@@ -451,7 +452,7 @@ private fun ShowsCard() {
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        BlockLabel("Ce que l'Aperçu affiche")
+        BlockLabel(tr("Ce que l'Aperçu affiche"))
         rows.forEachIndexed { index, (kind, title, detail) ->
             Row(Modifier.staggeredEntrance(index, baseDelay = 260), verticalAlignment = Alignment.CenterVertically) {
                 KindTile(previewIcon(kind), size = 34.dp)
@@ -471,7 +472,7 @@ private fun ShowsCard() {
             Icon(Icons.Rounded.Lock, contentDescription = null, tint = Palette.TextTertiary, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(8.dp))
             Text(
-                "Tout se passe sur le téléphone : rien n'est envoyé ni enregistré.",
+                tr("Tout se passe sur le téléphone : rien n'est envoyé ni enregistré."),
                 color = Palette.TextTertiary,
                 fontSize = 12.sp,
                 lineHeight = 16.sp,

@@ -74,6 +74,7 @@ import com.powermaxv2.ytdownloader.core.QualityOption
 import com.powermaxv2.ytdownloader.core.Settings
 import com.powermaxv2.ytdownloader.core.VideoContainer
 import com.powermaxv2.ytdownloader.core.VideoInfo
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.ui.LocalAccent
 import com.powermaxv2.ytdownloader.ui.LocalDownloadGate
 import com.powermaxv2.ytdownloader.ui.LocalHaptics
@@ -167,7 +168,7 @@ private fun TermSegmented(selected: MediaMode, onSelect: (MediaMode) -> Unit, mo
             options.forEach { option ->
                 val isSelected = option == selected
                 val color by animateColorAsState(if (isSelected) Palette.OnAccent else Palette.TextSecondary, label = "termSegmentText")
-                val label = if (option == MediaMode.VIDEO) "VIDÉO+SON" else "AUDIO SEUL"
+                val label = if (option == MediaMode.VIDEO) tr("VIDÉO+SON") else tr("AUDIO SEUL")
                 Box(
                     Modifier
                         .weight(1f)
@@ -437,13 +438,13 @@ fun TerminalVideoCard(
             }
         }
         TermButton(
-            "TÉLÉCHARGER ↓",
+            tr("TÉLÉCHARGER ↓"),
             Modifier
                 .fillMaxWidth()
                 .staggeredEntrance(2, key = info.id),
             big = true,
             subtitle = if (mode == MediaMode.VIDEO) {
-                "${quality?.label ?: "Max"} · ${container.title}".uppercase()
+                "${quality?.label ?: tr("Max")} · ${container.title}".uppercase()
             } else {
                 "AUDIO · ${audioFormat.title.uppercase()}"
             },
@@ -536,11 +537,11 @@ fun TerminalRecentDownload(vm: MainViewModel) {
                 )
                 Spacer(Modifier.width(10.dp))
                 val (status, color) = when (current.state) {
-                    JobState.DONE -> "terminé" to Palette.Success
-                    JobState.FAILED -> "échec" to Palette.Danger
-                    JobState.CANCELED -> "annulé" to Palette.TextTertiary
-                    JobState.QUEUED -> "en attente" to accent
-                    else -> "en cours" to accent
+                    JobState.DONE -> tr("terminé") to Palette.Success
+                    JobState.FAILED -> tr("échec") to Palette.Danger
+                    JobState.CANCELED -> tr("annulé") to Palette.TextTertiary
+                    JobState.QUEUED -> tr("en attente") to accent
+                    else -> tr("en cours") to accent
                 }
                 Text(status, color = color, fontSize = 12.5.sp, maxLines = 1)
                 if (current.isActive) {

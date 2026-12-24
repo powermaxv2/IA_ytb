@@ -1,5 +1,6 @@
 package com.powermaxv2.ytdownloader.core.wipe
 
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import java.io.ByteArrayOutputStream
 import java.util.zip.CRC32
 
@@ -34,7 +35,7 @@ object MetaStrip {
         Format.JPEG -> jpeg(data, exif)
         Format.PNG -> png(data, exif?.let(::tiffOf))
         Format.WEBP -> webp(data, exif?.let(::tiffOf))
-        null -> throw NotStrippable("Ce fichier n'est pas une photo JPEG, PNG ou WebP.")
+        null -> throw NotStrippable(tr("Ce fichier n'est pas une photo JPEG, PNG ou WebP."))
     }
 
     // MARK: - JPEG
@@ -56,16 +57,16 @@ object MetaStrip {
         var i = 2
         var sawImage = false
         while (true) {
-            if (i >= data.size) throw NotStrippable("Photo JPEG incomplète ou abîmée.")
-            if (u(data, i) != 0xFF) throw NotStrippable("Photo JPEG abîmée.")
+            if (i >= data.size) throw NotStrippable(tr("Photo JPEG incomplète ou abîmée."))
+            if (u(data, i) != 0xFF) throw NotStrippable(tr("Photo JPEG abîmée."))
             // Fill bytes (0xFF 0xFF…) before a marker.
             while (i + 1 < data.size && u(data, i + 1) == 0xFF) i++
-            if (i + 1 >= data.size) throw NotStrippable("Photo JPEG incomplète.")
+            if (i + 1 >= data.size) throw NotStrippable(tr("Photo JPEG incomplète."))
             val marker = u(data, i + 1)
             when {
                 marker == 0xD9 -> {
                     // End of the image: whatever follows (appended pictures or videos) is left out.
-                    if (!sawImage) throw NotStrippable("Photo JPEG sans image.")
+                    if (!sawImage) throw NotStrippable(tr("Photo JPEG sans image."))
                     out.write(0xFF)
                     out.write(0xD9)
                     return out.toByteArray()
@@ -76,9 +77,9 @@ object MetaStrip {
                     i += 2
                 }
                 else -> {
-                    if (i + 4 > data.size) throw NotStrippable("Photo JPEG incomplète.")
+                    if (i + 4 > data.size) throw NotStrippable(tr("Photo JPEG incomplète."))
                     val length = (u(data, i + 2) shl 8) or u(data, i + 3)
-                    if (length < 2 || i + 2 + length > data.size) throw NotStrippable("Photo JPEG abîmée.")
+                    if (length < 2 || i + 2 + length > data.size) throw NotStrippable(tr("Photo JPEG abîmée."))
                     val end = i + 2 + length
                     if (keep(marker, data, i + 4, length - 2)) out.write(data, i, end - i)
                     i = end
@@ -114,7 +115,7 @@ object MetaStrip {
             }
             i++
         }
-        throw NotStrippable("Photo JPEG incomplète.")
+        throw NotStrippable(tr("Photo JPEG incomplète."))
     }
 
     // MARK: - PNG
@@ -132,7 +133,7 @@ object MetaStrip {
         var exifWritten = tiff == null
         while (i + 12 <= data.size) {
             val length = be32(data, i)
-            if (length < 0 || i.toLong() + 12 + length > data.size) throw NotStrippable("Image PNG abîmée.")
+            if (length < 0 || i.toLong() + 12 + length > data.size) throw NotStrippable(tr("Image PNG abîmée."))
             val type = ascii(data, i + 4, 4)
             val total = 12 + length
             // eXIf must come before the image data.
@@ -144,7 +145,7 @@ object MetaStrip {
             i += total
             if (type == "IEND") return out.toByteArray()
         }
-        throw NotStrippable("Image PNG incomplète.")
+        throw NotStrippable(tr("Image PNG incomplète."))
     }
 
     private fun pngChunk(type: String, payload: ByteArray): ByteArray {
@@ -168,7 +169,7 @@ object MetaStrip {
         while (i + 8 <= riffEnd) {
             val type = ascii(data, i, 4)
             val length = le32(data, i + 4)
-            if (length < 0 || i.toLong() + 8 + length > data.size) throw NotStrippable("Image WebP abîmée.")
+            if (length < 0 || i.toLong() + 8 + length > data.size) throw NotStrippable(tr("Image WebP abîmée."))
             if (type != "EXIF" && type != "XMP ") {
                 if (type == "VP8X") vp8x = body.size() + 8
                 body.write(data, i, 8 + length)

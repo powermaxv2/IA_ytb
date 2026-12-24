@@ -36,6 +36,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import kotlinx.coroutines.delay
 
 // Motion shared by the search bars of the three skins: the hint that cycles through tool names, the field
@@ -57,7 +58,7 @@ fun rememberCycle(count: Int, periodMs: Int = 2400): State<Int> {
 
 /** "[prefix]« Compresseur »", the name rolling up to the next tool every couple of seconds. */
 @Composable
-fun RollingHint(prefix: String, words: List<String>, style: TextStyle, color: Color, quote: (String) -> String = { "« $it »" }) {
+fun RollingHint(prefix: String, words: List<String>, style: TextStyle, color: Color, quote: (String) -> String = { tr("« {0} »", it) }) {
     val index by rememberCycle(words.size)
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(prefix, color = color, style = style, maxLines = 1)
@@ -102,7 +103,7 @@ fun SearchField(
             focus.clearFocus()
             onSubmit()
         }),
-        modifier = modifier.semantics { contentDescription = "Chercher un outil" },
+        modifier = modifier.semantics { contentDescription = tr("Chercher un outil") },
         decorationBox = { inner ->
             Box(contentAlignment = Alignment.CenterStart) {
                 if (query.isEmpty()) hint()

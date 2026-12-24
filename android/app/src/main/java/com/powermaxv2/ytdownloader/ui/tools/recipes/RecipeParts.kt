@@ -83,6 +83,7 @@ import com.powermaxv2.ytdownloader.core.Skin
 import com.powermaxv2.ytdownloader.core.collage.CollageFormat
 import com.powermaxv2.ytdownloader.core.collage.CollageLayout
 import com.powermaxv2.ytdownloader.core.compress.Level
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.recipes.DraftStep
 import com.powermaxv2.ytdownloader.core.recipes.FileState
 import com.powermaxv2.ytdownloader.core.recipes.Recipe
@@ -166,7 +167,7 @@ internal fun Pipe(recipe: Recipe, modifier: Modifier = Modifier, at: State<Float
         modifier
             .fillMaxWidth()
             .height(height)
-            .semantics { contentDescription = recipe.steps.joinToString(", puis ") { it.type.label } }
+            .semantics { contentDescription = recipe.steps.joinToString(tr(", puis ")) { it.type.label } }
             .drawBehind {
                 val cell = size.width / icons.size
                 val y = size.height / 2
@@ -255,12 +256,12 @@ internal fun RecipeCard(recipe: Recipe, refusal: String?, order: Int, actions: R
             ) {
                 Icon(Icons.Rounded.PlayArrow, contentDescription = null, tint = LocalAccent.current.start, modifier = Modifier.size(24.dp))
                 Spacer(Modifier.width(6.dp))
-                Text(if (terminal) "LANCER" else "Lancer", color = LocalAccent.current.start, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                Text(if (terminal) tr("LANCER") else tr("Lancer"), color = LocalAccent.current.start, fontSize = 15.sp, fontWeight = FontWeight.Bold)
             }
             Spacer(Modifier.weight(1f))
-            SquareButton(Icons.Rounded.Edit, "Modifier ${recipe.name}", bare = true) { actions.onEdit(recipe.id) }
-            SquareButton(Icons.Rounded.ContentCopy, "Dupliquer ${recipe.name}", bare = true) { actions.onDuplicate(recipe.id) }
-            SquareButton(Icons.Rounded.DeleteOutline, "Supprimer ${recipe.name}", bare = true) { actions.onDelete(recipe.id) }
+            SquareButton(Icons.Rounded.Edit, tr("Modifier {0}", recipe.name), bare = true) { actions.onEdit(recipe.id) }
+            SquareButton(Icons.Rounded.ContentCopy, tr("Dupliquer {0}", recipe.name), bare = true) { actions.onDuplicate(recipe.id) }
+            SquareButton(Icons.Rounded.DeleteOutline, tr("Supprimer {0}", recipe.name), bare = true) { actions.onDelete(recipe.id) }
         }
     }
 }
@@ -274,19 +275,19 @@ internal fun OfferedCard(files: List<RecipeInput>, onDrop: () -> Unit) {
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             val same = files.all { it.stuff == stuff }
-            Text(if (same && stuff != null) stuff.count(files.size) else "${files.size} fichiers", color = Palette.TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-            Text("Touche une recette pour les avaler.", color = Palette.TextSecondary, fontSize = 13.sp)
+            Text(if (same && stuff != null) stuff.count(files.size) else tr("{0} fichiers", files.size), color = Palette.TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            Text(tr("Touche une recette pour les avaler."), color = Palette.TextSecondary, fontSize = 13.sp)
         }
-        SquareButton(Icons.Rounded.Close, "Retirer les fichiers", bare = true, onClick = onDrop)
+        SquareButton(Icons.Rounded.Close, tr("Retirer les fichiers"), bare = true, onClick = onDrop)
     }
 }
 
 @Composable
 internal fun UndoCard(name: String, onUndo: () -> Unit) {
     Row(Modifier.fillMaxWidth().staggeredEntrance(0).toolCard().padding(start = 16.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text("« $name » supprimée.", color = Palette.TextPrimary, fontSize = 14.sp, modifier = Modifier.weight(1f).padding(vertical = 14.dp))
+        Text(tr("« {0} » supprimée.", name), color = Palette.TextPrimary, fontSize = 14.sp, modifier = Modifier.weight(1f).padding(vertical = 14.dp))
         Text(
-            "Annuler",
+            tr("Annuler"),
             color = LocalAccent.current.start,
             fontSize = 14.sp,
             fontWeight = FontWeight.Bold,
@@ -298,12 +299,12 @@ internal fun UndoCard(name: String, onUndo: () -> Unit) {
 @Composable
 internal fun LeaveCard(actions: RecipeActions) {
     Column(Modifier.fillMaxWidth().staggeredEntrance(0).toolCard().padding(16.dp)) {
-        Text("Quitter sans enregistrer ?", color = Palette.TextPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-        Text("Tes changements seront perdus.", color = Palette.TextSecondary, fontSize = 13.5.sp)
+        Text(tr("Quitter sans enregistrer ?"), color = Palette.TextPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+        Text(tr("Tes changements seront perdus."), color = Palette.TextSecondary, fontSize = 13.5.sp)
         Spacer(Modifier.height(12.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            SideButton("Quitter", null, Modifier.weight(1f)) { actions.onLeave(true) }
-            SideButton("Continuer", null, Modifier.weight(1f), onClick = actions.onStay)
+            SideButton(tr("Quitter"), null, Modifier.weight(1f)) { actions.onLeave(true) }
+            SideButton(tr("Continuer"), null, Modifier.weight(1f), onClick = actions.onStay)
         }
     }
 }
@@ -370,17 +371,17 @@ private fun StepRow(
                     Text(step.type.label, color = Palette.TextPrimary, fontSize = 15.5.sp, fontWeight = FontWeight.Bold)
                     step.summary?.let { Text(it, color = Palette.TextSecondary, fontSize = 12.5.sp, lineHeight = 16.sp, maxLines = 2, overflow = TextOverflow.Ellipsis) }
                 }
-                if (settable) Icon(Icons.Rounded.Tune, contentDescription = "Régler", tint = if (open) LocalAccent.current.start else Palette.TextTertiary, modifier = Modifier.padding(horizontal = 6.dp).size(20.dp))
+                if (settable) Icon(Icons.Rounded.Tune, contentDescription = tr("Régler"), tint = if (open) LocalAccent.current.start else Palette.TextTertiary, modifier = Modifier.padding(horizontal = 6.dp).size(20.dp))
             }
-            SquareButton(Icons.Rounded.DeleteOutline, "Retirer ${step.type.label}", bare = true) { actions.onRemoveStep(item.key) }
+            SquareButton(Icons.Rounded.DeleteOutline, tr("Retirer {0}", step.type.label), bare = true) { actions.onRemoveStep(item.key) }
         }
         if (problem != null) Text(problem, color = Palette.Danger, fontSize = 13.sp, lineHeight = 17.sp, modifier = Modifier.padding(start = 52.dp, bottom = 4.dp))
         AnimatedVisibility(open, enter = expandVertically(spring(dampingRatio = 0.85f, stiffness = 420f)) + fadeIn(), exit = shrinkVertically() + fadeOut()) {
             Column(Modifier.padding(start = 52.dp, top = 6.dp, bottom = 6.dp)) {
                 StepSettings(step) { actions.onStep(item.key, it) }
                 Row {
-                    SquareButton(Icons.Rounded.KeyboardArrowUp, "Avancer ${step.type.label}", enabled = canUp, bare = true) { onMove(-1) }
-                    SquareButton(Icons.Rounded.KeyboardArrowDown, "Reculer ${step.type.label}", enabled = canDown, bare = true) { onMove(1) }
+                    SquareButton(Icons.Rounded.KeyboardArrowUp, tr("Avancer {0}", step.type.label), enabled = canUp, bare = true) { onMove(-1) }
+                    SquareButton(Icons.Rounded.KeyboardArrowDown, tr("Reculer {0}", step.type.label), enabled = canDown, bare = true) { onMove(1) }
                 }
             }
         }
@@ -393,9 +394,9 @@ private fun StepSettings(step: RecipeStep, onChange: (RecipeStep) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         when (step) {
             is RecipeStep.Resize -> {
-                BlockLabel("Plus grand côté")
+                BlockLabel(tr("Plus grand côté"))
                 OptionChips(SidePreset.entries, step.side, { it.label }, { onChange(step.copy(side = it)) })
-                BlockLabel("Forme")
+                BlockLabel(tr("Forme"))
                 OptionChips(CropRatio.entries, step.crop, { it.label }, { onChange(step.copy(crop = it)) })
             }
             is RecipeStep.Wipe -> OptionChips(WipeScope.entries, step.scope, { it.label }, { onChange(step.copy(scope = it)) })
@@ -403,7 +404,7 @@ private fun StepSettings(step: RecipeStep, onChange: (RecipeStep) -> Unit) {
                 LineField(step.text, Watermark.DEFAULT_TEXT, { onChange(step.copy(text = it.take(Watermark.MAX_TEXT))) }, Modifier.fillMaxWidth())
                 OptionChips(StampStrength.entries, step.strength, { it.label }, { onChange(step.copy(strength = it)) })
                 OptionChips(WatermarkMode.entries, step.mode, { it.label }, { onChange(step.copy(mode = it)) })
-                SwitchRow("Ajouter la date", "Celle du jour où la recette tourne", step.withDate) { onChange(step.copy(withDate = it)) }
+                SwitchRow(tr("Ajouter la date"), tr("Celle du jour où la recette tourne"), step.withDate) { onChange(step.copy(withDate = it)) }
             }
             is RecipeStep.Lighten -> OptionChips(Level.entries, step.level, { it.label }, { onChange(step.copy(level = it)) })
             is RecipeStep.ConvertPhoto -> OptionChips(RecipeStep.PHOTO_TARGETS, step.target, { it.label }, { onChange(step.copy(target = it)) })
@@ -411,7 +412,7 @@ private fun StepSettings(step: RecipeStep, onChange: (RecipeStep) -> Unit) {
                 OptionChips(CollageLayout.entries, step.layout, { it.label }, { onChange(step.copy(layout = it)) })
                 OptionChips(CollageFormat.entries, step.format, { it.label }, { onChange(step.copy(format = it)) })
             }
-            is RecipeStep.ToPdf -> OptionChips(listOf(false, true), step.each, { if (it) "Un par photo" else "Un seul PDF" }, { onChange(step.copy(each = it)) })
+            is RecipeStep.ToPdf -> OptionChips(listOf(false, true), step.each, { if (it) tr("Un par photo") else tr("Un seul PDF") }, { onChange(step.copy(each = it)) })
             is RecipeStep.ToImages -> OptionChips(RecipeStep.PAGE_TARGETS, step.target, { it.label }, { onChange(step.copy(target = it)) })
             is RecipeStep.Speed -> {
                 OptionChips(SpeedPlan.SPEEDS, step.speed, SpeedPlan::label, { onChange(step.copy(speed = it)) })
@@ -435,7 +436,7 @@ internal fun AddStepCard(possible: List<StepType>, first: Boolean, onAdd: (StepT
     val terminal = LocalSkin.current == Skin.TERMINAL
     val shape = RoundedCornerShape(if (terminal) 3.dp else 14.dp)
     Column(Modifier.fillMaxWidth().staggeredEntrance(2).toolCard().padding(16.dp)) {
-        BlockLabel(if (first) "Par quoi on commence ?" else "Et ensuite ?")
+        BlockLabel(if (first) tr("Par quoi on commence ?") else tr("Et ensuite ?"))
         Spacer(Modifier.height(10.dp))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             possible.forEach { type ->
@@ -463,8 +464,8 @@ internal fun AddStepCard(possible: List<StepType>, first: Boolean, onAdd: (StepT
 
 @Composable
 internal fun ReadingCard(actions: RecipeActions) {
-    Box(Modifier.fillMaxWidth().toolCard().shimmer().padding(24.dp)) { Text("Lecture des fichiers…", color = Palette.TextSecondary, fontSize = 14.sp) }
-    SideButton("Annuler", null, Modifier.fillMaxWidth(), onClick = actions.onCancel)
+    Box(Modifier.fillMaxWidth().toolCard().shimmer().padding(24.dp)) { Text(tr("Lecture des fichiers…"), color = Palette.TextSecondary, fontSize = 14.sp) }
+    SideButton(tr("Annuler"), null, Modifier.fillMaxWidth(), onClick = actions.onCancel)
 }
 
 @Composable
@@ -483,8 +484,8 @@ internal fun WorkingCard(phase: RecipePhase.Working) {
         Pipe(phase.recipe, at = at, big = true)
         Spacer(Modifier.height(20.dp))
         val label = when {
-            progress.saving -> "Enregistrement"
-            progress.step == null -> "Ouverture des fichiers"
+            progress.saving -> tr("Enregistrement")
+            progress.step == null -> tr("Ouverture des fichiers")
             else -> phase.recipe.steps[progress.step].type.label
         }
         Text(if (terminal) "> $label" else "$label…", color = Palette.TextPrimary, fontSize = 18.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
@@ -517,7 +518,7 @@ private fun FileDots(states: List<FileState>) {
     val accent = LocalAccent.current.start
     val done = states.count { it == FileState.READY }
     FlowRow(
-        Modifier.fillMaxWidth().semantics { contentDescription = "$done fichiers sur ${states.size}" },
+        Modifier.fillMaxWidth().semantics { contentDescription = tr("{0} fichiers sur {1}", done, states.size) },
         horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
@@ -560,7 +561,7 @@ internal fun ResultRow(file: SavedFile, index: Int, onOpen: () -> Unit) {
 @Composable
 internal fun FailuresCard(failures: List<RecipeFailure>) {
     Column(Modifier.fillMaxWidth().toolCard().padding(16.dp)) {
-        BlockLabel(if (failures.size > 1) "${failures.size} fichiers laissés de côté" else "1 fichier laissé de côté")
+        BlockLabel(if (failures.size > 1) tr("{0} fichiers laissés de côté", failures.size) else tr("1 fichier laissé de côté"))
         failures.take(SHOWN_FAILURES).forEach {
             Spacer(Modifier.height(8.dp))
             Text(it.name, color = Palette.TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -568,7 +569,7 @@ internal fun FailuresCard(failures: List<RecipeFailure>) {
         }
         if (failures.size > SHOWN_FAILURES) {
             Spacer(Modifier.height(8.dp))
-            Text("et ${failures.size - SHOWN_FAILURES} autres.", color = Palette.TextSecondary, fontSize = 13.sp)
+            Text(tr("et {0} autres.", failures.size - SHOWN_FAILURES), color = Palette.TextSecondary, fontSize = 13.sp)
         }
     }
 }

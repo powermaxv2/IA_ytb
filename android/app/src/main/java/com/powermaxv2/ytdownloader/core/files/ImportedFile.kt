@@ -3,6 +3,7 @@ package com.powermaxv2.ytdownloader.core.files
 import android.content.Context
 import android.net.Uri
 import com.powermaxv2.ytdownloader.core.chat.WhatsAppChat
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.rewind.SocialSniffer
 import java.io.InputStream
 import java.util.Locale
@@ -25,7 +26,7 @@ data class ImportedFile(val file: LocalFile, val kind: FileKind, val type: DocTy
     val weight: Long? get() = all.fold(0L as Long?) { sum, f -> f.file.size?.let { sum?.plus(it) } }
 
     /** What the file's icon says: "MP4", "PDF"; the first letters of a long extension, "FIC" without one. */
-    val badge: String get() = SafeNames.extensionOf(file.name).uppercase(Locale.ROOT).take(4).ifEmpty { "FIC" }
+    val badge: String get() = SafeNames.extensionOf(file.name).uppercase(Locale.ROOT).take(4).ifEmpty { tr("FIC") }
 
     companion object {
         /** Most files taken at once. */

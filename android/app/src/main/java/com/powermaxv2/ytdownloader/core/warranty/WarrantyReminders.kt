@@ -18,6 +18,7 @@ import androidx.core.content.ContextCompat
 import com.powermaxv2.ytdownloader.App
 import com.powermaxv2.ytdownloader.GulpActivity
 import com.powermaxv2.ytdownloader.R
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import java.time.Instant
@@ -97,8 +98,8 @@ object WarrantyReminders {
     private fun createChannel(context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         context.getSystemService(NotificationManager::class.java)?.createNotificationChannel(
-            NotificationChannel(CHANNEL, "Fins de garantie", NotificationManager.IMPORTANCE_DEFAULT)
-                .apply { description = "Un rappel avant la fin de chaque garantie." },
+            NotificationChannel(CHANNEL, tr("Fins de garantie"), NotificationManager.IMPORTANCE_DEFAULT)
+                .apply { description = tr("Un rappel avant la fin de chaque garantie.") },
         )
     }
 
@@ -113,7 +114,7 @@ object WarrantyReminders {
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        val text = "La garantie $remaining (${WarrantyDates.long(w.end)}). Un souci avec cet objet ? C'est le moment de le signaler."
+        val text = tr("La garantie {0} ({1}). Un souci avec cet objet ? C'est le moment de le signaler.", remaining, WarrantyDates.long(w.end))
         val n = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_download)
             .setContentTitle(w.name)

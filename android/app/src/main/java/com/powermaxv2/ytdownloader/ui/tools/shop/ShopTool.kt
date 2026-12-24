@@ -57,6 +57,7 @@ import com.powermaxv2.ytdownloader.core.SavedFile
 import com.powermaxv2.ytdownloader.core.direct.Countries
 import com.powermaxv2.ytdownloader.core.direct.DirectNumbers
 import com.powermaxv2.ytdownloader.core.files.WorkDir
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.mylink.MyLinks
 import com.powermaxv2.ytdownloader.core.quickreply.QuickReply
 import com.powermaxv2.ytdownloader.core.quickreply.QuickReplyStore
@@ -97,11 +98,11 @@ import java.io.File
 import java.time.LocalDateTime
 import java.util.Locale
 
-const val SHOP_TITLE = "Gulp Boutique"
-const val SHOP_COMMAND = "boutique"
-const val SHOP_SUBTITLE = "Remplis ta boutique une fois : lien WhatsApp, affiche, menu et réponses sont prêts."
+val SHOP_TITLE = tr("Gulp Boutique")
+val SHOP_COMMAND = tr("boutique")
+val SHOP_SUBTITLE = tr("Remplis ta boutique une fois : lien WhatsApp, affiche, menu et réponses sont prêts.")
 
-enum class ShopTab(val label: String) { SHOP("Boutique"), MENU("Menu"), PRINT("Imprimer"), REPLIES("Réponses") }
+enum class ShopTab(val label: String) { SHOP(tr("Boutique")), MENU(tr("Menu")), PRINT(tr("Imprimer")), REPLIES(tr("Réponses")) }
 
 /** What the screen can ask for; every callback defaults to nothing (screenshot tests). */
 data class ShopActions(
@@ -141,8 +142,8 @@ data class ShopUiState(
     /** Why nothing can be printed yet, or null. */
     val missing: String?
         get() = when {
-            !named -> "Donne d'abord un nom à ta boutique."
-            doc == ShopDoc.MENU && shop.sections.none { it.items.isNotEmpty() } -> "Écris d'abord ton menu."
+            !named -> tr("Donne d'abord un nom à ta boutique.")
+            doc == ShopDoc.MENU && shop.sections.none { it.items.isNotEmpty() } -> tr("Écris d'abord ton menu.")
             else -> null
         }
 }
@@ -178,7 +179,7 @@ fun ShopTool(vm: MainViewModel) {
     // Android 9 and older: saving needs the storage permission.
     var afterPermission by remember { mutableStateOf<(() -> Unit)?>(null) }
     val storage = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) afterPermission?.invoke() else vm.toast("Gulp a besoin de l'accès au stockage pour enregistrer.", success = false)
+        if (granted) afterPermission?.invoke() else vm.toast(tr("Gulp a besoin de l'accès au stockage pour enregistrer."), success = false)
         afterPermission = null
     }
 
@@ -203,7 +204,7 @@ fun ShopTool(vm: MainViewModel) {
                 } catch (e: CancellationException) {
                     throw e
                 } catch (_: Exception) {
-                    vm.toast("Le fichier n'a pas pu être enregistré.", success = false)
+                    vm.toast(tr("Le fichier n'a pas pu être enregistré."), success = false)
                 } finally {
                     state = state.copy(busy = false)
                     dir?.let { WorkDir.delete(context, it) }
@@ -232,12 +233,12 @@ fun ShopTool(vm: MainViewModel) {
             state.shop.ready?.let {
                 context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText(SHOP_TITLE, it.link))
                 // Android 13+ shows its own "Copié" bubble.
-                if (Build.VERSION.SDK_INT < 33) vm.toast("Lien copié")
+                if (Build.VERSION.SDK_INT < 33) vm.toast(tr("Lien copié"))
             }
         },
         onDoc = { state = state.copy(doc = it) },
         onPdf = {
-            save("pdf", { sheet, dir, name -> listOf(File(dir, "$name.pdf").also { sheet.writePdf(it) }) }) { vm.toast("Enregistré dans ${it.first().location}") }
+            save("pdf", { sheet, dir, name -> listOf(File(dir, "$name.pdf").also { sheet.writePdf(it) }) }) { vm.toast(tr("Enregistré dans {0}", it.first().location)) }
         },
         onPictures = {
             save("png", ::writePictures) { shareSavedFiles(context, it, vm) }
@@ -249,7 +250,7 @@ fun ShopTool(vm: MainViewModel) {
                 runCatching {
                     val attributes = PrintAttributes.Builder().setMediaSize(PrintAttributes.MediaSize.ISO_A4).setColorMode(PrintAttributes.COLOR_MODE_COLOR).build()
                     context.getSystemService(PrintManager::class.java).print(doc.fileName(shop), ShopPrintAdapter(doc.fileName(shop), sheet(context, shop, doc)), attributes)
-                }.onFailure { vm.toast("L'impression n'est pas disponible sur ce téléphone : enregistre le PDF.", success = false) }
+                }.onFailure { vm.toast(tr("L'impression n'est pas disponible sur ce téléphone : enregistre le PDF."), success = false) }
             }
         },
         onReply = { sendToWhatsApp(context, ShopReplies.direct(it.text, LocalDateTime.now()), vm) },
@@ -258,7 +259,7 @@ fun ShopTool(vm: MainViewModel) {
             val merged = ShopReplies.merge(QuickReplyStore.load(context), mine)
             QuickReplyStore.save(context, merged)
             state = state.copy(repliesKept = true)
-            vm.toast("Rangées dans Réponses rapides")
+            vm.toast(tr("Rangées dans Réponses rapides"))
         },
     )
 
@@ -298,39 +299,39 @@ fun ColumnScope.ShopContent(state: ShopUiState, actions: ShopActions) {
 private fun ShopForm(state: ShopUiState, actions: ShopActions) {
     val shop = state.shop
     Card {
-        QrField("Nom de la boutique", shop.name, { actions.onShop(shop.copy(name = it)) }, placeholder = "Chez Lina", maxLength = 60)
-        QrField("Ce que tu proposes (facultatif)", shop.trade, { actions.onShop(shop.copy(trade = it)) }, placeholder = "Cuisine maison à emporter", maxLength = 90)
-        BlockLabel("Ta couleur")
+        QrField(tr("Nom de la boutique"), shop.name, { actions.onShop(shop.copy(name = it)) }, placeholder = tr("Chez Lina"), maxLength = 60)
+        QrField(tr("Ce que tu proposes (facultatif)"), shop.trade, { actions.onShop(shop.copy(trade = it)) }, placeholder = tr("Cuisine maison à emporter"), maxLength = 90)
+        BlockLabel(tr("Ta couleur"))
         ColorDots(shop.color) { actions.onShop(shop.copy(color = it)) }
     }
     Card {
-        BlockLabel("WhatsApp de la boutique")
+        BlockLabel(tr("WhatsApp de la boutique"))
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             CountryButton(shop.country, state.countriesOpen, onClick = actions.onCountries)
-            QrField("Numéro", shop.number, { actions.onShop(shop.copy(number = it)) }, Modifier.weight(1f), KeyboardType.Phone, placeholder = "06 12 34 56 78", maxLength = 40)
+            QrField(tr("Numéro"), shop.number, { actions.onShop(shop.copy(number = it)) }, Modifier.weight(1f), KeyboardType.Phone, placeholder = "06 12 34 56 78", maxLength = 40)
         }
         AnimatedVisibility(state.countriesOpen, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
             CountryChips(shop.country) { actions.onShop(shop.copy(country = it)) }
         }
         NumberVerdict(DirectNumbers.parse(shop.number, shop.country))
-        BlockLabel("Tes clients t'écrivent surtout pour")
+        BlockLabel(tr("Tes clients t'écrivent surtout pour"))
         OptionChips(ShopCall.entries, shop.call, { it.label }, { actions.onShop(shop.copy(call = it)) })
-        Hint("En scannant ton code, ils trouvent déjà écrit : « ${shop.call.greeting} »")
+        Hint(tr("En scannant ton code, ils trouvent déjà écrit : « {0} »", shop.call.greeting))
         AnimatedVisibility(shop.ready != null, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                MiniAction("Envoyer mon lien", Icons.Rounded.Share, onClick = actions.onShareLink)
-                MiniAction("Copier", Icons.Rounded.ContentCopy, onClick = actions.onCopyLink)
+                MiniAction(tr("Envoyer mon lien"), Icons.Rounded.Share, onClick = actions.onShareLink)
+                MiniAction(tr("Copier"), Icons.Rounded.ContentCopy, onClick = actions.onCopyLink)
             }
         }
     }
     Card {
-        QrField("Horaires (facultatif)", shop.hours, { actions.onShop(shop.copy(hours = it)) }, singleLine = false, placeholder = "Mardi à samedi : 11h à 21h\nDimanche : 11h à 15h", maxLength = 400)
-        QrField("Adresse (facultatif)", shop.address, { actions.onShop(shop.copy(address = it)) }, singleLine = false, placeholder = "3 rue Haute, 69001 Lyon", maxLength = 200)
+        QrField(tr("Horaires (facultatif)"), shop.hours, { actions.onShop(shop.copy(hours = it)) }, singleLine = false, placeholder = tr("Mardi à samedi : 11h à 21h\nDimanche : 11h à 15h"), maxLength = 400)
+        QrField(tr("Adresse (facultatif)"), shop.address, { actions.onShop(shop.copy(address = it)) }, singleLine = false, placeholder = tr("3 rue Haute, 69001 Lyon"), maxLength = 200)
     }
     if (state.named) {
-        MainButton("Voir mon affiche", icon = Icons.Rounded.Print, onClick = { actions.onTab(ShopTab.PRINT) })
+        MainButton(tr("Voir mon affiche"), icon = Icons.Rounded.Print, onClick = { actions.onTab(ShopTab.PRINT) })
     }
-    Hint("Tout reste sur ce téléphone. Seul ton numéro est dans le lien, pour que tes clients puissent t'écrire.", modifier = Modifier.padding(horizontal = 8.dp))
+    Hint(tr("Tout reste sur ce téléphone. Seul ton numéro est dans le lien, pour que tes clients puissent t'écrire."), modifier = Modifier.padding(horizontal = 8.dp))
 }
 
 @Composable
@@ -340,17 +341,17 @@ private fun MenuForm(state: ShopUiState, actions: ShopActions) {
     Card {
         MenuField(shop.menu) { actions.onShop(shop.copy(menu = it)) }
         if (shop.menu.isBlank()) {
-            MiniAction("Partir d'un exemple", Icons.Rounded.PlaylistAdd) { actions.onShop(shop.copy(menu = ShopMenu.EXAMPLE)) }
+            MiniAction(tr("Partir d'un exemple"), Icons.Rounded.PlaylistAdd) { actions.onShop(shop.copy(menu = ShopMenu.EXAMPLE)) }
         }
-        Hint("Une ligne par article, le prix à la fin. Une ligne sans prix sous un article le décrit ; après une ligne vide, ou finie par « : », c'est une rubrique.")
+        Hint(tr("Une ligne par article, le prix à la fin. Une ligne sans prix sous un article le décrit ; après une ligne vide, ou finie par « : », c'est une rubrique."))
     }
     AnimatedVisibility(sections.isNotEmpty(), enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Card {
-                BlockLabel("Gulp a compris : ${ShopMenu.count(sections)}")
+                BlockLabel(tr("Gulp a compris : {0}", ShopMenu.count(sections)))
                 MenuCard(sections, shop.color)
             }
-            MainButton("Voir le menu imprimé", icon = Icons.Rounded.Print, onClick = { actions.onDoc(ShopDoc.MENU); actions.onTab(ShopTab.PRINT) })
+            MainButton(tr("Voir le menu imprimé"), icon = Icons.Rounded.Print, onClick = { actions.onDoc(ShopDoc.MENU); actions.onTab(ShopTab.PRINT) })
         }
     }
 }
@@ -363,22 +364,22 @@ private fun PrintPage(state: ShopUiState, actions: ShopActions) {
         OptionChips(ShopDoc.entries, state.doc, { it.label }, actions.onDoc)
         if (missing != null) {
             Hint(missing)
-            MiniAction(if (state.named) "Écrire mon menu" else "Remplir ma boutique", Icons.Rounded.Check) { actions.onTab(if (state.named) ShopTab.MENU else ShopTab.SHOP) }
+            MiniAction(if (state.named) tr("Écrire mon menu") else tr("Remplir ma boutique"), Icons.Rounded.Check) { actions.onTab(if (state.named) ShopTab.MENU else ShopTab.SHOP) }
         } else {
             PrinterPreview(state.preview?.takeIf { it.doc == state.doc })
-            BlockLabel("Style")
+            BlockLabel(tr("Style"))
             OptionChips(ShopStyle.entries, shop.style, { it.label }, { actions.onShop(shop.copy(style = it)) })
-            BlockLabel("Couleur")
+            BlockLabel(tr("Couleur"))
             ColorDots(shop.color) { actions.onShop(shop.copy(color = it)) }
         }
     }
     if (missing != null) return
-    if (shop.ready == null) Hint("Sans numéro WhatsApp, la feuille n'a pas de QR code : ajoute-le dans « Boutique ».", modifier = Modifier.padding(horizontal = 8.dp))
-    if (shop.style == ShopStyle.CHALK) Hint("L'ardoise couvre toute la page d'encre : plus jolie envoyée ou affichée sur un écran.", modifier = Modifier.padding(horizontal = 8.dp))
-    MainButton("Imprimer", icon = Icons.Rounded.Print, subtitle = "Page A4", enabled = !state.busy, onClick = actions.onPrint)
+    if (shop.ready == null) Hint(tr("Sans numéro WhatsApp, la feuille n'a pas de QR code : ajoute-le dans « Boutique »."), modifier = Modifier.padding(horizontal = 8.dp))
+    if (shop.style == ShopStyle.CHALK) Hint(tr("L'ardoise couvre toute la page d'encre : plus jolie envoyée ou affichée sur un écran."), modifier = Modifier.padding(horizontal = 8.dp))
+    MainButton(tr("Imprimer"), icon = Icons.Rounded.Print, subtitle = tr("Page A4"), enabled = !state.busy, onClick = actions.onPrint)
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        SideButton("Garder le PDF", Icons.Rounded.Download, Modifier.weight(1f)) { actions.onPdf() }
-        SideButton("Envoyer l'image", Icons.Rounded.Share, Modifier.weight(1f)) { actions.onPictures() }
+        SideButton(tr("Garder le PDF"), Icons.Rounded.Download, Modifier.weight(1f)) { actions.onPdf() }
+        SideButton(tr("Envoyer l'image"), Icons.Rounded.Share, Modifier.weight(1f)) { actions.onPictures() }
     }
     if (state.saved.isNotEmpty()) SendTo(state.saved)
 }
@@ -387,21 +388,21 @@ private fun PrintPage(state: ShopUiState, actions: ShopActions) {
 private fun RepliesPage(state: ShopUiState, actions: ShopActions) {
     if (!state.named) {
         Card {
-            Hint("Donne d'abord un nom à ta boutique.")
-            MiniAction("Remplir ma boutique", Icons.Rounded.Check) { actions.onTab(ShopTab.SHOP) }
+            Hint(tr("Donne d'abord un nom à ta boutique."))
+            MiniAction(tr("Remplir ma boutique"), Icons.Rounded.Check) { actions.onTab(ShopTab.SHOP) }
         }
         return
     }
     val replies = remember(state.shop) { ShopReplies.of(state.shop) }
     ReplyBubbles(replies.map { it to ShopReplies.direct(it.text, state.now) }, state.shop.color, actions.onReply)
     MainButton(
-        if (state.repliesKept) "Rangées dans Réponses rapides" else "Garder ces ${replies.size} réponses",
+        if (state.repliesKept) tr("Rangées dans Réponses rapides") else tr("Garder ces {0} réponses", replies.size),
         icon = if (state.repliesKept) Icons.Rounded.Check else Icons.Rounded.PlaylistAdd,
-        subtitle = if (state.repliesKept) null else "Dans l'outil Réponses rapides",
+        subtitle = if (state.repliesKept) null else tr("Dans l'outil Réponses rapides"),
         enabled = !state.repliesKept,
         onClick = actions.onKeepReplies,
     )
-    Hint("Touche une réponse pour l'envoyer. Dans Réponses rapides, Gulp te demandera aussi le prénom du client.", modifier = Modifier.padding(horizontal = 8.dp))
+    Hint(tr("Touche une réponse pour l'envoyer. Dans Réponses rapides, Gulp te demandera aussi le prénom du client."), modifier = Modifier.padding(horizontal = 8.dp))
 }
 
 @Composable

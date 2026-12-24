@@ -1,5 +1,7 @@
 package com.powermaxv2.ytdownloader.core.bill
 
+import com.powermaxv2.ytdownloader.core.i18n.Lang
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import kotlin.math.max
 
 // Partage d'addition: a restaurant bill split between friends. Pure Kotlin (no Android), so it is tested on the JVM.
@@ -43,10 +45,10 @@ data class Share(val name: String, val baseCents: Long, val tipCents: Long, val 
 
 /** Why a bill cannot be split yet. */
 enum class BillProblem(val message: String) {
-    NO_TOTAL("Écris le montant de l'addition."),
-    NO_DINERS("Ajoute au moins une personne."),
-    OWN_TOO_BIG("Les commandes perso dépassent l'addition."),
-    NOBODY_SHARES("Le reste n'est partagé par personne : donne au moins une part à quelqu'un."),
+    NO_TOTAL(tr("Écris le montant de l'addition.")),
+    NO_DINERS(tr("Ajoute au moins une personne.")),
+    OWN_TOO_BIG(tr("Les commandes perso dépassent l'addition.")),
+    NOBODY_SHARES(tr("Le reste n'est partagé par personne : donne au moins une part à quelqu'un.")),
 }
 
 /** The split of a [Bill]: the shares, in the order of the diners, or the [problem] that stops it. */
@@ -144,7 +146,7 @@ object BillSplitter {
     // MARK: - Text
 
     /** "Léa", or "Personne 3" for a name left blank. */
-    fun displayName(name: String, index: Int): String = name.trim().ifEmpty { "Personne ${index + 1}" }
+    fun displayName(name: String, index: Int): String = name.trim().ifEmpty { tr("Personne {0}", index + 1) }
 
     /** Reads "86", "86,5", "86.50", "1 234,90 €" → cents; null when it is not an amount. */
     fun parseAmount(text: String): Long? {
@@ -163,7 +165,7 @@ object BillSplitter {
         val sign = if (cents < 0) "-" else ""
         val abs = kotlin.math.abs(cents)
         val units = (abs / 100).toString().reversed().chunked(3).joinToString(" ").reversed()
-        val number = "$units,${(abs % 100).toString().padStart(2, '0')}"
+        val number = "$units${Lang.decimal}${(abs % 100).toString().padStart(2, '0')}"
         return if (currency.suffix) "$sign$number ${currency.symbol}" else "$sign${currency.symbol}$number"
     }
 
@@ -186,16 +188,16 @@ object BillSplitter {
         val tip = split.tipCents
         lines += if (tip > 0) {
             val label = (bill.tip as? Tip.Percent)?.takeIf { !bill.roundUp }?.let { " ${it.percent} %" }.orEmpty()
-            "🧾 Addition : ${format(split.totalCents, c)} + pourboire$label ${format(tip, c)} = ${format(split.grandCents, c)}"
+            tr("🧾 Addition : {0} + pourboire{1} {2} = {3}", format(split.totalCents, c), label, format(tip, c), format(split.grandCents, c))
         } else {
-            "🧾 Addition : ${format(split.totalCents, c)}"
+            tr("🧾 Addition : {0}", format(split.totalCents, c))
         }
         lines += ""
         split.shares.forEachIndexed { i, share ->
             val d = bill.diners[i]
             val notes = listOfNotNull(
-                partsText(d.halves).takeIf { d.halves != 2 }?.let { if (d.halves <= 2) "$it part" else "$it parts" },
-                d.ownCents.takeIf { it > 0 }?.let { "dont ${format(it, c)} perso" },
+                partsText(d.halves).takeIf { d.halves != 2 }?.let { if (d.halves <= 2) tr("{0} part", it) else tr("{0} parts", it) },
+                d.ownCents.takeIf { it > 0 }?.let { tr("dont {0} perso", format(it, c)) },
             )
             val note = if (notes.isEmpty()) "" else " (${notes.joinToString(", ")})"
             lines += "• ${displayName(share.name, i)} : ${format(share.cents, c)}$note"
@@ -203,7 +205,7 @@ object BillSplitter {
         val back = paybacks(bill, split)
         if (back.isNotEmpty()) {
             lines += ""
-            lines += "💸 ${back.first().to} a tout payé :"
+            lines += tr("💸 {0} a tout payé :", back.first().to)
             back.forEach { lines += "${it.from} → ${it.to} : ${format(it.cents, c)}" }
         }
         return lines.joinToString("\n")

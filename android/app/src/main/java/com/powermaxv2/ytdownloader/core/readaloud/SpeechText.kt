@@ -1,6 +1,7 @@
 package com.powermaxv2.ytdownloader.core.readaloud
 
 import com.powermaxv2.ytdownloader.core.files.SafeNames
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import java.nio.ByteBuffer
 import java.nio.charset.CharacterCodingException
 import java.nio.charset.Charset
@@ -14,13 +15,13 @@ import kotlin.math.roundToInt
 
 /** What kind of file the text comes from; null from [SpeechText.kindOf] = not readable by this tool. */
 enum class SpeechSource(val label: String) {
-    TEXT("Texte"),
+    TEXT(tr("Texte")),
     MARKDOWN("Markdown"),
-    SUBTITLES("Sous-titres"),
-    HTML("Page web"),
+    SUBTITLES(tr("Sous-titres")),
+    HTML(tr("Page web")),
     DOCX("Word"),
     ODT("OpenDocument"),
-    EPUB("Livre EPUB"),
+    EPUB(tr("Livre EPUB")),
     PDF("PDF"),
 }
 
@@ -45,7 +46,7 @@ object SpeechText {
     /** Characters read per second at speed ×1 (French, phone voices). */
     private const val CHARS_PER_SECOND = 14.5
 
-    const val SAMPLE = "Bonjour ! Je suis la voix de ton téléphone. Colle un texte ou ouvre un fichier, et je te le lis à voix haute, phrase par phrase."
+    val SAMPLE = tr("Bonjour ! Je suis la voix de ton téléphone. Colle un texte ou ouvre un fichier, et je te le lis à voix haute, phrase par phrase.")
 
     // MARK: - Kinds
 
@@ -355,8 +356,8 @@ object SpeechText {
 
     /** "Mon document (lu).m4a" for a text from "Mon document.pdf"; "Texte lu.m4a" for a typed one. */
     fun outputName(sourceName: String?, ext: String): String {
-        val base = sourceName?.let { SafeNames.baseOf(it) }?.takeIf { it.isNotBlank() }?.let { "$it (lu)" } ?: "Texte lu"
+        val base = sourceName?.let { SafeNames.baseOf(it) }?.takeIf { it.isNotBlank() }?.let { tr("{0} (lu)", it) } ?: tr("Texte lu")
         // withExtension drops what follows the last dot: a stand-in extension keeps "v1.2 (lu)" whole.
-        return SafeNames.withExtension(SafeNames.sanitize(base, "Texte lu") + ".x", ext)
+        return SafeNames.withExtension(SafeNames.sanitize(base, tr("Texte lu")) + ".x", ext)
     }
 }

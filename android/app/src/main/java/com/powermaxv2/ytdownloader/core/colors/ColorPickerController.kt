@@ -12,6 +12,7 @@ import com.powermaxv2.ytdownloader.core.files.FileKind
 import com.powermaxv2.ytdownloader.core.files.FileTooLarge
 import com.powermaxv2.ytdownloader.core.files.UnsupportedSource
 import com.powermaxv2.ytdownloader.core.files.WorkDir
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -88,17 +89,17 @@ class ColorPickerController(private val context: Context, private val scope: Cor
             } catch (e: CancellationException) {
                 throw e
             } catch (e: SecurityException) {
-                unsupported("Android a refusé l'accès : choisis la photo à nouveau.")
+                unsupported(tr("Android a refusé l'accès : choisis la photo à nouveau."))
             } catch (e: FileTooLarge) {
-                unsupported(e.message ?: "Photo trop volumineuse.")
+                unsupported(e.message ?: tr("Photo trop volumineuse."))
             } catch (e: UnsupportedSource) {
-                unsupported(e.message ?: "Cette photo ne peut pas être ouverte.")
+                unsupported(e.message ?: tr("Cette photo ne peut pas être ouverte."))
             } catch (e: ConversionError) {
-                unsupported(e.message ?: "Photo illisible.")
+                unsupported(e.message ?: tr("Photo illisible."))
             } catch (e: OutOfMemoryError) {
-                unsupported("Pas assez de mémoire pour cette photo.")
+                unsupported(tr("Pas assez de mémoire pour cette photo."))
             } catch (e: Exception) {
-                unsupported(e.message ?: "Impossible de lire cette photo.")
+                unsupported(e.message ?: tr("Impossible de lire cette photo."))
             }
             _state.update { next.copy(kept = it.kept) }
         }
@@ -110,7 +111,7 @@ class ColorPickerController(private val context: Context, private val scope: Cor
         val info = FileIntake.describe(context, uri)
         val head = runCatching { FileIntake.readHead(context, uri) }.getOrDefault(ByteArray(0))
         if (FileKind.detect(info.name, info.mime, head) != FileKind.IMAGE) {
-            throw ConversionError("« ${info.name} » n'est pas une photo. Choisis un JPG, PNG, WebP ou HEIC.")
+            throw ConversionError(tr("« {0} » n'est pas une photo. Choisis un JPG, PNG, WebP ou HEIC.", info.name))
         }
         val dir = WorkDir.create(context)
         try {
@@ -164,18 +165,18 @@ class ColorPickerController(private val context: Context, private val scope: Cor
                 val card = PaletteCard.draw(photo.bitmap, current.palette)
                 val file = FileIntake.uniqueFile(dir, PaletteCard.outputName(photo.name))
                 file.outputStream().use { out ->
-                    if (!card.compress(Bitmap.CompressFormat.PNG, 100, out)) throw ConversionError("Impossible d'écrire l'image.")
+                    if (!card.compress(Bitmap.CompressFormat.PNG, 100, out)) throw ConversionError(tr("Impossible d'écrire l'image."))
                 }
                 card.recycle()
                 saved = MediaExporter.export(context, file, ToolRegistry.COLOR_PICKER)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: SecurityException) {
-                error = "Android a refusé l'enregistrement : autorise le stockage et réessaie."
+                error = tr("Android a refusé l'enregistrement : autorise le stockage et réessaie.")
             } catch (e: OutOfMemoryError) {
-                error = "Pas assez de mémoire pour dessiner la palette."
+                error = tr("Pas assez de mémoire pour dessiner la palette.")
             } catch (e: Throwable) {
-                error = e.message ?: "L'enregistrement a échoué."
+                error = e.message ?: tr("L'enregistrement a échoué.")
             } finally {
                 dir?.let { withContext(NonCancellable) { WorkDir.delete(context, it) } }
             }

@@ -70,6 +70,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.powermaxv2.ytdownloader.core.Skin
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.recorder.Memos
 import com.powermaxv2.ytdownloader.core.recorder.RecPhase
 import com.powermaxv2.ytdownloader.ui.LocalAccent
@@ -107,8 +108,8 @@ internal fun RecordButton(phase: RecPhase, level: Float, onClick: () -> Unit, mo
     val spin = transition.animateFloat(0f, 360f, infiniteRepeatable(tween(6_000, easing = LinearEasing)), label = "recSpin")
     val breathe = transition.animateFloat(0.96f, 1.04f, infiniteRepeatable(tween(1_400, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "recBreathe")
     val label = when (phase) {
-        RecPhase.IDLE -> "Enregistrer"
-        else -> "Arrêter et garder"
+        RecPhase.IDLE -> tr("Enregistrer")
+        else -> tr("Arrêter et garder")
     }
     val base = modifier
         .semantics(mergeDescendants = true) {
@@ -424,7 +425,7 @@ internal fun PlayButton(playing: Boolean, onClick: () -> Unit, modifier: Modifie
             .size(46.dp)
             .semantics(mergeDescendants = true) {
                 role = Role.Button
-                contentDescription = if (playing) "Pause" else "Écouter"
+                contentDescription = if (playing) tr("Pause") else tr("Écouter")
             }
             .bounceClick(pressedScale = 0.85f, onClick = onClick)
             .clip(shape)
@@ -530,13 +531,13 @@ internal fun EmptyMemos(modifier: Modifier = Modifier) {
         }
         Spacer(Modifier.height(6.dp))
         Text(
-            recText("Aucun mémo pour l'instant"),
+            recText(tr("Aucun mémo pour l'instant")),
             color = Palette.TextPrimary,
             fontSize = 16.sp,
             fontWeight = FontWeight.Bold,
         )
         Text(
-            recText("Touche le bouton rouge, parle, puis touche-le encore."),
+            recText(tr("Touche le bouton rouge, parle, puis touche-le encore.")),
             color = Palette.TextSecondary,
             fontSize = 13.sp,
         )

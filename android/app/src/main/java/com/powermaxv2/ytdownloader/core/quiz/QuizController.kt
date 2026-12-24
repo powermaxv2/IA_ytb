@@ -9,6 +9,7 @@ import com.powermaxv2.ytdownloader.core.SavedFile
 import com.powermaxv2.ytdownloader.core.chat.ChatExport
 import com.powermaxv2.ytdownloader.core.chat.ChatPhase
 import com.powermaxv2.ytdownloader.core.files.WorkDir
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -115,7 +116,7 @@ class QuizController(
                 } catch (e: OutOfMemoryError) {
                     QuizUiState(QuizPhase.Failed(ChatExport.TOO_BIG))
                 } catch (e: Exception) {
-                    QuizUiState(QuizPhase.Failed("Impossible de lire ce fichier."))
+                    QuizUiState(QuizPhase.Failed(tr("Impossible de lire ce fichier.")))
                 }
             }
             _state.update { next.copy(wanted = it.wanted, timer = it.timer) }
@@ -223,11 +224,11 @@ class QuizController(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: SecurityException) {
-                error = "Android a refusé l'enregistrement : autorise le stockage et réessaie."
+                error = tr("Android a refusé l'enregistrement : autorise le stockage et réessaie.")
             } catch (e: OutOfMemoryError) {
-                error = "Pas assez de mémoire pour dessiner le classement."
+                error = tr("Pas assez de mémoire pour dessiner le classement.")
             } catch (e: Exception) {
-                error = e.message ?: "L'enregistrement a échoué."
+                error = e.message ?: tr("L'enregistrement a échoué.")
             }
             _state.update { it.copy(exporting = false, saved = saved) }
             onDone(saved, error)
@@ -265,7 +266,7 @@ class QuizController(
             try {
                 val card = QuizCard.draw(context, game, colors)
                 val file = File(dir, QuizCard.FILE_NAME)
-                file.outputStream().use { if (!card.compress(Bitmap.CompressFormat.PNG, 100, it)) throw IOException("Impossible d'écrire l'image.") }
+                file.outputStream().use { if (!card.compress(Bitmap.CompressFormat.PNG, 100, it)) throw IOException(tr("Impossible d'écrire l'image.")) }
                 card.recycle()
                 MediaExporter.export(context, file, ToolRegistry.CHAT_QUIZ)
             } finally {

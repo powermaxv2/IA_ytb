@@ -2,6 +2,7 @@ package com.powermaxv2.ytdownloader.core.course
 
 import android.content.Context
 import com.powermaxv2.ytdownloader.R
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.voice.VoiceText
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import com.tom_roush.pdfbox.pdmodel.PDDocument
@@ -50,7 +51,7 @@ class CoursePdf(private val regular: () -> InputStream, private val bold: () -> 
             val summary = moments.size > 1
             val front = Flow(fonts)
             front.y = MARGIN + 8f
-            front.line("MES COURS EN TEXTE", KICKER, accent = true)
+            front.line(tr("MES COURS EN TEXTE"), KICKER, accent = true)
             front.y += 6f
             front.block(info.title, TITLE)
             front.y += 4f
@@ -70,7 +71,7 @@ class CoursePdf(private val regular: () -> InputStream, private val bold: () -> 
             val links = ArrayList<Triple<Int, Float, Int>>()
             if (summary) {
                 front.need(60f)
-                front.line("Sommaire", HEADING)
+                front.line(tr("Sommaire"), HEADING)
                 front.y += 6f
                 // Its length does not depend on the page numbers: laid out once to count, once to write.
                 val probe = Flow(fonts, front.sheets.size, front.y)
@@ -120,7 +121,7 @@ class CoursePdf(private val regular: () -> InputStream, private val bold: () -> 
 
     private fun footer(fonts: Fonts, title: String, page: Int, pages: Int): List<Piece> {
         val y = PAGE_H - 34f
-        val number = "page $page / $pages"
+        val number = tr("page {0} / {1}", page, pages)
         val room = PAGE_W - 2 * MARGIN - fonts.width(number, SMALL) - 20f
         var name = title
         while (name.length > 1 && fonts.width("$name…", SMALL) > room) name = name.dropLast(1)

@@ -55,6 +55,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.powermaxv2.ytdownloader.core.Skin
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.styled.ShownText
 import com.powermaxv2.ytdownloader.core.styled.StyledText
 import com.powermaxv2.ytdownloader.core.styled.StyledVariant
@@ -179,7 +180,7 @@ internal fun VariantCard(variant: StyledVariant, copied: Boolean, index: Int, on
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Rounded.Check, contentDescription = null, tint = Palette.Success, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(4.dp))
-                        Text(skinText("Copié"), color = Palette.Success, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
+                        Text(skinText(tr("Copié")), color = Palette.Success, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
                     }
                 } else {
                     Spacer(Modifier.height(16.dp))
@@ -207,7 +208,7 @@ internal fun VariantCard(variant: StyledVariant, copied: Boolean, index: Int, on
             )
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            CardButton(if (copied) "Copié" else "Copier", if (copied) Icons.Rounded.Check else Icons.Rounded.ContentCopy, filled = false, Modifier.weight(1f), onCopy)
+            CardButton(if (copied) tr("Copié") else tr("Copier"), if (copied) Icons.Rounded.Check else Icons.Rounded.ContentCopy, filled = false, Modifier.weight(1f), onCopy)
             CardButton("WhatsApp", Icons.AutoMirrored.Rounded.Send, filled = true, Modifier.weight(1f), onShare)
         }
     }

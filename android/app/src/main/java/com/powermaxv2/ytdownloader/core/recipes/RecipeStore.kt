@@ -1,5 +1,6 @@
 package com.powermaxv2.ytdownloader.core.recipes
 
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.speed.SpeedPlan
 import com.powermaxv2.ytdownloader.core.watermark.Watermark
 import org.json.JSONArray
@@ -111,7 +112,7 @@ class RecipeStore(private val dir: File) {
 
     /** Throws [IOException] when the phone refuses the write (then the old file is intact). */
     fun save(recipes: List<Recipe>) {
-        if (!dir.isDirectory && !dir.mkdirs()) throw IOException("Dossier privé indisponible.")
+        if (!dir.isDirectory && !dir.mkdirs()) throw IOException(tr("Dossier privé indisponible."))
         val tmp = File(dir, "$FILE.tmp")
         tmp.outputStream().use {
             it.write(RecipeJson.encode(recipes).toByteArray())
@@ -119,7 +120,7 @@ class RecipeStore(private val dir: File) {
         }
         if (!tmp.renameTo(main)) {
             tmp.delete()
-            throw IOException("Écriture refusée.")
+            throw IOException(tr("Écriture refusée."))
         }
     }
 

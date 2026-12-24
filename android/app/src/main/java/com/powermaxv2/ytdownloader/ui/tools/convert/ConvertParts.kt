@@ -1,5 +1,6 @@
 package com.powermaxv2.ytdownloader.ui.tools.convert
 
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.ui.FitText
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -652,9 +653,9 @@ private fun FormatBadge(text: String, target: Boolean, modifier: Modifier = Modi
 private data class Limit(val title: String, val why: String)
 
 private val limits = listOf(
-    Limit("Word, Excel, PowerPoint ⇄ PDF", "Il faudrait embarquer une suite bureautique entière, des centaines de Mo."),
-    Limit("Fichiers protégés (DRM)", "Films et musiques loués ou achetés restent verrouillés : Gulp ne contourne pas les protections."),
-    Limit("Photos RAW", "Leur développement demande un logiciel photo spécialisé, bien trop lourd pour Gulp."),
+    Limit("Word, Excel, PowerPoint ⇄ PDF", tr("Il faudrait embarquer une suite bureautique entière, des centaines de Mo.")),
+    Limit(tr("Fichiers protégés (DRM)"), tr("Films et musiques loués ou achetés restent verrouillés : Gulp ne contourne pas les protections.")),
+    Limit(tr("Photos RAW"), tr("Leur développement demande un logiciel photo spécialisé, bien trop lourd pour Gulp.")),
 )
 
 /** Collapsible, honest card: what the converter does not do, and why. */
@@ -676,7 +677,7 @@ internal fun LimitsCard(modifier: Modifier = Modifier, initiallyOpen: Boolean = 
             Icon(Icons.Rounded.Info, contentDescription = null, tint = accent.start, modifier = Modifier.size(20.dp))
             Spacer(Modifier.width(10.dp))
             Text(
-                if (skin == Skin.TERMINAL) "CE QUE GULP NE CONVERTIT PAS" else "Ce que Gulp ne convertit pas",
+                if (skin == Skin.TERMINAL) tr("CE QUE GULP NE CONVERTIT PAS") else tr("Ce que Gulp ne convertit pas"),
                 color = Palette.TextPrimary,
                 fontSize = if (skin == Skin.TERMINAL) 13.sp else 15.sp,
                 fontWeight = FontWeight.Bold,
@@ -684,7 +685,7 @@ internal fun LimitsCard(modifier: Modifier = Modifier, initiallyOpen: Boolean = 
             )
             Icon(
                 Icons.Rounded.ExpandMore,
-                contentDescription = if (open) "Replier" else "Déplier",
+                contentDescription = if (open) tr("Replier") else tr("Déplier"),
                 tint = Palette.TextSecondary,
                 modifier = Modifier
                     .size(22.dp)
@@ -713,7 +714,7 @@ internal fun LimitsCard(modifier: Modifier = Modifier, initiallyOpen: Boolean = 
                     }
                 }
                 Text(
-                    "Gulp reste léger : il convertit ce que FFmpeg et Android, déjà présents dans l'app, savent faire.",
+                    tr("Gulp reste léger : il convertit ce que FFmpeg et Android, déjà présents dans l'app, savent faire."),
                     color = Palette.TextTertiary,
                     fontSize = 12.sp,
                     lineHeight = 16.sp,
@@ -727,12 +728,12 @@ internal fun LimitsCard(modifier: Modifier = Modifier, initiallyOpen: Boolean = 
 @Composable
 internal fun SupportedCard(modifier: Modifier = Modifier) {
     val rows = listOf(
-        Triple(FileKind.VIDEO, "Vidéo", "MP4 · MKV · WebM · MOV · AVI · GIF · le son seul"),
-        Triple(FileKind.AUDIO, "Son", "MP3 · M4A · Opus · OGG · FLAC · WAV"),
-        Triple(FileKind.IMAGE, "Photo", "JPG · PNG · WebP · BMP · TIFF · PDF"),
-        Triple(FileKind.PDF, "PDF", "Une image JPG ou PNG par page"),
-        Triple(FileKind.MARKDOWN, "Markdown", "Page HTML"),
-        Triple(FileKind.CSV, "CSV ⇄ JSON", "Tableaux et listes d'objets"),
+        Triple(FileKind.VIDEO, tr("Vidéo"), tr("MP4 · MKV · WebM · MOV · AVI · GIF · le son seul")),
+        Triple(FileKind.AUDIO, tr("Son"), "MP3 · M4A · Opus · OGG · FLAC · WAV"),
+        Triple(FileKind.IMAGE, tr("Photo"), "JPG · PNG · WebP · BMP · TIFF · PDF"),
+        Triple(FileKind.PDF, "PDF", tr("Une image JPG ou PNG par page")),
+        Triple(FileKind.MARKDOWN, "Markdown", tr("Page HTML")),
+        Triple(FileKind.CSV, "CSV ⇄ JSON", tr("Tableaux et listes d'objets")),
     )
     val skin = LocalSkin.current
     Column(
@@ -743,7 +744,7 @@ internal fun SupportedCard(modifier: Modifier = Modifier) {
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        BlockLabel("Ce que Gulp convertit")
+        BlockLabel(tr("Ce que Gulp convertit"))
         rows.forEachIndexed { index, (kind, title, targets) ->
             Row(
                 Modifier.staggeredEntrance(index, baseDelay = 260),

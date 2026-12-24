@@ -79,6 +79,7 @@ import com.powermaxv2.ytdownloader.App
 import com.powermaxv2.ytdownloader.core.EngineState
 import com.powermaxv2.ytdownloader.core.Fmt
 import com.powermaxv2.ytdownloader.core.Skin
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.ytplayer.StreamOption
 import com.powermaxv2.ytdownloader.core.ytplayer.VideoChapter
 import com.powermaxv2.ytdownloader.core.ytplayer.WatchHistoryEntry
@@ -103,9 +104,9 @@ import com.powermaxv2.ytdownloader.ui.tools.convert.OptionChips
 import com.powermaxv2.ytdownloader.ui.tools.convert.SideButton
 import com.powermaxv2.ytdownloader.ui.tools.convert.toolCard
 
-const val YT_PLAYER_TITLE = "Lecteur YouTube"
+val YT_PLAYER_TITLE = tr("Lecteur YouTube")
 const val YT_PLAYER_COMMAND = "watch"
-const val YT_PLAYER_SUBTITLE = "Cherche une vidéo ou colle un lien YouTube : lis-la directement dans Gulp, sans compte."
+val YT_PLAYER_SUBTITLE = tr("Cherche une vidéo ou colle un lien YouTube : lis-la directement dans Gulp, sans compte.")
 
 /** Callbacks of the Lecteur YouTube screen; all default to no-op for screenshot tests. */
 data class YouTubePlayerActions(
@@ -172,7 +173,7 @@ fun YouTubePlayerTool(vm: MainViewModel) {
         onPaste = {
             val text = clipboard.getText()?.text?.trim()
             if (text.isNullOrEmpty()) {
-                vm.toast("Le presse-papiers est vide", success = false)
+                vm.toast(tr("Le presse-papiers est vide"), success = false)
             } else {
                 focus.clearFocus()
                 controller.submit(text)
@@ -190,7 +191,7 @@ fun YouTubePlayerTool(vm: MainViewModel) {
         onRemoveHistory = controller::removeHistoryEntry,
         onClearHistory = {
             controller.clearHistory()
-            vm.toast("Historique effacé")
+            vm.toast(tr("Historique effacé"))
         },
         onSelectStream = { option ->
             val pos = bridge?.positionMs ?: activeVideo?.initialPositionMs ?: 0L
@@ -212,15 +213,15 @@ fun YouTubePlayerTool(vm: MainViewModel) {
         },
         onCopyLink = { video ->
             clipboard.setText(AnnotatedString(video.watchUrl))
-            vm.toast("Lien YouTube copié")
+            vm.toast(tr("Lien YouTube copié"))
         },
         onShareLink = { video ->
             val intent = Intent(Intent.ACTION_SEND)
                 .setType("text/plain")
                 .putExtra(Intent.EXTRA_SUBJECT, video.title)
                 .putExtra(Intent.EXTRA_TEXT, "${video.title}\n${video.watchUrl}")
-            runCatching { context.startActivity(Intent.createChooser(intent, "Partager la vidéo")) }
-                .onFailure { vm.toast("Partage impossible", success = false) }
+            runCatching { context.startActivity(Intent.createChooser(intent, tr("Partager la vidéo"))) }
+                .onFailure { vm.toast(tr("Partage impossible"), success = false) }
         },
         onCancelOrBack = controller::cancelOrBack,
     )
@@ -292,7 +293,7 @@ fun YouTubePlayerContent(
                 modifier = Modifier.size(16.dp),
             )
             Text(
-                "Préparation du moteur YouTube…",
+                tr("Préparation du moteur YouTube…"),
                 color = Palette.TextSecondary,
                 fontSize = 13.sp,
             )
@@ -318,26 +319,26 @@ fun YouTubePlayerContent(
                     }
                 }
                 WatchPhase.SEARCHING -> LoadingVideoCard(
-                    title = "Recherche sur YouTube…",
-                    subtitle = state.loadingTitle?.let { "« $it »" },
+                    title = tr("Recherche sur YouTube…"),
+                    subtitle = state.loadingTitle?.let { tr("« {0} »", it) },
                     onCancel = actions.onCancelOrBack,
                 )
                 WatchPhase.LOADING_VIDEO -> LoadingVideoCard(
-                    title = "Chargement de la vidéo…",
+                    title = tr("Chargement de la vidéo…"),
                     subtitle = state.loadingTitle,
                     onCancel = actions.onCancelOrBack,
                 )
                 WatchPhase.ERROR -> {
                     ToolErrorCard(
-                        message = state.error ?: "Impossible d'ouvrir cette vidéo YouTube.",
-                        title = "Lecture interrompue",
+                        message = state.error ?: tr("Impossible d'ouvrir cette vidéo YouTube."),
+                        title = tr("Lecture interrompue"),
                     )
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         if (state.query.isNotBlank()) {
-                            MainButton("Réessayer", Modifier.weight(1f), icon = Icons.Rounded.Refresh, onClick = actions.onSubmit)
+                            MainButton(tr("Réessayer"), Modifier.weight(1f), icon = Icons.Rounded.Refresh, onClick = actions.onSubmit)
                         }
                         if (state.results.isNotEmpty()) {
-                            SideButton("Résultats", Icons.AutoMirrored.Rounded.ArrowBack, Modifier.weight(1f), onClick = actions.onCancelOrBack)
+                            SideButton(tr("Résultats"), Icons.AutoMirrored.Rounded.ArrowBack, Modifier.weight(1f), onClick = actions.onCancelOrBack)
                         }
                     }
                     if (state.history.isNotEmpty()) {
@@ -391,7 +392,7 @@ fun YouTubePlayerContent(
                         if (others.isNotEmpty()) {
                             SearchResultsList(
                                 results = others,
-                                header = "Autres résultats",
+                                header = tr("Autres résultats"),
                                 onOpen = actions.onOpenResult,
                             )
                         }
@@ -425,7 +426,7 @@ private fun SearchAndLinkCard(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        BlockLabel("Lien ou recherche YouTube")
+        BlockLabel(tr("Lien ou recherche YouTube"))
         Row(
             Modifier
                 .fillMaxWidth()
@@ -445,7 +446,7 @@ private fun SearchAndLinkCard(
             Box(Modifier.weight(1f)) {
                 if (query.isEmpty()) {
                     Text(
-                        if (skin == Skin.TERMINAL) "LIEN YOUTUBE OU RECHERCHE..." else "Lien YouTube ou recherche…",
+                        if (skin == Skin.TERMINAL) tr("LIEN YOUTUBE OU RECHERCHE...") else tr("Lien YouTube ou recherche…"),
                         color = Palette.TextTertiary,
                         fontSize = 14.sp,
                         maxLines = 1,
@@ -470,7 +471,7 @@ private fun SearchAndLinkCard(
             if (query.isNotEmpty()) {
                 Icon(
                     Icons.Rounded.Close,
-                    contentDescription = "Effacer",
+                    contentDescription = tr("Effacer"),
                     tint = Palette.TextSecondary,
                     modifier = Modifier
                         .size(20.dp)
@@ -484,13 +485,13 @@ private fun SearchAndLinkCard(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             SideButton(
-                text = "Coller",
+                text = tr("Coller"),
                 icon = Icons.Rounded.ContentPaste,
                 modifier = Modifier.weight(0.9f),
                 onClick = onPaste,
             )
             MainButton(
-                text = if (query.contains("youtu", ignoreCase = true)) "Regarder" else "Chercher",
+                text = if (query.contains("youtu", ignoreCase = true)) tr("Regarder") else tr("Chercher"),
                 icon = if (query.contains("youtu", ignoreCase = true)) Icons.Rounded.PlayArrow else Icons.Rounded.Search,
                 enabled = !busy && query.isNotBlank(),
                 modifier = Modifier.weight(1.3f),
@@ -526,21 +527,21 @@ private fun IdleGuideCard() {
             }
             Column {
                 Text(
-                    if (terminal) "VISIONNER DANS GULP" else "Regarde YouTube ici",
+                    if (terminal) tr("VISIONNER DANS GULP") else tr("Regarde YouTube ici"),
                     color = Palette.TextPrimary,
                     fontSize = 15.5.sp,
                     fontWeight = FontWeight.Bold,
                 )
                 Text(
-                    "Sans compte · Qualité & vitesse au choix · Plein écran",
+                    tr("Sans compte · Qualité & vitesse au choix · Plein écran"),
                     color = Palette.TextSecondary,
                     fontSize = 12.5.sp,
                 )
             }
         }
-        GuideStep("1", "Tape un sujet ou une chaîne pour chercher sur YouTube, ou colle directement un lien YouTube / Short.")
-        GuideStep("2", "Choisis la qualité (jusqu'en 4K ou Audio seul), règle la vitesse et passe en plein écran paysage.")
-        GuideStep("3", "Envie de garder la vidéo ? Le bouton Télécharger l'envoie en un geste dans le Téléchargeur.")
+        GuideStep("1", tr("Tape un sujet ou une chaîne pour chercher sur YouTube, ou colle directement un lien YouTube / Short."))
+        GuideStep("2", tr("Choisis la qualité (jusqu'en 4K ou Audio seul), règle la vitesse et passe en plein écran paysage."))
+        GuideStep("3", tr("Envie de garder la vidéo ? Le bouton Télécharger l'envoie en un geste dans le Téléchargeur."))
     }
 }
 
@@ -585,7 +586,7 @@ private fun LoadingVideoCard(
         subtitle?.takeIf { it.isNotBlank() }?.let {
             Text(it, color = Palette.TextSecondary, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
-        SideButton("Annuler", Icons.Rounded.Close, onClick = onCancel)
+        SideButton(tr("Annuler"), Icons.Rounded.Close, onClick = onCancel)
     }
 }
 
@@ -606,7 +607,7 @@ private fun BackToResultsBar(count: Int, onClick: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = null, tint = accent.start, modifier = Modifier.size(16.dp))
-        Text("Retour aux $count résultats", color = accent.start, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+        Text(tr("Retour aux {0} résultats", count), color = accent.start, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 
@@ -651,10 +652,10 @@ private fun VideoMetaCard(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            ActionPill("Télécharger", Icons.Rounded.Download, highlighted = true, onClick = onDownload)
-            ActionPill("Copier", Icons.Rounded.ContentCopy, onClick = onCopy)
-            ActionPill("Partager", Icons.Rounded.Share, onClick = onShare)
-            ActionPill("Recharger", Icons.Rounded.Refresh, onClick = onReload)
+            ActionPill(tr("Télécharger"), Icons.Rounded.Download, highlighted = true, onClick = onDownload)
+            ActionPill(tr("Copier"), Icons.Rounded.ContentCopy, onClick = onCopy)
+            ActionPill(tr("Partager"), Icons.Rounded.Share, onClick = onShare)
+            ActionPill(tr("Recharger"), Icons.Rounded.Refresh, onClick = onReload)
         }
 
         video.description?.let { desc ->
@@ -668,9 +669,9 @@ private fun VideoMetaCard(
             ) {
                 Text(
                     if (terminal) {
-                        if (showDescription) "MASQUER DESCRIPTION" else "DESCRIPTION"
+                        if (showDescription) tr("MASQUER DESCRIPTION") else "DESCRIPTION"
                     } else {
-                        if (showDescription) "Masquer la description" else "Afficher la description"
+                        if (showDescription) tr("Masquer la description") else tr("Afficher la description")
                     },
                     color = LocalAccent.current.start,
                     fontSize = 13.sp,
@@ -752,7 +753,7 @@ private fun PlaybackOptionsCard(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        BlockLabel("Qualité")
+        BlockLabel(tr("Qualité"))
         OptionChips(
             options = streams,
             selected = selectedStream,
@@ -762,7 +763,7 @@ private fun PlaybackOptionsCard(
             onSelect = onSelectStream,
         )
         Spacer(Modifier.height(2.dp))
-        BlockLabel("Vitesse de lecture")
+        BlockLabel(tr("Vitesse de lecture"))
         OptionChips(
             options = YouTubeStreams.speedPresets,
             selected = selectedSpeed,
@@ -790,7 +791,7 @@ private fun ChaptersCard(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        BlockLabel("Chapitres (${chapters.size})")
+        BlockLabel(tr("Chapitres ({0})", chapters.size))
         chapters.forEachIndexed { idx, ch ->
             val active = idx == activeIdx
             val shape = RoundedCornerShape(LocalTokens.current.fieldRadius)
@@ -831,7 +832,7 @@ private fun ChaptersCard(
 @Composable
 private fun SearchResultsList(
     results: List<YouTubeSearchResult>,
-    header: String = "${results.size} vidéos trouvées",
+    header: String = tr("{0} vidéos trouvées", results.size),
     onOpen: (YouTubeSearchResult) -> Unit,
 ) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -863,9 +864,9 @@ private fun WatchHistoryCard(
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Rounded.History, contentDescription = null, tint = Palette.TextSecondary, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(6.dp))
-            BlockLabel("Récemment regardées", Modifier.weight(1f))
+            BlockLabel(tr("Récemment regardées"), Modifier.weight(1f))
             Text(
-                if (terminal) "EFFACER" else "Effacer",
+                if (terminal) tr("EFFACER") else tr("Effacer"),
                 color = LocalAccent.current.start,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -997,7 +998,7 @@ private fun VideoResultRow(
         if (onRemove != null) {
             Icon(
                 Icons.Rounded.DeleteOutline,
-                contentDescription = "Retirer de l'historique",
+                contentDescription = tr("Retirer de l'historique"),
                 tint = Palette.TextTertiary,
                 modifier = Modifier
                     .size(20.dp)

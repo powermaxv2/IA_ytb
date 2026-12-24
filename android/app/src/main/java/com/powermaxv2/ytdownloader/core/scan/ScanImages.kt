@@ -6,6 +6,7 @@ import android.graphics.Color
 import android.graphics.Matrix
 import android.graphics.Paint
 import com.powermaxv2.ytdownloader.core.convert.ConversionError
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import java.io.ByteArrayOutputStream
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -36,7 +37,7 @@ object ScanImages {
         val src = q.points.flatMap { listOf(it.x * photo.width, it.y * photo.height) }.toFloatArray()
         val dst = floatArrayOf(0f, 0f, w.toFloat(), 0f, w.toFloat(), h.toFloat(), 0f, h.toFloat())
         val matrix = Matrix()
-        if (!matrix.setPolyToPoly(src, 0, dst, 0, 4)) throw ConversionError("Ce cadre ne peut pas être redressé : déplacez les coins.")
+        if (!matrix.setPolyToPoly(src, 0, dst, 0, 4)) throw ConversionError(tr("Ce cadre ne peut pas être redressé : déplacez les coins."))
         val turn = ScanGeometry.normalize(rotation)
         val (ow, oh) = ScanGeometry.rotated(w, h, turn)
         if (turn != 0) {
@@ -50,7 +51,7 @@ object ScanImages {
         val out = try {
             Bitmap.createBitmap(ow, oh, Bitmap.Config.ARGB_8888)
         } catch (e: OutOfMemoryError) {
-            throw ConversionError("Pas assez de mémoire pour cette page.")
+            throw ConversionError(tr("Pas assez de mémoire pour cette page."))
         }
         Canvas(out).apply {
             drawColor(Color.WHITE)
@@ -92,7 +93,7 @@ object ScanImages {
 
     fun jpeg(bitmap: Bitmap, quality: Int): ByteArray {
         val out = ByteArrayOutputStream()
-        if (!bitmap.compress(Bitmap.CompressFormat.JPEG, quality.coerceIn(1, 100), out)) throw ConversionError("Impossible d'écrire la page.")
+        if (!bitmap.compress(Bitmap.CompressFormat.JPEG, quality.coerceIn(1, 100), out)) throw ConversionError(tr("Impossible d'écrire la page."))
         return out.toByteArray()
     }
 }

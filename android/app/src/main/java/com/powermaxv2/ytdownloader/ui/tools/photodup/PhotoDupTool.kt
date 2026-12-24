@@ -73,6 +73,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.powermaxv2.ytdownloader.App
 import com.powermaxv2.ytdownloader.core.Skin
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.photodup.DupKind
 import com.powermaxv2.ytdownloader.core.photodup.DupPhase
 import com.powermaxv2.ytdownloader.core.photodup.DupUiState
@@ -103,9 +104,9 @@ import com.powermaxv2.ytdownloader.ui.tools.convert.TerminalProgress
 import com.powermaxv2.ytdownloader.ui.tools.convert.toolCard
 
 // The top bar has room for one short title.
-const val PHOTO_DUP_TITLE = "Doublons photos"
+val PHOTO_DUP_TITLE = tr("Doublons photos")
 const val PHOTO_DUP_COMMAND = "dedup"
-const val PHOTO_DUP_SUBTITLE = "Trouve les photos en double ou presque pareilles, garde la meilleure et libère de la place."
+val PHOTO_DUP_SUBTITLE = tr("Trouve les photos en double ou presque pareilles, garde la meilleure et libère de la place.")
 
 /** What the screen can ask for; every callback defaults to nothing (screenshot tests). */
 data class PhotoDupActions(
@@ -151,7 +152,7 @@ fun PhotoDupTool(vm: MainViewModel) {
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         val access = galleryAccess(context)
         controller.setAccess(access)
-        if (access == GalleryAccess.NONE) vm.toast("Sans accès aux photos, Gulp ne peut pas chercher les doublons.", success = false)
+        if (access == GalleryAccess.NONE) vm.toast(tr("Sans accès aux photos, Gulp ne peut pas chercher les doublons."), success = false)
     }
     val system = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
         controller.onSystemAnswer(result.resultCode == Activity.RESULT_OK)
@@ -163,7 +164,7 @@ fun PhotoDupTool(vm: MainViewModel) {
             try {
                 context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)))
             } catch (e: ActivityNotFoundException) {
-                vm.toast("Réglages introuvables sur ce téléphone.", success = false)
+                vm.toast(tr("Réglages introuvables sur ce téléphone."), success = false)
             }
         },
         onAlbum = controller::setAlbum,
@@ -180,7 +181,7 @@ fun PhotoDupTool(vm: MainViewModel) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 val request: IntentSender? = controller.deleteRequest()
                 if (request == null) {
-                    vm.toast("Android a refusé la suppression.", success = false)
+                    vm.toast(tr("Android a refusé la suppression."), success = false)
                 } else {
                     try {
                         system.launch(IntentSenderRequest.Builder(request).build())
@@ -257,8 +258,8 @@ fun ColumnScope.PhotoDupContent(state: DupUiState, actions: PhotoDupActions) {
 private fun IdleStep(state: DupUiState, actions: PhotoDupActions) {
     if (state.access == GalleryAccess.NONE) {
         FileDropZone(
-            title = "Autoriser l'accès aux photos",
-            hint = "Gulp les lit sur le téléphone, rien n'est envoyé",
+            title = tr("Autoriser l'accès aux photos"),
+            hint = tr("Gulp les lit sur le téléphone, rien n'est envoyé"),
             icon = PhotoDupIcon,
             onClick = actions.onAllow,
         )
@@ -270,17 +271,17 @@ private fun IdleStep(state: DupUiState, actions: PhotoDupActions) {
                 .toolCard()
                 .padding(16.dp),
         ) {
-            BlockLabel("Où chercher")
+            BlockLabel(tr("Où chercher"))
             Spacer(Modifier.height(10.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 MatchScan(progress = 0f, size = 64.dp)
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
-                    val where = state.album ?: "Toute la galerie"
+                    val where = state.album ?: tr("Toute la galerie")
                     Text(where, color = Palette.TextPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 2)
                     Spacer(Modifier.height(2.dp))
                     val count = state.album?.let { a -> state.albums.firstOrNull { it.name == a }?.count } ?: state.galleryCount
-                    val sub = if (state.albums.isEmpty()) "Lecture des albums…" else "${PhotoDupFacts.photos(count)} à comparer"
+                    val sub = if (state.albums.isEmpty()) tr("Lecture des albums…") else tr("{0} à comparer", PhotoDupFacts.photos(count))
                     Text(sub, color = Palette.TextSecondary, fontSize = 13.sp)
                 }
             }
@@ -290,18 +291,18 @@ private fun IdleStep(state: DupUiState, actions: PhotoDupActions) {
                 OptionChips(
                     options = options,
                     selected = state.album,
-                    label = { name -> name ?: "Toute la galerie" },
+                    label = { name -> name ?: tr("Toute la galerie") },
                     onSelect = actions.onAlbum,
                 )
             }
             if (state.access == GalleryAccess.PARTIAL) {
                 Spacer(Modifier.height(12.dp))
-                Hint("Android ne montre à Gulp que les photos que tu as choisies. Pour toute la galerie, autorise « Toutes les photos ».", warning = true)
+                Hint(tr("Android ne montre à Gulp que les photos que tu as choisies. Pour toute la galerie, autorise « Toutes les photos »."), warning = true)
             }
         }
-        MainButton("Chercher les doublons", icon = PhotoDupIcon, modifier = Modifier.staggeredEntrance(1, baseDelay = 80), onClick = actions.onScan)
+        MainButton(tr("Chercher les doublons"), icon = PhotoDupIcon, modifier = Modifier.staggeredEntrance(1, baseDelay = 80), onClick = actions.onScan)
         if (state.access == GalleryAccess.PARTIAL) {
-            SideButton("Autoriser toutes les photos", Icons.Rounded.Settings, Modifier.fillMaxWidth().staggeredEntrance(2, baseDelay = 80), onClick = actions.onAllow)
+            SideButton(tr("Autoriser toutes les photos"), Icons.Rounded.Settings, Modifier.fillMaxWidth().staggeredEntrance(2, baseDelay = 80), onClick = actions.onAllow)
         }
     }
     Column(
@@ -311,14 +312,14 @@ private fun IdleStep(state: DupUiState, actions: PhotoDupActions) {
             .toolCard()
             .padding(horizontal = 16.dp, vertical = 14.dp),
     ) {
-        BlockLabel("Ce que Gulp repère")
+        BlockLabel(tr("Ce que Gulp repère"))
         Spacer(Modifier.height(6.dp))
-        InfoRow(Icons.Rounded.ContentCopy, "Les photos identiques", "La même photo enregistrée deux fois, octet pour octet", 0)
-        InfoRow(Icons.Rounded.Compare, "Les photos ressemblantes", "Une copie réduite par WhatsApp, une capture refaite, une rafale", 1)
-        InfoRow(Icons.Rounded.Star, "La meilleure à garder", "La plus nette (le plus de pixels), ou la première enregistrée", 2)
+        InfoRow(Icons.Rounded.ContentCopy, tr("Les photos identiques"), tr("La même photo enregistrée deux fois, octet pour octet"), 0)
+        InfoRow(Icons.Rounded.Compare, tr("Les photos ressemblantes"), tr("Une copie réduite par WhatsApp, une capture refaite, une rafale"), 1)
+        InfoRow(Icons.Rounded.Star, tr("La meilleure à garder"), tr("La plus nette (le plus de pixels), ou la première enregistrée"), 2)
     }
     Hint(
-        "Tout se passe sur le téléphone, hors ligne. Rien n'est supprimé sans que tu l'aies coché, et Android te demande de confirmer.",
+        tr("Tout se passe sur le téléphone, hors ligne. Rien n'est supprimé sans que tu l'aies coché, et Android te demande de confirmer."),
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 8.dp),
@@ -367,9 +368,9 @@ private fun ScanningStep(phase: DupPhase.Scanning, actions: PhotoDupActions) {
         MatchScan(if (phase.step == 0) null else progress)
         Spacer(Modifier.height(18.dp))
         val step = when (phase.step) {
-            0 -> "Lecture de la galerie…"
-            1 -> "Empreinte de chaque photo…"
-            else -> "Comparaison octet par octet…"
+            0 -> tr("Lecture de la galerie…")
+            1 -> tr("Empreinte de chaque photo…")
+            else -> tr("Comparaison octet par octet…")
         }
         Text(if (terminal) "> $step" else step, color = Palette.TextPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
         Spacer(Modifier.height(4.dp))
@@ -380,10 +381,10 @@ private fun ScanningStep(phase: DupPhase.Scanning, actions: PhotoDupActions) {
             TerminalProgress(progress)
         }
         Spacer(Modifier.height(8.dp))
-        val hint = "Étape ${phase.step + 1} sur 3 · la prochaine analyse ira plus vite"
+        val hint = tr("Étape {0} sur 3 · la prochaine analyse ira plus vite", phase.step + 1)
         Text(if (terminal) "# ${hint.lowercase()}" else hint, color = Palette.TextTertiary, fontSize = 12.sp, textAlign = TextAlign.Center)
     }
-    SideButton("Annuler", null, Modifier.fillMaxWidth(), onClick = actions.onCancel)
+    SideButton(tr("Annuler"), null, Modifier.fillMaxWidth(), onClick = actions.onCancel)
 }
 
 @Composable
@@ -397,16 +398,16 @@ private fun ReadyStep(state: DupUiState, actions: PhotoDupActions) {
             .toolCard()
             .padding(16.dp),
     ) {
-        BlockLabel("Récupérable")
+        BlockLabel(tr("Récupérable"))
         Spacer(Modifier.height(8.dp))
         Row(verticalAlignment = Alignment.Bottom) {
             CountingBytes(report.wastedBytes, if (report.wastedBytes > 0) Palette.Danger else Palette.TextPrimary, 40.sp)
             Spacer(Modifier.width(10.dp))
-            val of = "sur ${PhotoDupFacts.bytes(report.totalBytes)}"
+            val of = tr("sur {0}", PhotoDupFacts.bytes(report.totalBytes))
             Text(if (terminal) of.lowercase() else of, color = Palette.TextSecondary, fontSize = 14.sp, modifier = Modifier.padding(bottom = 8.dp))
         }
         Spacer(Modifier.height(4.dp))
-        val line = "${PhotoDupFacts.photos(report.photos.size)} comparées · ${report.exact.size} groupes identiques · ${report.similar.size} ressemblants"
+        val line = tr("{0} comparées · {1} groupes identiques · {2} ressemblants", PhotoDupFacts.photos(report.photos.size), report.exact.size, report.similar.size)
         Text(if (terminal) line.lowercase() else line, color = Palette.TextTertiary, fontSize = 12.5.sp)
     }
 
@@ -437,7 +438,7 @@ private fun ReadyStep(state: DupUiState, actions: PhotoDupActions) {
     }
 
     if (PhotoDupFacts.wholeGroupChecked(state.report.groups, state.selection)) {
-        Hint("Toutes les photos d'un groupe sont cochées : il n'en restera aucune.", warning = true, modifier = Modifier.padding(horizontal = 8.dp))
+        Hint(tr("Toutes les photos d'un groupe sont cochées : il n'en restera aucune."), warning = true, modifier = Modifier.padding(horizontal = 8.dp))
     }
     val count = state.selection.size
     AnimatedVisibility(state.confirming, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
@@ -452,23 +453,23 @@ private fun ReadyStep(state: DupUiState, actions: PhotoDupActions) {
             onClick = actions.onAskConfirm,
         )
     }
-    SideButton("Chercher à nouveau", Icons.Rounded.Refresh, Modifier.fillMaxWidth().staggeredEntrance(4, baseDelay = 160), onClick = actions.onScan)
+    SideButton(tr("Chercher à nouveau"), Icons.Rounded.Refresh, Modifier.fillMaxWidth().staggeredEntrance(4, baseDelay = 160), onClick = actions.onScan)
 }
 
 @Composable
 private fun GroupList(state: DupUiState, kind: DupKind, actions: PhotoDupActions) {
     val groups = state.report.groups.filter { it.kind == kind }
     if (groups.isEmpty()) {
-        EmptyLine(if (kind == DupKind.EXACT) "Aucune photo en double : chacune n'est là qu'une fois." else "Aucune photo qui se ressemble.")
+        EmptyLine(if (kind == DupKind.EXACT) tr("Aucune photo en double : chacune n'est là qu'une fois.") else tr("Aucune photo qui se ressemble."))
         return
     }
     if (kind == DupKind.SIMILAR) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Hint("Vérifie avant de cocher : deux photos d'une rafale se ressemblent sans être pareilles.", modifier = Modifier.weight(1f))
+            Hint(tr("Vérifie avant de cocher : deux photos d'une rafale se ressemblent sans être pareilles."), modifier = Modifier.weight(1f))
         }
         val all = groups.all { g -> state.selection.containsAll(g.others.map { it.id }) && g.keep.id !in state.selection }
         Box(Modifier.padding(horizontal = 6.dp)) {
-            KeepChip(if (all) "Partout, seule la meilleure reste" else "Garder la meilleure partout", all) { actions.onKeepBestEverywhere(kind) }
+            KeepChip(if (all) tr("Partout, seule la meilleure reste") else tr("Garder la meilleure partout"), all) { actions.onKeepBestEverywhere(kind) }
         }
     }
     var shown by rememberSaveable(kind) { mutableIntStateOf(GROUPS_STEP) }
@@ -477,7 +478,7 @@ private fun GroupList(state: DupUiState, kind: DupKind, actions: PhotoDupActions
         GroupCard(group, state.selection, i, actions.thumbnail, actions.onToggle, actions.onKeepBest)
     }
     if (groups.size > shown) {
-        MoreLine("Voir ${minOf(GROUPS_STEP, groups.size - shown)} groupes de plus (${groups.size - shown} restants)") { shown += GROUPS_STEP }
+        MoreLine(tr("Voir {0} groupes de plus ({1} restants)", minOf(GROUPS_STEP, groups.size - shown), groups.size - shown)) { shown += GROUPS_STEP }
     }
 }
 
@@ -498,14 +499,14 @@ private fun ConfirmCard(state: DupUiState, actions: PhotoDupActions) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Rounded.Warning, contentDescription = null, tint = Palette.Danger, modifier = Modifier.size(22.dp))
             Spacer(Modifier.width(10.dp))
-            val title = if (toTrash) "Mettre à la corbeille ?" else "Supprimer pour de bon ?"
+            val title = if (toTrash) tr("Mettre à la corbeille ?") else tr("Supprimer pour de bon ?")
             Text(if (terminal) title.uppercase() else title, color = Palette.TextPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold)
         }
         if (actions.canTrash) {
             OptionChips(
                 options = listOf(false, true),
                 selected = toTrash,
-                label = { if (it) "Corbeille (30 jours)" else "Pour de bon" },
+                label = { if (it) tr("Corbeille (30 jours)") else tr("Pour de bon") },
                 onSelect = actions.onTrash,
             )
         }
@@ -516,11 +517,11 @@ private fun ConfirmCard(state: DupUiState, actions: PhotoDupActions) {
             lineHeight = 20.sp,
         )
         MainButton(
-            "Oui, supprimer ${PhotoDupFacts.photos(state.selection.size)}",
+            tr("Oui, supprimer {0}", PhotoDupFacts.photos(state.selection.size)),
             icon = if (toTrash) Icons.Rounded.AutoDelete else Icons.Rounded.DeleteForever,
             onClick = actions.onDelete,
         )
-        SideButton("Non, revenir", null, Modifier.fillMaxWidth(), onClick = actions.onDismissConfirm)
+        SideButton(tr("Non, revenir"), null, Modifier.fillMaxWidth(), onClick = actions.onDismissConfirm)
     }
 }
 
@@ -536,10 +537,10 @@ private fun DeletingStep(phase: DupPhase.Deleting) {
     ) {
         FlyingCopies()
         Spacer(Modifier.height(14.dp))
-        val step = "Suppression de ${PhotoDupFacts.photos(phase.count)}…"
+        val step = tr("Suppression de {0}…", PhotoDupFacts.photos(phase.count))
         Text(if (terminal) "> $step" else step, color = Palette.TextPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(4.dp))
-        val sub = "Confirme dans la fenêtre d'Android."
+        val sub = tr("Confirme dans la fenêtre d'Android.")
         Text(if (terminal) "# ${sub.lowercase()}" else sub, color = Palette.TextSecondary, fontSize = 13.sp)
     }
 }
@@ -564,9 +565,9 @@ private fun DoneStep(phase: DupPhase.Done, actions: PhotoDupActions) {
         CountingBytes(freed, Palette.TextPrimary, 40.sp, durationMillis = 1400)
         val count = phase.deleted.size
         val sub = when {
-            phase.toTrash -> "à libérer · ${PhotoDupFacts.photos(count)} à la corbeille"
-            count > 1 -> "libérés · $count photos supprimées"
-            else -> "libérés · $count photo supprimée"
+            phase.toTrash -> tr("à libérer · {0} à la corbeille", PhotoDupFacts.photos(count))
+            count > 1 -> tr("libérés · {0} photos supprimées", count)
+            else -> tr("libérés · {0} photo supprimée", count)
         }
         Text(
             if (terminal) "# $sub" else sub,
@@ -593,15 +594,15 @@ private fun DoneStep(phase: DupPhase.Done, actions: PhotoDupActions) {
             }
         }
     }
-    MainButton("Voir ce qui reste", icon = PhotoDupIcon, modifier = Modifier.staggeredEntrance(2, baseDelay = 200), onClick = actions.onBackToResults)
-    SideButton("Chercher à nouveau", Icons.Rounded.Refresh, Modifier.fillMaxWidth().staggeredEntrance(3, baseDelay = 200), onClick = actions.onScan)
+    MainButton(tr("Voir ce qui reste"), icon = PhotoDupIcon, modifier = Modifier.staggeredEntrance(2, baseDelay = 200), onClick = actions.onBackToResults)
+    SideButton(tr("Chercher à nouveau"), Icons.Rounded.Refresh, Modifier.fillMaxWidth().staggeredEntrance(3, baseDelay = 200), onClick = actions.onScan)
 }
 
 @Composable
 private fun FailedStep(phase: DupPhase.Failed, actions: PhotoDupActions) {
-    ToolErrorCard(phase.message, title = "La recherche n'a pas abouti")
-    MainButton("Autoriser l'accès aux photos", icon = PhotoDupIcon, onClick = actions.onAllow)
-    SideButton("Réessayer", Icons.Rounded.Refresh, Modifier.fillMaxWidth(), onClick = actions.onScan)
+    ToolErrorCard(phase.message, title = tr("La recherche n'a pas abouti"))
+    MainButton(tr("Autoriser l'accès aux photos"), icon = PhotoDupIcon, onClick = actions.onAllow)
+    SideButton(tr("Réessayer"), Icons.Rounded.Refresh, Modifier.fillMaxWidth(), onClick = actions.onScan)
 }
 
 // MARK: - Small pieces

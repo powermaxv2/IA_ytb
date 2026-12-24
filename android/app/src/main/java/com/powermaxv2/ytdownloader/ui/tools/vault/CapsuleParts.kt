@@ -79,6 +79,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.powermaxv2.ytdownloader.core.Skin
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.vault.Capsule
 import com.powermaxv2.ytdownloader.core.vault.CapsuleDates
 import com.powermaxv2.ytdownloader.core.vault.CapsuleDraft
@@ -201,13 +202,13 @@ internal fun CapsuleSection(state: VaultUiState, actions: CapsuleActions, zone: 
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        BlockLabel(if (state.capsules.isEmpty()) "Capsule temporelle" else "Capsules temporelles")
+        BlockLabel(if (state.capsules.isEmpty()) tr("Capsule temporelle") else tr("Capsules temporelles"))
         if (state.capsules.isEmpty()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 CapsuleGlyph(52.dp)
                 Spacer(Modifier.width(12.dp))
                 Text(
-                    skinText("Enferme des photos, une vidéo ou un vocal avec un petit mot. Rendez-vous dans un an, ou dans dix."),
+                    skinText(tr("Enferme des photos, une vidéo ou un vocal avec un petit mot. Rendez-vous dans un an, ou dans dix.")),
                     color = Palette.TextPrimary,
                     fontSize = 14.sp,
                     lineHeight = 19.sp,
@@ -218,8 +219,8 @@ internal fun CapsuleSection(state: VaultUiState, actions: CapsuleActions, zone: 
                 androidx.compose.runtime.key(capsule.id) { CapsuleRow(capsule, state.now, state.capsuleToDelete == capsule.id, actions, zone) }
             }
         }
-        if (state.clockJumped) Hint("L'heure du téléphone a fait un bond : Gulp garde la sienne jusqu'au prochain redémarrage.", warning = true)
-        if (!state.busy) SideButton("Créer une capsule", Icons.Rounded.HourglassTop, Modifier.fillMaxWidth(), onClick = actions.onNew)
+        if (state.clockJumped) Hint(tr("L'heure du téléphone a fait un bond : Gulp garde la sienne jusqu'au prochain redémarrage."), warning = true)
+        if (!state.busy) SideButton(tr("Créer une capsule"), Icons.Rounded.HourglassTop, Modifier.fillMaxWidth(), onClick = actions.onNew)
     }
 }
 
@@ -265,8 +266,8 @@ private fun CapsuleRow(capsule: Capsule, now: Long, confirming: Boolean, actions
                     )
                     Text(
                         when {
-                            capsule.opened -> "Ouverte · fermée le ${WarrantyDates.long(CapsuleDates.dayOf(capsule.createdAt, zone))}"
-                            due -> "C'est le moment, ouvre-la !"
+                            capsule.opened -> tr("Ouverte · fermée le {0}", WarrantyDates.long(CapsuleDates.dayOf(capsule.createdAt, zone)))
+                            due -> tr("C'est le moment, ouvre-la !")
                             else -> "${CapsuleDates.countdown(capsule.openAt, now, zone).replaceFirstChar(Char::uppercase)} · $day"
                         },
                         color = if (due && !capsule.opened) accent.start else Palette.TextSecondary,
@@ -282,12 +283,12 @@ private fun CapsuleRow(capsule: Capsule, now: Long, confirming: Boolean, actions
                     .bounceClick(pressedScale = 0.85f) { actions.onAskDelete(if (confirming) null else capsule.id) },
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(Icons.Rounded.DeleteOutline, contentDescription = "Supprimer la capsule ${capsule.title}", tint = Palette.TextTertiary, modifier = Modifier.size(21.dp))
+                Icon(Icons.Rounded.DeleteOutline, contentDescription = tr("Supprimer la capsule {0}", capsule.title), tint = Palette.TextTertiary, modifier = Modifier.size(21.dp))
             }
         }
         if (!due) WaitBar(capsule.waited(now))
         AnimatedVisibility(refused > 0 && !due, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
-            Hint("Pas avant le $day. Patience !", modifier = Modifier.padding(horizontal = 8.dp))
+            Hint(tr("Pas avant le {0}. Patience !", day), modifier = Modifier.padding(horizontal = 8.dp))
         }
         AnimatedVisibility(confirming, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) { DeleteQuestion(capsule, actions) }
     }
@@ -299,9 +300,9 @@ private fun DeleteQuestion(capsule: Capsule, actions: CapsuleActions) {
         Text(
             skinText(
                 if (capsule.opened) {
-                    "Supprimer cette capsule et ce qu'elle contient ?"
+                    tr("Supprimer cette capsule et ce qu'elle contient ?")
                 } else {
-                    "Supprimer cette capsule sans l'avoir ouverte ? Ce qu'elle contient sera perdu pour de bon."
+                    tr("Supprimer cette capsule sans l'avoir ouverte ? Ce qu'elle contient sera perdu pour de bon.")
                 },
             ),
             color = Palette.Danger,
@@ -310,8 +311,8 @@ private fun DeleteQuestion(capsule: Capsule, actions: CapsuleActions) {
             lineHeight = 19.sp,
         )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            MiniAction("Oui, supprimer", Icons.Rounded.DeleteForever, onClick = actions.onDelete)
-            MiniAction("Non", Icons.Rounded.Close) { actions.onAskDelete(null) }
+            MiniAction(tr("Oui, supprimer"), Icons.Rounded.DeleteForever, onClick = actions.onDelete)
+            MiniAction(tr("Non"), Icons.Rounded.Close) { actions.onAskDelete(null) }
         }
     }
 }
@@ -336,31 +337,31 @@ internal fun CapsuleEditor(draft: CapsuleDraft, today: LocalDate, actions: Capsu
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         CapsuleGlyph(108.dp, open = { 0.45f })
         Text(
-            skinText("Nouvelle capsule"),
+            skinText(tr("Nouvelle capsule")),
             color = Palette.TextPrimary,
             fontSize = 24.sp,
             fontWeight = FontWeight.ExtraBold,
             fontFamily = LocalTokens.current.display,
         )
         Spacer(Modifier.height(4.dp))
-        Text("Fermée maintenant, ouverte le jour choisi.", color = Palette.TextSecondary, fontSize = 14.sp, textAlign = TextAlign.Center)
+        Text(tr("Fermée maintenant, ouverte le jour choisi."), color = Palette.TextSecondary, fontSize = 14.sp, textAlign = TextAlign.Center)
     }
     Block(0) {
-        BlockLabel("Dedans")
+        BlockLabel(tr("Dedans"))
         draft.picks.forEach { pick -> PickRow(pick) { actions.onEdit { d -> d.copy(picks = d.picks - pick, message = null) } } }
-        SideButton("Photos, vidéo ou vocal", Icons.Rounded.AddPhotoAlternate, Modifier.fillMaxWidth(), onClick = actions.onPick)
+        SideButton(tr("Photos, vidéo ou vocal"), Icons.Rounded.AddPhotoAlternate, Modifier.fillMaxWidth(), onClick = actions.onPick)
         QrField(
-            "Un petit mot",
+            tr("Un petit mot"),
             draft.note,
             { v -> actions.onEdit { it.copy(note = v) } },
             singleLine = false,
-            placeholder = "À nous, dans un an…",
+            placeholder = tr("À nous, dans un an…"),
             maxLength = CapsuleDraft.MAX_NOTE,
         )
         draft.message?.let { Box(Modifier.shakeOnAppear(it)) { Hint(it, warning = true) } }
     }
     Block(1) {
-        BlockLabel("Le jour de l'ouverture")
+        BlockLabel(tr("Le jour de l'ouverture"))
         OptionChips<Int?>(
             CapsuleDates.PRESETS,
             CapsuleDates.PRESETS.firstOrNull { today.plusMonths(it.toLong()) == draft.date },
@@ -376,29 +377,29 @@ internal fun CapsuleEditor(draft: CapsuleDraft, today: LocalDate, actions: Capsu
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
-                Text(skinText("Me prévenir ce jour-là"), color = Palette.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                Text("Un message neutre vers 10 h, sans titre ni détail.", color = Palette.TextSecondary, fontSize = 12.5.sp)
+                Text(skinText(tr("Me prévenir ce jour-là")), color = Palette.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                Text(tr("Un message neutre vers 10 h, sans titre ni détail."), color = Palette.TextSecondary, fontSize = 12.5.sp)
             }
             AnimatedCheckbox(draft.remind)
         }
     }
     Block(2) {
-        BlockLabel("Son titre")
+        BlockLabel(tr("Son titre"))
         QrField(
-            "Visible avant l'ouverture",
+            tr("Visible avant l'ouverture"),
             draft.title,
             { v -> actions.onEdit { it.copy(title = v) } },
-            placeholder = "Notre été à la mer",
+            placeholder = tr("Notre été à la mer"),
             maxLength = CapsuleDraft.MAX_TITLE,
         )
     }
     val problem = draft.problem(today)
-    MainButton("Fermer la capsule", icon = Icons.Rounded.LockClock, enabled = problem == null, modifier = Modifier.staggeredEntrance(3), onClick = actions.onClose)
+    MainButton(tr("Fermer la capsule"), icon = Icons.Rounded.LockClock, enabled = problem == null, modifier = Modifier.staggeredEntrance(3), onClick = actions.onClose)
     if (problem != null) Hint(problem, modifier = Modifier.padding(horizontal = 8.dp))
-    SideButton("Abandonner", Icons.AutoMirrored.Rounded.ArrowBack, Modifier.fillMaxWidth(), onClick = actions.onDrop)
+    SideButton(tr("Abandonner"), Icons.AutoMirrored.Rounded.ArrowBack, Modifier.fillMaxWidth(), onClick = actions.onDrop)
     Hint(
-        "C'est un jeu, pas une serrure : tout est chiffré comme le reste du coffre, mais quelqu'un qui a ton code et change la date du " +
-            "téléphone peut l'ouvrir plus tôt. Si tu quittes l'outil avant de la fermer, ce brouillon s'efface.",
+        tr("C'est un jeu, pas une serrure : tout est chiffré comme le reste du coffre, mais quelqu'un qui a ton code et change la date du " +
+            "téléphone peut l'ouvrir plus tôt. Si tu quittes l'outil avant de la fermer, ce brouillon s'efface."),
         modifier = Modifier.padding(horizontal = 8.dp),
     )
     if (picking) {
@@ -429,7 +430,7 @@ private fun PickRow(pick: CapsulePick, onRemove: () -> Unit) {
         Spacer(Modifier.width(10.dp))
         Text(pick.name, color = Palette.TextPrimary, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
         Box(Modifier.size(48.dp).bounceClick(pressedScale = 0.85f, onClick = onRemove), contentAlignment = Alignment.Center) {
-            Icon(Icons.Rounded.Close, contentDescription = "Retirer ${pick.name}", tint = Palette.TextSecondary, modifier = Modifier.size(20.dp))
+            Icon(Icons.Rounded.Close, contentDescription = tr("Retirer {0}", pick.name), tint = Palette.TextSecondary, modifier = Modifier.size(20.dp))
         }
     }
 }
@@ -451,7 +452,7 @@ private fun DayField(date: LocalDate?, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            date?.let(WarrantyDates::long) ?: "Choisir une autre date",
+            date?.let(WarrantyDates::long) ?: tr("Choisir une autre date"),
             color = if (date == null) Palette.TextSecondary else Palette.TextPrimary,
             fontSize = 16.sp,
             modifier = Modifier.weight(1f),
@@ -487,10 +488,10 @@ private fun DayPicker(date: LocalDate?, today: LocalDate, onClose: () -> Unit, o
     DatePickerDialog(
         onDismissRequest = onClose,
         colors = colors,
-        confirmButton = { TextButton(onClick = { state.selectedDateMillis?.let { onPicked(WarrantyDates.fromPicker(it)) } ?: onClose() }) { Text("Choisir") } },
-        dismissButton = { TextButton(onClick = onClose) { Text("Annuler", color = Palette.TextSecondary) } },
+        confirmButton = { TextButton(onClick = { state.selectedDateMillis?.let { onPicked(WarrantyDates.fromPicker(it)) } ?: onClose() }) { Text(tr("Choisir")) } },
+        dismissButton = { TextButton(onClick = onClose) { Text(tr("Annuler"), color = Palette.TextSecondary) } },
     ) {
-        DatePicker(state, colors = colors, title = { Text("Ouverture de la capsule", modifier = Modifier.padding(start = 24.dp, end = 12.dp, top = 16.dp)) })
+        DatePicker(state, colors = colors, title = { Text(tr("Ouverture de la capsule"), modifier = Modifier.padding(start = 24.dp, end = 12.dp, top = 16.dp)) })
     }
 }
 
@@ -521,7 +522,7 @@ internal fun CapsuleOpened(
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         CapsuleGlyph(
             190.dp,
-            Modifier.semantics { contentDescription = "Capsule ouverte" },
+            Modifier.semantics { contentDescription = tr("Capsule ouverte") },
             shake = { shake.value },
             open = { open.value },
         )
@@ -535,12 +536,12 @@ internal fun CapsuleOpened(
             textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(4.dp))
-        Text("Fermée le ${WarrantyDates.long(CapsuleDates.dayOf(capsule.createdAt, zone))}", color = Palette.TextSecondary, fontSize = 14.sp)
+        Text(tr("Fermée le {0}", WarrantyDates.long(CapsuleDates.dayOf(capsule.createdAt, zone))), color = Palette.TextSecondary, fontSize = 14.sp)
     }
     if (out) {
         if (capsule.note.isNotBlank()) {
             Text(
-                "« ${capsule.note} »",
+                tr("« {0} »", capsule.note),
                 color = Palette.TextPrimary,
                 fontSize = 18.sp,
                 lineHeight = 26.sp,
@@ -558,8 +559,8 @@ internal fun CapsuleOpened(
         if (confirming) {
             Box(Modifier.fillMaxWidth().toolCard().padding(12.dp)) { DeleteQuestion(capsule, actions) }
         } else {
-            SideButton("Retour au coffre", Icons.AutoMirrored.Rounded.ArrowBack, Modifier.fillMaxWidth(), onClick = actions.onLeave)
-            SideButton("Supprimer la capsule", Icons.Rounded.DeleteOutline, Modifier.fillMaxWidth()) { actions.onAskDelete(capsule.id) }
+            SideButton(tr("Retour au coffre"), Icons.AutoMirrored.Rounded.ArrowBack, Modifier.fillMaxWidth(), onClick = actions.onLeave)
+            SideButton(tr("Supprimer la capsule"), Icons.Rounded.DeleteOutline, Modifier.fillMaxWidth()) { actions.onAskDelete(capsule.id) }
         }
     }
 }

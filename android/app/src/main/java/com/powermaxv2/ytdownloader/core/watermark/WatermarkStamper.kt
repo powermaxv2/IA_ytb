@@ -7,6 +7,7 @@ import android.graphics.Paint
 import android.graphics.Typeface
 import com.powermaxv2.ytdownloader.core.convert.ConversionError
 import com.powermaxv2.ytdownloader.core.convert.Images
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.tom_roush.pdfbox.io.MemoryUsageSetting
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.pdmodel.PDPageContentStream
@@ -31,7 +32,7 @@ object WatermarkStamper {
             decoded
         } else {
             decoded.copy(Bitmap.Config.ARGB_8888, true).also { decoded.recycle() }
-                ?: throw ConversionError("Pas assez de mémoire pour cette photo.")
+                ?: throw ConversionError(tr("Pas assez de mémoire pour cette photo."))
         }
         try {
             paint(bitmap, label, style)
@@ -42,7 +43,7 @@ object WatermarkStamper {
                     bitmap.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, stream)
                 }
             }
-            if (!ok) throw ConversionError("Impossible d'écrire la photo.")
+            if (!ok) throw ConversionError(tr("Impossible d'écrire la photo."))
         } finally {
             bitmap.recycle()
         }

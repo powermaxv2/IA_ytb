@@ -1,5 +1,6 @@
 package com.powermaxv2.ytdownloader.ui.simple
 
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
 
 /** A tool said the way one says it out loud. */
@@ -10,22 +11,22 @@ object SimpleButtons {
     const val COUNT = 6
 
     val choices = listOf(
-        SimpleButton(ToolRegistry.VOICE_TEXT, "Lire un message vocal", "Le vocal s'écrit en toutes lettres."),
-        SimpleButton(ToolRegistry.READ_ALOUD, "Écouter un texte", "Le téléphone lit à voix haute."),
-        SimpleButton(ToolRegistry.SCANNER, "Photographier un papier", "Le papier devient un document propre."),
-        SimpleButton(ToolRegistry.TIMER, "Lancer un minuteur", "Il sonne quand c'est l'heure."),
-        SimpleButton(ToolRegistry.WARRANTIES, "Garder un ticket de caisse", "Pour le retrouver si l'appareil tombe en panne."),
-        SimpleButton(ToolRegistry.VOICE_RECORDER, "Enregistrer ma voix", "Pour un souvenir ou un message."),
-        SimpleButton(ToolRegistry.SLIDESHOW, "Faire un film avec mes photos", "Les photos défilent en musique."),
-        SimpleButton(ToolRegistry.COLLAGE, "Mettre des photos ensemble", "Plusieurs photos sur une seule image."),
-        SimpleButton(ToolRegistry.YT_PLAYER, "Regarder une vidéo", "Cherche une chanson, une recette, un film."),
-        SimpleButton(ToolRegistry.COMPRESSOR, "Envoyer un fichier trop lourd", "Il devient plus léger, il passe partout."),
-        SimpleButton(ToolRegistry.QR_CODE, "Lire un code carré", "Celui des menus et des affiches."),
-        SimpleButton(ToolRegistry.UNIT_CONVERTER, "Convertir des grammes ou des mètres", "Pratique pour les recettes."),
-        SimpleButton(ToolRegistry.LEVEL, "Voir si c'est bien droit", "Pose le téléphone sur le meuble."),
-        SimpleButton(ToolRegistry.BILL_SPLIT, "Partager l'addition", "Combien chacun doit payer."),
-        SimpleButton(ToolRegistry.VAULT, "Ranger des photos en secret", "Il faut un code pour les voir."),
-        SimpleButton(ToolRegistry.HISTORY, "Retrouver ce que j'ai fait", "Tous les fichiers faits avec Gulp."),
+        SimpleButton(ToolRegistry.VOICE_TEXT, tr("Lire un message vocal"), tr("Le vocal s'écrit en toutes lettres.")),
+        SimpleButton(ToolRegistry.READ_ALOUD, tr("Écouter un texte"), tr("Le téléphone lit à voix haute.")),
+        SimpleButton(ToolRegistry.SCANNER, tr("Photographier un papier"), tr("Le papier devient un document propre.")),
+        SimpleButton(ToolRegistry.TIMER, tr("Lancer un minuteur"), tr("Il sonne quand c'est l'heure.")),
+        SimpleButton(ToolRegistry.WARRANTIES, tr("Garder un ticket de caisse"), tr("Pour le retrouver si l'appareil tombe en panne.")),
+        SimpleButton(ToolRegistry.VOICE_RECORDER, tr("Enregistrer ma voix"), tr("Pour un souvenir ou un message.")),
+        SimpleButton(ToolRegistry.SLIDESHOW, tr("Faire un film avec mes photos"), tr("Les photos défilent en musique.")),
+        SimpleButton(ToolRegistry.COLLAGE, tr("Mettre des photos ensemble"), tr("Plusieurs photos sur une seule image.")),
+        SimpleButton(ToolRegistry.YT_PLAYER, tr("Regarder une vidéo"), tr("Cherche une chanson, une recette, un film.")),
+        SimpleButton(ToolRegistry.COMPRESSOR, tr("Envoyer un fichier trop lourd"), tr("Il devient plus léger, il passe partout.")),
+        SimpleButton(ToolRegistry.QR_CODE, tr("Lire un code carré"), tr("Celui des menus et des affiches.")),
+        SimpleButton(ToolRegistry.UNIT_CONVERTER, tr("Convertir des grammes ou des mètres"), tr("Pratique pour les recettes.")),
+        SimpleButton(ToolRegistry.LEVEL, tr("Voir si c'est bien droit"), tr("Pose le téléphone sur le meuble.")),
+        SimpleButton(ToolRegistry.BILL_SPLIT, tr("Partager l'addition"), tr("Combien chacun doit payer.")),
+        SimpleButton(ToolRegistry.VAULT, tr("Ranger des photos en secret"), tr("Il faut un code pour les voir.")),
+        SimpleButton(ToolRegistry.HISTORY, tr("Retrouver ce que j'ai fait"), tr("Tous les fichiers faits avec Gulp.")),
     )
     private val byId = choices.associateBy { it.toolId }
 

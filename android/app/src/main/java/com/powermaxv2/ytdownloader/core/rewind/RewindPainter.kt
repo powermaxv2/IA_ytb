@@ -8,6 +8,7 @@ import android.graphics.RectF
 import android.graphics.Typeface
 import androidx.core.content.res.ResourcesCompat
 import com.powermaxv2.ytdownloader.R
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -98,7 +99,7 @@ class RewindPainter(internal val display: Typeface, internal val poster: Typefac
             val hop = max(0f, sin(s * 6f - i * 0.8f)) * 34f
             dot(c, 460f + i * 100f, 1510f - hop, 34f * up, INK)
         }
-        val y = text(c, "Le Rewind de", MARGIN, 300f, 72f, display, CREAM, WIDE, 1, s, 0.3f)
+        val y = text(c, tr("Le Rewind de"), MARGIN, 300f, 72f, display, CREAM, WIDE, 1, s, 0.3f)
         val next = text(c, d.group.replace("« ", "«\u00A0").replace(" »", "\u00A0»"), MARGIN, y + 24f, 190f, display, WHITE, WIDE, 3, s, 0.42f, smallest = 104f)
         val pill = pill(c, d.period, MARGIN, next + 50f, 58f, INK, YELLOW, s, 0.85f)
         text(c, d.line, MARGIN, pill + 46f, 52f, body, CREAM, WIDE, 2, s, 1.05f)
@@ -120,7 +121,7 @@ class RewindPainter(internal val display: Typeface, internal val poster: Typefac
         c.drawRect(-W, FLOOR, 2 * W, 2 * H, fill)
         fill.color = INK
         c.drawRect(0f, FLOOR, W * easeOut((s - 0.2f) / 0.5f), FLOOR + 12f, fill)
-        val y = text(c, "Vous avez envoyé", MARGIN, 230f, 72f, display, INK, WIDE, 1, s, 0.25f)
+        val y = text(c, tr("Vous avez envoyé"), MARGIN, 230f, 72f, display, INK, WIDE, 1, s, 0.25f)
         val shown = (d.count * easeOut((s - 0.35f) / 1.7f)).roundToInt()
         val size = fit(number(d.count), poster, 330f, WIDE)
         val land = spring(s - 0.3f, 0.5f)
@@ -131,7 +132,7 @@ class RewindPainter(internal val display: Typeface, internal val poster: Typefac
         c.scale(land * bump, land * bump, MARGIN, baseline)
         put(c, number(shown), MARGIN, baseline, size, poster, WHITE)
         c.restore()
-        var next = text(c, if (d.count > 1) "messages" else "message", MARGIN, baseline + 30f, 120f, display, INK, WIDE, 1, s, 0.6f)
+        var next = text(c, if (d.count > 1) tr("messages") else tr("message"), MARGIN, baseline + 30f, 120f, display, INK, WIDE, 1, s, 0.6f)
         next = text(c, d.perDay, MARGIN, next + 40f, 60f, display, INK, WIDE, 2, s, 1.9f)
         text(c, d.line, MARGIN, next + 18f, 52f, body, INK, WIDE, 3, s, 2.15f)
         signature(c, s, INK)
@@ -189,7 +190,7 @@ class RewindPainter(internal val display: Typeface, internal val poster: Typefac
             rect.set(x, y, x + length, y + 14f + 12f * hash(i + 9))
             c.drawRoundRect(rect, 12f, 12f, fill)
         }
-        val y = text(c, "Plus vite que son ombre", MARGIN, 230f, 104f, display, INK, WIDE, 2, s, 0.2f)
+        val y = text(c, tr("Plus vite que son ombre"), MARGIN, 230f, 104f, display, INK, WIDE, 2, s, 0.2f)
         val strike = spring(s - 0.45f, 0.38f)
         c.save()
         c.translate(800f + (1f - strike) * 700f, 730f - (1f - strike) * 900f)
@@ -200,7 +201,7 @@ class RewindPainter(internal val display: Typeface, internal val poster: Typefac
         avatar(c, MARGIN + 110f, y + 260f, 110f * spring(s - 0.6f, 0.45f), chip, 0f)
         val name = text(c, chip.name, MARGIN, max(y + 420f, 850f), 150f, display, INK, WIDE, 2, s, 0.7f, smallest = 90f)
         val time = pill(c, chip.value, MARGIN, name + 34f, 104f, INK, YELLOW, s, 0.95f)
-        val next = text(c, "pour répondre, en moyenne. Le téléphone est greffé à la main ?", MARGIN, time + 34f, 52f, body, INK, WIDE, 3, s, 1.2f)
+        val next = text(c, tr("pour répondre, en moyenne. Le téléphone est greffé à la main ?"), MARGIN, time + 34f, 52f, body, INK, WIDE, 3, s, 1.2f)
         d.others.forEachIndexed { i, r ->
             val slide = spring(s - 1.7f - i * 0.18f, 0.62f)
             val top = max(next + 60f, 1_400f) + i * 170f
@@ -227,7 +228,7 @@ class RewindPainter(internal val display: Typeface, internal val poster: Typefac
         val rise = spring(s - 0.2f, 0.6f)
         disc(c, 880f, 330f + (1f - rise) * 700f, 105f, YELLOW)
         disc(c, 835f, 300f + (1f - rise) * 700f, 92f, SceneKind.HOUR.background)
-        text(c, "L'heure\nde folie", MARGIN, 210f, 128f, display, CREAM, 700f, 2, s, 0.25f)
+        text(c, tr("L'heure\nde folie"), MARGIN, 210f, 128f, display, CREAM, 700f, 2, s, 0.25f)
         val cx = W / 2
         val cy = 940f
         val top = max(1, d.hours.max())
@@ -249,7 +250,7 @@ class RewindPainter(internal val display: Typeface, internal val poster: Typefac
             put(c, "$h", cx + 158f * cos(a), cy + 158f * sin(a) + 13f, 36f, body, 0xFFB9A8FF.toInt(), center = true, alpha = easeOut((s - 0.8f) / 0.4f))
         }
         val count = (d.peak * easeOut((s - 0.5f) / 1.1f)).roundToInt()
-        put(c, "$count h", cx, cy + 34f, 94f, poster, WHITE, center = true, alpha = easeOut((s - 0.4f) / 0.2f))
+        put(c, tr("{0} h", count), cx, cy + 34f, 94f, poster, WHITE, center = true, alpha = easeOut((s - 0.4f) / 0.2f))
         val y = text(c, d.line, MARGIN, 1_385f, 54f, body, CREAM, WIDE, 2, s, 1.7f)
         if (d.owl != null && d.owlLine != null) {
             val slide = spring(s - 2.1f, 0.6f)
@@ -269,7 +270,7 @@ class RewindPainter(internal val display: Typeface, internal val poster: Typefac
 
     private fun record(c: Canvas, d: SceneData.Record, s: Float) {
         rays(c, W / 2, 860f, 0x1AFFFFFF, s * 9f)
-        text(c, "Le jour record", MARGIN, 210f, 112f, display, WHITE, WIDE, 2, s, 0.2f)
+        text(c, tr("Le jour record"), MARGIN, 210f, 112f, display, WHITE, WIDE, 2, s, 0.2f)
         val swing = 9f * exp(-1.4f * max(0f, s - 0.4f)) * cos((s - 0.4f) * 7f) - 2f
         val fall = bounce((s - 0.2f) / 0.8f)
         c.save()
@@ -299,7 +300,7 @@ class RewindPainter(internal val display: Typeface, internal val poster: Typefac
         c.save()
         c.scale(pop, pop, MARGIN, 1_400f)
         put(c, number(shown), MARGIN, 1_420f, size, poster, YELLOW)
-        put(c, "messages", MARGIN + measure(label, poster, size) + 30f, 1_420f, 64f, display, WHITE)
+        put(c, tr("messages"), MARGIN + measure(label, poster, size) + 30f, 1_420f, 64f, display, WHITE)
         c.restore()
         text(c, d.line, MARGIN, 1_470f, 58f, body, WHITE, WIDE, 3, s, 2f)
         confetti(c, s - 1.75f, W / 2, 860f, 40)
@@ -321,8 +322,8 @@ class RewindPainter(internal val display: Typeface, internal val poster: Typefac
             }
         }
         c.restore()
-        val y = text(c, "Le refrain", MARGIN, 210f, 128f, display, INK, WIDE, 1, s, 0.2f)
-        text(c, "Personne ne l'a dit autant que vous.", MARGIN, y + 14f, 54f, body, INK, WIDE, 2, s, 0.4f)
+        val y = text(c, tr("Le refrain"), MARGIN, 210f, 128f, display, INK, WIDE, 1, s, 0.2f)
+        text(c, tr("Personne ne l'a dit autant que vous."), MARGIN, y + 14f, 54f, body, INK, WIDE, 2, s, 0.4f)
         val pop = spring(s - 0.6f, 0.42f)
         val tilt = -4f + 1.2f * sin(s * 2f)
         bubble(c, W / 2, 930f, 900f, 560f, WHITE, pop, tilt, tailLeft = true)
@@ -367,7 +368,7 @@ class RewindPainter(internal val display: Typeface, internal val poster: Typefac
             put(c, d.emoji, x, y, size, body, WHITE, center = true, alpha = 0.6f * easeOut((s - 0.3f) / 0.6f))
             c.restore()
         }
-        text(c, "L'emoji fétiche", MARGIN, 210f, 118f, display, WHITE, WIDE, 2, s, 0.2f)
+        text(c, tr("L'emoji fétiche"), MARGIN, 210f, 118f, display, WHITE, WIDE, 2, s, 0.2f)
         // Three hops, squashed as it lands.
         val start = s - 0.4f
         val hop = abs(sin(start * PI.toFloat() * 1.25f)) * 330f * exp(-0.75f * max(0f, start))
@@ -387,12 +388,12 @@ class RewindPainter(internal val display: Typeface, internal val poster: Typefac
         val pop = spring(s - 0.85f, 0.5f)
         c.save()
         c.scale(pop, pop, W / 2, 1_440f)
-        put(c, "${number(shown)} fois", W / 2, 1_470f, fit("${number(d.count)} fois", poster, 160f, WIDE), poster, YELLOW, center = true)
+        put(c, tr("{0} fois", number(shown)), W / 2, 1_470f, fit(tr("{0} fois", number(d.count)), poster, 160f, WIDE), poster, YELLOW, center = true)
         c.restore()
         if (d.others.isNotEmpty()) {
             val gap = 170f
             val from = W / 2 - gap * (d.others.size - 1) / 2
-            put(c, "Juste derrière", W / 2, 1_575f, 48f, body, WHITE, center = true, alpha = easeOut((s - 1.8f) / 0.4f))
+            put(c, tr("Juste derrière"), W / 2, 1_575f, 48f, body, WHITE, center = true, alpha = easeOut((s - 1.8f) / 0.4f))
             d.others.forEachIndexed { i, e ->
                 val up = spring(s - 1.9f - i * 0.1f, 0.4f)
                 c.save()
@@ -508,7 +509,7 @@ class RewindPainter(internal val display: Typeface, internal val poster: Typefac
 
     /** "Camille" → "C", "Personne 3" → "3". */
     private fun monogram(name: String): String {
-        name.removePrefix("Personne ").takeIf { it != name && it.all(Char::isDigit) }?.let { return it }
+        name.removePrefix(tr("Personne ")).takeIf { it != name && it.all(Char::isDigit) }?.let { return it }
         return name.firstOrNull { it.isLetter() }?.uppercase()
             ?: name.trim().takeIf { it.isNotEmpty() && !it.any(Char::isDigit) }?.let { it.substring(0, it.offsetByCodePoints(0, 1)) } ?: "•"
     }

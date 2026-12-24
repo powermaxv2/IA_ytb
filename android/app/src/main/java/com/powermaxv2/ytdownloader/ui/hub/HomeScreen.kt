@@ -65,6 +65,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.powermaxv2.ytdownloader.core.Skin
 import com.powermaxv2.ytdownloader.core.files.ImportedFile
+import com.powermaxv2.ytdownloader.core.i18n.Lang
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.timer.Timers
 import com.powermaxv2.ytdownloader.ui.LocalAccent
 import com.powermaxv2.ytdownloader.ui.LocalEntranceSkipped
@@ -126,7 +128,7 @@ fun HomeScreen(vm: MainViewModel, insets: PaddingValues) {
                 try {
                     picker.launch(arrayOf("*/*"))
                 } catch (e: ActivityNotFoundException) {
-                    vm.toast("Aucun sélecteur de fichiers sur ce téléphone.", success = false)
+                    vm.toast(tr("Aucun sélecteur de fichiers sur ce téléphone."), success = false)
                 }
             },
             onRemove = vm::removeFile,
@@ -258,7 +260,7 @@ fun HomeContent(
             if (doc != null) {
                 val best = docTools.firstOrNull()
                 if (best != null) {
-                    section("file:best") { SkinHomeSection("Le plus utile", order = 0) }
+                    section("file:best") { SkinHomeSection(tr("Le plus utile"), order = 0) }
                     block("fileBest:${best.id}") {
                         GlideBox(best.id, glide) {
                             SkinToolCard(best, catalog.number(best), best.id in favoriteIds, stars.onStar?.let { star -> { star(best) } }) { onOpen(best) }
@@ -267,7 +269,7 @@ fun HomeContent(
                 }
                 val rest = docTools.drop(1)
                 if (rest.isNotEmpty()) {
-                    section("file:rest") { SkinHomeSection("Aussi pour ${doc.look.what}", order = 1) }
+                    section("file:rest") { SkinHomeSection(tr("Aussi pour {0}", doc.look.what), order = 1) }
                     bubbles("file:${doc.commonType}:${doc.more.isEmpty()}", rest, catalog, firstOrder = 2, stars, onOpen, glide)
                 }
                 return@LazyColumn
@@ -298,7 +300,7 @@ fun HomeContent(
                 val search = "found:${category?.name}:${ToolCategories.fold(listOf(query))}"
                 if (wish != null) {
                     val best = found.first()
-                    section("wish") { SkinHomeSection("Compris", order = 0) }
+                    section("wish") { SkinHomeSection(tr("Compris"), order = 0) }
                     block("wish:${best.id}") {
                         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             WishAnswer(wish)
@@ -307,7 +309,7 @@ fun HomeContent(
                     }
                     val others = found.drop(1)
                     if (others.isNotEmpty()) {
-                        section(search) { SkinHomeSection("Ou bien", order = 1) }
+                        section(search) { SkinHomeSection(tr("Ou bien"), order = 1) }
                         bubbles(search, others, catalog, firstOrder = 2, stars, open, glide)
                     }
                     return@LazyColumn
@@ -342,7 +344,7 @@ fun HomeContent(
                 val featured = if (others.isEmpty() || favorites.any { it.id == lastUsedId }) null else featuredTool(others, lastUsedId)
                 if (featured != null) {
                     val titleOrder = order++
-                    section("featured") { SkinHomeSection(if (featured.id == lastUsedId) "Dernier utilisé" else "Pour commencer", order = titleOrder) }
+                    section("featured") { SkinHomeSection(if (featured.id == lastUsedId) tr("Dernier utilisé") else tr("Pour commencer"), order = titleOrder) }
                     // Keyed by the tool, so a new featured tool plays its entrance again instead of morphing the old card.
                     block("featured:${featured.id}") {
                         GlideBox(featured.id, glide) {
@@ -352,13 +354,13 @@ fun HomeContent(
                 }
                 if (week != null) {
                     val titleOrder = order++
-                    section("weekly") { SkinHomeSection("L'outil de la semaine", order = titleOrder) }
+                    section("weekly") { SkinHomeSection(tr("L'outil de la semaine"), order = titleOrder) }
                     block("weekly:${week.id}") {
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             GlideBox(week.id, glide) {
                                 SkinToolCard(week, catalog.number(week), false, stars.onStar?.let { star -> { star(week) } }) { onOpen(week) }
                             }
-                            TonalButton("Essayer avec un exemple", Icons.Rounded.AutoAwesome, Modifier.fillMaxWidth()) { onExample(weekly) }
+                            TonalButton(tr("Essayer avec un exemple"), Icons.Rounded.AutoAwesome, Modifier.fillMaxWidth()) { onExample(weekly) }
                         }
                     }
                 }
@@ -473,9 +475,9 @@ private fun WishAnswer(wish: Wish) {
 /** What is already set, in the answer. */
 private val WishSetup.words: String
     get() = when (this) {
-        is WishSetup.Compress -> goal?.let { "Réglé pour tenir dans ${it.bytes / 1_000_000} Mo (${it.label})." } ?: "Réglé au plus petit."
-        is WishSetup.Speed -> "Réglé sur ×${if (speed % 1.0 == 0.0) speed.toInt() else speed.toString().replace('.', ',')}."
-        is WishSetup.Timer -> "Réglé sur ${Timers.words(durationMs)}."
+        is WishSetup.Compress -> goal?.let { tr("Réglé pour tenir dans {0} Mo ({1}).", it.bytes / 1_000_000, it.label) } ?: tr("Réglé au plus petit.")
+        is WishSetup.Speed -> tr("Réglé sur ×{0}.", if (speed % 1.0 == 0.0) speed.toInt() else speed.toString().replace(".", Lang.decimal))
+        is WishSetup.Timer -> tr("Réglé sur {0}.", Timers.words(durationMs))
     }
 
 /** Title of the starred tools: the skin's section title, with a slowly turning star in front. */
@@ -483,7 +485,7 @@ private val WishSetup.words: String
 private fun FavoritesSection(count: Int, order: Int) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         FavoritesGlyph(Modifier.padding(end = 8.dp, top = 4.dp).staggeredEntrance(order, baseDelay = 220))
-        Box(Modifier.weight(1f)) { SkinHomeSection(if (count > 1) "Favoris · $count" else "Favoris", order = order) }
+        Box(Modifier.weight(1f)) { SkinHomeSection(if (count > 1) tr("Favoris · {0}", count) else tr("Favoris"), order = order) }
     }
 }
 
@@ -503,7 +505,7 @@ private fun FavoritesHint(order: Int) {
         FavoritesGlyph(size = 16.dp)
         Spacer(Modifier.width(10.dp))
         Text(
-            if (terminal) "# touche [ ] sur un outil pour l'épingler ici" else "Touche l'étoile d'un outil pour l'épingler ici, en haut.",
+            if (terminal) tr("# touche [ ] sur un outil pour l'épingler ici") else tr("Touche l'étoile d'un outil pour l'épingler ici, en haut."),
             color = Palette.TextSecondary,
             fontSize = 13.sp,
             lineHeight = 17.sp,
@@ -539,7 +541,7 @@ private fun HomeEmpty(query: String, category: ToolCategory?, onReset: () -> Uni
         )
         Spacer(Modifier.height(14.dp))
         Text(
-            if (query.isBlank()) "Aucun outil ici pour l'instant" else "Aucun outil pour « ${query.trim()} »",
+            if (query.isBlank()) tr("Aucun outil ici pour l'instant") else tr("Aucun outil pour « {0} »", query.trim()),
             color = Palette.TextPrimary,
             fontSize = 17.sp,
             fontWeight = FontWeight.Bold,
@@ -548,14 +550,14 @@ private fun HomeEmpty(query: String, category: ToolCategory?, onReset: () -> Uni
         )
         Spacer(Modifier.height(6.dp))
         Text(
-            if (category != null) "Essaie un autre mot, ou la catégorie « Tout »." else "Essaie un autre mot, ou une phrase : « ${Wishes.examples.first()} ».",
+            if (category != null) tr("Essaie un autre mot, ou la catégorie « Tout ».") else tr("Essaie un autre mot, ou une phrase : « {0} ».", Wishes.examples.first()),
             color = Palette.TextSecondary,
             fontSize = 13.5.sp,
             textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(16.dp))
         com.powermaxv2.ytdownloader.ui.TonalButton(
-            text = if (terminal) "[ TOUT AFFICHER ]" else "Tout afficher",
+            text = if (terminal) tr("[ TOUT AFFICHER ]") else tr("Tout afficher"),
             icon = null,
             compact = true,
             onClick = onReset,
@@ -571,21 +573,21 @@ internal fun featuredTool(ready: List<GulpTool>, lastUsedId: String?): GulpTool 
     ready.firstOrNull { it.id == lastUsedId } ?: ready.firstOrNull { it.id == ToolRegistry.DOWNLOADER } ?: ready.first()
 
 /** "1 outil prêt", "3 à venir". */
-internal fun readyText(count: Int): String = if (count > 1) "$count outils prêts" else "$count outil prêt"
+internal fun readyText(count: Int): String = if (count > 1) tr("{0} outils prêts", count) else tr("{0} outil prêt", count)
 
-internal fun upcomingText(count: Int): String = "$count à venir"
+internal fun upcomingText(count: Int): String = tr("{0} à venir", count)
 
 /** "1 outil trouvé", "3 outils trouvés", "Aucun outil trouvé". */
 internal fun homeCountText(ready: Int, upcoming: Int, doc: DocLook?): String = when {
     doc == null -> "${readyText(ready)} · ${upcomingText(upcoming)}"
-    ready > 1 -> "$ready outils pour ${doc.what}"
-    else -> "$ready outil pour ${doc.what}"
+    ready > 1 -> tr("{0} outils pour {1}", ready, doc.what)
+    else -> tr("{0} outil pour {1}", ready, doc.what)
 }
 
 internal fun resultsText(count: Int): String = when (count) {
-    0 -> "Aucun outil trouvé"
-    1 -> "1 outil trouvé"
-    else -> "$count outils trouvés"
+    0 -> tr("Aucun outil trouvé")
+    1 -> tr("1 outil trouvé")
+    else -> tr("{0} outils trouvés", count)
 }
 
 /** "01", "02"… */

@@ -42,6 +42,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.powermaxv2.ytdownloader.core.Skin
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.preview.HumanSize
 import com.powermaxv2.ytdownloader.core.preview.PreviewBody
 import com.powermaxv2.ytdownloader.core.preview.ZipNames
@@ -62,25 +63,25 @@ internal fun ZipViewer(body: PreviewBody.Zip, modifier: Modifier = Modifier) {
     val terminal = LocalSkin.current == Skin.TERMINAL
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            StatChip(if (listing.totalEntries == 1) "1 élément" else "${listing.totalEntries} éléments")
-            StatChip("${HumanSize.format(listing.totalSize)} une fois extrait")
+            StatChip(if (listing.totalEntries == 1) tr("1 élément") else tr("{0} éléments", listing.totalEntries))
+            StatChip(tr("{0} une fois extrait", HumanSize.format(listing.totalSize)))
             if (listing.totalSize > 0 && listing.totalCompressed > 0) {
                 val ratio = (100 - listing.totalCompressed * 100 / listing.totalSize).coerceIn(0, 99)
-                StatChip("compressé à $ratio %")
+                StatChip(tr("compressé à {0} %", ratio))
             }
             if (listing.suspicious > 0) {
-                WarningChip(if (listing.suspicious == 1) "1 nom suspect" else "${listing.suspicious} noms suspects")
+                WarningChip(if (listing.suspicious == 1) tr("1 nom suspect") else tr("{0} noms suspects", listing.suspicious))
             }
         }
         if (listing.refusedByAndroid) {
-            NoteBanner("Android refuse d'ouvrir cette archive : elle contient des chemins dangereux. Noms lus sans rien décompresser. Ne l'extrayez pas.")
+            NoteBanner(tr("Android refuse d'ouvrir cette archive : elle contient des chemins dangereux. Noms lus sans rien décompresser. Ne l'extrayez pas."))
         }
         if (listing.truncated) {
-            NoteBanner("Liste limitée aux ${ZipNames.MAX_ENTRIES} premiers éléments sur ${listing.totalEntries}.")
+            NoteBanner(tr("Liste limitée aux {0} premiers éléments sur {1}.", ZipNames.MAX_ENTRIES, listing.totalEntries))
         }
         ViewerFrame {
             Column(Modifier.fillMaxSize()) {
-                ViewerStrip("Contenu de l'archive · rien n'est extrait")
+                ViewerStrip(tr("Contenu de l'archive · rien n'est extrait"))
                 LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = 6.dp)) {
                     items(listing.rows.size) { i -> ZipRowView(listing.rows[i], i, terminal) }
                 }
@@ -176,7 +177,7 @@ private fun ZipRowView(row: ZipRow, index: Int, terminal: Boolean) {
         if (warning != null) {
             Spacer(Modifier.height(5.dp))
             Box(Modifier.padding(start = 26.dp)) {
-                WarningChip("Nom suspect · $warning")
+                WarningChip(tr("Nom suspect · {0}", warning))
             }
         }
     }

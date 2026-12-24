@@ -83,6 +83,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.powermaxv2.ytdownloader.core.Skin
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.qr.QrHistory
 import com.powermaxv2.ytdownloader.core.qr.QrHistoryEntry
 import com.powermaxv2.ytdownloader.core.qr.QrKind
@@ -156,7 +157,7 @@ internal fun TabSwitch(create: Boolean, onChange: (Boolean) -> Unit, modifier: M
             drawRoundRect(brush, topLeft = Offset(slide * half, 0f), size = Size(half, size.height), cornerRadius = CornerRadius(radius.toPx()))
         }
         Row(Modifier.fillMaxSize()) {
-            listOf(false to "Scanner", true to "Créer").forEach { (value, label) ->
+            listOf(false to tr("Scanner"), true to tr("Créer")).forEach { (value, label) ->
                 val on = value == create
                 val ink by animateColorAsState(
                     when {
@@ -258,7 +259,7 @@ internal fun Viewfinder(
             ) {
                 Icon(
                     if (on) Icons.Rounded.FlashlightOn else Icons.Rounded.FlashlightOff,
-                    contentDescription = if (on) "Éteindre la lampe" else "Allumer la lampe",
+                    contentDescription = if (on) tr("Éteindre la lampe") else tr("Allumer la lampe"),
                     tint = if (on) Palette.OnAccent else Color.White,
                     modifier = Modifier.size(22.dp),
                 )
@@ -507,7 +508,7 @@ internal fun QrField(
             ) {
                 Icon(
                     if (shown) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
-                    contentDescription = if (shown) "Masquer" else "Afficher",
+                    contentDescription = if (shown) tr("Masquer") else tr("Afficher"),
                     tint = Palette.TextSecondary,
                     modifier = Modifier.size(20.dp),
                 )
@@ -593,7 +594,7 @@ internal fun ValueRow(label: String, value: String, index: Int, onCopy: (() -> U
         }
         if (onCopy != null) {
             Spacer(Modifier.width(10.dp))
-            Icon(Icons.Rounded.ContentCopy, contentDescription = "Copier $label", tint = LocalAccent.current.start, modifier = Modifier.size(20.dp))
+            Icon(Icons.Rounded.ContentCopy, contentDescription = tr("Copier {0}", label), tint = LocalAccent.current.start, modifier = Modifier.size(20.dp))
         }
     }
 }
@@ -643,9 +644,9 @@ internal fun HistoryCard(entries: List<QrHistoryEntry>, now: Long, onOpen: (QrHi
             .padding(16.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            BlockLabel("Derniers scans", Modifier.weight(1f))
+            BlockLabel(tr("Derniers scans"), Modifier.weight(1f))
             Text(
-                skinText("Effacer"),
+                skinText(tr("Effacer")),
                 color = LocalAccent.current.start,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold,

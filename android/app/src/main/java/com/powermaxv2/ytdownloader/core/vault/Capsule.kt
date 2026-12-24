@@ -1,5 +1,6 @@
 package com.powermaxv2.ytdownloader.core.vault
 
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import java.time.Instant
 import java.time.LocalDate
 import java.time.Period
@@ -47,11 +48,11 @@ data class CapsuleDraft(
 ) {
     /** What is missing before it can close, or null. */
     fun problem(today: LocalDate): String? = when {
-        picks.isEmpty() && note.isBlank() -> "Mets au moins une photo ou un petit mot dedans."
-        title.isBlank() -> "Donne-lui un titre."
-        date == null -> "Choisis le jour de l'ouverture."
-        !date.isAfter(today) -> "Choisis un jour à partir de demain."
-        date.isAfter(CapsuleDates.latest(today)) -> "Pas plus de ${CapsuleDates.MAX_YEARS} ans."
+        picks.isEmpty() && note.isBlank() -> tr("Mets au moins une photo ou un petit mot dedans.")
+        title.isBlank() -> tr("Donne-lui un titre.")
+        date == null -> tr("Choisis le jour de l'ouverture.")
+        !date.isAfter(today) -> tr("Choisis un jour à partir de demain.")
+        date.isAfter(CapsuleDates.latest(today)) -> tr("Pas plus de {0} ans.", CapsuleDates.MAX_YEARS)
         else -> null
     }
 
@@ -63,10 +64,10 @@ data class CapsuleDraft(
             when {
                 kept.any { it.uri == pick.uri } -> Unit
                 pick.kind == VaultKind.PHOTO ->
-                    if (kept.count { it.kind == VaultKind.PHOTO } < MAX_PHOTOS) kept += pick else refused = "$MAX_PHOTOS photos au plus par capsule."
+                    if (kept.count { it.kind == VaultKind.PHOTO } < MAX_PHOTOS) kept += pick else refused = tr("{0} photos au plus par capsule.", MAX_PHOTOS)
                 pick.kind == VaultKind.VIDEO || pick.kind == VaultKind.AUDIO ->
-                    if (kept.none { it.kind != VaultKind.PHOTO }) kept += pick else refused = "Une seule vidéo ou un seul vocal par capsule."
-                else -> refused = "Une capsule prend des photos, une vidéo ou un vocal."
+                    if (kept.none { it.kind != VaultKind.PHOTO }) kept += pick else refused = tr("Une seule vidéo ou un seul vocal par capsule.")
+                else -> refused = tr("Une capsule prend des photos, une vidéo ou un vocal.")
             }
         }
         return copy(picks = kept, message = refused)
@@ -95,21 +96,21 @@ object CapsuleDates {
     /** "dans 2 ans et 3 mois", "dans 12 jours", "demain", "dans 3 h 05", "dans 12 min", "c'est le moment". */
     fun countdown(openAt: Long, now: Long, zone: ZoneId): String {
         val left = openAt - now
-        if (left <= 0) return "c'est le moment"
+        if (left <= 0) return tr("c'est le moment")
         val minutes = (left + 59_999) / 60_000
-        if (minutes < 60) return "dans $minutes min"
-        if (minutes < 24 * 60) return "dans ${minutes / 60} h %02d".format(minutes % 60)
+        if (minutes < 60) return tr("dans {0} min", minutes)
+        if (minutes < 24 * 60) return tr("dans {0} h %02d", minutes / 60).format(minutes % 60)
         val today = dayOf(now, zone)
         val day = dayOf(openAt, zone)
         val days = ChronoUnit.DAYS.between(today, day)
-        if (days <= 1) return "demain"
-        if (days < 60) return "dans $days jours"
+        if (days <= 1) return tr("demain")
+        if (days < 60) return tr("dans {0} jours", days)
         val period = Period.between(today, day)
-        val years = if (period.years == 1) "1 an" else "${period.years} ans"
+        val years = if (period.years == 1) tr("1 an") else tr("{0} ans", period.years)
         return when {
-            period.years == 0 -> "dans ${period.months} mois"
-            period.months == 0 -> "dans $years"
-            else -> "dans $years et ${period.months} mois"
+            period.years == 0 -> tr("dans {0} mois", period.months)
+            period.months == 0 -> tr("dans {0}", years)
+            else -> tr("dans {0} et {1} mois", years, period.months)
         }
     }
 }

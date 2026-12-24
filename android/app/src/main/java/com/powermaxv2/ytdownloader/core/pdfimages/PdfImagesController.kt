@@ -18,6 +18,7 @@ import com.powermaxv2.ytdownloader.core.files.FileTooLarge
 import com.powermaxv2.ytdownloader.core.files.LocalFile
 import com.powermaxv2.ytdownloader.core.files.UnsupportedSource
 import com.powermaxv2.ytdownloader.core.files.WorkDir
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import com.tom_roush.pdfbox.pdmodel.encryption.InvalidPasswordException
@@ -159,9 +160,9 @@ class PdfImagesController(private val context: Context, private val scope: Corou
             } catch (e: Exception) {
                 dropWork()
                 val message = when (e) {
-                    is SecurityException -> "Android a refusé l'accès : choisis le PDF à nouveau."
-                    is FileTooLarge, is UnsupportedSource, is ConversionError -> e.message ?: "PDF illisible."
-                    else -> "Impossible de lire ce fichier."
+                    is SecurityException -> tr("Android a refusé l'accès : choisis le PDF à nouveau.")
+                    is FileTooLarge, is UnsupportedSource, is ConversionError -> e.message ?: tr("PDF illisible.")
+                    else -> tr("Impossible de lire ce fichier.")
                 }
                 update(token) { it.copy(phase = PdfImagesPhase.Unsupported(message)) }
             }
@@ -173,7 +174,7 @@ class PdfImagesController(private val context: Context, private val scope: Corou
         val info = FileIntake.describe(context, uri)
         val head = FileIntake.readHead(context, uri)
         if (FileKind.detect(info.name, info.mime, head) != FileKind.PDF) {
-            throw ConversionError("« ${info.name} » n'est pas un PDF. Choisis un fichier PDF.")
+            throw ConversionError(tr("« {0} » n'est pas un PDF. Choisis un fichier PDF.", info.name))
         }
         val work = WorkDir.create(context)
         dir = work
@@ -181,8 +182,8 @@ class PdfImagesController(private val context: Context, private val scope: Corou
         copy = file
         return openRenderer(file) { renderer ->
             val count = renderer.pageCount
-            if (count == 0) throw ConversionError("Ce PDF n'a aucune page.")
-            if (count > MAX_PAGES) throw ConversionError("$MAX_PAGES pages au plus par PDF.")
+            if (count == 0) throw ConversionError(tr("Ce PDF n'a aucune page."))
+            if (count > MAX_PAGES) throw ConversionError(tr("{0} pages au plus par PDF.", MAX_PAGES))
             val pages = (0 until count).map { i ->
                 renderer.openPage(i).use { PdfPageInfo(i, it.width.toFloat(), it.height.toFloat()) }
             }
@@ -308,15 +309,15 @@ class PdfImagesController(private val context: Context, private val scope: Corou
             } catch (e: InvalidPasswordException) {
                 fail(token, LOCKED)
             } catch (e: ConversionError) {
-                fail(token, e.message ?: "PDF illisible.", e.debug)
+                fail(token, e.message ?: tr("PDF illisible."), e.debug)
             } catch (e: SecurityException) {
-                fail(token, "Android a refusé l'enregistrement : autorise le stockage et réessaie.", e.toString())
+                fail(token, tr("Android a refusé l'enregistrement : autorise le stockage et réessaie."), e.toString())
             } catch (e: IOException) {
-                fail(token, "Lecture ou écriture impossible : vérifie l'espace libre et réessaie.", e.toString())
+                fail(token, tr("Lecture ou écriture impossible : vérifie l'espace libre et réessaie."), e.toString())
             } catch (e: OutOfMemoryError) {
-                fail(token, "Pas assez de mémoire : choisis une netteté plus basse.", e.toString())
+                fail(token, tr("Pas assez de mémoire : choisis une netteté plus basse."), e.toString())
             } catch (e: Throwable) {
-                fail(token, "Les images n'ont pas pu être créées.", e.toString())
+                fail(token, tr("Les images n'ont pas pu être créées."), e.toString())
             } finally {
                 withContext(NonCancellable) { outDir.deleteRecursively() }
             }
@@ -375,7 +376,7 @@ class PdfImagesController(private val context: Context, private val scope: Corou
             throw ConversionError(LOCKED)
         } catch (e: Exception) {
             fd.close()
-            throw ConversionError("Ce PDF est illisible ou abîmé.")
+            throw ConversionError(tr("Ce PDF est illisible ou abîmé."))
         }
         try {
             return block(renderer)
@@ -427,6 +428,6 @@ class PdfImagesController(private val context: Context, private val scope: Corou
         private const val THUMB_WIDTH = 180
         private const val COVER_SIDE = 480
         private const val MAX_PDF_BYTES: Long = 200L * 1024 * 1024
-        private const val LOCKED = "Ce PDF est protégé par un mot de passe : Gulp ne peut pas l'ouvrir."
+        private val LOCKED = tr("Ce PDF est protégé par un mot de passe : Gulp ne peut pas l'ouvrir.")
     }
 }

@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import com.powermaxv2.ytdownloader.core.files.ChatSniffer
 import com.powermaxv2.ytdownloader.core.files.FileIntake
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import java.io.BufferedInputStream
 import java.io.FilterInputStream
 import java.io.IOException
@@ -25,12 +26,12 @@ object SocialImport {
         data class Failed(val message: String) : Result
     }
 
-    const val UNKNOWN = "Je n'ai rien reconnu dans ce fichier. Donne-moi l'export d'une discussion WhatsApp, ou le .zip de tes données " +
-        "TikTok, Instagram, Spotify, YouTube, Snapchat ou Discord."
-    const val HTML = "Ces données sont au format HTML, que je ne sais pas lire. Refais la demande en choisissant le format JSON."
-    const val TXT = "Ces données sont au format TXT, que je ne sais pas lire. Refais la demande en choisissant le format JSON."
-    const val BAD_ZIP = "Ce .zip est abîmé, protégé ou incomplet. Télécharge-le à nouveau, ou dézippe-le et choisis les fichiers .json."
-    private const val UNREADABLE = "Impossible de lire ce fichier."
+    val UNKNOWN = tr("Je n'ai rien reconnu dans ce fichier. Donne-moi l'export d'une discussion WhatsApp, ou le .zip de tes données " +
+        "TikTok, Instagram, Spotify, YouTube, Snapchat ou Discord.")
+    val HTML = tr("Ces données sont au format HTML, que je ne sais pas lire. Refais la demande en choisissant le format JSON.")
+    val TXT = tr("Ces données sont au format TXT, que je ne sais pas lire. Refais la demande en choisissant le format JSON.")
+    val BAD_ZIP = tr("Ce .zip est abîmé, protégé ou incomplet. Télécharge-le à nouveau, ou dézippe-le et choisis les fichiers .json.")
+    private val UNREADABLE = tr("Impossible de lire ce fichier.")
 
     /** Unpacked at most, over all the files: beyond, it is a trap or something else than an export. */
     private const val MAX_BYTES = 12L * 1024 * 1024 * 1024
@@ -154,7 +155,7 @@ object SocialImport {
         }
     }
 
-    class TooMuch : IOException("Ce fichier est trop gros pour Gulp.")
+    class TooMuch : IOException(tr("Ce fichier est trop gros pour Gulp."))
 
     private const val SNIFF = 8 * 1024
 

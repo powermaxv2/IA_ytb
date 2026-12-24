@@ -57,6 +57,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.powermaxv2.ytdownloader.core.SavedFile
 import com.powermaxv2.ytdownloader.core.Skin
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.speed.SpeedController
 import com.powermaxv2.ytdownloader.core.speed.SpeedPhase
 import com.powermaxv2.ytdownloader.core.speed.SpeedPlan
@@ -90,9 +91,9 @@ import com.powermaxv2.ytdownloader.ui.tools.convert.toolCard
 import com.powermaxv2.ytdownloader.ui.tools.openSavedFile
 import com.powermaxv2.ytdownloader.ui.tools.shareSavedFiles
 
-const val SPEED_TITLE = "Vitesse vidéo"
+val SPEED_TITLE = tr("Vitesse vidéo")
 const val SPEED_COMMAND = "speed"
-const val SPEED_SUBTITLE = "Passe une vidéo au ralenti ou en accéléré, avec le son qui suit, une voix déformée, ou sans le son."
+val SPEED_SUBTITLE = tr("Passe une vidéo au ralenti ou en accéléré, avec le son qui suit, une voix déformée, ou sans le son.")
 
 /** What the screen can ask for; every callback defaults to nothing (screenshot tests). */
 data class SpeedActions(
@@ -116,14 +117,14 @@ fun SpeedTool(vm: MainViewModel) {
     // "Envoyer vers" from another tool.
     LaunchedEffect(vm.pendingFile) {
         val uri = vm.consumePendingFile(ToolRegistry.VIDEO_SPEED) ?: return@LaunchedEffect
-        if (!controller.pick(uri)) vm.toast("Une vidéo est en cours : attendez-la ou annulez-la.", success = false)
+        if (!controller.pick(uri)) vm.toast(tr("Une vidéo est en cours : attendez-la ou annulez-la."), success = false)
     }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
-        if (uri != null && !controller.pick(uri)) vm.toast("Une vidéo est en cours : attendez-la ou annulez-la.", success = false)
+        if (uri != null && !controller.pick(uri)) vm.toast(tr("Une vidéo est en cours : attendez-la ou annulez-la."), success = false)
     }
     // Android 9 and older: saving to Movies needs the storage permission.
     val storage = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) controller.start() else vm.toast("Gulp a besoin de l'accès au stockage pour enregistrer la vidéo.", success = false)
+        if (granted) controller.start() else vm.toast(tr("Gulp a besoin de l'accès au stockage pour enregistrer la vidéo."), success = false)
     }
     val actions = remember(controller) {
         SpeedActions(
@@ -131,7 +132,7 @@ fun SpeedTool(vm: MainViewModel) {
                 try {
                     picker.launch(arrayOf("video/*"))
                 } catch (e: ActivityNotFoundException) {
-                    vm.toast("Aucun sélecteur de fichiers sur ce téléphone.", success = false)
+                    vm.toast(tr("Aucun sélecteur de fichiers sur ce téléphone."), success = false)
                 }
             },
             onSpeed = controller::setSpeed,
@@ -174,17 +175,17 @@ fun ColumnScope.SpeedContent(state: SpeedUiState, actions: SpeedActions) {
                 SpeedPhase.Reading -> ReadingStep()
                 is SpeedPhase.Unsupported -> {
                     ToolErrorCard(phase.message)
-                    SideButton("Choisir une autre vidéo", Icons.Rounded.UploadFile, Modifier.fillMaxWidth(), onClick = actions.onChoose)
+                    SideButton(tr("Choisir une autre vidéo"), Icons.Rounded.UploadFile, Modifier.fillMaxWidth(), onClick = actions.onChoose)
                 }
                 SpeedPhase.Ready -> current.source?.let { EditStep(current, it, actions) }
                 is SpeedPhase.Working -> WorkingStep(current, phase, actions)
                 is SpeedPhase.Done -> DoneStep(current, phase, actions)
                 is SpeedPhase.Failed -> {
-                    ToolErrorCard(phase.message, phase.debug, title = "La vidéo n'a pas pu changer de vitesse")
-                    MainButton("Réessayer", icon = Icons.Rounded.Refresh, onClick = actions.onGo)
+                    ToolErrorCard(phase.message, phase.debug, title = tr("La vidéo n'a pas pu changer de vitesse"))
+                    MainButton(tr("Réessayer"), icon = Icons.Rounded.Refresh, onClick = actions.onGo)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        SideButton("Réglages", Icons.Rounded.Tune, Modifier.weight(1f), onClick = actions.onBackToEdit)
-                        SideButton("Autre vidéo", Icons.Rounded.UploadFile, Modifier.weight(1f), onClick = actions.onReset)
+                        SideButton(tr("Réglages"), Icons.Rounded.Tune, Modifier.weight(1f), onClick = actions.onBackToEdit)
+                        SideButton(tr("Autre vidéo"), Icons.Rounded.UploadFile, Modifier.weight(1f), onClick = actions.onReset)
                     }
                 }
             }
@@ -197,7 +198,7 @@ fun ColumnScope.SpeedContent(state: SpeedUiState, actions: SpeedActions) {
 @Composable
 private fun IdleStep(actions: SpeedActions) {
     FileDropZone(
-        title = "Choisir une vidéo",
+        title = tr("Choisir une vidéo"),
         hint = "MP4, MOV, MKV, WebM, 3GP…",
         icon = Icons.Rounded.Speed,
         onClick = actions.onChoose,
@@ -210,11 +211,11 @@ private fun IdleStep(actions: SpeedActions) {
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        BlockLabel("De ×0,25 à ×8")
+        BlockLabel(tr("De ×0,25 à ×8"))
         DemoDial()
     }
     Hint(
-        "Tout se passe sur le téléphone, hors ligne. L'original n'est jamais modifié : Gulp enregistre une copie dans la Galerie (Movies › Gulp).",
+        tr("Tout se passe sur le téléphone, hors ligne. L'original n'est jamais modifié : Gulp enregistre une copie dans la Galerie (Movies › Gulp)."),
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 8.dp),
@@ -238,7 +239,7 @@ private fun ReadingStep() {
                 .background(Palette.TextPrimary.copy(alpha = 0.08f)),
         )
         Spacer(Modifier.width(14.dp))
-        Text("Lecture de la vidéo…", color = Palette.TextSecondary, fontSize = 13.sp)
+        Text(tr("Lecture de la vidéo…"), color = Palette.TextSecondary, fontSize = 13.sp)
     }
 }
 
@@ -253,7 +254,7 @@ private fun EditStep(state: SpeedUiState, source: SpeedSource, actions: SpeedAct
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        BlockLabel("Choisis la vitesse")
+        BlockLabel(tr("Choisis la vitesse"))
         SpeedDial(state.speed, actions.onSpeed)
         OptionChips(SpeedPlan.SPEEDS, state.speed, { SpeedPlan.label(it) }, actions.onSpeed)
         FilmStrip(state.frames, state.speed)
@@ -267,16 +268,16 @@ private fun EditStep(state: SpeedUiState, source: SpeedSource, actions: SpeedAct
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        BlockLabel("Le son")
+        BlockLabel(tr("Le son"))
         if (source.hasAudio) {
             OptionChips(SpeedSound.entries.toList(), state.sound, { it.label }, actions.onSound)
             Hint(soundHint(state))
         } else {
-            Hint("Cette vidéo n'a pas de son : elle restera muette.")
+            Hint(tr("Cette vidéo n'a pas de son : elle restera muette."))
         }
     }
     MainButton(
-        if (SpeedPlan.isSlow(state.speed)) "Ralentir la vidéo" else "Accélérer la vidéo",
+        if (SpeedPlan.isSlow(state.speed)) tr("Ralentir la vidéo") else tr("Accélérer la vidéo"),
         subtitle = listOfNotNull(
             SpeedPlan.label(state.speed),
             SpeedPlan.clock(state.outputMs),
@@ -290,12 +291,12 @@ private fun EditStep(state: SpeedUiState, source: SpeedSource, actions: SpeedAct
 
 private fun soundHint(state: SpeedUiState): String = when (state.sound) {
     SpeedSound.NATURAL -> if (SpeedPlan.isSlow(state.speed)) {
-        "Le son est étiré sans devenir grave : les voix restent naturelles, juste plus lentes."
+        tr("Le son est étiré sans devenir grave : les voix restent naturelles, juste plus lentes.")
     } else {
-        "Le son est compressé sans devenir aigu : les voix restent naturelles, juste plus rapides."
+        tr("Le son est compressé sans devenir aigu : les voix restent naturelles, juste plus rapides.")
     }
-    SpeedSound.TAPE -> if (SpeedPlan.isSlow(state.speed)) "Comme une cassette ralentie : les voix deviennent graves." else "Comme une cassette accélérée : les voix deviennent aiguës, façon dessin animé."
-    SpeedSound.MUTE -> "Pas de son du tout : pratique pour y poser une musique ensuite."
+    SpeedSound.TAPE -> if (SpeedPlan.isSlow(state.speed)) tr("Comme une cassette ralentie : les voix deviennent graves.") else tr("Comme une cassette accélérée : les voix deviennent aiguës, façon dessin animé.")
+    SpeedSound.MUTE -> tr("Pas de son du tout : pratique pour y poser une musique ensuite.")
 }
 
 @Composable
@@ -329,7 +330,7 @@ private fun SourceCard(state: SpeedUiState, source: SpeedSource, actions: SpeedA
             Text(if (terminal) "# $meta" else meta, color = Palette.TextSecondary, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Text(
-            if (terminal) "[CHANGER]" else "Changer",
+            if (terminal) tr("[CHANGER]") else tr("Changer"),
             color = LocalAccent.current.start,
             fontSize = 13.5.sp,
             fontWeight = FontWeight.Bold,
@@ -347,7 +348,7 @@ private fun meta(source: SpeedSource): String = buildList {
     val h = source.height
     if (w != null && h != null) add("${minOf(w, h)}p")
     source.fps?.let { add("${it.toInt()} i/s") }
-    if (!source.hasAudio) add("muette")
+    if (!source.hasAudio) add(tr("muette"))
     source.file.size?.let { add(bytes(it)) }
 }.joinToString(" · ")
 
@@ -377,17 +378,17 @@ private fun WorkingStep(state: SpeedUiState, phase: SpeedPhase.Working, actions:
         FilmStrip(state.frames, state.speed, height = 72)
     }
     Hint(
-        "Vous pouvez revenir à l'accueil : la vidéo continue tant que Gulp reste ouvert. Un ralenti prend plus de temps qu'un accéléré.",
+        tr("Vous pouvez revenir à l'accueil : la vidéo continue tant que Gulp reste ouvert. Un ralenti prend plus de temps qu'un accéléré."),
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 8.dp),
     )
-    SideButton("Annuler", null, Modifier.fillMaxWidth(), onClick = actions.onCancel)
+    SideButton(tr("Annuler"), null, Modifier.fillMaxWidth(), onClick = actions.onCancel)
 }
 
 @Composable
 private fun DoneStep(state: SpeedUiState, phase: SpeedPhase.Done, actions: SpeedActions) {
-    val what = if (SpeedPlan.isSlow(phase.speed)) "Ralenti prêt" else "Accéléré prêt"
+    val what = if (SpeedPlan.isSlow(phase.speed)) tr("Ralenti prêt") else tr("Accéléré prêt")
     Column(
         Modifier
             .fillMaxWidth()
@@ -417,10 +418,10 @@ private fun DoneStep(state: SpeedUiState, phase: SpeedPhase.Done, actions: Speed
         }
     }
     SendTo(listOf(phase.saved))
-    MainButton("Ouvrir", icon = Icons.Rounded.OpenInNew, modifier = Modifier.staggeredEntrance(1, baseDelay = 200)) { actions.onOpen(phase.saved) }
+    MainButton(tr("Ouvrir"), icon = Icons.Rounded.OpenInNew, modifier = Modifier.staggeredEntrance(1, baseDelay = 200)) { actions.onOpen(phase.saved) }
     Row(Modifier.fillMaxWidth().staggeredEntrance(2, baseDelay = 200), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        SideButton("Partager", Icons.Rounded.Share, Modifier.weight(1f)) { actions.onShare(phase.saved) }
-        SideButton("Autre vidéo", Icons.Rounded.UploadFile, Modifier.weight(1f), onClick = actions.onReset)
+        SideButton(tr("Partager"), Icons.Rounded.Share, Modifier.weight(1f)) { actions.onShare(phase.saved) }
+        SideButton(tr("Autre vidéo"), Icons.Rounded.UploadFile, Modifier.weight(1f), onClick = actions.onReset)
     }
-    SideButton("Essayer une autre vitesse", Icons.Rounded.Speed, Modifier.fillMaxWidth().staggeredEntrance(3, baseDelay = 200), onClick = actions.onBackToEdit)
+    SideButton(tr("Essayer une autre vitesse"), Icons.Rounded.Speed, Modifier.fillMaxWidth().staggeredEntrance(3, baseDelay = 200), onClick = actions.onBackToEdit)
 }

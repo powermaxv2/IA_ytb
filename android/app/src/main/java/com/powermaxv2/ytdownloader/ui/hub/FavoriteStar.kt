@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.powermaxv2.ytdownloader.core.Skin
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.ui.LocalAccent
 import com.powermaxv2.ytdownloader.ui.LocalHaptics
 import com.powermaxv2.ytdownloader.ui.Palette
@@ -105,7 +106,7 @@ fun FavoriteStar(starred: Boolean, toolName: String, onToggle: () -> Unit, modif
     } else {
         null
     }
-    val label = if (starred) "Retirer $toolName des favoris" else "Ajouter $toolName aux favoris"
+    val label = if (starred) tr("Retirer {0} des favoris", toolName) else tr("Ajouter {0} aux favoris", toolName)
     Box(
         modifier
             .size(size + 8.dp)

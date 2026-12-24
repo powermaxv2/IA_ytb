@@ -1,6 +1,7 @@
 package com.powermaxv2.ytdownloader
 
 import android.content.ContentResolver
+import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.net.Uri
@@ -15,6 +16,9 @@ import androidx.compose.runtime.getValue
 import androidx.core.content.IntentCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.powermaxv2.ytdownloader.core.entry.ToolEntry
+import com.powermaxv2.ytdownloader.core.i18n.Lang
+import com.powermaxv2.ytdownloader.core.i18n.LanguageSwitch
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.warranty.WarrantyStore
 import com.powermaxv2.ytdownloader.ui.AppRoot
 import com.powermaxv2.ytdownloader.ui.MainViewModel
@@ -26,9 +30,12 @@ import kotlinx.coroutines.launch
 class GulpActivity : ComponentActivity() {
     private val viewModel: MainViewModel by viewModels()
 
+    override fun attachBaseContext(newBase: Context) = super.attachBaseContext(Lang.wrap(newBase))
+
     override fun onCreate(savedInstanceState: Bundle?) {
         applySystemBars(tokensFor(App.instance.prefs.settings.value.look).isLight)
         super.onCreate(savedInstanceState)
+        if (LanguageSwitch.follow(this)) return
         if (savedInstanceState == null) handleIntent(intent)
         setContent {
             // Status / navigation bar icons follow the skin: dark on Papier, light on the dark skins.
@@ -83,7 +90,7 @@ class GulpActivity : ComponentActivity() {
             // content:// only: file:// paths (and anything else) could point into our own private files.
             val uris = (if (opened) listOfNotNull(intent?.data) else shared).filter { it.scheme == ContentResolver.SCHEME_CONTENT }
             when {
-                uris.isEmpty() -> viewModel.toast("Ce fichier ne peut pas être ouvert ici.", success = false)
+                uris.isEmpty() -> viewModel.toast(tr("Ce fichier ne peut pas être ouvert ici."), success = false)
                 opened -> viewModel.openToolWithFile(ToolRegistry.PREVIEW, uris.first())
                 else -> viewModel.receiveFiles(uris)
             }

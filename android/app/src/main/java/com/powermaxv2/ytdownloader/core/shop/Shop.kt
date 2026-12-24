@@ -3,6 +3,8 @@ package com.powermaxv2.ytdownloader.core.shop
 import com.powermaxv2.ytdownloader.core.files.SafeNames
 import com.powermaxv2.ytdownloader.core.direct.Countries
 import com.powermaxv2.ytdownloader.core.direct.Country
+import com.powermaxv2.ytdownloader.core.i18n.Lang
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.mylink.MyLink
 import com.powermaxv2.ytdownloader.core.mylink.MyLinks
 import com.powermaxv2.ytdownloader.core.quickreply.QuickReplies
@@ -19,24 +21,24 @@ import java.util.Locale
 
 /** Colour of the shop; every one is dark enough for white letters on it and for a readable QR code. */
 enum class ShopColor(val label: String, val argb: Int) {
-    RED("Rouge", 0xFFB9281C.toInt()),
-    ORANGE("Orange", 0xFFA84300.toInt()),
-    GREEN("Vert", 0xFF1C6640.toInt()),
-    TEAL("Turquoise", 0xFF0A656B.toInt()),
-    BLUE("Bleu", 0xFF1D4C99.toInt()),
-    PURPLE("Violet", 0xFF673796.toInt()),
-    PINK("Rose", 0xFFAD225B.toInt()),
-    BLACK("Noir", 0xFF222222.toInt()),
+    RED(tr("Rouge"), 0xFFB9281C.toInt()),
+    ORANGE(tr("Orange"), 0xFFA84300.toInt()),
+    GREEN(tr("Vert"), 0xFF1C6640.toInt()),
+    TEAL(tr("Turquoise"), 0xFF0A656B.toInt()),
+    BLUE(tr("Bleu"), 0xFF1D4C99.toInt()),
+    PURPLE(tr("Violet"), 0xFF673796.toInt()),
+    PINK(tr("Rose"), 0xFFAD225B.toInt()),
+    BLACK(tr("Noir"), 0xFF222222.toInt()),
 }
 
 /** Look of the printed sheets. */
-enum class ShopStyle(val label: String) { BLOCK("Couleur"), FRAME("Cadre"), CHALK("Ardoise") }
+enum class ShopStyle(val label: String) { BLOCK(tr("Couleur")), FRAME(tr("Cadre")), CHALK(tr("Ardoise")) }
 
 /** What the poster invites to do. */
 enum class ShopCall(val label: String, val poster: String, val greeting: String) {
-    WRITE("Une question", "Écrivez-nous sur WhatsApp", "Bonjour ! J'ai une question."),
-    ORDER("Une commande", "Commandez sur WhatsApp", "Bonjour ! Je voudrais passer une commande."),
-    BOOK("Un rendez-vous", "Prenez rendez-vous sur WhatsApp", "Bonjour ! Je voudrais prendre rendez-vous."),
+    WRITE(tr("Une question"), tr("Écrivez-nous sur WhatsApp"), tr("Bonjour ! J'ai une question.")),
+    ORDER(tr("Une commande"), tr("Commandez sur WhatsApp"), tr("Bonjour ! Je voudrais passer une commande.")),
+    BOOK(tr("Un rendez-vous"), tr("Prenez rendez-vous sur WhatsApp"), tr("Bonjour ! Je voudrais prendre rendez-vous.")),
 }
 
 data class Shop(
@@ -80,7 +82,7 @@ data class MenuSection(val title: String?, val items: List<MenuItem>)
 object ShopMenu {
     const val MAX_TEXT = 6_000
 
-    const val EXAMPLE = "Entrées\nSalade verte 4,50\nSoupe du jour 5\nservie avec du pain grillé\n\nPlats\nPoulet rôti 11,90\nCouscous 12\nlégumes, pois chiches, merguez\n\nBoissons\nCafé 1,50\nThé à la menthe 2"
+    val EXAMPLE = tr("Entrées\nSalade verte 4,50\nSoupe du jour 5\nservie avec du pain grillé\n\nPlats\nPoulet rôti 11,90\nCouscous 12\nlégumes, pois chiches, merguez\n\nBoissons\nCafé 1,50\nThé à la menthe 2")
 
     private const val UNITS = "€|\\$|£|euros?|eur|f\\s?cfa|cfa|francs?|frs?|f|dhs?|mad|dt|da|chf|ar|gnf"
     private val ITEM = Regex(
@@ -128,7 +130,7 @@ object ShopMenu {
     private fun item(line: String, currency: String): MenuItem? {
         val m = ITEM.matchEntire(SPLIT_PRICE.replace(line, "$1,$2 €")) ?: return null
         val (name, whole, cents, unit) = m.destructured
-        val amount = if (cents.isEmpty()) whole else "$whole,${cents.padEnd(2, '0')}"
+        val amount = if (cents.isEmpty()) whole else "$whole${Lang.decimal}${cents.padEnd(2, '0')}"
         val symbol = if (unit.isEmpty()) currency else symbol(unit)
         return MenuItem(name.trim(), "$amount\u00A0$symbol".trim('\u00A0'))
     }
@@ -168,7 +170,7 @@ object ShopMenu {
     fun count(sections: List<MenuSection>): String {
         val items = sections.sumOf { it.items.size }
         val titles = sections.count { it.title != null }
-        return "$items article${if (items > 1) "s" else ""}" + if (titles == 0) "" else ", $titles rubrique${if (titles > 1) "s" else ""}"
+        return tr("{0} article{1}", items, if (items > 1) "s" else "") + if (titles == 0) "" else tr(", {0} rubrique{1}", titles, if (titles > 1) "s" else "")
     }
 }
 
@@ -177,29 +179,29 @@ object ShopReplies {
     fun of(shop: Shop): List<QuickReply> {
         val name = shop.name.trim()
         // "Chez Lina" already says it.
-        val at = if (name.startsWith("chez ", ignoreCase = true)) "chez " + name.drop(5) else "chez $name"
+        val at = if (name.startsWith("chez ", ignoreCase = true)) tr("chez ") + name.drop(5) else tr("chez {0}", name)
         val list = buildList {
-            add("Accueil" to "{bonjour} et bienvenue $at ! 👋 Que puis-je faire pour vous ?")
-            if (shop.hours.isNotBlank()) add("Horaires" to "{bonjour} ! Voici nos horaires :\n${shop.hours.trim()}")
+            add(tr("Accueil") to tr("{bonjour} et bienvenue {0} ! 👋 Que puis-je faire pour vous ?", at))
+            if (shop.hours.isNotBlank()) add(tr("Horaires") to tr("{bonjour} ! Voici nos horaires :\n{0}", shop.hours.trim()))
             if (shop.address.isNotBlank()) {
                 val line = shop.address.lines().map { it.trim() }.filter { it.isNotEmpty() }.joinToString(", ")
-                add("Adresse" to "Nous sommes ici : $line 📍\nhttps://www.google.com/maps/search/?api=1&query=${encode("$name, $line")}")
+                add(tr("Adresse") to tr("Nous sommes ici : {0} 📍\nhttps://www.google.com/maps/search/?api=1&query={1}", line, encode("$name, $line")))
             }
             val sections = shop.sections
-            if (sections.any { it.items.isNotEmpty() }) add("Menu" to menu(sections))
+            if (sections.any { it.items.isNotEmpty() }) add(tr("Menu") to menu(sections))
             when (shop.call) {
-                ShopCall.BOOK -> add("Rendez-vous" to "C'est noté {prénom}, rendez-vous {jour du rendez-vous} $at. À bientôt !")
-                else -> add("Commande reçue" to "Merci {prénom} ! Votre commande est notée, elle sera prête vers {heure+30}.")
+                ShopCall.BOOK -> add(tr("Rendez-vous") to tr("C'est noté {prénom}, rendez-vous {jour du rendez-vous} {0}. À bientôt !", at))
+                else -> add(tr("Commande reçue") to tr("Merci {prénom} ! Votre commande est notée, elle sera prête vers {heure+30}."))
             }
-            if (shop.call != ShopCall.BOOK) add("C'est prêt" to "{bonjour} {prénom}, votre commande est prête ✅ À tout de suite $at.")
-            add("Fermé" to "{bonjour} ! $name est fermé pour le moment, je vous réponds dès l'ouverture." + shop.hours.trim().takeIf { it.isNotEmpty() }?.let { "\n$it" }.orEmpty())
+            if (shop.call != ShopCall.BOOK) add(tr("C'est prêt") to tr("{bonjour} {prénom}, votre commande est prête ✅ À tout de suite {0}.", at))
+            add(tr("Fermé") to tr("{bonjour} ! {0} est fermé pour le moment, je vous réponds dès l'ouverture.", name) + shop.hours.trim().takeIf { it.isNotEmpty() }?.let { "\n$it" }.orEmpty())
         }
         return list.mapIndexed { i, (title, text) -> QuickReply(i + 1L, title, text.take(QuickReplies.MAX_TEXT)) }
     }
 
     /** The whole menu, or as many lines as a kept message holds. */
     private fun menu(sections: List<MenuSection>): String {
-        val text = "Voici notre menu :\n\n" + ShopMenu.asText(sections)
+        val text = tr("Voici notre menu :\n\n") + ShopMenu.asText(sections)
         if (text.length <= QuickReplies.MAX_TEXT) return text
         return text.take(QuickReplies.MAX_TEXT - 2).substringBeforeLast('\n') + "\n…"
     }
@@ -253,8 +255,8 @@ object ShopJson {
 
 /** The sheets to print. */
 enum class ShopDoc(val label: String) {
-    POSTER("Affiche"),
-    MENU("Menu");
+    POSTER(tr("Affiche")),
+    MENU(tr("Menu"));
 
-    fun fileName(shop: Shop): String = "$label ${SafeNames.sanitize(shop.name.trim(), "boutique").take(50).trim()}"
+    fun fileName(shop: Shop): String = "$label ${SafeNames.sanitize(shop.name.trim(), tr("boutique")).take(50).trim()}"
 }

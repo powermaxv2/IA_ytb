@@ -14,6 +14,7 @@ import android.text.TextUtils
 import androidx.core.content.res.ResourcesCompat
 import androidx.core.graphics.ColorUtils
 import com.powermaxv2.ytdownloader.R
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.qr.QrCodec
 import com.powermaxv2.ytdownloader.core.qr.QrMatrix
 import java.io.File
@@ -83,7 +84,7 @@ class ShopPrint(private val shop: Shop, private val fonts: ShopFonts) {
     private val accent = if (chalk) ColorUtils.blendARGB(main, WHITE, 0.62f) else main
     private val ready = shop.ready
     private val code: QrMatrix? = ready?.takeIf { it.qrFits }?.let { QrCodec.encode(it.link) }
-    private val name = shop.name.trim().ifEmpty { "Ma boutique" }
+    private val name = shop.name.trim().ifEmpty { tr("Ma boutique") }
 
     fun sheet(doc: ShopDoc): ShopSheet = if (doc == ShopDoc.POSTER) poster() else menu()
 
@@ -212,7 +213,7 @@ class ShopPrint(private val shop: Shop, private val fonts: ShopFonts) {
                 trade?.draw(canvas, side, headTop + title.height)
                 top = first
             } else {
-                fit("$name, suite", fonts.bold, 15f, 11f, soft, width, 1).draw(canvas, side, next - 32f)
+                fit(tr("{0}, suite", name), fonts.bold, 15f, 11f, soft, width, 1).draw(canvas, side, next - 32f)
                 top = next
             }
             val columnsHere = layout.getOrElse(page) { emptyList() }

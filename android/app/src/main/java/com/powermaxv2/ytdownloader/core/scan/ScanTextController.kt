@@ -7,6 +7,7 @@ import android.provider.BaseColumns
 import com.powermaxv2.ytdownloader.core.SavedFile
 import com.powermaxv2.ytdownloader.core.convert.ConversionError
 import com.powermaxv2.ytdownloader.core.files.WorkDir
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -66,7 +67,7 @@ data class OpenText(
     val all: String get() = pages.filter { it.isNotBlank() }.joinToString("\n\n")
 }
 
-enum class ScannerTab(val label: String) { SCAN("Scanner"), LIBRARY("Mes scans") }
+enum class ScannerTab(val label: String) { SCAN(tr("Scanner")), LIBRARY(tr("Mes scans")) }
 
 data class ScanLibrary(
     val loading: Boolean = true,
@@ -161,10 +162,10 @@ class ScanTextController(
                 } catch (e: Throwable) {
                     val message = when (e) {
                         is TextReadException -> e.message
-                        is OutOfMemoryError -> "Pas assez de mémoire pour lire ces pages."
+                        is OutOfMemoryError -> tr("Pas assez de mémoire pour lire ces pages.")
                         else -> null
                     }
-                    show(job) { it.copy(reading = null, error = message ?: "Le texte n'a pas pu être lu.") }
+                    show(job) { it.copy(reading = null, error = message ?: tr("Le texte n'a pas pu être lu.")) }
                 }
             }
         }
@@ -208,7 +209,7 @@ class ScanTextController(
                 show(job) { s -> s.copy(reading = s.reading?.copy(fraction = 1f, last = done)) }
             }
         }
-        if (failed == pages.size) throw TextReadException(error?.message ?: "Ces pages n'ont pas pu être lues.")
+        if (failed == pages.size) throw TextReadException(error?.message ?: tr("Ces pages n'ont pas pu être lues."))
         val texts = read.map { it.text }
         val empty = texts.all { it.words.isEmpty() }
         val inPdf = !empty && withContext(Dispatchers.IO) { addToPdf(saved.uri, texts) }
@@ -258,7 +259,7 @@ class ScanTextController(
         try {
             full.inputStream().use { from ->
                 from.channel.position(length)
-                resolver.openOutputStream(uri, "wa")?.use { from.copyTo(it) } ?: throw IOException("Écriture refusée.")
+                resolver.openOutputStream(uri, "wa")?.use { from.copyTo(it) } ?: throw IOException(tr("Écriture refusée."))
             }
         } catch (e: Exception) {
             runCatching {

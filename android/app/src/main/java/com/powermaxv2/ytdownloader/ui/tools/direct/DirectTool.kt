@@ -45,6 +45,7 @@ import com.powermaxv2.ytdownloader.core.direct.Country
 import com.powermaxv2.ytdownloader.core.direct.DirectNumber
 import com.powermaxv2.ytdownloader.core.direct.DirectNumbers
 import com.powermaxv2.ytdownloader.core.direct.DirectRecents
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.ui.MainViewModel
 import com.powermaxv2.ytdownloader.ui.PrimaryButton
 import com.powermaxv2.ytdownloader.ui.staggeredEntrance
@@ -56,9 +57,9 @@ import com.powermaxv2.ytdownloader.ui.tools.qr.QrField
 import com.powermaxv2.ytdownloader.ui.tools.styled.MiniAction
 import java.util.Locale
 
-const val DIRECT_TITLE = "Message direct"
+val DIRECT_TITLE = tr("Message direct")
 const val DIRECT_COMMAND = "direct"
-const val DIRECT_SUBTITLE = "Écris sur WhatsApp à un numéro sans l'enregistrer dans tes contacts."
+val DIRECT_SUBTITLE = tr("Écris sur WhatsApp à un numéro sans l'enregistrer dans tes contacts.")
 
 /** What the screen can ask for; every callback defaults to nothing (screenshot tests). */
 data class DirectActions(
@@ -91,10 +92,10 @@ data class DirectUiState(
 
 /** Ready-made first words, one touch to put them in the message. */
 internal val DIRECT_QUICK = listOf(
-    "Bonjour 👋",
-    "Bonjour, je vous contacte au sujet de votre annonce.",
-    "Bonjour, c'est bien vous qui m'avez appelé ?",
-    "Merci, à bientôt !",
+    tr("Bonjour 👋"),
+    tr("Bonjour, je vous contacte au sujet de votre annonce."),
+    tr("Bonjour, c'est bien vous qui m'avez appelé ?"),
+    tr("Merci, à bientôt !"),
 )
 
 /**
@@ -135,8 +136,8 @@ fun DirectTool(vm: MainViewModel) {
             val text = paste(context)
             val found = text?.let { DirectNumbers.find(it, country) }
             when {
-                text.isNullOrBlank() -> vm.toast("Rien à coller", success = false)
-                found == null -> vm.toast("Aucun numéro dans le texte copié", success = false)
+                text.isNullOrBlank() -> vm.toast(tr("Rien à coller"), success = false)
+                found == null -> vm.toast(tr("Aucun numéro dans le texte copié"), success = false)
                 else -> number = found
             }
         },
@@ -163,7 +164,7 @@ fun DirectTool(vm: MainViewModel) {
             val ok = state.parsed as? DirectNumber.Ok
             if (ok != null) {
                 copy(context, DirectNumbers.link(ok.digits, message))
-                if (Build.VERSION.SDK_INT < 33) vm.toast("Lien copié")
+                if (Build.VERSION.SDK_INT < 33) vm.toast(tr("Lien copié"))
             }
         },
         onRecent = { digits ->
@@ -201,7 +202,7 @@ fun ColumnScope.DirectContent(state: DirectUiState, actions: DirectActions) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             CountryButton(state.country, state.countriesOpen, onClick = actions.onCountries)
             QrField(
-                label = "Numéro",
+                label = tr("Numéro"),
                 value = state.number,
                 onChange = actions.onNumber,
                 keyboard = KeyboardType.Phone,
@@ -218,9 +219,9 @@ fun ColumnScope.DirectContent(state: DirectUiState, actions: DirectActions) {
             CountryChips(state.country, onPick = actions.onCountry)
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            MiniAction("Coller", Icons.Rounded.ContentPaste, onClick = actions.onPaste)
+            MiniAction(tr("Coller"), Icons.Rounded.ContentPaste, onClick = actions.onPaste)
             AnimatedVisibility(state.number.isNotEmpty(), enter = fadeIn() + scaleIn(spring(dampingRatio = 0.5f)), exit = fadeOut() + scaleOut()) {
-                MiniAction("Effacer", Icons.Rounded.Close) { actions.onNumber("") }
+                MiniAction(tr("Effacer"), Icons.Rounded.Close) { actions.onNumber("") }
             }
         }
         NumberVerdict(parsed)
@@ -236,11 +237,11 @@ fun ColumnScope.DirectContent(state: DirectUiState, actions: DirectActions) {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         QrField(
-            label = "Message (facultatif)",
+            label = tr("Message (facultatif)"),
             value = state.message,
             onChange = actions.onMessage,
             singleLine = false,
-            placeholder = "Écrit d'avance dans WhatsApp, tu pourras le changer.",
+            placeholder = tr("Écrit d'avance dans WhatsApp, tu pourras le changer."),
             maxLength = DirectNumbers.MAX_MESSAGE,
         )
         QuickMessages(onPick = actions.onMessage)
@@ -250,7 +251,7 @@ fun ColumnScope.DirectContent(state: DirectUiState, actions: DirectActions) {
 
     Column(Modifier.fillMaxWidth().staggeredEntrance(3, baseDelay = 40), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         PrimaryButton(
-            text = if (state.noWhatsApp) "Ouvrir le lien WhatsApp" else "Ouvrir dans WhatsApp",
+            text = if (state.noWhatsApp) tr("Ouvrir le lien WhatsApp") else tr("Ouvrir dans WhatsApp"),
             icon = Icons.AutoMirrored.Rounded.Send,
             subtitle = ready?.pretty,
             enabled = ready != null,
@@ -259,25 +260,25 @@ fun ColumnScope.DirectContent(state: DirectUiState, actions: DirectActions) {
         AnimatedVisibility(ready != null) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
                 if (state.business) MiniAction("WhatsApp Business", Icons.AutoMirrored.Rounded.Send) { actions.onOpen(true) }
-                MiniAction("Copier le lien", Icons.Rounded.Link, onClick = actions.onCopyLink)
+                MiniAction(tr("Copier le lien"), Icons.Rounded.Link, onClick = actions.onCopyLink)
             }
         }
     }
 
     if (state.noWhatsApp) {
-        Hint("WhatsApp n'est pas sur ce téléphone : le lien s'ouvrira dans le navigateur.", warning = true, modifier = Modifier.padding(horizontal = 8.dp))
+        Hint(tr("WhatsApp n'est pas sur ce téléphone : le lien s'ouvrira dans le navigateur."), warning = true, modifier = Modifier.padding(horizontal = 8.dp))
     }
 
     if (state.recents.isNotEmpty()) {
-        BlockLabel("Récents", Modifier.padding(start = 4.dp, top = 4.dp).staggeredEntrance(4, baseDelay = 60))
+        BlockLabel(tr("Récents"), Modifier.padding(start = 4.dp, top = 4.dp).staggeredEntrance(4, baseDelay = 60))
         state.recents.forEachIndexed { i, digits ->
             RecentRow(digits, index = 5 + i, onPick = { actions.onRecent(digits) }, onForget = { actions.onForget(digits) })
         }
     }
 
     Hint(
-        "Gulp ouvre le lien officiel wa.me de WhatsApp : le numéro n'est pas ajouté à tes contacts. " +
-            "Seuls les ${DirectRecents.MAX} derniers numéros restent ici, sur le téléphone, et la croix les efface.",
+        tr("Gulp ouvre le lien officiel wa.me de WhatsApp : le numéro n'est pas ajouté à tes contacts. " +
+            "Seuls les {0} derniers numéros restent ici, sur le téléphone, et la croix les efface.", DirectRecents.MAX),
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 8.dp),
@@ -321,13 +322,13 @@ private fun openChat(context: Context, link: String, app: String?, vm: MainViewM
     try {
         context.startActivity(view)
     } catch (_: ActivityNotFoundException) {
-        vm.toast("Aucune appli ne peut ouvrir ce lien", success = false)
+        vm.toast(tr("Aucune appli ne peut ouvrir ce lien"), success = false)
     }
 }
 
 private fun copy(context: Context, text: String) {
     val clipboard = context.getSystemService(ClipboardManager::class.java) ?: return
-    clipboard.setPrimaryClip(ClipData.newPlainText("Lien WhatsApp", text))
+    clipboard.setPrimaryClip(ClipData.newPlainText(tr("Lien WhatsApp"), text))
 }
 
 private fun paste(context: Context): String? {

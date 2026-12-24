@@ -90,6 +90,7 @@ import com.powermaxv2.ytdownloader.core.MediaExporter
 import com.powermaxv2.ytdownloader.core.SavedFile
 import com.powermaxv2.ytdownloader.core.Skin
 import com.powermaxv2.ytdownloader.core.entry.SelectedText
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.qr.QrCodec
 import com.powermaxv2.ytdownloader.core.qr.QrDraft
 import com.powermaxv2.ytdownloader.core.qr.QrHistory
@@ -121,9 +122,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-const val QR_TITLE = "QR code"
+val QR_TITLE = tr("QR code")
 const val QR_COMMAND = "qr"
-const val QR_SUBTITLE = "Lis un QR code avec l'appareil photo, ou crée le tien pour un lien, un texte, un Wi-Fi ou un contact."
+val QR_SUBTITLE = tr("Lis un QR code avec l'appareil photo, ou crée le tien pour un lien, un texte, un Wi-Fi ou un contact.")
 
 /** Where the scanner is. */
 sealed interface ScanPhase {
@@ -193,7 +194,7 @@ fun QrTool(vm: MainViewModel) {
         if (granted) {
             state = state.copy(phase = ScanPhase.Camera)
         } else {
-            vm.toast("Sans l'appareil photo, Gulp peut lire le code sur une image (capture d'écran, photo).", success = false)
+            vm.toast(tr("Sans l'appareil photo, Gulp peut lire le code sur une image (capture d'écran, photo)."), success = false)
         }
     }
 
@@ -207,7 +208,7 @@ fun QrTool(vm: MainViewModel) {
             } else {
                 state = state.copy(
                     phase = ScanPhase.Failed(
-                        "Aucun code trouvé sur cette image. Essayez une image plus nette, où le code est bien visible et pas coupé.",
+                        tr("Aucun code trouvé sur cette image. Essayez une image plus nette, où le code est bien visible et pas coupé."),
                     ),
                 )
             }
@@ -222,7 +223,7 @@ fun QrTool(vm: MainViewModel) {
     // Android 9 and older: saving to Pictures needs the storage permission.
     var afterPermission by remember { mutableStateOf<(() -> Unit)?>(null) }
     val storage = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) afterPermission?.invoke() else vm.toast("Gulp a besoin de l'accès au stockage pour enregistrer l'image.", success = false)
+        if (granted) afterPermission?.invoke() else vm.toast(tr("Gulp a besoin de l'accès au stockage pour enregistrer l'image."), success = false)
         afterPermission = null
     }
 
@@ -244,7 +245,7 @@ fun QrTool(vm: MainViewModel) {
         val draft = state.draft
         scope.launch {
             val saved = runCatching {
-                val matrix = QrCodec.encode(text) ?: error("code trop long")
+                val matrix = QrCodec.encode(text) ?: error(tr("code trop long"))
                 val bitmap = withContext(Dispatchers.Default) { QrImage.render(matrix) }
                 val file = QrImage.writePng(bitmap, File(context.cacheDir, "gulp-work/qr"), draft.fileName)
                 bitmap.recycle()
@@ -256,7 +257,7 @@ fun QrTool(vm: MainViewModel) {
                 state = state.copy(saved = it, savedFor = text)
                 then(it)
             }.onFailure {
-                vm.toast("L'image n'a pas pu être enregistrée.", success = false)
+                vm.toast(tr("L'image n'a pas pu être enregistrée."), success = false)
             }
         }
     }
@@ -285,7 +286,7 @@ fun QrTool(vm: MainViewModel) {
                 try {
                     picker.launch("image/*")
                 } catch (e: ActivityNotFoundException) {
-                    vm.toast("Aucune galerie sur ce téléphone.", success = false)
+                    vm.toast(tr("Aucune galerie sur ce téléphone."), success = false)
                 }
             },
             onScanned = { result ->
@@ -306,7 +307,7 @@ fun QrTool(vm: MainViewModel) {
                 cut = null
                 state = state.copy(draft = draft)
             },
-            onSave = { withStorage { saveCode { vm.toast("Enregistré dans ${it.location}") } } },
+            onSave = { withStorage { saveCode { vm.toast(tr("Enregistré dans {0}", it.location)) } } },
             onShareImage = { withStorage { saveCode { shareImage(context, it, vm) } } },
         )
     }
@@ -317,7 +318,7 @@ fun QrTool(vm: MainViewModel) {
     LaunchedEffect(state.phase::class, state.create) { scroll.animateScrollTo(0) }
 
     ToolScaffold(vm, title = QR_TITLE, command = QR_COMMAND, subtitle = QR_SUBTITLE, scrollState = scroll) {
-        cut?.takeIf { state.create }?.let { SelectionCut(it, "un QR code lisible tient ${QrCodec.MAX_CHARS} caractères au plus.") }
+        cut?.takeIf { state.create }?.let { SelectionCut(it, tr("un QR code lisible tient {0} caractères au plus.", QrCodec.MAX_CHARS)) }
         QrContent(state, actions) {
             QrCameraPreview(state.torch, actions.onScanned, actions.onCameraError, Modifier.fillMaxSize())
         }
@@ -361,13 +362,13 @@ private val sample: QrMatrix? by lazy { QrCodec.encode("WIFI:T:WPA;S:Maison-5G;P
 @Composable
 private fun IdleStep(state: QrUiState, actions: QrActions) {
     Viewfinder(
-        title = "Scanner avec l'appareil photo",
-        hint = "Gulp lit le code tout seul dès qu'il le voit",
+        title = tr("Scanner avec l'appareil photo"),
+        hint = tr("Gulp lit le code tout seul dès qu'il le voit"),
         height = 300.dp,
         onClick = actions.onCamera,
         modifier = Modifier.staggeredEntrance(2, baseDelay = 160),
-    ) { SampleScene(sample, "Wi-Fi invités", compact = true) }
-    SideButton("Lire depuis une image", Icons.Rounded.Image, Modifier.fillMaxWidth().staggeredEntrance(3, baseDelay = 160), onClick = actions.onImage)
+    ) { SampleScene(sample, tr("Wi-Fi invités"), compact = true) }
+    SideButton(tr("Lire depuis une image"), Icons.Rounded.Image, Modifier.fillMaxWidth().staggeredEntrance(3, baseDelay = 160), onClick = actions.onImage)
     HistoryCard(state.history, state.now, actions.onHistory, actions.onClearHistory, index = 4)
     Column(
         Modifier
@@ -376,16 +377,16 @@ private fun IdleStep(state: QrUiState, actions: QrActions) {
             .toolCard()
             .padding(16.dp),
     ) {
-        BlockLabel("Gulp sait lire")
+        BlockLabel(tr("Gulp sait lire"))
         Spacer(Modifier.height(8.dp))
-        ReadsRow(Icons.Rounded.Link, "Liens", "ouvre le site", 0)
-        ReadsRow(Icons.Rounded.Wifi, "Wi-Fi", "réseau + mot de passe", 1)
-        ReadsRow(Icons.Rounded.Person, "Contacts", "ajoute au carnet", 2)
-        ReadsRow(Icons.Rounded.TextFields, "Textes", "copier · partager", 3)
-        ReadsRow(Icons.Rounded.ViewWeek, "Codes-barres", "EAN · UPC · Code 128", 4)
+        ReadsRow(Icons.Rounded.Link, tr("Liens"), tr("ouvre le site"), 0)
+        ReadsRow(Icons.Rounded.Wifi, "Wi-Fi", tr("réseau + mot de passe"), 1)
+        ReadsRow(Icons.Rounded.Person, tr("Contacts"), tr("ajoute au carnet"), 2)
+        ReadsRow(Icons.Rounded.TextFields, tr("Textes"), tr("copier · partager"), 3)
+        ReadsRow(Icons.Rounded.ViewWeek, tr("Codes-barres"), "EAN · UPC · Code 128", 4)
     }
     QrHint(
-        "Tout se passe sur le téléphone, hors ligne. Gulp n'ouvre jamais un lien sans que vous le touchiez.",
+        tr("Tout se passe sur le téléphone, hors ligne. Gulp n'ouvre jamais un lien sans que vous le touchiez."),
         Modifier.fillMaxWidth().padding(horizontal = 8.dp),
     )
 }
@@ -393,16 +394,16 @@ private fun IdleStep(state: QrUiState, actions: QrActions) {
 @Composable
 private fun CameraStep(state: QrUiState, actions: QrActions, camera: @Composable BoxScope.() -> Unit) {
     Viewfinder(
-        title = "Visez le code",
-        hint = "Rapprochez-vous s'il est petit",
+        title = tr("Visez le code"),
+        hint = tr("Rapprochez-vous s'il est petit"),
         height = 440.dp,
         torch = state.torch,
         onTorch = actions.onTorch,
         scene = camera,
     )
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        SideButton("Une image", Icons.Rounded.Image, Modifier.weight(1f), onClick = actions.onImage)
-        SideButton("Annuler", null, Modifier.weight(1f), onClick = actions.onStop)
+        SideButton(tr("Une image"), Icons.Rounded.Image, Modifier.weight(1f), onClick = actions.onImage)
+        SideButton(tr("Annuler"), null, Modifier.weight(1f), onClick = actions.onStop)
     }
 }
 
@@ -423,7 +424,7 @@ private fun ReadingStep() {
                 .background(Palette.TextPrimary.copy(alpha = 0.08f)),
         )
         Spacer(Modifier.width(14.dp))
-        Text("Lecture de l'image…", color = Palette.TextSecondary, fontSize = 13.sp)
+        Text(tr("Lecture de l'image…"), color = Palette.TextSecondary, fontSize = 13.sp)
     }
 }
 
@@ -442,21 +443,21 @@ private fun FailedStep(phase: ScanPhase.Failed, actions: QrActions) {
         Spacer(Modifier.width(10.dp))
         Text(phase.message, color = Palette.TextPrimary, fontSize = 14.sp, lineHeight = 20.sp)
     }
-    MainButton("Scanner avec l'appareil photo", icon = Icons.Rounded.CameraAlt, onClick = actions.onCamera)
-    SideButton("Choisir une autre image", Icons.Rounded.Image, Modifier.fillMaxWidth(), onClick = actions.onImage)
+    MainButton(tr("Scanner avec l'appareil photo"), icon = Icons.Rounded.CameraAlt, onClick = actions.onCamera)
+    SideButton(tr("Choisir une autre image"), Icons.Rounded.Image, Modifier.fillMaxWidth(), onClick = actions.onImage)
 }
 
 /** Label and icon of the main button for a scanned code. */
 private fun mainLabel(payload: QrPayload): Pair<String, ImageVector> = when (payload) {
-    is QrPayload.Link -> "Ouvrir le lien" to Icons.Rounded.OpenInNew
-    is QrPayload.Wifi -> "Se connecter" to Icons.Rounded.Wifi
-    is QrPayload.Contact -> "Ajouter aux contacts" to Icons.Rounded.PersonAdd
-    is QrPayload.Email -> "Écrire l'e-mail" to Icons.Rounded.Email
-    is QrPayload.Phone -> "Appeler" to Icons.Rounded.Phone
-    is QrPayload.Sms -> "Écrire le SMS" to Icons.Rounded.Sms
-    is QrPayload.Geo -> "Voir sur une carte" to Icons.Rounded.Place
-    is QrPayload.Product -> "Chercher ce produit" to Icons.Rounded.Search
-    is QrPayload.Text -> "Copier le texte" to Icons.Rounded.ContentCopy
+    is QrPayload.Link -> tr("Ouvrir le lien") to Icons.Rounded.OpenInNew
+    is QrPayload.Wifi -> tr("Se connecter") to Icons.Rounded.Wifi
+    is QrPayload.Contact -> tr("Ajouter aux contacts") to Icons.Rounded.PersonAdd
+    is QrPayload.Email -> tr("Écrire l'e-mail") to Icons.Rounded.Email
+    is QrPayload.Phone -> tr("Appeler") to Icons.Rounded.Phone
+    is QrPayload.Sms -> tr("Écrire le SMS") to Icons.Rounded.Sms
+    is QrPayload.Geo -> tr("Voir sur une carte") to Icons.Rounded.Place
+    is QrPayload.Product -> tr("Chercher ce produit") to Icons.Rounded.Search
+    is QrPayload.Text -> tr("Copier le texte") to Icons.Rounded.ContentCopy
 }
 
 @Composable
@@ -484,40 +485,40 @@ private fun ResultStep(state: QrUiState, payload: QrPayload, actions: QrActions)
         var row = 1
         fun next() = row++
         when (payload) {
-            is QrPayload.Link -> ValueRow("Adresse complète", payload.url, next()) { actions.onCopy("Lien", payload.url, false) }
+            is QrPayload.Link -> ValueRow(tr("Adresse complète"), payload.url, next()) { actions.onCopy(tr("Lien"), payload.url, false) }
             is QrPayload.Wifi -> {
-                if (payload.password.isNotEmpty()) ValueRow("Mot de passe", payload.password, next()) { actions.onCopy("Mot de passe", payload.password, true) }
-                ValueRow("Sécurité", payload.security.label + if (payload.hidden) " · réseau masqué" else "", next(), null)
+                if (payload.password.isNotEmpty()) ValueRow(tr("Mot de passe"), payload.password, next()) { actions.onCopy(tr("Mot de passe"), payload.password, true) }
+                ValueRow(tr("Sécurité"), payload.security.label + if (payload.hidden) tr(" · réseau masqué") else "", next(), null)
             }
             is QrPayload.Contact -> {
-                payload.phones.forEach { p -> ValueRow("Téléphone", p, next()) { actions.onCopy("Téléphone", p, false) } }
+                payload.phones.forEach { p -> ValueRow(tr("Téléphone"), p, next()) { actions.onCopy(tr("Téléphone"), p, false) } }
                 payload.emails.forEach { e -> ValueRow("E-mail", e, next()) { actions.onCopy("E-mail", e, false) } }
-                if (payload.organization.isNotEmpty()) ValueRow("Société", payload.organization, next(), null)
-                if (payload.url.isNotEmpty()) ValueRow("Site", payload.url, next()) { actions.onCopy("Site", payload.url, false) }
+                if (payload.organization.isNotEmpty()) ValueRow(tr("Société"), payload.organization, next(), null)
+                if (payload.url.isNotEmpty()) ValueRow(tr("Site"), payload.url, next()) { actions.onCopy(tr("Site"), payload.url, false) }
             }
             is QrPayload.Email -> {
-                if (payload.subject.isNotEmpty()) ValueRow("Objet", payload.subject, next(), null)
-                if (payload.body.isNotEmpty()) ValueRow("Message", payload.body, next()) { actions.onCopy("Message", payload.body, false) }
+                if (payload.subject.isNotEmpty()) ValueRow(tr("Objet"), payload.subject, next(), null)
+                if (payload.body.isNotEmpty()) ValueRow(tr("Message"), payload.body, next()) { actions.onCopy(tr("Message"), payload.body, false) }
             }
-            is QrPayload.Phone -> ValueRow("Numéro", payload.number, next()) { actions.onCopy("Numéro", payload.number, false) }
-            is QrPayload.Sms -> if (payload.message.isNotEmpty()) ValueRow("Message", payload.message, next()) { actions.onCopy("Message", payload.message, false) }
-            is QrPayload.Geo -> ValueRow("Coordonnées", payload.title, next()) { actions.onCopy("Coordonnées", payload.title, false) }
-            is QrPayload.Product -> ValueRow("Format", payload.format, next(), null)
-            is QrPayload.Text -> if (payload.raw.length > payload.title.length) ValueRow("Texte complet", payload.raw, next()) { actions.onCopy("Texte", payload.raw, false) }
+            is QrPayload.Phone -> ValueRow(tr("Numéro"), payload.number, next()) { actions.onCopy(tr("Numéro"), payload.number, false) }
+            is QrPayload.Sms -> if (payload.message.isNotEmpty()) ValueRow(tr("Message"), payload.message, next()) { actions.onCopy(tr("Message"), payload.message, false) }
+            is QrPayload.Geo -> ValueRow(tr("Coordonnées"), payload.title, next()) { actions.onCopy(tr("Coordonnées"), payload.title, false) }
+            is QrPayload.Product -> ValueRow(tr("Format"), payload.format, next(), null)
+            is QrPayload.Text -> if (payload.raw.length > payload.title.length) ValueRow(tr("Texte complet"), payload.raw, next()) { actions.onCopy(tr("Texte"), payload.raw, false) }
         }
         if (payload is QrPayload.Link && !payload.url.startsWith("https://", ignoreCase = true)) {
-            QrHint("Lien non sécurisé (http) : vérifiez l'adresse avant de l'ouvrir.")
+            QrHint(tr("Lien non sécurisé (http) : vérifiez l'adresse avant de l'ouvrir."))
         }
     }
     val (label, icon) = mainLabel(payload)
     MainButton(label, icon = icon, modifier = Modifier.staggeredEntrance(1, baseDelay = 200)) { actions.onMain(payload) }
     Row(Modifier.fillMaxWidth().staggeredEntrance(2, baseDelay = 200), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        SideButton("Copier", Icons.Rounded.ContentCopy, Modifier.weight(1f)) {
+        SideButton(tr("Copier"), Icons.Rounded.ContentCopy, Modifier.weight(1f)) {
             actions.onCopy(payload.kindLabel, payload.raw, payload is QrPayload.Wifi)
         }
-        SideButton("Partager", Icons.Rounded.Share, Modifier.weight(1f)) { actions.onShareText(payload.raw) }
+        SideButton(tr("Partager"), Icons.Rounded.Share, Modifier.weight(1f)) { actions.onShareText(payload.raw) }
     }
-    SideButton("Scanner un autre code", Icons.Rounded.CameraAlt, Modifier.fillMaxWidth().staggeredEntrance(3, baseDelay = 200), onClick = actions.onCamera)
+    SideButton(tr("Scanner un autre code"), Icons.Rounded.CameraAlt, Modifier.fillMaxWidth().staggeredEntrance(3, baseDelay = 200), onClick = actions.onCamera)
     HistoryCard(state.history.drop(1), state.now, actions.onHistory, actions.onClearHistory, index = 4)
 }
 
@@ -534,31 +535,31 @@ private fun CreateStep(state: QrUiState, actions: QrActions) {
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        BlockLabel("Que mettre dans le code ?")
+        BlockLabel(tr("Que mettre dans le code ?"))
         KindChips(draft.kind, { actions.onDraft(draft.copy(kind = it)) })
         when (draft.kind) {
-            QrKind.LINK -> QrField("Adresse du site", draft.link, { actions.onDraft(draft.copy(link = it)) }, keyboard = KeyboardType.Uri, placeholder = "www.exemple.fr")
+            QrKind.LINK -> QrField(tr("Adresse du site"), draft.link, { actions.onDraft(draft.copy(link = it)) }, keyboard = KeyboardType.Uri, placeholder = "www.exemple.fr")
             QrKind.TEXT -> QrField(
-                "Texte",
+                tr("Texte"),
                 draft.text,
                 { actions.onDraft(draft.copy(text = it)) },
                 singleLine = false,
-                placeholder = "Un message, un code promo…",
+                placeholder = tr("Un message, un code promo…"),
                 maxLength = QrCodec.MAX_CHARS,
             )
             QrKind.WIFI -> {
-                QrField("Nom du réseau", draft.ssid, { actions.onDraft(draft.copy(ssid = it)) }, placeholder = "Maison-5G", maxLength = 32)
-                QrField("Mot de passe", draft.password, { actions.onDraft(draft.copy(password = it)) }, secret = true, maxLength = 63)
+                QrField(tr("Nom du réseau"), draft.ssid, { actions.onDraft(draft.copy(ssid = it)) }, placeholder = "Maison-5G", maxLength = 32)
+                QrField(tr("Mot de passe"), draft.password, { actions.onDraft(draft.copy(password = it)) }, secret = true, maxLength = 63)
                 OptionChips(
                     listOf(WifiSecurity.WPA, WifiSecurity.WEP),
                     draft.security,
-                    { if (it == WifiSecurity.WPA) "WPA / WPA2 / WPA3" else "WEP (ancien)" },
+                    { if (it == WifiSecurity.WPA) "WPA / WPA2 / WPA3" else tr("WEP (ancien)") },
                     { actions.onDraft(draft.copy(security = it)) },
                 )
             }
             QrKind.CONTACT -> {
-                QrField("Nom", draft.name, { actions.onDraft(draft.copy(name = it)) }, placeholder = "Camille Martin", maxLength = 80)
-                QrField("Téléphone", draft.phone, { actions.onDraft(draft.copy(phone = it)) }, keyboard = KeyboardType.Phone, maxLength = 30)
+                QrField(tr("Nom"), draft.name, { actions.onDraft(draft.copy(name = it)) }, placeholder = "Camille Martin", maxLength = 80)
+                QrField(tr("Téléphone"), draft.phone, { actions.onDraft(draft.copy(phone = it)) }, keyboard = KeyboardType.Phone, maxLength = 30)
                 QrField("E-mail", draft.email, { actions.onDraft(draft.copy(email = it)) }, keyboard = KeyboardType.Email, maxLength = 100)
             }
         }
@@ -579,7 +580,7 @@ private fun CreateStep(state: QrUiState, actions: QrActions) {
             label = "qrPreview",
         ) { empty ->
             if (empty || matrix == null) {
-                EmptyCode(if (code != null) "Ce texte est trop long pour un QR code lisible : raccourcissez-le." else "Remplissez le champ : votre code apparaît ici.")
+                EmptyCode(if (code != null) tr("Ce texte est trop long pour un QR code lisible : raccourcissez-le.") else tr("Remplissez le champ : votre code apparaît ici."))
             } else {
                 QrPicture(matrix, Modifier.widthIn(max = 250.dp).fillMaxWidth())
             }
@@ -589,20 +590,20 @@ private fun CreateStep(state: QrUiState, actions: QrActions) {
     }
     val ready = matrix != null
     MainButton(
-        if (state.isSaved) "Enregistré dans la Galerie" else "Enregistrer dans la Galerie",
+        if (state.isSaved) tr("Enregistré dans la Galerie") else tr("Enregistrer dans la Galerie"),
         icon = if (state.isSaved) Icons.Rounded.Check else Icons.Rounded.Download,
         enabled = ready,
         modifier = Modifier.staggeredEntrance(2, baseDelay = 120),
         onClick = actions.onSave,
     )
     Row(Modifier.fillMaxWidth().staggeredEntrance(3, baseDelay = 120), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        SideButton("Partager l'image", Icons.Rounded.Share, Modifier.weight(1f)) { if (ready) actions.onShareImage() }
-        SideButton("Copier le texte", Icons.Rounded.ContentCopy, Modifier.weight(1f)) {
-            code?.let { actions.onCopy("Texte du code", it, draft.kind == QrKind.WIFI) }
+        SideButton(tr("Partager l'image"), Icons.Rounded.Share, Modifier.weight(1f)) { if (ready) actions.onShareImage() }
+        SideButton(tr("Copier le texte"), Icons.Rounded.ContentCopy, Modifier.weight(1f)) {
+            code?.let { actions.onCopy(tr("Texte du code"), it, draft.kind == QrKind.WIFI) }
         }
     }
     if (state.isSaved) {
-        QrHint("L'image est dans ${state.saved?.location} : partager l'envoie sans l'enregistrer une deuxième fois.", Modifier.padding(horizontal = 8.dp))
+        QrHint(tr("L'image est dans {0} : partager l'envoie sans l'enregistrer une deuxième fois.", state.saved?.location), Modifier.padding(horizontal = 8.dp))
     }
 }
 
@@ -640,7 +641,7 @@ private fun start(context: Context, intent: Intent, vm: MainViewModel, failure: 
 
 private fun mainAction(context: Context, payload: QrPayload, vm: MainViewModel) {
     when (payload) {
-        is QrPayload.Link -> start(context, Intent(Intent.ACTION_VIEW, Uri.parse(payload.url)), vm, "Aucune app ne peut ouvrir ce lien.")
+        is QrPayload.Link -> start(context, Intent(Intent.ACTION_VIEW, Uri.parse(payload.url)), vm, tr("Aucune app ne peut ouvrir ce lien."))
         is QrPayload.Wifi -> connectWifi(context, payload, vm)
         is QrPayload.Contact -> {
             val intent = Intent(ContactsContract.Intents.Insert.ACTION).setType(ContactsContract.RawContacts.CONTENT_TYPE)
@@ -649,35 +650,35 @@ private fun mainAction(context: Context, payload: QrPayload, vm: MainViewModel) 
             payload.phones.getOrNull(1)?.let { intent.putExtra(ContactsContract.Intents.Insert.SECONDARY_PHONE, it) }
             payload.emails.getOrNull(0)?.let { intent.putExtra(ContactsContract.Intents.Insert.EMAIL, it) }
             if (payload.organization.isNotEmpty()) intent.putExtra(ContactsContract.Intents.Insert.COMPANY, payload.organization)
-            start(context, intent, vm, "Aucune app Contacts sur ce téléphone.")
+            start(context, intent, vm, tr("Aucune app Contacts sur ce téléphone."))
         }
         is QrPayload.Email -> {
             val intent = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:"))
                 .putExtra(Intent.EXTRA_EMAIL, arrayOf(payload.address))
                 .putExtra(Intent.EXTRA_SUBJECT, payload.subject)
                 .putExtra(Intent.EXTRA_TEXT, payload.body)
-            start(context, intent, vm, "Aucune app d'e-mail sur ce téléphone.")
+            start(context, intent, vm, tr("Aucune app d'e-mail sur ce téléphone."))
         }
-        is QrPayload.Phone -> start(context, Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", payload.number, null)), vm, "Aucune app Téléphone.")
+        is QrPayload.Phone -> start(context, Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", payload.number, null)), vm, tr("Aucune app Téléphone."))
         is QrPayload.Sms -> start(
             context,
             Intent(Intent.ACTION_SENDTO, Uri.fromParts("smsto", payload.number, null)).putExtra("sms_body", payload.message),
             vm,
-            "Aucune app SMS.",
+            tr("Aucune app SMS."),
         )
         is QrPayload.Geo -> start(
             context,
             Intent(Intent.ACTION_VIEW, Uri.parse("geo:${payload.latitude},${payload.longitude}?q=${payload.latitude},${payload.longitude}")),
             vm,
-            "Aucune app de cartes sur ce téléphone.",
+            tr("Aucune app de cartes sur ce téléphone."),
         )
         is QrPayload.Product -> start(
             context,
             Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/search?q=" + Uri.encode(payload.code))),
             vm,
-            "Aucun navigateur sur ce téléphone.",
+            tr("Aucun navigateur sur ce téléphone."),
         )
-        is QrPayload.Text -> copy(context, "Texte", payload.raw, false, vm)
+        is QrPayload.Text -> copy(context, tr("Texte"), payload.raw, false, vm)
     }
 }
 
@@ -697,13 +698,13 @@ private fun connectWifi(context: Context, wifi: QrPayload.Wifi, vm: MainViewMode
         if (suggestion != null) {
             val intent = Intent(Settings.ACTION_WIFI_ADD_NETWORKS)
                 .putParcelableArrayListExtra(Settings.EXTRA_WIFI_NETWORK_LIST, arrayListOf(suggestion))
-            if (start(context, intent, vm, "Ce téléphone ne propose pas d'ajouter le réseau : ouvrez les réglages Wi-Fi.")) return
+            if (start(context, intent, vm, tr("Ce téléphone ne propose pas d'ajouter le réseau : ouvrez les réglages Wi-Fi."))) return
         }
     }
-    if (wifi.password.isNotEmpty()) copy(context, "Mot de passe", wifi.password, true, vm, quiet = true)
-    val opened = start(context, Intent(Settings.ACTION_WIFI_SETTINGS), vm, "Réglages Wi-Fi introuvables.")
+    if (wifi.password.isNotEmpty()) copy(context, tr("Mot de passe"), wifi.password, true, vm, quiet = true)
+    val opened = start(context, Intent(Settings.ACTION_WIFI_SETTINGS), vm, tr("Réglages Wi-Fi introuvables."))
     if (opened) {
-        vm.toast(if (wifi.password.isNotEmpty()) "Mot de passe copié : choisissez ${wifi.ssid} et collez-le." else "Choisissez ${wifi.ssid} dans la liste.")
+        vm.toast(if (wifi.password.isNotEmpty()) tr("Mot de passe copié : choisissez {0} et collez-le.", wifi.ssid) else tr("Choisissez {0} dans la liste.", wifi.ssid))
     }
 }
 
@@ -716,12 +717,12 @@ private fun copy(context: Context, label: String, value: String, secret: Boolean
     }
     clipboard.setPrimaryClip(clip)
     // Android 13+ shows its own "Copié" bubble.
-    if (!quiet && Build.VERSION.SDK_INT < 33) vm.toast("$label copié")
+    if (!quiet && Build.VERSION.SDK_INT < 33) vm.toast(tr("{0} copié", label))
 }
 
 private fun shareText(context: Context, text: String, vm: MainViewModel) {
     val intent = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
-    start(context, Intent.createChooser(intent, "Partager"), vm, "Partage impossible.")
+    start(context, Intent.createChooser(intent, tr("Partager")), vm, tr("Partage impossible."))
 }
 
 private fun shareImage(context: Context, file: SavedFile, vm: MainViewModel) {
@@ -729,5 +730,5 @@ private fun shareImage(context: Context, file: SavedFile, vm: MainViewModel) {
         .setType(file.mime)
         .putExtra(Intent.EXTRA_STREAM, file.uri)
         .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-    start(context, Intent.createChooser(intent, "Partager"), vm, "Partage impossible.")
+    start(context, Intent.createChooser(intent, tr("Partager")), vm, tr("Partage impossible."))
 }

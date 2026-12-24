@@ -14,6 +14,7 @@ import com.powermaxv2.ytdownloader.core.files.FileTooLarge
 import com.powermaxv2.ytdownloader.core.files.LocalFile
 import com.powermaxv2.ytdownloader.core.files.UnsupportedSource
 import com.powermaxv2.ytdownloader.core.files.WorkDir
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -100,9 +101,9 @@ class ResizeController(private val context: Context, private val scope: Coroutin
             } catch (e: CancellationException) {
                 throw e
             } catch (e: SecurityException) {
-                ResizeUiState(phase = ResizePhase.Unsupported("Android a refusé l'accès : choisis les photos à nouveau."))
+                ResizeUiState(phase = ResizePhase.Unsupported(tr("Android a refusé l'accès : choisis les photos à nouveau.")))
             } catch (e: Exception) {
-                ResizeUiState(phase = ResizePhase.Unsupported(e.message ?: "Impossible de lire ces photos."))
+                ResizeUiState(phase = ResizePhase.Unsupported(e.message ?: tr("Impossible de lire ces photos.")))
             }
             _state.update { current -> if (current.phase is ResizePhase.Working) current else next.copy(settings = current.settings) }
         }
@@ -113,7 +114,7 @@ class ResizeController(private val context: Context, private val scope: Coroutin
         val known = keep.map { it.file.uri }.toSet()
         val fresh = uris.filter { it !in known }
         if (keep.size + fresh.size > ResizePlan.MAX_PHOTOS) {
-            return ResizeUiState(phase = ResizePhase.Unsupported("${ResizePlan.MAX_PHOTOS} photos au plus à la fois."), photos = keep)
+            return ResizeUiState(phase = ResizePhase.Unsupported(tr("{0} photos au plus à la fois.", ResizePlan.MAX_PHOTOS)), photos = keep)
         }
         val refused = ArrayList<String>()
         val photos = keep + fresh.mapNotNull { uri ->
@@ -129,8 +130,8 @@ class ResizeController(private val context: Context, private val scope: Coroutin
             }
         }
         if (photos.isEmpty()) {
-            val what = refused.firstOrNull()?.let { "« $it » n'est pas une photo." } ?: "Aucune photo."
-            return ResizeUiState(phase = ResizePhase.Unsupported("$what Le Redimensionneur prend des photos JPG, PNG, WebP ou HEIC."))
+            val what = refused.firstOrNull()?.let { tr("« {0} » n'est pas une photo.", it) } ?: tr("Aucune photo.")
+            return ResizeUiState(phase = ResizePhase.Unsupported(tr("{0} Le Redimensionneur prend des photos JPG, PNG, WebP ou HEIC.", what)))
         }
         return ResizeUiState(ResizePhase.Ready, photos)
     }
@@ -188,7 +189,7 @@ class ResizeController(private val context: Context, private val scope: Coroutin
             val dir = try {
                 WorkDir.create(context)
             } catch (e: IOException) {
-                fail(token, e.message ?: "Impossible de préparer les photos.")
+                fail(token, e.message ?: tr("Impossible de préparer les photos."))
                 return@launch
             }
             try {
@@ -203,19 +204,19 @@ class ResizeController(private val context: Context, private val scope: Coroutin
             } catch (e: CancellationException) {
                 throw e
             } catch (e: ConversionError) {
-                fail(token, e.message ?: "Photo illisible.", e.debug)
+                fail(token, e.message ?: tr("Photo illisible."), e.debug)
             } catch (e: FileTooLarge) {
-                fail(token, e.message ?: "Photo trop volumineuse.")
+                fail(token, e.message ?: tr("Photo trop volumineuse."))
             } catch (e: UnsupportedSource) {
-                fail(token, e.message ?: "Cette photo ne peut pas être ouverte.")
+                fail(token, e.message ?: tr("Cette photo ne peut pas être ouverte."))
             } catch (e: SecurityException) {
-                fail(token, "Android a refusé l'accès : choisis les photos à nouveau, ou autorise le stockage.", e.toString())
+                fail(token, tr("Android a refusé l'accès : choisis les photos à nouveau, ou autorise le stockage."), e.toString())
             } catch (e: IOException) {
-                fail(token, "Lecture ou écriture impossible : vérifie l'espace libre et réessaie.", e.toString())
+                fail(token, tr("Lecture ou écriture impossible : vérifie l'espace libre et réessaie."), e.toString())
             } catch (e: OutOfMemoryError) {
-                fail(token, "Pas assez de mémoire pour cette photo.", e.toString())
+                fail(token, tr("Pas assez de mémoire pour cette photo."), e.toString())
             } catch (e: Throwable) {
-                fail(token, "Le redimensionnement a échoué.", e.toString())
+                fail(token, tr("Le redimensionnement a échoué."), e.toString())
             } finally {
                 withContext(NonCancellable) { WorkDir.delete(context, dir) }
             }
@@ -227,7 +228,7 @@ class ResizeController(private val context: Context, private val scope: Coroutin
         FileIntake.requireContent(photo.file.uri)
         if ((photo.file.size ?: 0L) > MAX_BYTES) throw FileTooLarge(MAX_BYTES)
         val copy = FileIntake.uniqueFile(dir, photo.file.name)
-        val input = context.contentResolver.openInputStream(photo.file.uri) ?: throw IOException("Impossible de lire cette photo.")
+        val input = context.contentResolver.openInputStream(photo.file.uri) ?: throw IOException(tr("Impossible de lire cette photo."))
         input.use { stream ->
             copy.outputStream().use { output -> FileIntake.copyCapped(stream, output, MAX_BYTES) { job.ensureActive() } }
         }

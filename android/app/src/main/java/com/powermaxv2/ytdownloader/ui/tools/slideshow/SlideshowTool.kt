@@ -67,6 +67,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.powermaxv2.ytdownloader.App
 import com.powermaxv2.ytdownloader.core.SavedFile
 import com.powermaxv2.ytdownloader.core.Skin
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.slideshow.SlideFit
 import com.powermaxv2.ytdownloader.core.slideshow.SlideFormat
 import com.powermaxv2.ytdownloader.core.slideshow.SlideMusic
@@ -100,9 +101,9 @@ import com.powermaxv2.ytdownloader.ui.tools.convert.toolCard
 import com.powermaxv2.ytdownloader.ui.tools.openSavedFile
 import com.powermaxv2.ytdownloader.ui.tools.shareSavedFiles
 
-const val SLIDESHOW_TITLE = "Diaporama"
+val SLIDESHOW_TITLE = tr("Diaporama")
 const val SLIDESHOW_COMMAND = "slideshow"
-const val SLIDESHOW_SUBTITLE = "Quelques photos, une transition, ta musique : Gulp en fait une petite vidéo."
+val SLIDESHOW_SUBTITLE = tr("Quelques photos, une transition, ta musique : Gulp en fait une petite vidéo.")
 
 private val PHOTO_TYPES = arrayOf("image/*")
 private val MUSIC_TYPES = arrayOf("audio/*", "video/*")
@@ -138,23 +139,23 @@ fun SlideshowTool(vm: MainViewModel) {
     // A file imported on the home screen.
     LaunchedEffect(vm.pendingFile) {
         val uris = vm.consumePendingFiles(ToolRegistry.SLIDESHOW).ifEmpty { return@LaunchedEffect }
-        if (!controller.add(uris)) vm.toast("Une vidéo est en cours de montage.", success = false)
+        if (!controller.add(uris)) vm.toast(tr("Une vidéo est en cours de montage."), success = false)
     }
     val photos = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
-        if (uris.isNotEmpty() && !controller.add(uris)) vm.toast("Une vidéo est en cours de montage.", success = false)
+        if (uris.isNotEmpty() && !controller.add(uris)) vm.toast(tr("Une vidéo est en cours de montage."), success = false)
     }
     val music = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) controller.pickMusic(uri)
     }
     // Android 9 and older: saving to Movies needs the storage permission.
     val storage = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) controller.start() else vm.toast("Gulp a besoin de l'accès au stockage pour enregistrer la vidéo.", success = false)
+        if (granted) controller.start() else vm.toast(tr("Gulp a besoin de l'accès au stockage pour enregistrer la vidéo."), success = false)
     }
     fun launch(block: () -> Unit) {
         try {
             block()
         } catch (e: ActivityNotFoundException) {
-            vm.toast("Aucun sélecteur de fichiers sur ce téléphone.", success = false)
+            vm.toast(tr("Aucun sélecteur de fichiers sur ce téléphone."), success = false)
         }
     }
     val actions = remember(controller) {
@@ -209,11 +210,11 @@ fun ColumnScope.SlideshowContent(state: SlideUiState, actions: SlideActions, sti
                 is SlidePhase.Working -> WorkingStep(current, phase, actions, still)
                 is SlidePhase.Done -> DoneStep(current, phase, actions, still)
                 is SlidePhase.Failed -> {
-                    ToolErrorCard(phase.message, phase.debug, title = "Le diaporama n'a pas abouti")
-                    MainButton("Réessayer", icon = Icons.Rounded.Refresh, onClick = actions.onMake)
+                    ToolErrorCard(phase.message, phase.debug, title = tr("Le diaporama n'a pas abouti"))
+                    MainButton(tr("Réessayer"), icon = Icons.Rounded.Refresh, onClick = actions.onMake)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        SideButton("Modifier", Icons.Rounded.Tune, Modifier.weight(1f), onClick = actions.onBackToEdit)
-                        SideButton("Recommencer", Icons.Rounded.AddPhotoAlternate, Modifier.weight(1f), onClick = actions.onReset)
+                        SideButton(tr("Modifier"), Icons.Rounded.Tune, Modifier.weight(1f), onClick = actions.onBackToEdit)
+                        SideButton(tr("Recommencer"), Icons.Rounded.AddPhotoAlternate, Modifier.weight(1f), onClick = actions.onReset)
                     }
                 }
             }
@@ -226,8 +227,8 @@ fun ColumnScope.SlideshowContent(state: SlideUiState, actions: SlideActions, sti
 @Composable
 private fun IdleStep(state: SlideUiState, actions: SlideActions) {
     FileDropZone(
-        title = "Choisir des photos",
-        hint = "Jusqu'à ${SlidePlan.MAX_PHOTOS} : JPEG, PNG, HEIC, WebP…",
+        title = tr("Choisir des photos"),
+        hint = tr("Jusqu'à {0} : JPEG, PNG, HEIC, WebP…", SlidePlan.MAX_PHOTOS),
         icon = Icons.Rounded.Slideshow,
         onClick = actions.onAddPhotos,
     )
@@ -239,14 +240,14 @@ private fun IdleStep(state: SlideUiState, actions: SlideActions) {
             .toolCard()
             .padding(16.dp),
     ) {
-        BlockLabel("Comment ça marche")
+        BlockLabel(tr("Comment ça marche"))
         Spacer(Modifier.height(8.dp))
-        HowRow(Icons.Rounded.SwapVert, "Range tes photos", "l'ordre, et combien de temps chacune", 0)
-        HowRow(Icons.Rounded.Slideshow, "Choisis l'effet", "fondu, glissé ou zoom Ken Burns", 1)
-        HowRow(Icons.Rounded.MusicNote, "Ajoute ta musique", "elle s'arrête en douceur à la fin", 2)
+        HowRow(Icons.Rounded.SwapVert, tr("Range tes photos"), tr("l'ordre, et combien de temps chacune"), 0)
+        HowRow(Icons.Rounded.Slideshow, tr("Choisis l'effet"), tr("fondu, glissé ou zoom Ken Burns"), 1)
+        HowRow(Icons.Rounded.MusicNote, tr("Ajoute ta musique"), tr("elle s'arrête en douceur à la fin"), 2)
     }
     Hint(
-        "Tout se passe sur le téléphone, hors ligne. La vidéo (MP4) part dans la Galerie, album Gulp.",
+        tr("Tout se passe sur le téléphone, hors ligne. La vidéo (MP4) part dans la Galerie, album Gulp."),
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 8.dp),
@@ -289,7 +290,7 @@ private fun ReadingStep(count: Int) {
                 .background(Palette.TextPrimary.copy(alpha = 0.08f)),
         )
         Spacer(Modifier.width(14.dp))
-        Text("Lecture de $count photo${if (count > 1) "s" else ""}…", color = Palette.TextSecondary, fontSize = 13.sp)
+        Text(tr("Lecture de {0} photo{1}…", count, if (count > 1) "s" else ""), color = Palette.TextSecondary, fontSize = 13.sp)
     }
 }
 
@@ -324,17 +325,17 @@ private fun EditStep(state: SlideUiState, actions: SlideActions, still: Boolean)
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        BlockLabel("Effet")
+        BlockLabel(tr("Effet"))
         OptionChips(SlideTransition.entries.toList(), state.transition, { it.label }, actions.onTransition)
-        BlockLabel("Format")
+        BlockLabel(tr("Format"))
         OptionChips(SlideFormat.entries.toList(), state.format, { "${it.label} · ${ratioOf(it)}" }, actions.onFormat)
-        BlockLabel("Photos")
+        BlockLabel(tr("Photos"))
         OptionChips(SlideFit.entries.toList(), state.fit, { it.label }, actions.onFit)
         Text(state.fit.detail, color = Palette.TextSecondary, fontSize = 12.5.sp)
-        BlockLabel("Chaque photo dure")
+        BlockLabel(tr("Chaque photo dure"))
         OptionChips(SlidePlan.DURATIONS_MS, state.commonDurationMs ?: -1L, SlidePlan::seconds, actions.onAllDurations)
         if (state.commonDurationMs == null) {
-            Text("Durées sur mesure : touche une durée dans la liste pour la changer.", color = Palette.TextSecondary, fontSize = 12.5.sp)
+            Text(tr("Durées sur mesure : touche une durée dans la liste pour la changer."), color = Palette.TextSecondary, fontSize = 12.5.sp)
         }
     }
     Column(
@@ -345,13 +346,13 @@ private fun EditStep(state: SlideUiState, actions: SlideActions, still: Boolean)
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        BlockLabel("${photos.size} photo${if (photos.size > 1) "s" else ""}, dans l'ordre")
+        BlockLabel(tr("{0} photo{1}, dans l'ordre", photos.size, if (photos.size > 1) "s" else ""))
         photos.forEachIndexed { i, photo -> PhotoRow(i, photos.size, photo, actions) }
         if (state.adding > 0) {
-            Text("Lecture de ${state.adding} photo${if (state.adding > 1) "s" else ""}…", color = Palette.TextSecondary, fontSize = 13.sp, modifier = Modifier.shimmer())
+            Text(tr("Lecture de {0} photo{1}…", state.adding, if (state.adding > 1) "s" else ""), color = Palette.TextSecondary, fontSize = 13.sp, modifier = Modifier.shimmer())
         }
         if (photos.size < SlidePlan.MAX_PHOTOS) {
-            SideButton("Ajouter des photos", Icons.Rounded.AddPhotoAlternate, Modifier.fillMaxWidth(), onClick = actions.onAddPhotos)
+            SideButton(tr("Ajouter des photos"), Icons.Rounded.AddPhotoAlternate, Modifier.fillMaxWidth(), onClick = actions.onAddPhotos)
         }
     }
     MusicCard(state.music, actions)
@@ -361,8 +362,8 @@ private fun EditStep(state: SlideUiState, actions: SlideActions, still: Boolean)
         exit = shrinkVertically() + fadeOut(),
     ) {
         MainButton(
-            "Créer la vidéo",
-            subtitle = "${clock(state.totalMs)} · ${state.format.width}×${state.format.height}" + if (state.music != null) " · avec musique" else " · sans son",
+            tr("Créer la vidéo"),
+            subtitle = "${clock(state.totalMs)} · ${state.format.width}×${state.format.height}" + if (state.music != null) tr(" · avec musique") else tr(" · sans son"),
             icon = Icons.Rounded.Movie,
             modifier = Modifier.staggeredEntrance(4, baseDelay = 120),
             onClick = actions.onMake,
@@ -378,7 +379,7 @@ private fun ratioOf(format: SlideFormat): String = when (format) {
 
 private fun summary(state: SlideUiState): String {
     val n = state.photos.size
-    return "${clock(state.totalMs)} · $n photo${if (n > 1) "s" else ""} · ${state.transition.label} · ${state.format.label}"
+    return tr("{0} · {1} photo{2} · {3} · {4}", clock(state.totalMs), n, if (n > 1) "s" else "", state.transition.label, state.format.label)
 }
 
 @Composable
@@ -429,9 +430,9 @@ private fun PhotoRow(index: Int, count: Int, photo: SlidePhoto, actions: SlideAc
                 )
             }
         }
-        RowIcon(Icons.Rounded.KeyboardArrowUp, "Plus tôt", enabled = index > 0) { actions.onMove(photo.id, -1) }
-        RowIcon(Icons.Rounded.KeyboardArrowDown, "Plus tard", enabled = index < count - 1) { actions.onMove(photo.id, 1) }
-        RowIcon(Icons.Rounded.Close, "Retirer", enabled = true) { actions.onRemove(photo.id) }
+        RowIcon(Icons.Rounded.KeyboardArrowUp, tr("Plus tôt"), enabled = index > 0) { actions.onMove(photo.id, -1) }
+        RowIcon(Icons.Rounded.KeyboardArrowDown, tr("Plus tard"), enabled = index < count - 1) { actions.onMove(photo.id, 1) }
+        RowIcon(Icons.Rounded.Close, tr("Retirer"), enabled = true) { actions.onRemove(photo.id) }
     }
 }
 
@@ -458,20 +459,20 @@ private fun MusicCard(music: SlideMusic?, actions: SlideActions) {
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        BlockLabel("Musique")
+        BlockLabel(tr("Musique"))
         if (music == null) {
-            SideButton("Ajouter une musique", Icons.Rounded.MusicNote, Modifier.fillMaxWidth(), onClick = actions.onMusic)
-            Text("Facultatif. Elle tourne en boucle si elle est plus courte, et s'éteint en fondu à la fin.", color = Palette.TextSecondary, fontSize = 12.5.sp)
+            SideButton(tr("Ajouter une musique"), Icons.Rounded.MusicNote, Modifier.fillMaxWidth(), onClick = actions.onMusic)
+            Text(tr("Facultatif. Elle tourne en boucle si elle est plus courte, et s'éteint en fondu à la fin."), color = Palette.TextSecondary, fontSize = 12.5.sp)
         } else {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 KindTile(Icons.Rounded.MusicNote, size = 44.dp)
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text(music.name, color = Palette.TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(music.durationMs?.let { clock(it) } ?: "Durée inconnue", color = Palette.TextSecondary, fontSize = 12.5.sp)
+                    Text(music.durationMs?.let { clock(it) } ?: tr("Durée inconnue"), color = Palette.TextSecondary, fontSize = 12.5.sp)
                 }
-                RowIcon(Icons.Rounded.Refresh, "Changer", enabled = true, onClick = actions.onMusic)
-                RowIcon(Icons.Rounded.Close, "Retirer", enabled = true, onClick = actions.onRemoveMusic)
+                RowIcon(Icons.Rounded.Refresh, tr("Changer"), enabled = true, onClick = actions.onMusic)
+                RowIcon(Icons.Rounded.Close, tr("Retirer"), enabled = true, onClick = actions.onRemoveMusic)
             }
         }
     }
@@ -501,12 +502,12 @@ private fun WorkingStep(state: SlideUiState, phase: SlidePhase.Working, actions:
         Text(summary(state), color = Palette.TextSecondary, fontSize = 13.sp, textAlign = TextAlign.Center)
     }
     Hint(
-        "Vous pouvez revenir à l'accueil : le montage continue tant que Gulp reste ouvert.",
+        tr("Vous pouvez revenir à l'accueil : le montage continue tant que Gulp reste ouvert."),
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 8.dp),
     )
-    SideButton("Annuler", null, Modifier.fillMaxWidth(), onClick = actions.onCancel)
+    SideButton(tr("Annuler"), null, Modifier.fillMaxWidth(), onClick = actions.onCancel)
 }
 
 @Composable
@@ -518,20 +519,20 @@ private fun DoneStep(state: SlideUiState, phase: SlidePhase.Done, actions: Slide
             .padding(horizontal = 16.dp, vertical = 22.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        DoneHeader("Diaporama prêt", "${clock(phase.durationMs)} · dans ${phase.saved.location}")
+        DoneHeader(tr("Diaporama prêt"), tr("{0} · dans {1}", clock(phase.durationMs), phase.saved.location))
         Spacer(Modifier.height(14.dp))
         SlidePreview(state.photos, state.format, state.fit, state.transition, height = 220.dp, paused = still)
     }
     SendTo(listOf(phase.saved))
     MainButton(
-        "Regarder",
+        tr("Regarder"),
         subtitle = phase.saved.name,
         icon = Icons.Rounded.PlayArrow,
         modifier = Modifier.staggeredEntrance(1, baseDelay = 200),
     ) { actions.onOpen(phase.saved) }
     Row(Modifier.fillMaxWidth().staggeredEntrance(2, baseDelay = 200), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        SideButton("Partager", Icons.Rounded.Share, Modifier.weight(1f)) { actions.onShare(phase.saved) }
-        SideButton("Modifier", Icons.Rounded.Edit, Modifier.weight(1f), onClick = actions.onBackToEdit)
+        SideButton(tr("Partager"), Icons.Rounded.Share, Modifier.weight(1f)) { actions.onShare(phase.saved) }
+        SideButton(tr("Modifier"), Icons.Rounded.Edit, Modifier.weight(1f), onClick = actions.onBackToEdit)
     }
-    SideButton("Nouveau diaporama", Icons.Rounded.AddPhotoAlternate, Modifier.fillMaxWidth().staggeredEntrance(3, baseDelay = 200), onClick = actions.onReset)
+    SideButton(tr("Nouveau diaporama"), Icons.Rounded.AddPhotoAlternate, Modifier.fillMaxWidth().staggeredEntrance(3, baseDelay = 200), onClick = actions.onReset)
 }

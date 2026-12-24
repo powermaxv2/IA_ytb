@@ -4,6 +4,7 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.ui.hub.HomeLink
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
@@ -160,15 +161,15 @@ internal fun Modifier.sheen(enabled: Boolean = true, radius: Dp = LocalTokens.cu
 /** Screen title of a link tab. */
 internal fun platformTitle(platform: Platform) = when (platform) {
     Platform.INSTAGRAM -> "Instagram"
-    Platform.OTHER -> "Autres sites"
+    Platform.OTHER -> tr("Autres sites")
     else -> "YouTube"
 }
 
 /** One-line description of what a link tab handles. */
 internal fun platformSubtitle(platform: Platform) = when (platform) {
-    Platform.INSTAGRAM -> "Reels, photos et carrousels publics"
-    Platform.OTHER -> "X, TikTok, Facebook, Snapchat et liens vidéo"
-    else -> "Vidéos jusqu'en 8K, musique, playlists"
+    Platform.INSTAGRAM -> tr("Reels, photos et carrousels publics")
+    Platform.OTHER -> tr("X, TikTok, Facebook, Snapchat et liens vidéo")
+    else -> tr("Vidéos jusqu'en 8K, musique, playlists")
 }
 
 /** The Gulp lockup (its mark swallows on its own and on each queued download) with settings, then the tab title. */
@@ -178,7 +179,7 @@ fun ClassicHeader(platform: Platform, onSettings: () -> Unit, onHome: (() -> Uni
         Row(verticalAlignment = Alignment.CenterVertically) {
             HomeLink(onHome, Palette.TextSecondary) { GulpLockup(markSize = 30.dp, textColor = Palette.TextPrimary) }
             Spacer(Modifier.weight(1f))
-            IconCircleButton(Icons.Rounded.Settings, contentDescription = "Réglages", onClick = onSettings)
+            IconCircleButton(Icons.Rounded.Settings, contentDescription = tr("Réglages"), onClick = onSettings)
         }
         Spacer(Modifier.height(16.dp))
         Row(
@@ -242,8 +243,8 @@ private data class NavItem(
 private val navItems = listOf(
     NavItem(Tab.YOUTUBE, "YouTube", platform = Platform.YOUTUBE),
     NavItem(Tab.INSTAGRAM, "Instagram", platform = Platform.INSTAGRAM),
-    NavItem(Tab.OTHER, "Autres", Icons.Rounded.Public),
-    NavItem(Tab.DOWNLOADS, "Fichiers", Icons.Rounded.FolderOpen),
+    NavItem(Tab.OTHER, tr("Autres"), Icons.Rounded.Public),
+    NavItem(Tab.DOWNLOADS, tr("Fichiers"), Icons.Rounded.FolderOpen),
 )
 
 /**

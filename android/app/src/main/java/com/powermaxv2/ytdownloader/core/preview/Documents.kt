@@ -1,6 +1,7 @@
 package com.powermaxv2.ytdownloader.core.preview
 
 import com.powermaxv2.ytdownloader.core.convert.Nesting
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import org.commonmark.node.BlockQuote
 import org.commonmark.node.BulletList
 import org.commonmark.node.Code
@@ -188,8 +189,8 @@ object MarkdownBlocks {
                 is SoftLineBreak -> sb.append(' ')
                 is HardLineBreak -> sb.append('\n')
                 is StrongEmphasis, is Emphasis, is Link, is Image -> {
-                    if (node is Image) sb.append("[image : ")
-                    starts[node] = if (node is Image) sb.length - "[image : ".length else sb.length
+                    if (node is Image) sb.append(tr("[image : "))
+                    starts[node] = if (node is Image) sb.length - tr("[image : ").length else sb.length
                     stack.addLast(node to false)
                     pushChildren(node)
                 }

@@ -51,6 +51,7 @@ import com.powermaxv2.ytdownloader.core.history.BellyPhysics
 import com.powermaxv2.ytdownloader.core.history.HistoryEntry
 import com.powermaxv2.ytdownloader.core.history.HistoryKind
 import com.powermaxv2.ytdownloader.core.history.SavingsFacts
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.ui.LocalAccent
 import com.powermaxv2.ytdownloader.ui.Palette
 import com.powermaxv2.ytdownloader.ui.brand.GulpColors
@@ -349,7 +350,7 @@ internal fun Belly(state: BellyState, entries: List<HistoryEntry>, level: Int, m
         modifier
             .fillMaxWidth()
             .height(height)
-            .semantics { contentDescription = if (entries.isEmpty()) "Le ventre de Gulp, vide" else "Le ventre de Gulp, plein de tes derniers fichiers" }
+            .semantics { contentDescription = if (entries.isEmpty()) tr("Le ventre de Gulp, vide") else tr("Le ventre de Gulp, plein de tes derniers fichiers") }
             .pointerInput(state) {
                 detectTapGestures { at ->
                     val rect = state.painter.windowRect
@@ -371,7 +372,7 @@ object MilestoneCard {
     private const val WIDTH = 1080
     private const val HEIGHT = 1350
 
-    fun outputName(level: Int): String = "Gulp a avalé ${SavingsFacts.milestoneLabel(level)}.png"
+    fun outputName(level: Int): String = tr("Gulp a avalé {0}.png", SavingsFacts.milestoneLabel(level))
 
     /** [display] and [text]: the typefaces of the brand (extra bold, semi bold). */
     fun draw(level: Int, kinds: List<HistoryKind>, display: Typeface?, text: Typeface?): Bitmap {
@@ -406,10 +407,10 @@ object MilestoneCard {
         }
         val small = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = text; textSize = 50f; color = ink; textAlign = Paint.Align.CENTER }
         val x = WIDTH / 2f
-        c.drawText("Gulp a avalé", x, 130f, small)
+        c.drawText(tr("Gulp a avalé"), x, 130f, small)
         c.drawText(SavingsFacts.milestoneLabel(level), x, 345f, big)
         small.textSize = 40f
-        c.drawText("de poids en trop dans mes fichiers", x, 425f, small)
+        c.drawText(tr("de poids en trop dans mes fichiers"), x, 425f, small)
         big.textSize = 64f
         big.color = ink
         c.drawText("gulp", x, 1262f, big)

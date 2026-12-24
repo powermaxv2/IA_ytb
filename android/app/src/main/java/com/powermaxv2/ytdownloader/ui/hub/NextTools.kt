@@ -2,6 +2,7 @@ package com.powermaxv2.ytdownloader.ui.hub
 
 import com.powermaxv2.ytdownloader.core.files.FileKind
 import com.powermaxv2.ytdownloader.core.files.SafeNames
+import com.powermaxv2.ytdownloader.core.i18n.tr
 
 /** One suggestion of "Envoyer vers": the tool to open, and the short verb its tile shows. */
 data class NextTool(val id: String, val verb: String)
@@ -17,34 +18,34 @@ object NextTools {
     /** A candidate: the tool, its verb, and how many files it takes at once. */
     private class Candidate(val id: String, val verb: String, val files: IntRange = 1..1)
 
-    private val compress = Candidate(ToolRegistry.COMPRESSOR, "Alléger", 1..50)
-    private val join = Candidate(ToolRegistry.PDF_JOIN, "Assembler", 1..20)
-    private val watermark = Candidate(ToolRegistry.WATERMARK, "Filigrane")
-    private val preview = Candidate(ToolRegistry.PREVIEW, "Aperçu")
+    private val compress = Candidate(ToolRegistry.COMPRESSOR, tr("Alléger"), 1..50)
+    private val join = Candidate(ToolRegistry.PDF_JOIN, tr("Assembler"), 1..20)
+    private val watermark = Candidate(ToolRegistry.WATERMARK, tr("Filigrane"))
+    private val preview = Candidate(ToolRegistry.PREVIEW, tr("Aperçu"))
 
     // The most useful first: only the first [SHOWN] that fit are drawn.
-    private val pdf = listOf(Candidate(ToolRegistry.SIGN_PDF, "Signer"), watermark, compress, join, Candidate(ToolRegistry.PDF_IMAGES, "En images"))
+    private val pdf = listOf(Candidate(ToolRegistry.SIGN_PDF, tr("Signer")), watermark, compress, join, Candidate(ToolRegistry.PDF_IMAGES, tr("En images")))
     private val image = listOf(
-        Candidate(ToolRegistry.COLLAGE, "Collage", 2..9),
-        Candidate(ToolRegistry.PDF_JOIN, "En PDF", 2..20),
-        Candidate(ToolRegistry.PHOTO_BLUR, "Flouter"),
+        Candidate(ToolRegistry.COLLAGE, tr("Collage"), 2..9),
+        Candidate(ToolRegistry.PDF_JOIN, tr("En PDF"), 2..20),
+        Candidate(ToolRegistry.PHOTO_BLUR, tr("Flouter")),
         compress,
         watermark,
-        Candidate(ToolRegistry.WIPER, "Anonymiser", 1..50),
-        Candidate(ToolRegistry.IMAGE_RESIZER, "Réduire", 1..50),
+        Candidate(ToolRegistry.WIPER, tr("Anonymiser"), 1..50),
+        Candidate(ToolRegistry.IMAGE_RESIZER, tr("Réduire"), 1..50),
     )
     private val video = listOf(
-        Candidate(ToolRegistry.TRIMMER, "Couper"),
+        Candidate(ToolRegistry.TRIMMER, tr("Couper")),
         compress,
-        Candidate(ToolRegistry.GIF_MAKER, "En GIF"),
-        Candidate(ToolRegistry.VIDEO_SPEED, "Vitesse"),
-        Candidate(ToolRegistry.STATUS_SPLIT, "En statuts"),
+        Candidate(ToolRegistry.GIF_MAKER, tr("En GIF")),
+        Candidate(ToolRegistry.VIDEO_SPEED, tr("Vitesse")),
+        Candidate(ToolRegistry.STATUS_SPLIT, tr("En statuts")),
     )
     private val audio = listOf(
-        Candidate(ToolRegistry.RINGTONES, "Sonnerie"),
-        Candidate(ToolRegistry.TRIMMER, "Couper"),
-        Candidate(ToolRegistry.VOICE_TEXT, "Transcrire"),
-        Candidate(ToolRegistry.CONVERTER, "Convertir"),
+        Candidate(ToolRegistry.RINGTONES, tr("Sonnerie")),
+        Candidate(ToolRegistry.TRIMMER, tr("Couper")),
+        Candidate(ToolRegistry.VOICE_TEXT, tr("Transcrire")),
+        Candidate(ToolRegistry.CONVERTER, tr("Convertir")),
     )
 
     /** Round trips that lead nowhere, on top of the tool itself. */

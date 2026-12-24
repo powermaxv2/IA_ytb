@@ -112,6 +112,7 @@ class ToolEntryTest {
 
     // MARK: - Manifest
 
+    @Config(qualifiers = "fr")
     @Test fun theSelectionMenuOffersThreeEntries() {
         val found = context.packageManager.queryIntentActivities(Intent(Intent.ACTION_PROCESS_TEXT).setType("text/plain"), PackageManager.MATCH_ALL)
             .map { it.activityInfo }

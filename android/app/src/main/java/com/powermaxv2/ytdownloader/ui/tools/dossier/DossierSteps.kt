@@ -73,6 +73,7 @@ import com.powermaxv2.ytdownloader.core.dossier.DossierPlan
 import com.powermaxv2.ytdownloader.core.dossier.DossierStep
 import com.powermaxv2.ytdownloader.core.dossier.DossierUiState
 import com.powermaxv2.ytdownloader.core.dossier.WeightLimit
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.scan.Quad
 import com.powermaxv2.ytdownloader.core.scan.ScanFilter
 import com.powermaxv2.ytdownloader.ui.AnimatedCheckbox
@@ -184,7 +185,7 @@ private fun ResumeStep(state: DossierUiState, draft: DossierDraft, actions: Doss
     ) {
         DossierEnvelope(state.covers(draft), progress = 0f, closed = false)
         Spacer(Modifier.height(10.dp))
-        Title("Tu avais un dossier en cours")
+        Title(tr("Tu avais un dossier en cours"))
         Spacer(Modifier.height(4.dp))
         Text(
             "${draft.kind.title} · ${DossierPlan.progressText(draft)} · ${DossierPlan.pagesText(draft.pages.size)}",
@@ -193,9 +194,9 @@ private fun ResumeStep(state: DossierUiState, draft: DossierDraft, actions: Doss
             textAlign = TextAlign.Center,
         )
     }
-    MainButton("Reprendre", icon = Icons.Rounded.Folder, modifier = Modifier.staggeredEntrance(1, baseDelay = 120), onClick = actions.onResume)
+    MainButton(tr("Reprendre"), icon = Icons.Rounded.Folder, modifier = Modifier.staggeredEntrance(1, baseDelay = 120), onClick = actions.onResume)
     EraseButton(draft.pages.size, actions.onErase)
-    Hint("Il est resté dans l'espace privé de Gulp, sur ce téléphone seulement.", modifier = Modifier.padding(horizontal = 8.dp))
+    Hint(tr("Il est resté dans l'espace privé de Gulp, sur ce téléphone seulement."), modifier = Modifier.padding(horizontal = 8.dp))
 }
 
 @Composable
@@ -211,19 +212,19 @@ private fun InboxCard(state: DossierUiState, actions: DossierActions) {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (state.inbox.isEmpty()) {
-            Text("Lecture des fichiers reçus…", color = Palette.TextSecondary, fontSize = 14.sp, modifier = Modifier.fillMaxWidth().shimmer())
+            Text(tr("Lecture des fichiers reçus…"), color = Palette.TextSecondary, fontSize = 14.sp, modifier = Modifier.fillMaxWidth().shimmer())
             return@Column
         }
-        Title("${DossierPlan.pagesText(state.inbox.size)} ${if (state.inbox.size > 1) "reçues" else "reçue"}")
+        Title("${DossierPlan.pagesText(state.inbox.size)} ${if (state.inbox.size > 1) tr("reçues") else tr("reçue")}")
         if (draft == null) {
-            Text("Choisis un modèle ci-dessous, tu rangeras ensuite.", color = Palette.TextSecondary, fontSize = 14.sp)
+            Text(tr("Choisis un modèle ci-dessous, tu rangeras ensuite."), color = Palette.TextSecondary, fontSize = 14.sp)
         } else {
-            Text("Dans quelle pièce les ranger ?", color = Palette.TextSecondary, fontSize = 14.sp)
+            Text(tr("Dans quelle pièce les ranger ?"), color = Palette.TextSecondary, fontSize = 14.sp)
             val choices: List<DossierPiece?> = draft.pieces + if (draft.pieces.size < DossierPlan.MAX_PIECES) listOf(null) else emptyList()
             // Nothing is chosen yet: a value outside the list.
-            OptionChips(choices, NO_PIECE, { it?.name ?: "+ Nouvelle pièce" }, { actions.onFileInbox(it?.id) })
+            OptionChips(choices, NO_PIECE, { it?.name ?: tr("+ Nouvelle pièce") }, { actions.onFileInbox(it?.id) })
         }
-        SideButton("Ne pas les garder", Icons.Rounded.DeleteOutline, Modifier.fillMaxWidth(), onClick = actions.onDropInbox)
+        SideButton(tr("Ne pas les garder"), Icons.Rounded.DeleteOutline, Modifier.fillMaxWidth(), onClick = actions.onDropInbox)
     }
 }
 
@@ -242,7 +243,7 @@ private fun ModelStep(draft: DossierDraft?, actions: DossierActions) {
     }
     if (draft == null) {
         Hint(
-            "Choisis pour quoi est ton dossier. Tout se passe sur le téléphone, hors ligne : rien n'est envoyé.",
+            tr("Choisis pour quoi est ton dossier. Tout se passe sur le téléphone, hors ligne : rien n'est envoyé."),
             modifier = Modifier.padding(horizontal = 8.dp),
         )
         return
@@ -254,9 +255,9 @@ private fun ModelStep(draft: DossierDraft?, actions: DossierActions) {
             .toolCard()
             .padding(16.dp),
     ) {
-        BlockLabel("Tes pièces")
+        BlockLabel(tr("Tes pièces"))
         Spacer(Modifier.height(4.dp))
-        Hint("Liste indicative, pas un avis juridique : vérifie ce qu'on te demande vraiment. Touche un nom pour le changer.")
+        Hint(tr("Liste indicative, pas un avis juridique : vérifie ce qu'on te demande vraiment. Touche un nom pour le changer."))
         Spacer(Modifier.height(8.dp))
         // As tall as its rows: it only slides them when the order changes.
         LazyColumn(
@@ -274,7 +275,7 @@ private fun ModelStep(draft: DossierDraft?, actions: DossierActions) {
         }
     }
     MainButton(
-        "Ajouter mes papiers",
+        tr("Ajouter mes papiers"),
         icon = Icons.AutoMirrored.Rounded.ArrowForward,
         enabled = draft.pieces.isNotEmpty(),
         modifier = Modifier.staggeredEntrance(2, baseDelay = 80),
@@ -289,9 +290,9 @@ private fun AddPieceField(onAdd: (String) -> Unit) {
         text = ""
     }
     Row(verticalAlignment = Alignment.CenterVertically) {
-        LineField(text, "Ajouter une pièce", { text = it.take(DossierPlan.MAX_NAME) }, Modifier.weight(1f), onDone = add)
+        LineField(text, tr("Ajouter une pièce"), { text = it.take(DossierPlan.MAX_NAME) }, Modifier.weight(1f), onDone = add)
         Spacer(Modifier.width(8.dp))
-        SquareButton(Icons.Rounded.Add, "Ajouter cette pièce", enabled = text.isNotBlank(), filled = true, onClick = add)
+        SquareButton(Icons.Rounded.Add, tr("Ajouter cette pièce"), enabled = text.isNotBlank(), filled = true, onClick = add)
     }
 }
 
@@ -326,23 +327,23 @@ private fun PiecesStep(state: DossierUiState, draft: DossierDraft, actions: Doss
             }
             val importing = state.importing[piece.id] ?: 0
             AnimatedVisibility(piece.ready || importing > 0, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
-                PageStrip(piece.pages, state.thumbs, "Retoucher", importing, onOpen = actions.onOpenPage)
+                PageStrip(piece.pages, state.thumbs, tr("Retoucher"), importing, onOpen = actions.onOpenPage)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                PieceButton("Photo", Icons.Rounded.AddAPhoto, "Photographier : ${piece.name}", Modifier.weight(1f)) { actions.onShoot(piece.id) }
-                PieceButton("Images, PDF", Icons.Rounded.PhotoLibrary, "Choisir des fichiers : ${piece.name}", Modifier.weight(1.25f)) {
+                PieceButton(tr("Photo"), Icons.Rounded.AddAPhoto, tr("Photographier : {0}", piece.name), Modifier.weight(1f)) { actions.onShoot(piece.id) }
+                PieceButton(tr("Images, PDF"), Icons.Rounded.PhotoLibrary, tr("Choisir des fichiers : {0}", piece.name), Modifier.weight(1.25f)) {
                     actions.onPick(piece.id)
                 }
             }
         }
     }
     MainButton(
-        "Protéger mes papiers",
-        subtitle = if (draft.pages.isEmpty()) "Ajoute d'abord une page" else "Masquer un numéro, marquer une copie",
+        tr("Protéger mes papiers"),
+        subtitle = if (draft.pages.isEmpty()) tr("Ajoute d'abord une page") else tr("Masquer un numéro, marquer une copie"),
         icon = Icons.AutoMirrored.Rounded.ArrowForward,
         enabled = draft.pages.isNotEmpty() && !state.reading,
     ) { actions.onStep(DossierStep.PROTECT) }
-    Hint("Les photos prises ici ne vont pas dans la Galerie.", modifier = Modifier.padding(horizontal = 8.dp))
+    Hint(tr("Les photos prises ici ne vont pas dans la Galerie."), modifier = Modifier.padding(horizontal = 8.dp))
 }
 
 @Composable
@@ -360,7 +361,7 @@ private fun CropStep(state: DossierUiState, draft: DossierDraft, page: DossierPa
             onQuad = { actions.onQuad(page.id, it) },
         )
         Hint(
-            if (page.quad == Quad.FULL) "Tire les coins sur ceux de la feuille." else "Le cadre n'est pas juste ? Déplace un coin.",
+            if (page.quad == Quad.FULL) tr("Tire les coins sur ceux de la feuille.") else tr("Le cadre n'est pas juste ? Déplace un coin."),
             modifier = Modifier.padding(horizontal = 6.dp),
         )
     } else {
@@ -369,17 +370,17 @@ private fun CropStep(state: DossierUiState, draft: DossierDraft, page: DossierPa
         }
         if (page.zones.isNotEmpty() && !page.pdf) {
             Hint(
-                "Pour recadrer, retire d'abord ce qui est masqué : sinon les zones ne tomberaient plus au bon endroit.",
+                tr("Pour recadrer, retire d'abord ce qui est masqué : sinon les zones ne tomberaient plus au bon endroit."),
                 modifier = Modifier.padding(horizontal = 6.dp),
             )
-            SideButton("Retirer les zones masquées", null, Modifier.fillMaxWidth()) { actions.onClearZones(page.id) }
+            SideButton(tr("Retirer les zones masquées"), null, Modifier.fillMaxWidth()) { actions.onClearZones(page.id) }
         }
     }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-        LabelledTool(Icons.Rounded.Rotate90DegreesCw, "Tourner", Modifier.weight(1f)) { actions.onRotate(page.id) }
-        if (framed && page.detected != null) LabelledTool(Icons.Rounded.AutoFixHigh, "Cadre auto", Modifier.weight(1f)) { actions.onAutoQuad(page.id) }
-        if (framed) LabelledTool(Icons.Rounded.CropFree, "Tout garder", Modifier.weight(1f)) { actions.onFullQuad(page.id) }
-        LabelledTool(Icons.Rounded.DeleteOutline, "Retirer", Modifier.weight(1f), danger = true) { actions.onRemovePage(page.id) }
+        LabelledTool(Icons.Rounded.Rotate90DegreesCw, tr("Tourner"), Modifier.weight(1f)) { actions.onRotate(page.id) }
+        if (framed && page.detected != null) LabelledTool(Icons.Rounded.AutoFixHigh, tr("Cadre auto"), Modifier.weight(1f)) { actions.onAutoQuad(page.id) }
+        if (framed) LabelledTool(Icons.Rounded.CropFree, tr("Tout garder"), Modifier.weight(1f)) { actions.onFullQuad(page.id) }
+        LabelledTool(Icons.Rounded.DeleteOutline, tr("Retirer"), Modifier.weight(1f), danger = true) { actions.onRemovePage(page.id) }
     }
     if (!page.pdf) {
         Row(
@@ -394,19 +395,19 @@ private fun CropStep(state: DossierUiState, draft: DossierDraft, page: DossierPa
                 Spacer(Modifier.width(14.dp))
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                BlockLabel("Nettoyage")
+                BlockLabel(tr("Nettoyage"))
                 OptionChips(ScanFilter.entries, page.filter, { it.label }, { actions.onFilter(page.id, it) })
             }
         }
     }
     if (piece.pages.size > 1) {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            SideButton("Plus tôt", Icons.AutoMirrored.Rounded.KeyboardArrowLeft, Modifier.weight(1f)) { actions.onMovePage(page.id, -1) }
-            SideButton("Plus tard", Icons.AutoMirrored.Rounded.KeyboardArrowRight, Modifier.weight(1f)) { actions.onMovePage(page.id, 1) }
+            SideButton(tr("Plus tôt"), Icons.AutoMirrored.Rounded.KeyboardArrowLeft, Modifier.weight(1f)) { actions.onMovePage(page.id, -1) }
+            SideButton(tr("Plus tard"), Icons.AutoMirrored.Rounded.KeyboardArrowRight, Modifier.weight(1f)) { actions.onMovePage(page.id, 1) }
         }
     }
-    MainButton("C'est bon", icon = Icons.Rounded.Check, onClick = actions.onCloseEditor)
-    SideButton("Photographier la page suivante", Icons.Rounded.AddAPhoto, Modifier.fillMaxWidth()) {
+    MainButton(tr("C'est bon"), icon = Icons.Rounded.Check, onClick = actions.onCloseEditor)
+    SideButton(tr("Photographier la page suivante"), Icons.Rounded.AddAPhoto, Modifier.fillMaxWidth()) {
         actions.onCloseEditor()
         actions.onShoot(piece.id)
     }
@@ -417,7 +418,7 @@ private fun CropStep(state: DossierUiState, draft: DossierDraft, page: DossierPa
 private fun PageTitle(piece: DossierPiece, place: Int) {
     Column(Modifier.padding(horizontal = 4.dp)) {
         Title(piece.name, TextAlign.Start)
-        Text("Page ${place + 1} sur ${piece.pages.size}", color = Palette.TextSecondary, fontSize = 13.5.sp)
+        Text(tr("Page {0} sur {1}", place + 1, piece.pages.size), color = Palette.TextSecondary, fontSize = 13.5.sp)
     }
 }
 
@@ -433,10 +434,10 @@ private fun ProtectStep(state: DossierUiState, draft: DossierDraft, actions: Dos
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        BlockLabel("Filigrane")
+        BlockLabel(tr("Filigrane"))
         LineField(draft.stampText, DossierPlan.stampText(draft.kind), actions.onStampText)
-        SwitchLine("Ajouter la date", "${state.date}, sur chaque copie marquée", draft.stampDate, actions.onStampDate)
-        Hint("Écris à qui tu l'envoies : une copie marquée se réutilise moins facilement.")
+        SwitchLine(tr("Ajouter la date"), tr("{0}, sur chaque copie marquée", state.date), draft.stampDate, actions.onStampDate)
+        Hint(tr("Écris à qui tu l'envoies : une copie marquée se réutilise moins facilement."))
     }
     draft.pieces.filter { it.ready }.forEachIndexed { i, piece ->
         Column(
@@ -447,22 +448,22 @@ private fun ProtectStep(state: DossierUiState, draft: DossierDraft, actions: Dos
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            SwitchLine(piece.name, if (piece.watermark) "Marquée du filigrane" else "Sans filigrane", piece.watermark, bold = true) {
+            SwitchLine(piece.name, if (piece.watermark) tr("Marquée du filigrane") else tr("Sans filigrane"), piece.watermark, bold = true) {
                 actions.onWatermark(piece.id, it)
             }
-            PageStrip(piece.pages, state.thumbs, "Masquer", 0, large = true, onOpen = actions.onOpenMask)
+            PageStrip(piece.pages, state.thumbs, tr("Masquer"), 0, large = true, onOpen = actions.onOpenMask)
         }
     }
     if (draft.pages.isEmpty()) {
-        Hint("Aucune page pour l'instant : ajoute-en à l'étape Pièces.", modifier = Modifier.padding(horizontal = 8.dp))
+        Hint(tr("Aucune page pour l'instant : ajoute-en à l'étape Pièces."), modifier = Modifier.padding(horizontal = 8.dp))
     } else {
         Hint(
-            "Touche une page pour masquer un numéro. Une page masquée ou marquée devient une image : ce qui est dessous n'est plus dans le PDF.",
+            tr("Touche une page pour masquer un numéro. Une page masquée ou marquée devient une image : ce qui est dessous n'est plus dans le PDF."),
             modifier = Modifier.padding(horizontal = 8.dp),
         )
     }
     MainButton(
-        "Préparer l'envoi",
+        tr("Préparer l'envoi"),
         icon = Icons.AutoMirrored.Rounded.ArrowForward,
         enabled = draft.pages.isNotEmpty(),
     ) { actions.onStep(DossierStep.MAKE) }
@@ -492,21 +493,21 @@ private fun MaskStep(state: DossierUiState, draft: DossierDraft, page: DossierPa
         )
         ZoneCounter(page.zones.size, FaceSearch.Idle)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            SideButton("Annuler", Icons.AutoMirrored.Rounded.Undo, Modifier.weight(1f), onClick = actions.stage.onUndo)
+            SideButton(tr("Annuler"), Icons.AutoMirrored.Rounded.Undo, Modifier.weight(1f), onClick = actions.stage.onUndo)
             state.selectedZone?.let { zone ->
-                SideButton("Retirer", Icons.Rounded.DeleteOutline, Modifier.weight(1f)) { actions.stage.onDelete(zone) }
+                SideButton(tr("Retirer"), Icons.Rounded.DeleteOutline, Modifier.weight(1f)) { actions.stage.onDelete(zone) }
             }
         }
     }
-    MainButton("C'est bon", icon = Icons.Rounded.Check, onClick = actions.onCloseEditor)
+    MainButton(tr("C'est bon"), icon = Icons.Rounded.Check, onClick = actions.onCloseEditor)
     val pages = draft.pages
     val at = pages.indexOfFirst { it.id == page.id }
     if (pages.size > 1) {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            SideButton("Précédente", Icons.AutoMirrored.Rounded.KeyboardArrowLeft, Modifier.weight(1f)) {
+            SideButton(tr("Précédente"), Icons.AutoMirrored.Rounded.KeyboardArrowLeft, Modifier.weight(1f)) {
                 pages.getOrNull(at - 1)?.let { actions.onOpenMask(it.id) }
             }
-            SideButton("Suivante", Icons.AutoMirrored.Rounded.KeyboardArrowRight, Modifier.weight(1f)) {
+            SideButton(tr("Suivante"), Icons.AutoMirrored.Rounded.KeyboardArrowRight, Modifier.weight(1f)) {
                 pages.getOrNull(at + 1)?.let { actions.onOpenMask(it.id) }
             }
         }
@@ -518,20 +519,20 @@ private fun MaskStep(state: DossierUiState, draft: DossierDraft, page: DossierPa
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        BlockLabel("Masquer avec")
+        BlockLabel(tr("Masquer avec"))
         EffectTiles(page.effect, actions.onEffect)
         if (page.effect == BlurEffect.BAR) {
-            Hint("Noir opaque : rien ne reste dessous.")
+            Hint(tr("Noir opaque : rien ne reste dessous."))
         } else {
-            Hint("Un flou ou des pixels se devinent parfois. Pour un numéro, garde le noir.", warning = true)
+            Hint(tr("Un flou ou des pixels se devinent parfois. Pour un numéro, garde le noir."), warning = true)
         }
-        BlockLabel("Forme")
+        BlockLabel(tr("Forme"))
         val shape = page.zones.firstOrNull { it.id == state.selectedZone }?.shape ?: state.zoneShape
         OptionChips(ZoneShape.entries, shape, { it.label }, actions.onShape)
     }
     if (page.pdf) {
         Hint(
-            "Avec une zone masquée, toutes les pages de ce PDF deviennent des images : leur texte ne se copiera plus.",
+            tr("Avec une zone masquée, toutes les pages de ce PDF deviennent des images : leur texte ne se copiera plus."),
             modifier = Modifier.padding(horizontal = 8.dp),
         )
     }
@@ -569,16 +570,16 @@ private fun MakeStep(state: DossierUiState, draft: DossierDraft, actions: Dossie
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                 when (shown) {
                     is DossierPhase.Working -> {
-                        Title("Je range tes papiers…")
+                        Title(tr("Je range tes papiers…"))
                         Spacer(Modifier.height(4.dp))
                         Text(shown.text, color = Palette.TextSecondary, fontSize = 13.5.sp)
                     }
                     is DossierPhase.Done -> DoneText(shown)
                     else -> {
-                        Title(if (draft.missing.isEmpty()) "Tout y est" else DossierPlan.progressText(draft))
+                        Title(if (draft.missing.isEmpty()) tr("Tout y est") else DossierPlan.progressText(draft))
                         Spacer(Modifier.height(4.dp))
                         Text(
-                            if (draft.missing.isEmpty()) DossierPlan.pagesText(draft.pages.size) else "Sans : ${draft.missing.joinToString(", ") { it.name }}",
+                            if (draft.missing.isEmpty()) DossierPlan.pagesText(draft.pages.size) else tr("Sans : {0}", draft.missing.joinToString(", ") { it.name }),
                             color = Palette.TextSecondary,
                             fontSize = 13.5.sp,
                             lineHeight = 18.sp,
@@ -590,12 +591,12 @@ private fun MakeStep(state: DossierUiState, draft: DossierDraft, actions: Dossie
         }
     }
     when (phase) {
-        is DossierPhase.Working -> SideButton("Annuler", null, Modifier.fillMaxWidth(), onClick = actions.onCancel)
+        is DossierPhase.Working -> SideButton(tr("Annuler"), null, Modifier.fillMaxWidth(), onClick = actions.onCancel)
         is DossierPhase.Done -> DoneButtons(draft, phase, actions)
         is DossierPhase.Failed -> {
-            ToolErrorCard(phase.message, phase.debug, title = "Le PDF n'a pas été créé")
-            MainButton("Réessayer", icon = Icons.Rounded.Refresh, onClick = actions.onMake)
-            SideButton("Modifier", Icons.Rounded.Edit, Modifier.fillMaxWidth(), onClick = actions.onBack)
+            ToolErrorCard(phase.message, phase.debug, title = tr("Le PDF n'a pas été créé"))
+            MainButton(tr("Réessayer"), icon = Icons.Rounded.Refresh, onClick = actions.onMake)
+            SideButton(tr("Modifier"), Icons.Rounded.Edit, Modifier.fillMaxWidth(), onClick = actions.onBack)
         }
         else -> MakeOptions(state, draft, actions)
     }
@@ -611,16 +612,16 @@ private fun MakeOptions(state: DossierUiState, draft: DossierDraft, actions: Dos
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        SwitchLine("Page de garde", "Le titre, la date et la liste des pièces", draft.cover, onChange = actions.onCover)
-        BlockLabel("Poids maximum")
+        SwitchLine(tr("Page de garde"), tr("Le titre, la date et la liste des pièces"), draft.cover, onChange = actions.onCover)
+        BlockLabel(tr("Poids maximum"))
         OptionChips(WeightLimit.entries, draft.limit, { it.label }, actions.onLimit)
-        if (draft.limit != WeightLimit.NONE) Hint("Gulp allège les pages tant qu'elles restent lisibles, et te dit si la limite est tenue.")
-        BlockLabel("Nom du fichier")
+        if (draft.limit != WeightLimit.NONE) Hint(tr("Gulp allège les pages tant qu'elles restent lisibles, et te dit si la limite est tenue."))
+        BlockLabel(tr("Nom du fichier"))
         LineField(draft.name, DossierPlan.defaultName(draft, state.date), actions.onName, suffix = ".pdf")
     }
     MainButton(
-        "Fabriquer mon dossier",
-        subtitle = if (draft.pages.isEmpty()) "Ajoute d'abord une page" else "Un PDF de ${DossierPlan.pagesText(DossierPlan.pageCount(draft))}",
+        tr("Fabriquer mon dossier"),
+        subtitle = if (draft.pages.isEmpty()) tr("Ajoute d'abord une page") else tr("Un PDF de {0}", DossierPlan.pagesText(DossierPlan.pageCount(draft))),
         icon = Icons.Rounded.MarkEmailRead,
         enabled = draft.pages.isNotEmpty() && !state.reading,
         modifier = Modifier.staggeredEntrance(2, baseDelay = 80),
@@ -631,10 +632,10 @@ private fun MakeOptions(state: DossierUiState, draft: DossierDraft, actions: Dos
 @Composable
 private fun DoneText(done: DossierPhase.Done) {
     val verdict = done.verdict
-    Title("Dossier prêt")
+    Title(tr("Dossier prêt"))
     Spacer(Modifier.height(4.dp))
     Text(
-        "${DossierPlan.pagesText(done.pages)} · ${bytes(verdict.size)} · dans ${done.saved.location}",
+        tr("{0} · {1} · dans {2}", DossierPlan.pagesText(done.pages), bytes(verdict.size), done.saved.location),
         color = Palette.TextSecondary,
         fontSize = 13.5.sp,
         textAlign = TextAlign.Center,
@@ -646,9 +647,9 @@ private fun DoneText(done: DossierPhase.Done) {
     val tint = if (verdict.reached) Palette.Success else Palette.Danger
     Text(
         if (verdict.reached) {
-            "Sous la limite de ${verdict.limit.label}"
+            tr("Sous la limite de {0}", verdict.limit.label)
         } else {
-            "Au-dessus de la limite de ${verdict.limit.label}. Plus léger, les pages deviendraient illisibles : retire des pages ou envoie-le en deux fois."
+            tr("Au-dessus de la limite de {0}. Plus léger, les pages deviendraient illisibles : retire des pages ou envoie-le en deux fois.", verdict.limit.label)
         },
         color = if (verdict.reached) tint else Palette.TextPrimary,
         fontSize = 13.5.sp,
@@ -664,21 +665,21 @@ private fun DoneText(done: DossierPhase.Done) {
 
 @Composable
 private fun DoneButtons(draft: DossierDraft, done: DossierPhase.Done, actions: DossierActions) {
-    MainButton("Partager", icon = Icons.Rounded.Share, modifier = Modifier.staggeredEntrance(1, baseDelay = 300)) { actions.onShare(done.saved) }
+    MainButton(tr("Partager"), icon = Icons.Rounded.Share, modifier = Modifier.staggeredEntrance(1, baseDelay = 300)) { actions.onShare(done.saved) }
     Row(Modifier.fillMaxWidth().staggeredEntrance(2, baseDelay = 300), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        SideButton("Ouvrir", Icons.Rounded.OpenInNew, Modifier.weight(1f)) { actions.onOpen(done.saved) }
-        SideButton("Modifier", Icons.Rounded.Edit, Modifier.weight(1f), onClick = actions.onBack)
+        SideButton(tr("Ouvrir"), Icons.Rounded.OpenInNew, Modifier.weight(1f)) { actions.onOpen(done.saved) }
+        SideButton(tr("Modifier"), Icons.Rounded.Edit, Modifier.weight(1f), onClick = actions.onBack)
     }
     SendTo(listOf(done.saved))
     if (done.redrawn > 0) {
-        val became = if (done.redrawn > 1) "sont devenues des images" else "est devenue une image"
+        val became = if (done.redrawn > 1) tr("sont devenues des images") else tr("est devenue une image")
         Hint(
-            "${DossierPlan.pagesText(done.redrawn)} de PDF $became : le texte ne s'y copie plus.",
+            tr("{0} de PDF {1} : le texte ne s'y copie plus.", DossierPlan.pagesText(done.redrawn), became),
             modifier = Modifier.padding(horizontal = 8.dp),
         )
     }
     Hint(
-        "Tes papiers restent dans l'espace privé de Gulp pour une prochaine fois. Le PDF, lui, est dans tes fichiers : l'effacement ne le touche pas.",
+        tr("Tes papiers restent dans l'espace privé de Gulp pour une prochaine fois. Le PDF, lui, est dans tes fichiers : l'effacement ne le touche pas."),
         modifier = Modifier.padding(horizontal = 8.dp),
     )
     EraseButton(draft.pages.size, actions.onErase)

@@ -14,6 +14,7 @@ import com.powermaxv2.ytdownloader.core.convert.FfmpegErrors
 import com.powermaxv2.ytdownloader.core.convert.FfmpegRunner
 import com.powermaxv2.ytdownloader.core.convert.Target
 import com.powermaxv2.ytdownloader.core.files.WorkDir
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -152,8 +153,8 @@ class RewindController(
             } catch (e: Throwable) {
                 val message = when (e) {
                     is ChatExport.ExportError, is SocialImport.TooMuch -> e.message.orEmpty()
-                    is OutOfMemoryError -> "Pas assez de mémoire libre pour ce fichier : ferme d'autres apps et réessaie."
-                    else -> "Impossible de lire ce fichier."
+                    is OutOfMemoryError -> tr("Pas assez de mémoire libre pour ce fichier : ferme d'autres apps et réessaie.")
+                    else -> tr("Impossible de lire ce fichier.")
                 }
                 refresh(token) { it.copy(phase = RewindPhase.Unreadable(message)) }
                 return@launch
@@ -249,7 +250,7 @@ class RewindController(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Throwable) {
-                refresh(token) { it.copy(savingImage = false, imageError = "L'image n'a pas pu être enregistrée. Vérifie l'espace libre et réessaie.") }
+                refresh(token) { it.copy(savingImage = false, imageError = tr("L'image n'a pas pu être enregistrée. Vérifie l'espace libre et réessaie.")) }
             } finally {
                 withContext(NonCancellable) { dir?.let { WorkDir.delete(context, it) } }
             }
@@ -269,7 +270,7 @@ class RewindController(
             var dir: File? = null
             try {
                 val folder = WorkDir.create(context).also { dir = it }
-                if (folder.usableSpace < RewindVideo.SPACE_NEEDED) throw ConversionError("Pas assez de place : libère environ 600 Mo et réessaie.")
+                if (folder.usableSpace < RewindVideo.SPACE_NEEDED) throw ConversionError(tr("Pas assez de place : libère environ 600 Mo et réessaie."))
                 val frames = File(folder, "frames").apply { mkdirs() }
                 val out = File(folder, "out").apply { mkdirs() }
                 RewindVideo.renderFrames(scenes, frames, { RewindPainter.of(context) }) { working(token, DRAW_SHARE * it, DRAWING) }
@@ -282,7 +283,7 @@ class RewindController(
                 }
                 frames.deleteRecursively()
                 val named = File(out, "Rewind ${stamp()}.mp4")
-                if (!work.renameTo(named)) throw ConversionError("Impossible d'enregistrer la vidéo.")
+                if (!work.renameTo(named)) throw ConversionError(tr("Impossible d'enregistrer la vidéo."))
                 coroutineContext.ensureActive()
                 val saved = MediaExporter.export(context, named, ToolRegistry.REWIND)
                 update(token) { it.copy(phase = RewindPhase.Done(saved, RewindPlan.totalMs(scenes))) }
@@ -291,9 +292,9 @@ class RewindController(
             } catch (e: ConversionError) {
                 fail(token, e.message ?: FfmpegErrors.GENERIC, e.debug)
             } catch (e: OutOfMemoryError) {
-                fail(token, "Pas assez de mémoire libre : ferme d'autres apps et réessaie.", null)
+                fail(token, tr("Pas assez de mémoire libre : ferme d'autres apps et réessaie."), null)
             } catch (e: IOException) {
-                fail(token, "Écriture impossible : vérifie l'espace libre et réessaie.", e.toString())
+                fail(token, tr("Écriture impossible : vérifie l'espace libre et réessaie."), e.toString())
             } catch (e: Throwable) {
                 fail(token, FfmpegErrors.GENERIC, e.toString())
             } finally {
@@ -326,8 +327,8 @@ class RewindController(
     companion object {
         /** Share of the bar for drawing the frames; the rest is FFmpeg's. */
         const val DRAW_SHARE = 0.7f
-        private const val DRAWING = "Gulp dessine ton Rewind…"
-        private const val JOINING = "Montage de la vidéo…"
+        private val DRAWING = tr("Gulp dessine ton Rewind…")
+        private val JOINING = tr("Montage de la vidéo…")
 
         val shared: RewindController by lazy { RewindController(App.instance, App.instance.scope, App.instance.engine) }
     }

@@ -39,6 +39,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.powermaxv2.ytdownloader.core.Skin
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.styled.StyledText
 import com.powermaxv2.ytdownloader.core.styled.StyledVariant
 import com.powermaxv2.ytdownloader.core.styled.TextStyleKind
@@ -54,15 +55,15 @@ import com.powermaxv2.ytdownloader.ui.tools.convert.toolCard
 import com.powermaxv2.ytdownloader.ui.tools.qr.QrField
 import kotlinx.coroutines.delay
 
-const val STYLED_TITLE = "Texte stylé"
+val STYLED_TITLE = tr("Texte stylé")
 const val STYLED_COMMAND = "style"
-const val STYLED_SUBTITLE = "Écris une fois, et colle-le en gras, barré, gothique ou en bulles dans WhatsApp."
+val STYLED_SUBTITLE = tr("Écris une fois, et colle-le en gras, barré, gothique ou en bulles dans WhatsApp.")
 
 /** Which variants the list shows. */
 enum class StyleFilter(val label: String) {
-    ALL("Tout"),
+    ALL(tr("Tout")),
     WHATSAPP("WhatsApp"),
-    FONTS("Polices"),
+    FONTS(tr("Polices")),
 }
 
 /** What the screen can ask for; every callback defaults to nothing (screenshot tests). */
@@ -104,7 +105,7 @@ fun StyledTextTool(vm: MainViewModel) {
         onText = { text = it.take(StyledText.MAX_LENGTH) },
         onPaste = {
             val pasted = paste(context)
-            if (pasted.isNullOrEmpty()) vm.toast("Rien à coller", success = false) else text = pasted.take(StyledText.MAX_LENGTH)
+            if (pasted.isNullOrEmpty()) vm.toast(tr("Rien à coller"), success = false) else text = pasted.take(StyledText.MAX_LENGTH)
         },
         onFilter = { filter = it },
         onCopy = { variant ->
@@ -112,7 +113,7 @@ fun StyledTextTool(vm: MainViewModel) {
             copied = variant.kind
             copies++
             // Android 13+ shows its own "Copié" bubble.
-            if (Build.VERSION.SDK_INT < 33) vm.toast("${variant.kind.label} copié")
+            if (Build.VERSION.SDK_INT < 33) vm.toast(tr("{0} copié", variant.kind.label))
         },
         onShare = { sendToWhatsApp(context, it.text, vm) },
     )
@@ -140,17 +141,17 @@ fun ColumnScope.StyledContent(state: StyledUiState, actions: StyledActions) {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         QrField(
-            label = "Ton texte",
+            label = tr("Ton texte"),
             value = state.text,
             onChange = actions.onText,
             singleLine = false,
-            placeholder = "Écris ici… ex : ${StyledText.SAMPLE}",
+            placeholder = tr("Écris ici… ex : {0}", StyledText.SAMPLE),
             maxLength = StyledText.MAX_LENGTH,
         )
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            MiniAction("Coller", Icons.Rounded.ContentPaste, onClick = actions.onPaste)
+            MiniAction(tr("Coller"), Icons.Rounded.ContentPaste, onClick = actions.onPaste)
             AnimatedVisibility(!sample, enter = fadeIn() + scaleIn(spring(dampingRatio = 0.5f)), exit = fadeOut() + scaleOut()) {
-                MiniAction("Effacer", Icons.Rounded.Close) { actions.onText("") }
+                MiniAction(tr("Effacer"), Icons.Rounded.Close) { actions.onText("") }
             }
             Spacer(Modifier.weight(1f))
             Text(
@@ -180,7 +181,7 @@ fun ColumnScope.StyledContent(state: StyledUiState, actions: StyledActions) {
 
     if (sample) {
         Hint(
-            "Exemple avec « ${StyledText.SAMPLE} » : écris ton texte au-dessus, tout change en direct.",
+            tr("Exemple avec « {0} » : écris ton texte au-dessus, tout change en direct.", StyledText.SAMPLE),
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 8.dp)
@@ -190,9 +191,9 @@ fun ColumnScope.StyledContent(state: StyledUiState, actions: StyledActions) {
 
     var index = 2
     if (state.filter != StyleFilter.FONTS) {
-        BlockLabel("Mise en forme WhatsApp", Modifier.padding(start = 4.dp, top = 4.dp).staggeredEntrance(index++, baseDelay = 60))
+        BlockLabel(tr("Mise en forme WhatsApp"), Modifier.padding(start = 4.dp, top = 4.dp).staggeredEntrance(index++, baseDelay = 60))
         Hint(
-            "WhatsApp met en forme à l'envoi : colle le texte tel quel, avec ses signes.",
+            tr("WhatsApp met en forme à l'envoi : colle le texte tel quel, avec ses signes."),
             modifier = Modifier.padding(horizontal = 4.dp).staggeredEntrance(index++, baseDelay = 60),
         )
         StyledText.variants(source, StyledText.whatsAppKinds).forEach { variant ->
@@ -206,9 +207,9 @@ fun ColumnScope.StyledContent(state: StyledUiState, actions: StyledActions) {
         }
     }
     if (state.filter != StyleFilter.WHATSAPP) {
-        BlockLabel("Polices fantaisie", Modifier.padding(start = 4.dp, top = 8.dp).staggeredEntrance(index++, baseDelay = 60))
+        BlockLabel(tr("Polices fantaisie"), Modifier.padding(start = 4.dp, top = 8.dp).staggeredEntrance(index++, baseDelay = 60))
         Hint(
-            "Ce sont d'autres lettres : elles restent stylées partout (WhatsApp, Insta, TikTok, un pseudo).",
+            tr("Ce sont d'autres lettres : elles restent stylées partout (WhatsApp, Insta, TikTok, un pseudo)."),
             modifier = Modifier.padding(horizontal = 4.dp).staggeredEntrance(index++, baseDelay = 60),
         )
         StyledText.variants(source, StyledText.fontKinds).forEach { variant ->
@@ -222,7 +223,7 @@ fun ColumnScope.StyledContent(state: StyledUiState, actions: StyledActions) {
         }
     }
     Hint(
-        "Tout se passe sur le téléphone, hors ligne. Les polices fantaisie sont mal lues par les lecteurs d'écran et la recherche : garde-les pour un titre ou un pseudo.",
+        tr("Tout se passe sur le téléphone, hors ligne. Les polices fantaisie sont mal lues par les lecteurs d'écran et la recherche : garde-les pour un titre ou un pseudo."),
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 8.dp)
@@ -234,7 +235,7 @@ fun ColumnScope.StyledContent(state: StyledUiState, actions: StyledActions) {
 
 private fun copy(context: Context, text: String) {
     val clipboard = context.getSystemService(ClipboardManager::class.java) ?: return
-    clipboard.setPrimaryClip(ClipData.newPlainText("Texte stylé", text))
+    clipboard.setPrimaryClip(ClipData.newPlainText(tr("Texte stylé"), text))
 }
 
 private fun paste(context: Context): String? {
@@ -255,8 +256,8 @@ private fun sendToWhatsApp(context: Context, text: String, vm: MainViewModel) {
             // Not installed: next one.
         }
     }
-    runCatching { context.startActivity(Intent.createChooser(base, "Envoyer avec")) }
-        .onFailure { vm.toast("Partage impossible", success = false) }
+    runCatching { context.startActivity(Intent.createChooser(base, tr("Envoyer avec"))) }
+        .onFailure { vm.toast(tr("Partage impossible"), success = false) }
 }
 
 private val WHATSAPP_PACKAGES = listOf("com.whatsapp", "com.whatsapp.w4b")

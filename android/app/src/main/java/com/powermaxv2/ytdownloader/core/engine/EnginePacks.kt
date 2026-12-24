@@ -3,6 +3,7 @@ package com.powermaxv2.ytdownloader.core.engine
 import android.content.Context
 import android.net.ConnectivityManager
 import com.powermaxv2.ytdownloader.core.Http
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.yausername.youtubedl_common.SharedPrefsHelper
 import com.yausername.youtubedl_common.utils.ZipUtils
 import kotlinx.coroutines.CancellationException
@@ -115,7 +116,7 @@ class EnginePacks(
     }
 
     private suspend fun install(missing: List<EnginePack>) {
-        val total = missing.sumOf { slices(it)?.packed ?: throw EngineMissing("Ce téléphone n'est pas pris en charge par le ${it.title}.") }
+        val total = missing.sumOf { slices(it)?.packed ?: throw EngineMissing(tr("Ce téléphone n'est pas pris en charge par le {0}.", it.title)) }
         while (answers.tryReceive().isSuccess) Unit // an answer to an earlier card
         if (metered()) {
             _state.value = PackState.Asking(missing, total)
@@ -132,9 +133,9 @@ class EnginePacks(
             } catch (e: PackError) {
                 e.message.orEmpty()
             } catch (_: IOException) {
-                "La connexion a coupé. Ce qui est déjà arrivé est gardé."
+                tr("La connexion a coupé. Ce qui est déjà arrivé est gardé.")
             } catch (_: Exception) {
-                "L'installation n'a pas pu se terminer."
+                tr("L'installation n'a pas pu se terminer.")
             }
             _state.value = PackState.Failed(missing, failure)
             await()
@@ -183,7 +184,7 @@ class EnginePacks(
         root.mkdirs()
         // The archive, then its files: about four times its size while both are there.
         if (root.usableSpace < slice.packed + slice.size * 4) {
-            throw PackError("Il faut environ ${(slice.packed + slice.size * 4) / 1_000_000} Mo libres sur le téléphone.")
+            throw PackError(tr("Il faut environ {0} Mo libres sur le téléphone.", (slice.packed + slice.size * 4) / 1_000_000))
         }
         if (part.length() > slice.packed) part.delete()
         var failure: IOException? = null
@@ -195,10 +196,10 @@ class EnginePacks(
                 failure = e
             }
         }
-        if (part.length() != slice.packed) throw failure ?: IOException("Téléchargement incomplet")
+        if (part.length() != slice.packed) throw failure ?: IOException(tr("Téléchargement incomplet"))
         if (Http.sha256(part) != slice.sha256) {
             part.delete()
-            throw PackError("Le fichier reçu n'est pas celui attendu : il a été refusé.")
+            throw PackError(tr("Le fichier reçu n'est pas celui attendu : il a été refusé."))
         }
     }
 
@@ -232,7 +233,7 @@ class EnginePacks(
             val target = folder(pack)
             target.deleteRecursively()
             target.parentFile?.mkdirs()
-            if (!fresh.renameTo(target)) throw IOException("Dossier du moteur impossible à créer")
+            if (!fresh.renameTo(target)) throw IOException(tr("Dossier du moteur impossible à créer"))
             settle(pack, slice)
             part.delete()
         } finally {
@@ -245,6 +246,6 @@ class EnginePacks(
 
     companion object {
         private const val MARKER = ".gulp"
-        private const val REFUSED = "Il manque un moteur à Gulp. Réessaie quand tu veux l'installer."
+        private val REFUSED = tr("Il manque un moteur à Gulp. Réessaie quand tu veux l'installer.")
     }
 }

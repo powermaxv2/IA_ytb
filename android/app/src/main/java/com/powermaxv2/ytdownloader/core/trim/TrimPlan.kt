@@ -4,6 +4,7 @@ import com.powermaxv2.ytdownloader.core.convert.FfmpegArgs
 import com.powermaxv2.ytdownloader.core.convert.Formats
 import com.powermaxv2.ytdownloader.core.convert.Quality
 import com.powermaxv2.ytdownloader.core.files.SafeNames
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import java.util.Locale
 import kotlin.math.roundToLong
 
@@ -13,16 +14,16 @@ import kotlin.math.roundToLong
 /** What the Découpeur writes from the kept passage. */
 enum class TrimOutput(val label: String, val detail: String) {
     /** The passage as a video, streams copied (instant, same quality) unless the cut must be exact. */
-    VIDEO("Vidéo", "même qualité"),
+    VIDEO(tr("Vidéo"), tr("même qualité")),
 
     /** Only the sound: copied when the source is already a sound file Gulp can keep as is, else AAC (M4A). */
-    AUDIO("Son seul", "M4A ou d'origine"),
+    AUDIO(tr("Son seul"), tr("M4A ou d'origine")),
 
     /** MP3 with a short fade in and out, 40 s at most. */
-    RINGTONE("Sonnerie", "MP3 · 40 s max"),
+    RINGTONE(tr("Sonnerie"), "MP3 · 40 s max"),
 
     /** Animated GIF, muted, 30 s at most. */
-    GIF("GIF", "muet · 30 s max"),
+    GIF("GIF", tr("muet · 30 s max")),
 }
 
 /** The kept passage, in milliseconds from the start of the file. */
@@ -192,8 +193,8 @@ object TrimPlan {
 
     /** "concert (0m50s-2m25s).mp4", "concert (sonnerie).mp3". */
     fun outputName(sourceName: String, range: TrimRange, kind: TrimOutput, ext: String): String {
-        val base = SafeNames.baseOf(SafeNames.sanitize(sourceName)).ifBlank { "passage" }
-        val tag = if (kind == TrimOutput.RINGTONE) "sonnerie" else "${stamp(range.startMs)}-${stamp(range.endMs)}"
+        val base = SafeNames.baseOf(SafeNames.sanitize(sourceName)).ifBlank { tr("passage") }
+        val tag = if (kind == TrimOutput.RINGTONE) tr("sonnerie") else "${stamp(range.startMs)}-${stamp(range.endMs)}"
         val suffix = " ($tag).$ext"
         return base.take((SafeNames.MAX_LENGTH - suffix.length).coerceAtLeast(1)) + suffix
     }

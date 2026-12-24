@@ -1,5 +1,6 @@
 package com.powermaxv2.ytdownloader.core.readaloud
 
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import java.io.File
 import java.io.IOException
 import java.util.zip.ZipFile
@@ -18,7 +19,7 @@ object DocumentText {
 
     /** Paragraphs of a Word document, in order (field codes, deleted text and comments left out). */
     fun docx(file: File): String = ZipFile(file).use { zip ->
-        val xml = entry(zip, "word/document.xml") ?: throw DocumentTextError("Ce fichier Word est vide ou abîmé.")
+        val xml = entry(zip, "word/document.xml") ?: throw DocumentTextError(tr("Ce fichier Word est vide ou abîmé."))
         val text = unindent(xml)
             .replace(Regex("""(?s)<w:instrText\b[^>]*>.*?</w:instrText>"""), "")
             .replace(Regex("""(?s)<w:delText\b[^>]*>.*?</w:delText>"""), "")
@@ -31,7 +32,7 @@ object DocumentText {
 
     /** Paragraphs and titles of an OpenDocument text (LibreOffice, Google Docs export). */
     fun odt(file: File): String = ZipFile(file).use { zip ->
-        val xml = entry(zip, "content.xml") ?: throw DocumentTextError("Ce document est vide ou abîmé.")
+        val xml = entry(zip, "content.xml") ?: throw DocumentTextError(tr("Ce document est vide ou abîmé."))
         val text = unindent(xml)
             .replace(Regex("""(?s)<office:annotation\b.*?</office:annotation>"""), "")
             .replace(Regex("""<text:s\b[^>]*/>"""), " ")
@@ -50,14 +51,14 @@ object DocumentText {
         var total = 0L
         fun read(name: String): String? = entry(zip, name)?.also {
             total += it.length
-            if (total > TOTAL_MAX) throw DocumentTextError("Ce livre est trop gros pour être lu.")
+            if (total > TOTAL_MAX) throw DocumentTextError(tr("Ce livre est trop gros pour être lu."))
         }
         val pages = spine(zip, ::read).ifEmpty {
             zip.entries().toList().map { it.name }
                 .filter { it.endsWith(".xhtml", true) || it.endsWith(".html", true) || it.endsWith(".htm", true) }
                 .sorted()
         }
-        if (pages.isEmpty()) throw DocumentTextError("Ce livre ne contient aucune page lisible.")
+        if (pages.isEmpty()) throw DocumentTextError(tr("Ce livre ne contient aucune page lisible."))
         pages.mapNotNull { read(it)?.let(SpeechText::fromHtml) }.joinToString("\n\n")
     }
 
@@ -107,7 +108,7 @@ object DocumentText {
     private fun entry(zip: ZipFile, name: String): String? {
         val e = zip.getEntry(name) ?: return null
         if (e.isDirectory) return null
-        if (e.size > ENTRY_MAX) throw DocumentTextError("Ce document est trop gros pour être lu.")
+        if (e.size > ENTRY_MAX) throw DocumentTextError(tr("Ce document est trop gros pour être lu."))
         zip.getInputStream(e).use { input ->
             val out = java.io.ByteArrayOutputStream()
             val buffer = ByteArray(64 * 1024)
@@ -117,7 +118,7 @@ object DocumentText {
                 if (n < 0) break
                 total += n
                 // The size in the ZIP's directory can lie: count what really comes out.
-                if (total > ENTRY_MAX) throw DocumentTextError("Ce document est trop gros pour être lu.")
+                if (total > ENTRY_MAX) throw DocumentTextError(tr("Ce document est trop gros pour être lu."))
                 out.write(buffer, 0, n)
             }
             return SpeechText.decode(out.toByteArray())

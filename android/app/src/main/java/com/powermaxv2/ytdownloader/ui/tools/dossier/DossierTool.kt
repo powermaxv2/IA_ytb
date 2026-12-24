@@ -29,6 +29,7 @@ import com.powermaxv2.ytdownloader.core.dossier.DossierKind
 import com.powermaxv2.ytdownloader.core.dossier.DossierPhase
 import com.powermaxv2.ytdownloader.core.dossier.DossierStep
 import com.powermaxv2.ytdownloader.core.dossier.WeightLimit
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.scan.Quad
 import com.powermaxv2.ytdownloader.core.scan.ScanFilter
 import com.powermaxv2.ytdownloader.ui.MainViewModel
@@ -38,9 +39,9 @@ import com.powermaxv2.ytdownloader.ui.tools.blur.BlurActions
 import com.powermaxv2.ytdownloader.ui.tools.openSavedFile
 import com.powermaxv2.ytdownloader.ui.tools.shareSavedFiles
 
-const val DOSSIER_TITLE = "Mon dossier"
-const val DOSSIER_COMMAND = "dossier"
-const val DOSSIER_SUBTITLE = "Tous tes papiers dans un seul PDF."
+val DOSSIER_TITLE = tr("Mon dossier")
+val DOSSIER_COMMAND = tr("dossier")
+val DOSSIER_SUBTITLE = tr("Tous tes papiers dans un seul PDF.")
 
 /** What the screen can ask for; every callback defaults to nothing (screenshot tests). */
 data class DossierActions(
@@ -101,7 +102,7 @@ fun DossierTool(vm: MainViewModel) {
     LaunchedEffect(vm.pendingFile) {
         val uris = vm.consumePendingFiles(ToolRegistry.DOSSIER)
         if (uris.isEmpty()) return@LaunchedEffect
-        if (controller.busy) vm.toast("Un dossier est en cours de fabrication : attends la fin.", success = false) else controller.offer(uris)
+        if (controller.busy) vm.toast(tr("Un dossier est en cours de fabrication : attends la fin."), success = false) else controller.offer(uris)
     }
 
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
@@ -113,7 +114,7 @@ fun DossierTool(vm: MainViewModel) {
         val file = try {
             controller.newShot()
         } catch (e: Exception) {
-            vm.toast("Impossible de préparer la photo.", success = false)
+            vm.toast(tr("Impossible de préparer la photo."), success = false)
             return
         }
         target = pieceId
@@ -122,21 +123,21 @@ fun DossierTool(vm: MainViewModel) {
             camera.launch(FileProvider.getUriForFile(context, "${context.packageName}.files", file))
         } catch (e: ActivityNotFoundException) {
             shot = null
-            vm.toast("Aucune app photo sur ce téléphone : choisis des images.", success = false)
+            vm.toast(tr("Aucune app photo sur ce téléphone : choisis des images."), success = false)
         } catch (e: SecurityException) {
             shot = null
-            vm.toast("Android a refusé l'appareil photo.", success = false)
+            vm.toast(tr("Android a refusé l'appareil photo."), success = false)
         }
     }
 
     // Gulp declares the camera permission (QR scanner): the camera app only opens once it is granted.
     val cameraPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) shoot(target) else vm.toast("Gulp a besoin de l'appareil photo pour photographier tes papiers.", success = false)
+        if (granted) shoot(target) else vm.toast(tr("Gulp a besoin de l'appareil photo pour photographier tes papiers."), success = false)
     }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris -> controller.add(target, uris) }
     // Android 9 and older: saving to Download needs the storage permission.
     val storage = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) controller.make() else vm.toast("Gulp a besoin de l'accès au stockage pour enregistrer le PDF.", success = false)
+        if (granted) controller.make() else vm.toast(tr("Gulp a besoin de l'accès au stockage pour enregistrer le PDF."), success = false)
     }
 
     val actions = remember(controller) {
@@ -158,7 +159,7 @@ fun DossierTool(vm: MainViewModel) {
                 try {
                     picker.launch(arrayOf("image/*", "application/pdf"))
                 } catch (e: ActivityNotFoundException) {
-                    vm.toast("Aucun sélecteur de fichiers sur ce téléphone.", success = false)
+                    vm.toast(tr("Aucun sélecteur de fichiers sur ce téléphone."), success = false)
                 }
             },
             onFileInbox = controller::fileInbox,

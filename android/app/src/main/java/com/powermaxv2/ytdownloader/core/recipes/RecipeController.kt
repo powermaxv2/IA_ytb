@@ -11,6 +11,7 @@ import com.powermaxv2.ytdownloader.core.files.FileIntake
 import com.powermaxv2.ytdownloader.core.files.FileKind
 import com.powermaxv2.ytdownloader.core.files.LocalFile
 import com.powermaxv2.ytdownloader.core.files.WorkDir
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -123,7 +124,7 @@ class RecipeController(
                 it.copy(
                     phase = if (it.phase == RecipePhase.Loading) RecipePhase.Browse else it.phase,
                     recipes = loaded.recipes,
-                    notice = if (loaded.damaged) "Le fichier de tes recettes était abîmé : Gulp a gardé ce qu'il a pu lire." else it.notice,
+                    notice = if (loaded.damaged) tr("Le fichier de tes recettes était abîmé : Gulp a gardé ce qu'il a pu lire.") else it.notice,
                     warning = loaded.damaged || it.warning,
                 )
             }
@@ -141,7 +142,7 @@ class RecipeController(
                 try {
                     store.save(_state.value.recipes)
                 } catch (e: IOException) {
-                    _state.update { it.copy(notice = "Tes recettes n'ont pas pu être enregistrées : vérifie l'espace libre.", warning = true) }
+                    _state.update { it.copy(notice = tr("Tes recettes n'ont pas pu être enregistrées : vérifie l'espace libre."), warning = true) }
                 }
             }
         }
@@ -250,8 +251,8 @@ class RecipeController(
             val odd = inputs.firstOrNull { it.stuff == null }
             val notice = when {
                 denied != null -> denied
-                odd != null -> "« ${odd.file.name} » ne va dans aucune recette : Gulp prend des photos, des PDF, des vidéos et des sons."
-                inputs.size > RecipePlan.MAX_FILES -> "${RecipePlan.MAX_FILES} fichiers au plus à la fois : les autres sont ignorés."
+                odd != null -> tr("« {0} » ne va dans aucune recette : Gulp prend des photos, des PDF, des vidéos et des sons.", odd.file.name)
+                inputs.size > RecipePlan.MAX_FILES -> tr("{0} fichiers au plus à la fois : les autres sont ignorés.", RecipePlan.MAX_FILES)
                 else -> null
             }
             _state.update { s ->
@@ -271,9 +272,9 @@ class RecipeController(
         read(uris) { inputs, denied ->
             val fit = inputs.mapNotNull { it.stuff }.filter { it == recipe.input }
             val wrong = when {
-                inputs.size > RecipePlan.MAX_FILES -> "${RecipePlan.MAX_FILES} fichiers au plus à la fois."
-                fit.isEmpty() && inputs.isNotEmpty() -> "Cette recette prend ${recipe.input.many}."
-                fit.isEmpty() -> denied ?: "Ces fichiers ne peuvent pas être lus."
+                inputs.size > RecipePlan.MAX_FILES -> tr("{0} fichiers au plus à la fois.", RecipePlan.MAX_FILES)
+                fit.isEmpty() && inputs.isNotEmpty() -> tr("Cette recette prend {0}.", recipe.input.many)
+                fit.isEmpty() -> denied ?: tr("Ces fichiers ne peuvent pas être lus.")
                 else -> RecipePlan.mismatch(recipe, fit)
             }
             _state.update { it.copy(phase = RecipePhase.Browse, notice = wrong, warning = wrong != null) }
@@ -299,10 +300,10 @@ class RecipeController(
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: SecurityException) {
-                    denied = "Android a refusé l'accès : choisis les fichiers à nouveau."
+                    denied = tr("Android a refusé l'accès : choisis les fichiers à nouveau.")
                     null
                 } catch (e: Exception) {
-                    denied = "Un fichier n'existe plus ou ne peut pas être lu."
+                    denied = tr("Un fichier n'existe plus ou ne peut pas être lu.")
                     null
                 }
             }
@@ -343,7 +344,7 @@ class RecipeController(
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Exception) {
-                        failures += RecipeFailure(file.name, null, "Enregistrement impossible : vérifie l'espace libre et l'accès au stockage.")
+                        failures += RecipeFailure(file.name, null, tr("Enregistrement impossible : vérifie l'espace libre et l'accès au stockage."))
                     }
                     file.delete()
                 }
@@ -400,9 +401,9 @@ class RecipeController(
     companion object {
         /** "Envoi léger (copie)", then "(copie 2)"… */
         fun copyName(name: String, taken: List<String>): String {
-            val base = name.replace(Regex(" \\(copie( \\d+)?\\)$"), "")
+            val base = name.replace(Regex(" \\((?:copie|copy|copia)( \\d+)?\\)$"), "")
             return generateSequence(1) { it + 1 }
-                .map { n -> if (n == 1) " (copie)" else " (copie $n)" }
+                .map { n -> if (n == 1) tr(" (copie)") else tr(" (copie {0})", n) }
                 .map { base.take(RecipePlan.MAX_NAME - it.length) + it }
                 .first { it !in taken }
         }

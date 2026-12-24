@@ -1,5 +1,6 @@
 package com.powermaxv2.ytdownloader.core.chat
 
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.ZoneOffset
@@ -314,6 +315,6 @@ object WhatsAppChat {
             .replace(Regex("^WhatsApp Chat( with| -)?\\s*|^Discussion WhatsApp avec\\s*", RegexOption.IGNORE_CASE), "")
             .replace('_', ' ')
             .trim()
-        return nice.ifEmpty { name.ifEmpty { "Discussion" } }
+        return nice.ifEmpty { name.ifEmpty { tr("Discussion") } }
     }
 }

@@ -57,6 +57,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.powermaxv2.ytdownloader.core.Skin
+import com.powermaxv2.ytdownloader.core.i18n.tr
+import com.powermaxv2.ytdownloader.core.i18n.trAs
 import com.powermaxv2.ytdownloader.core.textcount.CaseChanger
 import com.powermaxv2.ytdownloader.core.textcount.CaseKind
 import com.powermaxv2.ytdownloader.core.textcount.LimitFit
@@ -134,7 +136,7 @@ internal fun HeroCount(stats: TextStats, modifier: Modifier = Modifier) {
                 )
                 Spacer(Modifier.width(8.dp))
                 Text(
-                    skinText(if (stats.words <= 1) "mot" else "mots"),
+                    skinText(if (stats.words <= 1) tr("mot") else tr("mots")),
                     color = Palette.TextSecondary,
                     fontSize = 18.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -142,9 +144,9 @@ internal fun HeroCount(stats: TextStats, modifier: Modifier = Modifier) {
                 )
             }
             Spacer(Modifier.height(10.dp))
-            TimeLine(Icons.AutoMirrored.Rounded.MenuBook, "Lecture", TextCounter.duration(stats.readingSeconds))
+            TimeLine(Icons.AutoMirrored.Rounded.MenuBook, trAs("un texte", "Lecture"), TextCounter.duration(stats.readingSeconds))
             Spacer(Modifier.height(6.dp))
-            TimeLine(Icons.Rounded.RecordVoiceOver, "À voix haute", TextCounter.duration(stats.speakingSeconds))
+            TimeLine(Icons.Rounded.RecordVoiceOver, tr("À voix haute"), TextCounter.duration(stats.speakingSeconds))
         }
         Spacer(Modifier.width(12.dp))
         ReadingRing(stats.readingSeconds / 300f, if (terminal) "${stats.readingSeconds}S" else TextCounter.duration(stats.readingSeconds), accent.start)
@@ -198,10 +200,10 @@ private fun ReadingRing(fraction: Float, label: String, color: Color) {
 @Composable
 internal fun StatGrid(stats: TextStats, modifier: Modifier = Modifier) {
     val tiles = listOf(
-        "Caractères" to stats.characters,
-        "Sans espaces" to stats.charactersNoSpaces,
-        "Phrases" to stats.sentences,
-        "Paragraphes" to stats.paragraphs,
+        tr("Caractères") to stats.characters,
+        tr("Sans espaces") to stats.charactersNoSpaces,
+        tr("Phrases") to stats.sentences,
+        tr("Paragraphes") to stats.paragraphs,
     )
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         tiles.chunked(2).forEach { row ->
@@ -329,7 +331,7 @@ internal fun LimitsCard(fits: List<LimitFit>, sms: SmsFit, modifier: Modifier = 
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(skinText(fit.limit.label), color = Palette.TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                     RollingText(
-                        skinText(if (fit.over) "${TextCounter.format(-fit.left)} de trop" else "reste ${TextCounter.format(fit.left)}"),
+                        skinText(if (fit.over) tr("{0} de trop", TextCounter.format(-fit.left)) else tr("reste {0}", TextCounter.format(fit.left))),
                         TextStyle(fontSize = 12.5.sp, fontWeight = FontWeight.Bold),
                         if (fit.over) Palette.Danger else Palette.TextSecondary,
                     )
@@ -351,9 +353,9 @@ private fun SmsRow(sms: SmsFit) {
             Text(
                 skinText(
                     when {
-                        sms.parts == 0 -> "Vide"
-                        sms.unicode -> "Emoji ou signe spécial : ${sms.perPart} caractères par SMS"
-                        else -> "Alphabet SMS : ${sms.perPart} caractères par SMS"
+                        sms.parts == 0 -> tr("Vide")
+                        sms.unicode -> tr("Emoji ou signe spécial : {0} caractères par SMS", sms.perPart)
+                        else -> tr("Alphabet SMS : {0} caractères par SMS", sms.perPart)
                     },
                 ),
                 color = Palette.TextTertiary,
@@ -416,7 +418,7 @@ internal fun WordsCard(stats: TextStats, modifier: Modifier = Modifier) {
         }
         if (stats.longestWord.isNotEmpty()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(skinText("Mot le plus long"), color = Palette.TextTertiary, fontSize = 12.5.sp, modifier = Modifier.weight(1f))
+                Text(skinText(tr("Mot le plus long")), color = Palette.TextTertiary, fontSize = 12.5.sp, modifier = Modifier.weight(1f))
                 Text(
                     "${stats.longestWord} · ${TextCounter.graphemes(stats.longestWord).size}",
                     color = Palette.TextPrimary,

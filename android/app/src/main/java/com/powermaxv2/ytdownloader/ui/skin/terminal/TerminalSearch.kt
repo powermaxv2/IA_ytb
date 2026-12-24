@@ -37,6 +37,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.ui.LocalAccent
 import com.powermaxv2.ytdownloader.ui.Palette
 import com.powermaxv2.ytdownloader.ui.bounceClick
@@ -96,7 +97,7 @@ fun TerminalSearchBar(query: String, onQueryChange: (String) -> Unit, suggestion
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier
                     .semantics {
-                        contentDescription = "Effacer"
+                        contentDescription = tr("Effacer")
                         role = Role.Button
                     }
                     .bounceClick(pressedScale = 0.85f) { onQueryChange("") }
@@ -123,7 +124,7 @@ fun TerminalCategoryChips(
             .padding(horizontal = 4.dp, vertical = 3.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        TerminalFlag("tout", "Tout", total, selected == null, order = 0) { onSelect(null) }
+        TerminalFlag(tr("tout"), tr("Tout"), total, selected == null, order = 0) { onSelect(null) }
         categories.forEachIndexed { i, c ->
             TerminalFlag(flagName(c.label), c.label, counts[c] ?: 0, selected == c, order = i + 1) { onSelect(if (selected == c) null else c) }
         }
@@ -150,7 +151,7 @@ private fun TerminalFlag(name: String, spokenLabel: String, count: Int, picked: 
             .semantics(mergeDescendants = true) {
                 role = Role.Tab
                 selected = picked
-                contentDescription = "$spokenLabel, $count outils"
+                contentDescription = tr("{0}, {1} outils", spokenLabel, count)
             }
             .bounceClick(pressedScale = 0.9f, onClick = onClick)
             .height(36.dp)

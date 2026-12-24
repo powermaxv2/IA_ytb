@@ -1,8 +1,10 @@
 package com.powermaxv2.ytdownloader.core.quiz
 
+import com.powermaxv2.ytdownloader.core.i18n.tr
+
 /** Optional clock for each question. */
 enum class QuizTimer(val seconds: Int, val label: String) {
-    NONE(0, "Sans chrono"),
+    NONE(0, tr("Sans chrono")),
     SHORT(10, "10 s"),
     LONG(20, "20 s"),
 }
@@ -132,7 +134,7 @@ data class QuizGame(
         fun names(typed: List<String>): List<String> {
             val out = ArrayList<String>()
             typed.forEachIndexed { i, raw ->
-                val base = raw.trim().replace(Regex("\\s+"), " ").take(MAX_NAME).ifEmpty { "Joueur ${i + 1}" }
+                val base = raw.trim().replace(Regex("\\s+"), " ").take(MAX_NAME).ifEmpty { tr("Joueur {0}", i + 1) }
                 var name = base
                 var n = 2
                 while (out.any { it.equals(name, ignoreCase = true) }) name = "$base ${n++}"

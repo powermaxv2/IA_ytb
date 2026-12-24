@@ -1,5 +1,6 @@
 package com.powermaxv2.ytdownloader.core.scan
 
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -100,14 +101,14 @@ class ScanIndex(private val dir: File, private val maxScans: Int = MAX_SCANS, pr
 
     private fun write(scan: IndexedScan) {
         require(ID.matches(scan.id))
-        if (!dir.isDirectory && !dir.mkdirs()) throw IOException("Dossier privé indisponible.")
+        if (!dir.isDirectory && !dir.mkdirs()) throw IOException(tr("Dossier privé indisponible."))
         val tmp = File(dir, "${scan.id}.tmp")
         try {
             tmp.outputStream().use {
                 it.write(encode(scan).toByteArray())
                 it.fd.sync()
             }
-            if (!tmp.renameTo(File(dir, "${scan.id}.json"))) throw IOException("Écriture refusée.")
+            if (!tmp.renameTo(File(dir, "${scan.id}.json"))) throw IOException(tr("Écriture refusée."))
         } finally {
             tmp.delete()
         }

@@ -7,6 +7,8 @@ import com.powermaxv2.ytdownloader.core.chat.ReplyOptions
 import com.powermaxv2.ytdownloader.core.chat.WeekdayNames
 import com.powermaxv2.ytdownloader.core.chat.duration
 import com.powermaxv2.ytdownloader.core.convert.FfmpegArgs
+import com.powermaxv2.ytdownloader.core.i18n.Lang
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import java.time.LocalDate
 import java.util.Locale
 import kotlin.math.roundToInt
@@ -19,7 +21,7 @@ sealed interface RewindPeriod {
     val label: String
 
     data object LastYear : RewindPeriod {
-        override val label = "12 derniers mois"
+        override val label = tr("12 derniers mois")
     }
 
     data class Year(val year: Int) : RewindPeriod {
@@ -27,7 +29,7 @@ sealed interface RewindPeriod {
     }
 
     data object All : RewindPeriod {
-        override val label = "Tout"
+        override val label = tr("Tout")
     }
 }
 
@@ -45,12 +47,12 @@ sealed interface SceneData {
 
     data class Opening(val group: String, val period: String, val line: String) : SceneData {
         override val kind get() = SceneKind.OPENING
-        override val texts get() = listOf("Le Rewind de", group, period, line)
+        override val texts get() = listOf(tr("Le Rewind de"), group, period, line)
     }
 
     data class Total(val count: Int, val perDay: String, val line: String) : SceneData {
         override val kind get() = SceneKind.TOTAL
-        override val texts get() = listOf("${number(count)} messages", perDay, line)
+        override val texts get() = listOf(tr("{0} messages", number(count)), perDay, line)
     }
 
     /** Two or three people, first one first. */
@@ -61,28 +63,28 @@ sealed interface SceneData {
 
     data class Fast(val winner: Rank, val others: List<Rank>) : SceneData {
         override val kind get() = SceneKind.FAST
-        override val texts get() = listOf("Plus vite que son ombre", winner.name, winner.value) + others.flatMap { listOf(it.name, it.value) }
+        override val texts get() = listOf(tr("Plus vite que son ombre"), winner.name, winner.value) + others.flatMap { listOf(it.name, it.value) }
     }
 
     /** [hours] = messages per hour of the day; [owl] = who writes most between midnight and 5 a.m. */
     data class Hour(val hours: List<Int>, val peak: Int, val line: String, val owl: String?, val owlLine: String?) : SceneData {
         override val kind get() = SceneKind.HOUR
-        override val texts get() = listOfNotNull("L'heure de folie", "$peak h", line, owl, owlLine)
+        override val texts get() = listOfNotNull(tr("L'heure de folie"), "$peak h", line, owl, owlLine)
     }
 
     data class Record(val weekday: String, val day: Int, val month: String, val count: Int, val line: String) : SceneData {
         override val kind get() = SceneKind.RECORD
-        override val texts get() = listOf("Le jour record", "$weekday $day $month", "${number(count)} messages", line)
+        override val texts get() = listOf(tr("Le jour record"), "$weekday $day $month", tr("{0} messages", number(count)), line)
     }
 
     data class Refrain(val text: String, val count: Int) : SceneData {
         override val kind get() = SceneKind.REFRAIN
-        override val texts get() = listOf("Le refrain du groupe", text, "${number(count)} fois")
+        override val texts get() = listOf(tr("Le refrain du groupe"), text, tr("{0} fois", number(count)))
     }
 
     data class Emoji(val emoji: String, val count: Int, val others: List<String>) : SceneData {
         override val kind get() = SceneKind.EMOJI
-        override val texts get() = listOf("L'emoji fétiche", emoji, "${number(count)} fois") + others
+        override val texts get() = listOf(tr("L'emoji fétiche"), emoji, tr("{0} fois", number(count))) + others
     }
 
     /** The first story of an app: a big [count] on its colour. */
@@ -99,7 +101,7 @@ sealed interface SceneData {
         override val texts get() = listOf(TITLE, shown, line)
 
         companion object {
-            const val TITLE = "Ton pouce a couru"
+            val TITLE = tr("Ton pouce a couru")
         }
     }
 
@@ -119,13 +121,13 @@ sealed interface SceneData {
     /** Two or three [answers], the good one at [right]; [line] is told once it is revealed. */
     data class Quiz(val title: String, val answers: List<String>, val right: Int, val line: String) : SceneData {
         override val kind get() = SceneKind.QUIZ
-        override val texts get() = listOf(title) + answers + "Réponse : ${answers[right]}" + line
+        override val texts get() = listOf(title) + answers + tr("Réponse : {0}", answers[right]) + line
     }
 
     /** The longest run of [days], in the twelve [months] around it. */
     data class Streak(val title: String, val days: Int, val months: List<StreakMonth>, val line: String) : SceneData {
         override val kind get() = SceneKind.STREAK
-        override val texts get() = listOf(title, "${number(days)} jours", line)
+        override val texts get() = listOf(title, tr("{0} jours", number(days)), line)
     }
 
     data class Versus(
@@ -143,7 +145,7 @@ sealed interface SceneData {
     /** The ticket that closes the story, the one made to be sent. */
     data class Recap(val app: RewindApp, val title: String, val rows: List<Pair<String, String>>, val foot: String) : SceneData {
         override val kind get() = SceneKind.RECAP
-        override val texts get() = listOf(title) + rows.map { "${it.first} : ${it.second}" } + foot + "Et toi ? Fais ton Rewind avec Gulp"
+        override val texts get() = listOf(title) + rows.map { "${it.first} : ${it.second}" } + foot + tr("Et toi ? Fais ton Rewind avec Gulp")
         override val background get() = app.color
     }
 }
@@ -200,7 +202,7 @@ object RewindPlan {
 
     /** Below this, a story would be empty. */
     const val MIN_MESSAGES = 10
-    const val TOO_SHORT = "Trop peu de messages pour un Rewind : il en faut au moins $MIN_MESSAGES."
+    val TOO_SHORT = tr("Trop peu de messages pour un Rewind : il en faut au moins {0}.", MIN_MESSAGES)
 
     /** The periods worth offering for [messages], the default first. Never empty; two that hold the same messages are not both offered. */
     fun periods(messages: List<ChatMessage>): List<RewindPeriod> = periodsOf(messages) { it.clock }
@@ -264,9 +266,9 @@ object RewindPlan {
     private fun opening(stats: ChatStats, group: String): SceneData {
         val people = stats.people.size
         val line = when {
-            people <= 1 -> "Une seule voix, beaucoup à dire."
-            people == 2 -> "Deux personnes, une discussion, zéro temps mort."
-            else -> "$people personnes, une discussion, zéro temps mort."
+            people <= 1 -> tr("Une seule voix, beaucoup à dire.")
+            people == 2 -> tr("Deux personnes, une discussion, zéro temps mort.")
+            else -> tr("{0} personnes, une discussion, zéro temps mort.", people)
         }
         return SceneData.Opening(group, rangeLabel(dateOf(stats.first), dateOf(stats.last)), line)
     }
@@ -275,16 +277,16 @@ object RewindPlan {
         val total = stats.messages.size
         val average = (total.toDouble() / stats.days).roundToInt()
         val perDay = when {
-            stats.days == 1 -> "Le tout en une seule journée."
-            average >= 2 -> "Soit ${number(average)} par jour en moyenne."
-            else -> "Répartis sur ${number(stats.days)} jours."
+            stats.days == 1 -> tr("Le tout en une seule journée.")
+            average >= 2 -> tr("Soit {0} par jour en moyenne.", number(average))
+            else -> tr("Répartis sur {0} jours.", number(stats.days))
         }
         // A step is about 70 cm.
         val metres = total * 0.7
         val line = when {
-            metres >= 2_000 -> "À un pas par message, vous auriez marché ${number((metres / 1_000).roundToInt())} km."
-            metres >= 200 -> "À un pas par message, vous auriez fait le tour du quartier."
-            else -> "Et ce n'est qu'un échauffement."
+            metres >= 2_000 -> tr("À un pas par message, vous auriez marché {0} km.", number((metres / 1_000).roundToInt()))
+            metres >= 200 -> tr("À un pas par message, vous auriez fait le tour du quartier.")
+            else -> tr("Et ce n'est qu'un échauffement.")
         }
         return SceneData.Total(total, perDay, line)
     }
@@ -297,11 +299,11 @@ object RewindPlan {
         val share = (best * 100.0 / stats.messages.size).roundToInt()
         val tight = top[1].messages >= best * 0.95
         val line = when {
-            tight -> "Ça se joue à presque rien. Belle bataille !"
-            top.size == 2 -> "$share % des messages d'un côté, une belle écoute de l'autre."
-            else -> "$share % des messages pour la première place. Quelle énergie !"
+            tight -> tr("Ça se joue à presque rien. Belle bataille !")
+            top.size == 2 -> tr("{0} % des messages d'un côté, une belle écoute de l'autre.", share)
+            else -> tr("{0} % des messages pour la première place. Quelle énergie !", share)
         }
-        return SceneData.Podium(if (stats.people.size == 2) "Le duo en chiffres" else "Le podium des bavards", ranks, line)
+        return SceneData.Podium(if (stats.people.size == 2) tr("Le duo en chiffres") else tr("Le podium des bavards"), ranks, line)
     }
 
     private fun fast(stats: ChatStats, names: RewindNames): SceneData? {
@@ -320,33 +322,33 @@ object RewindPlan {
         val peak = hours.indices.maxByOrNull { hours[it] } ?: return null
         if (hours[peak] < 3) return null
         val line = when (peak) {
-            in 0..4 -> "Demain sera difficile, mais ça valait le coup."
-            in 5..10 -> "Le café n'a pas le temps de refroidir."
-            in 11..13 -> "Le repas peut bien attendre un peu."
-            in 14..17 -> "La pause de l'après-midi s'éternise."
-            in 18..20 -> "Le débrief du soir, c'est sacré."
-            else -> "« Allez, je vais dormir. » Ou pas."
+            in 0..4 -> tr("Demain sera difficile, mais ça valait le coup.")
+            in 5..10 -> tr("Le café n'a pas le temps de refroidir.")
+            in 11..13 -> tr("Le repas peut bien attendre un peu.")
+            in 14..17 -> tr("La pause de l'après-midi s'éternise.")
+            in 18..20 -> tr("Le débrief du soir, c'est sacré.")
+            else -> tr("« Allez, je vais dormir. » Ou pas.")
         }
         val owl = stats.people.maxByOrNull { it.night }?.takeIf { stats.people.size > 1 && it.night >= 5 }
-        return SceneData.Hour(hours, peak, line, owl?.let { names.of(it.name) }, owl?.let { "${number(it.night)} messages entre minuit et 5 h" })
+        return SceneData.Hour(hours, peak, line, owl?.let { names.of(it.name) }, owl?.let { tr("{0} messages entre minuit et 5 h", number(it.night)) })
     }
 
     private fun books(stats: ChatStats): SceneData? {
         val books = (stats.words.toDouble() / PRINCE_WORDS).roundToInt()
         if (books < 1) return null
         return SceneData.Equal(
-            title = "Mis bout à bout, vous avez écrit",
+            title = tr("Mis bout à bout, vous avez écrit"),
             value = books.toDouble(),
-            unit = if (books > 1) "livres" else "livre",
+            unit = if (books > 1) tr("livres") else tr("livre"),
             icon = "📖",
             count = books,
-            line = "Environ ${number(stats.words)} mots, " + if (books > 1) "soit $books fois Le Petit Prince." else "la longueur du Petit Prince.",
-            calc = "${number(stats.words)} mots comptés dans la discussion, divisés par environ ${number(PRINCE_WORDS)} mots pour Le Petit Prince.",
+            line = tr("Environ {0} mots, ", number(stats.words)) + if (books > 1) tr("soit {0} fois Le Petit Prince.", books) else tr("la longueur du Petit Prince."),
+            calc = tr("{0} mots comptés dans la discussion, divisés par environ {1} mots pour Le Petit Prince.", number(stats.words), number(PRINCE_WORDS)),
         )
     }
 
     private fun streak(stats: ChatStats): SceneData? =
-        Streaks.scene(stats.daily.map { it.epochDay }, "Votre plus longue série", "à vous écrire sans en rater un seul.")
+        Streaks.scene(stats.daily.map { it.epochDay }, tr("Votre plus longue série"), tr("à vous écrire sans en rater un seul."))
 
     /** Who says the refrain most: only when somebody clearly does. */
     private fun quiz(stats: ChatStats, refrain: SceneData.Refrain, names: RewindNames): SceneData? {
@@ -359,19 +361,19 @@ object RewindPlan {
         if (best < 3 || best == (said[rivals[1]] ?: 0)) return null
         val right = best % rivals.size
         val answers = rivals.drop(1).toMutableList().apply { add(right, rivals[0]) }.map(names::of)
-        return SceneData.Quiz("Qui le dit le plus ?", answers, right, "${number(best)} fois à lui tout seul, ce pouce.")
+        return SceneData.Quiz(tr("Qui le dit le plus ?"), answers, right, tr("{0} fois à lui tout seul, ce pouce.", number(best)))
     }
 
     private fun recap(stats: ChatStats, names: RewindNames, scenes: List<SceneData>): SceneData {
         val rows = buildList {
-            add("Messages" to number(stats.messages.size))
-            add("Mots écrits" to number(stats.words))
-            if (stats.people.size > 1) add("Le plus bavard" to names.of(stats.people[0].name))
-            scenes.filterIsInstance<SceneData.Fast>().firstOrNull()?.let { add("Le plus rapide" to "${it.winner.name}, ${it.winner.value}") }
-            scenes.filterIsInstance<SceneData.Hour>().firstOrNull()?.let { add("Heure de pointe" to "${it.peak} h") }
-            scenes.filterIsInstance<SceneData.Streak>().firstOrNull()?.let { add("Série" to "${it.days} jours") }
+            add(tr("Messages") to number(stats.messages.size))
+            add(tr("Mots écrits") to number(stats.words))
+            if (stats.people.size > 1) add(tr("Le plus bavard") to names.of(stats.people[0].name))
+            scenes.filterIsInstance<SceneData.Fast>().firstOrNull()?.let { add(tr("Le plus rapide") to "${it.winner.name}, ${it.winner.value}") }
+            scenes.filterIsInstance<SceneData.Hour>().firstOrNull()?.let { add(tr("Heure de pointe") to "${it.peak} h") }
+            scenes.filterIsInstance<SceneData.Streak>().firstOrNull()?.let { add(tr("Série") to tr("{0} jours", it.days)) }
         }
-        return SceneData.Recap(RewindApp.WHATSAPP, "Notre Rewind WhatsApp", rows.take(5), rangeLabel(dateOf(stats.first), dateOf(stats.last)))
+        return SceneData.Recap(RewindApp.WHATSAPP, tr("Notre Rewind WhatsApp"), rows.take(5), rangeLabel(dateOf(stats.first), dateOf(stats.last)))
     }
 
     private fun record(stats: ChatStats): SceneData? {
@@ -380,7 +382,7 @@ object RewindPlan {
         if (stats.activeDays < 4 || day.messages < 10) return null
         val date = LocalDate.ofEpochDay(day.epochDay)
         val factor = day.messages.toDouble() * stats.activeDays / stats.messages.size
-        val line = if (factor >= 1.8) "${factor.roundToInt()} fois plus qu'un jour normal. Il s'est passé quoi ?" else "Vos pouces s'en souviennent encore."
+        val line = if (factor >= 1.8) tr("{0} fois plus qu'un jour normal. Il s'est passé quoi ?", factor.roundToInt()) else tr("Vos pouces s'en souviennent encore.")
         return SceneData.Record(WeekdayNames[date.dayOfWeek.value - 1], date.dayOfMonth, "${MONTHS[date.monthValue - 1]} ${date.year}", day.messages, line)
     }
 
@@ -454,7 +456,7 @@ object RewindPlan {
     private const val DAY = 86_400L
     private const val PRINCE_WORDS = 16_000
     private val MONTHS = listOf(
-        "janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre",
+        tr("janvier"), tr("février"), tr("mars"), tr("avril"), tr("mai"), tr("juin"), tr("juillet"), tr("août"), tr("septembre"), tr("octobre"), tr("novembre"), tr("décembre"),
     )
     private val LINK = Regex("https?://|www\\.", RegexOption.IGNORE_CASE)
 
@@ -472,7 +474,7 @@ fun number(n: Int): String = String.format(Locale.ROOT, "%,d", n).replace(',', '
 /** "3,4", "254", "61 320": one decimal under ten. */
 fun decimal(v: Double): String = when {
     v >= 10 || v == Math.rint(v) -> number(v.roundToInt())
-    else -> String.format(Locale.FRENCH, "%.1f", v).removeSuffix(",0")
+    else -> String.format(Lang.locale, "%.1f", v).removeSuffix(",0").removeSuffix(".0")
 }
 
 /** Runs of days, for the calendar story. */

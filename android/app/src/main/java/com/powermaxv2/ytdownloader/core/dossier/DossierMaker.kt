@@ -17,6 +17,7 @@ import com.powermaxv2.ytdownloader.core.compress.PdfPlan
 import com.powermaxv2.ytdownloader.core.convert.ConversionError
 import com.powermaxv2.ytdownloader.core.convert.Images
 import com.powermaxv2.ytdownloader.core.files.LocalFile
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.pdfjoin.JoinPage
 import com.powermaxv2.ytdownloader.core.pdfjoin.JoinPlan
 import com.powermaxv2.ytdownloader.core.pdfjoin.JoinSource
@@ -44,7 +45,7 @@ class DossierRender(private val fileOf: (String) -> File, private val drawPdf: P
     /** Page cropped, turned and cleaned, nothing hidden yet: at most [side] pixels long. */
     fun plain(page: DossierPage, side: Int): Bitmap {
         val file = fileOf(page.file)
-        if (!file.isFile) throw ConversionError("Une page a disparu : retire-la et ajoute-la à nouveau.")
+        if (!file.isFile) throw ConversionError(tr("Une page a disparu : retire-la et ajoute-la à nouveau."))
         val source = if (page.pdf) {
             drawPdf(file, page.index, side)
         } else {
@@ -79,7 +80,7 @@ class DossierRender(private val fileOf: (String) -> File, private val drawPdf: P
                 val renderer = try {
                     PdfRenderer(fd)
                 } catch (e: Exception) {
-                    throw ConversionError("Ce PDF est illisible ou protégé.", e.toString())
+                    throw ConversionError(tr("Ce PDF est illisible ou protégé."), e.toString())
                 }
                 renderer.use { r ->
                     r.openPage(index).use { p ->
@@ -111,14 +112,14 @@ class DossierMaker(private val fileOf: (String) -> File, private val drawPdf: Pd
     /** Works in [dir] (emptied by the caller) and names the result [name]. [onStep] gets 0..1 and a French line. */
     suspend fun make(draft: DossierDraft, dir: File, name: String, date: String, onStep: (Float, String) -> Unit): MadeDossier {
         val plan = DossierPlan.plan(draft)
-        if (plan.isEmpty()) throw ConversionError("Ajoute au moins une page.")
+        if (plan.isEmpty()) throw ConversionError(tr("Ajoute au moins une page."))
         val attempts = DossierPlan.attempts(draft.limit, hasCopies = plan.any { !it.flat })
         var best: File? = null
         var bestPlan = attempts.first()
         for ((i, attempt) in attempts.withIndex()) {
             val out = File(dir, "essai-$i.pdf")
             write(draft, plan, attempt, dir, out, date) { done, total ->
-                if (i == 0) onStep(done.toFloat() / total, "Page $done sur $total") else onStep(1f, "Allègement, essai ${i + 1} : page $done sur $total")
+                if (i == 0) onStep(done.toFloat() / total, tr("Page {0} sur {1}", done, total)) else onStep(1f, tr("Allègement, essai {0} : page {1} sur {2}", i + 1, done, total))
             }
             val previous = best
             if (previous == null || out.length() < previous.length()) {
@@ -132,7 +133,7 @@ class DossierMaker(private val fileOf: (String) -> File, private val drawPdf: Pd
         }
         coroutineContext.ensureActive()
         val made = File(dir, name)
-        if (!best!!.renameTo(made)) throw ConversionError("Impossible de préparer le PDF.")
+        if (!best!!.renameTo(made)) throw ConversionError(tr("Impossible de préparer le PDF."))
         val redrawn = plan.count { it.page.pdf && (it.flat || !bestPlan.copyPdf) }
         return MadeDossier(made, DossierPlan.pageCount(draft), WeightVerdict(draft.limit, made.length()), redrawn)
     }
@@ -166,7 +167,7 @@ class DossierMaker(private val fileOf: (String) -> File, private val drawPdf: Pd
             }
             coroutineContext.ensureActive()
             if (flatPages.all { it }) {
-                if (!flat.renameTo(out)) throw ConversionError("Impossible de préparer le PDF.")
+                if (!flat.renameTo(out)) throw ConversionError(tr("Impossible de préparer le PDF."))
                 return
             }
             join(draft, plan, flatPages, flat, out, attempt.picture) { copied -> onPage(min(total, done + copied), total) }
@@ -284,7 +285,7 @@ object DossierCover {
         canvas.drawText(TextUtils.ellipsize(text, title, right - left, TextUtils.TruncateAt.END).toString(), left, 150f, title)
         val small = paint(13f, soft, false)
         val lines = DossierPlan.coverLines(draft)
-        val pieces = if (lines.size > 1) "${lines.size} pièces" else "1 pièce"
+        val pieces = if (lines.size > 1) tr("{0} pièces", lines.size) else tr("1 pièce")
         canvas.drawText("$pieces · ${DossierPlan.pagesText(draft.pages.size)} · $date", left, 176f, small)
         val rule = Paint().apply { color = ink }
         canvas.drawRect(left, 200f, right, 202f, rule)

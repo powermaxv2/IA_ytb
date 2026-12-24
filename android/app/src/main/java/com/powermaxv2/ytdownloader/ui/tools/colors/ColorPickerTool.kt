@@ -62,6 +62,7 @@ import com.powermaxv2.ytdownloader.core.colors.PaletteExtractor
 import com.powermaxv2.ytdownloader.core.colors.PickPhase
 import com.powermaxv2.ytdownloader.core.colors.PickUiState
 import com.powermaxv2.ytdownloader.core.colors.Swatch
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.ui.MainViewModel
 import com.powermaxv2.ytdownloader.ui.Palette
 import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
@@ -78,9 +79,9 @@ import com.powermaxv2.ytdownloader.ui.tools.convert.SideButton
 import com.powermaxv2.ytdownloader.ui.tools.convert.toolCard
 import com.powermaxv2.ytdownloader.ui.tools.openSavedFile
 
-const val COLOR_PICKER_TITLE = "Pipette"
+val COLOR_PICKER_TITLE = tr("Pipette")
 const val COLOR_PICKER_COMMAND = "pipette"
-const val COLOR_PICKER_SUBTITLE = "Touche une photo pour prendre une couleur, et récupère toute sa palette."
+val COLOR_PICKER_SUBTITLE = tr("Touche une photo pour prendre une couleur, et récupère toute sa palette.")
 
 /** What the screen can ask for; every callback defaults to nothing (screenshot tests). */
 data class PickActions(
@@ -118,12 +119,12 @@ fun ColorPickerTool(vm: MainViewModel) {
     }
     val export = {
         controller.export { saved, error ->
-            if (saved != null) vm.toast("Palette enregistrée dans Galerie › Gulp") else vm.toast(error ?: "L'enregistrement a échoué.", success = false)
+            if (saved != null) vm.toast(tr("Palette enregistrée dans Galerie › Gulp")) else vm.toast(error ?: tr("L'enregistrement a échoué."), success = false)
         }
     }
     // Android 9 and older: saving to Pictures needs the storage permission.
     val storage = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) export() else vm.toast("Gulp a besoin de l'accès au stockage pour enregistrer la palette.", success = false)
+        if (granted) export() else vm.toast(tr("Gulp a besoin de l'accès au stockage pour enregistrer la palette."), success = false)
     }
 
     val actions = PickActions(
@@ -131,7 +132,7 @@ fun ColorPickerTool(vm: MainViewModel) {
             try {
                 picker.launch(MIME_TYPES)
             } catch (e: ActivityNotFoundException) {
-                vm.toast("Aucun sélecteur de fichiers sur ce téléphone.", success = false)
+                vm.toast(tr("Aucun sélecteur de fichiers sur ce téléphone."), success = false)
             }
         },
         onTouch = controller::touch,
@@ -139,16 +140,16 @@ fun ColorPickerTool(vm: MainViewModel) {
         onRecall = controller::recall,
         onForget = {
             controller.forget(it)
-            vm.toast("${ColorMath.hex(it)} retirée")
+            vm.toast(tr("{0} retirée", ColorMath.hex(it)))
         },
         onKeep = {
             val already = state.color in state.kept
             controller.keep()
-            if (!already) vm.toast("${ColorMath.hex(state.color)} gardée")
+            if (!already) vm.toast(tr("{0} gardée", ColorMath.hex(state.color)))
         },
         onCopy = {
             copy(context, it.value)
-            vm.toast("${it.label} copié : ${it.value}")
+            vm.toast(tr("{0} copié : {1}", it.label, it.value))
         },
         onShare = { shareCodes(context, state, vm) },
         onExport = {
@@ -189,7 +190,7 @@ fun ColumnScope.ColorPickerContent(state: PickUiState, actions: PickActions) {
                 PickPhase.Reading -> ReadingStep()
                 is PickPhase.Unsupported -> {
                     ToolErrorCard(phase.message)
-                    SideButton("Choisir une autre photo", Icons.Rounded.Image, Modifier.fillMaxWidth(), onClick = actions.onChoose)
+                    SideButton(tr("Choisir une autre photo"), Icons.Rounded.Image, Modifier.fillMaxWidth(), onClick = actions.onChoose)
                 }
                 PickPhase.Ready -> ReadyStep(current, actions)
             }
@@ -202,8 +203,8 @@ fun ColumnScope.ColorPickerContent(state: PickUiState, actions: PickActions) {
 @Composable
 private fun IdleStep(state: PickUiState, actions: PickActions) {
     FileDropZone(
-        title = "Choisir une photo",
-        hint = "Puis touche-la ou glisse le doigt dessus pour lire ses couleurs",
+        title = tr("Choisir une photo"),
+        hint = tr("Puis touche-la ou glisse le doigt dessus pour lire ses couleurs"),
         icon = Icons.Rounded.Colorize,
         onClick = actions.onChoose,
     )
@@ -214,12 +215,12 @@ private fun IdleStep(state: PickUiState, actions: PickActions) {
             .toolCard()
             .padding(16.dp),
     ) {
-        BlockLabel("Comment ça marche")
+        BlockLabel(tr("Comment ça marche"))
         Spacer(Modifier.height(12.dp))
         PipetteDemo()
         Spacer(Modifier.height(10.dp))
         Text(
-            terminalize("Pose le doigt sur la photo : une loupe montre les pixels dessous et la couleur s'affiche en HEX, RVB, TSL et CMJN. Gulp sort aussi les couleurs principales de l'image."),
+            terminalize(tr("Pose le doigt sur la photo : une loupe montre les pixels dessous et la couleur s'affiche en HEX, RVB, TSL et CMJN. Gulp sort aussi les couleurs principales de l'image.")),
             color = Palette.TextSecondary,
             fontSize = 13.sp,
             lineHeight = 18.sp,
@@ -227,7 +228,7 @@ private fun IdleStep(state: PickUiState, actions: PickActions) {
     }
     if (state.kept.isNotEmpty()) KeptCard(state, actions, index = 4)
     Hint(
-        "Tout se passe sur le téléphone, hors ligne. La photo n'est pas modifiée.",
+        tr("Tout se passe sur le téléphone, hors ligne. La photo n'est pas modifiée."),
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 8.dp),
@@ -253,7 +254,7 @@ private fun ReadingStep() {
                     .background(Palette.TextPrimary.copy(alpha = 0.08f)),
             )
             Spacer(Modifier.height(12.dp))
-            Text(terminalize("Lecture des couleurs…"), color = Palette.TextSecondary, fontSize = 13.sp)
+            Text(terminalize(tr("Lecture des couleurs…")), color = Palette.TextSecondary, fontSize = 13.sp)
         }
     }
 }
@@ -271,7 +272,7 @@ private fun ReadyStep(state: PickUiState, actions: PickActions) {
     ) {
         PickStage(photo, state.x, state.y, state.color, actions.onTouch)
         Spacer(Modifier.height(10.dp))
-        Hint("Touche ou glisse le doigt sur la photo")
+        Hint(tr("Touche ou glisse le doigt sur la photo"))
     }
     Column(
         Modifier
@@ -283,9 +284,9 @@ private fun ReadyStep(state: PickUiState, actions: PickActions) {
         ColorHero(state.color)
         Spacer(Modifier.height(14.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            SideButton("Copier", Icons.Rounded.ContentCopy, Modifier.weight(1f)) { actions.onCopy(ColorMath.formats(state.color).first()) }
+            SideButton(tr("Copier"), Icons.Rounded.ContentCopy, Modifier.weight(1f)) { actions.onCopy(ColorMath.formats(state.color).first()) }
             val kept = state.color in state.kept
-            SideButton(if (kept) "Gardée" else "Garder", if (kept) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder, Modifier.weight(1f), onClick = actions.onKeep)
+            SideButton(if (kept) tr("Gardée") else tr("Garder"), if (kept) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder, Modifier.weight(1f), onClick = actions.onKeep)
         }
         Spacer(Modifier.height(16.dp))
         FormatRows(ColorMath.formats(state.color), actions.onCopy)
@@ -298,7 +299,7 @@ private fun ReadyStep(state: PickUiState, actions: PickActions) {
                 .toolCard()
                 .padding(16.dp),
         ) {
-            BlockLabel("Palette de la photo")
+            BlockLabel(tr("Palette de la photo"))
             Spacer(Modifier.height(12.dp))
             PaletteStrip(state.palette, state.color, actions.onSelect)
         }
@@ -307,19 +308,19 @@ private fun ReadyStep(state: PickUiState, actions: PickActions) {
         KeptCard(state, actions, index = 3)
     }
     MainButton(
-        if (state.exporting) "Enregistrement…" else "Enregistrer la palette",
-        subtitle = "Image PNG avec les codes, dans Galerie › Gulp",
+        if (state.exporting) tr("Enregistrement…") else tr("Enregistrer la palette"),
+        subtitle = tr("Image PNG avec les codes, dans Galerie › Gulp"),
         icon = Icons.Rounded.Download,
         enabled = !state.exporting && state.palette.isNotEmpty(),
         modifier = Modifier.staggeredEntrance(4, baseDelay = 120),
         onClick = actions.onExport,
     )
     Row(Modifier.fillMaxWidth().staggeredEntrance(5, baseDelay = 120), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        SideButton("Partager les codes", Icons.Rounded.Share, Modifier.weight(1f), onClick = actions.onShare)
-        SideButton("Autre photo", Icons.Rounded.Image, Modifier.weight(1f), onClick = actions.onChoose)
+        SideButton(tr("Partager les codes"), Icons.Rounded.Share, Modifier.weight(1f), onClick = actions.onShare)
+        SideButton(tr("Autre photo"), Icons.Rounded.Image, Modifier.weight(1f), onClick = actions.onChoose)
     }
     state.exported?.let { saved ->
-        SideButton("Voir la palette enregistrée", Icons.Rounded.Image, Modifier.fillMaxWidth()) { actions.onOpen(saved) }
+        SideButton(tr("Voir la palette enregistrée"), Icons.Rounded.Image, Modifier.fillMaxWidth()) { actions.onOpen(saved) }
     }
 }
 
@@ -332,11 +333,11 @@ private fun KeptCard(state: PickUiState, actions: PickActions, index: Int) {
             .toolCard()
             .padding(16.dp),
     ) {
-        BlockLabel("Couleurs gardées")
+        BlockLabel(tr("Couleurs gardées"))
         Spacer(Modifier.height(12.dp))
         KeptRow(state.kept, state.color, actions.onRecall, actions.onForget)
         Spacer(Modifier.height(8.dp))
-        Text(terminalize("Touche pour la revoir, appui long pour la retirer."), color = Palette.TextSecondary, fontSize = 12.sp)
+        Text(terminalize(tr("Touche pour la revoir, appui long pour la retirer.")), color = Palette.TextSecondary, fontSize = 12.sp)
     }
 }
 
@@ -347,20 +348,20 @@ private fun terminalize(text: String): String = if (LocalSkin.current == Skin.TE
 
 private fun copy(context: Context, text: String) {
     val clipboard = context.getSystemService(ClipboardManager::class.java) ?: return
-    clipboard.setPrimaryClip(ClipData.newPlainText("Couleur", text))
+    clipboard.setPrimaryClip(ClipData.newPlainText(tr("Couleur"), text))
 }
 
 /** The palette and the picked colour as text, to any app. */
 private fun shareCodes(context: Context, state: PickUiState, vm: MainViewModel) {
     val name = state.photo?.name?.substringBeforeLast('.') ?: "photo"
     val text = buildString {
-        append("Couleur : ${ColorMath.hex(state.color)} (${ColorMath.name(state.color)})")
+        append(tr("Couleur : {0} ({1})", ColorMath.hex(state.color), ColorMath.name(state.color)))
         if (state.palette.isNotEmpty()) {
-            append("\n\nPalette de « $name » :\n")
+            append(tr("\n\nPalette de « {0} » :\n", name))
             append(PaletteExtractor.asText(state.palette))
         }
     }
     val intent = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
-    runCatching { context.startActivity(Intent.createChooser(intent, "Partager les couleurs")) }
-        .onFailure { vm.toast("Partage impossible", success = false) }
+    runCatching { context.startActivity(Intent.createChooser(intent, tr("Partager les couleurs"))) }
+        .onFailure { vm.toast(tr("Partage impossible"), success = false) }
 }

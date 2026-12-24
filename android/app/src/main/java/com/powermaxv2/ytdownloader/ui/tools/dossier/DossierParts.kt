@@ -1,5 +1,6 @@
 package com.powermaxv2.ytdownloader.ui.tools.dossier
 
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.ui.FitText
 import android.graphics.Bitmap
 import androidx.compose.animation.animateColorAsState
@@ -250,19 +251,19 @@ internal fun PieceRow(piece: DossierPiece, first: Boolean, last: Boolean, action
     Row(modifier.fillMaxWidth().height(pieceRow), verticalAlignment = Alignment.CenterVertically) {
         if (sure) {
             Text(
-                "Retirer aussi ${DossierPlan.pagesText(piece.pages.size)} ?",
+                tr("Retirer aussi {0} ?", DossierPlan.pagesText(piece.pages.size)),
                 color = Palette.Danger,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.weight(1f),
             )
-            SquareButton(Icons.Rounded.Close, "Garder ${piece.name}", bare = true) { sure = false }
+            SquareButton(Icons.Rounded.Close, tr("Garder {0}", piece.name), bare = true) { sure = false }
         } else {
             NameEditor(piece, actions.onRenamePiece, Modifier.weight(1f))
-            SquareButton(Icons.Rounded.KeyboardArrowUp, "Monter ${piece.name}", enabled = !first, bare = true) { actions.onMovePiece(piece.id, -1) }
-            SquareButton(Icons.Rounded.KeyboardArrowDown, "Descendre ${piece.name}", enabled = !last, bare = true) { actions.onMovePiece(piece.id, 1) }
+            SquareButton(Icons.Rounded.KeyboardArrowUp, tr("Monter {0}", piece.name), enabled = !first, bare = true) { actions.onMovePiece(piece.id, -1) }
+            SquareButton(Icons.Rounded.KeyboardArrowDown, tr("Descendre {0}", piece.name), enabled = !last, bare = true) { actions.onMovePiece(piece.id, 1) }
         }
-        SquareButton(if (sure) Icons.Rounded.DeleteForever else Icons.Rounded.DeleteOutline, "Retirer ${piece.name}", bare = true, danger = sure) {
+        SquareButton(if (sure) Icons.Rounded.DeleteForever else Icons.Rounded.DeleteOutline, tr("Retirer {0}", piece.name), bare = true, danger = sure) {
             if (piece.ready && !sure) sure = true else actions.onRemovePiece(piece.id)
         }
     }
@@ -290,7 +291,7 @@ private fun NameEditor(piece: DossierPiece, onRename: (Long, String) -> Unit, mo
         modifier = modifier
             // Left empty: the name comes back.
             .onFocusChanged { if (!it.isFocused && text.isBlank()) text = piece.name }
-            .semantics { contentDescription = "Nom de la pièce" }
+            .semantics { contentDescription = tr("Nom de la pièce") }
             .padding(vertical = 10.dp),
     )
 }
@@ -447,7 +448,7 @@ internal fun SwitchLine(title: String, detail: String, on: Boolean, bold: Boolea
             .semantics(mergeDescendants = true) {
                 role = Role.Switch
                 toggleableState = ToggleableState(on)
-                stateDescription = if (on) "activé" else "désactivé"
+                stateDescription = if (on) tr("activé") else tr("désactivé")
             }
             .heightIn(min = 48.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -480,9 +481,9 @@ internal fun EraseButton(pages: Int, onErase: () -> Unit) {
         }
     }
     val text = when {
-        !sure -> "Effacer ce dossier"
-        pages > 0 -> "Oui, supprimer ${DossierPlan.pagesText(pages)}"
-        else -> "Oui, tout supprimer"
+        !sure -> tr("Effacer ce dossier")
+        pages > 0 -> tr("Oui, supprimer {0}", DossierPlan.pagesText(pages))
+        else -> tr("Oui, tout supprimer")
     }
     SideButton(text, if (sure) Icons.Rounded.DeleteForever else Icons.Rounded.DeleteOutline, Modifier.fillMaxWidth()) {
         if (sure) onErase() else sure = true
@@ -511,7 +512,7 @@ internal fun PageStrip(
                     .bounceClick(pressedScale = 0.93f) { onOpen(page.id) }
                     .semantics(mergeDescendants = true) {
                         role = Role.Button
-                        contentDescription = "$verb la page ${i + 1}"
+                        contentDescription = tr("{0} la page {1}", verb, i + 1)
                     }
                     .size(width, height),
                 contentAlignment = Alignment.Center,
@@ -545,7 +546,7 @@ private fun MaskBadge(count: Int, modifier: Modifier) {
             .padding(horizontal = 7.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(Icons.Rounded.VisibilityOff, contentDescription = "Zones masquées", tint = Color.White, modifier = Modifier.size(13.dp))
+        Icon(Icons.Rounded.VisibilityOff, contentDescription = tr("Zones masquées"), tint = Color.White, modifier = Modifier.size(13.dp))
         Spacer(Modifier.width(4.dp))
         Text("$count", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
     }
@@ -565,7 +566,7 @@ internal fun ProgressCard(draft: DossierDraft, modifier: Modifier = Modifier) {
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Title(if (draft.missing.isEmpty() && draft.pieces.isNotEmpty()) "Tout y est !" else DossierPlan.progressText(draft))
+        Title(if (draft.missing.isEmpty() && draft.pieces.isNotEmpty()) tr("Tout y est !") else DossierPlan.progressText(draft))
         Canvas(Modifier.fillMaxWidth().height(10.dp)) {
             val r = CornerRadius(if (square) 0f else size.height / 2)
             drawRoundRect(track, cornerRadius = r)
@@ -613,7 +614,7 @@ internal fun DossierEnvelope(sheets: List<Bitmap?>, progress: Float, closed: Boo
             EnvelopeLook(accent.brush, lerp(accent.start, Color.Black, 0.38f), SolidColor(lerp(accent.start, Color.Black, 0.12f)), null)
         }
     }
-    val description = if (closed) "Enveloppe fermée, dossier prêt" else "Enveloppe ouverte"
+    val description = if (closed) tr("Enveloppe fermée, dossier prêt") else tr("Enveloppe ouverte")
     Canvas(
         modifier
             .fillMaxWidth()

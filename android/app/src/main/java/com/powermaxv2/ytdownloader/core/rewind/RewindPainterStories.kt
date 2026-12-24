@@ -3,6 +3,7 @@ package com.powermaxv2.ytdownloader.core.rewind
 import android.graphics.Canvas
 import android.graphics.Path
 import android.graphics.RectF
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.rewind.RewindPainter.Companion.CREAM
 import com.powermaxv2.ytdownloader.core.rewind.RewindPainter.Companion.H
 import com.powermaxv2.ytdownloader.core.rewind.RewindPainter.Companion.INK
@@ -193,7 +194,7 @@ internal fun RewindPainter.quiz(c: Canvas, d: SceneData.Quiz, s: Float, r: Float
 
 internal fun RewindPainter.streak(c: Canvas, d: SceneData.Streak, s: Float) {
     val y = text(c, d.title, MARGIN, 210f, 92f, display, INK, WIDE, 2, s, 0.2f)
-    count(c, y + 10f, s, "${number(d.days)} jours", 230f, INK) { "${number((d.days * it).roundToInt())} jours" }
+    count(c, y + 10f, s, tr("{0} jours", number(d.days)), 230f, INK) { tr("{0} jours", number((d.days * it).roundToInt())) }
     val top = 760f
     val row = 58f
     val step = (WIDE - 100f) / 31f
@@ -313,7 +314,7 @@ internal fun RewindPainter.recap(c: Canvas, d: SceneData.Recap, s: Float) {
     fill.color = INK
     c.drawRoundRect(rect, 13f, 13f, fill)
     c.restore()
-    text(c, "Et toi ? Fais ton Rewind avec Gulp", W / 2, 1_760f, 50f, display, INK, WIDE, 1, s, 2.4f, center = true)
+    text(c, tr("Et toi ? Fais ton Rewind avec Gulp"), W / 2, 1_760f, 50f, display, INK, WIDE, 1, s, 2.4f, center = true)
     confetti(c, s - 2.2f, W / 2, 900f, 60)
 }
 
@@ -379,10 +380,10 @@ fun RewindPainter.square(c: Canvas, scene: RewindScene, side: Float) {
             val h = 230f + d.rows.size * row
             ticket(c, 120f, 60f, W - 240f, h)
             ticketText(c, d, 180f, 76f, W - 360f, row, still)
-            put(c, "Et toi ? Fais ton Rewind avec Gulp", W / 2, 1_030f, 42f, display, front, center = true)
+            put(c, tr("Et toi ? Fais ton Rewind avec Gulp"), W / 2, 1_030f, 42f, display, front, center = true)
         }
         is SceneData.Podium -> squareRanks(c, d.title, d.ranks, d.line, front)
-        is SceneData.Fast -> squareRanks(c, "Plus vite que son ombre", listOf(d.winner) + d.others, "pour répondre, en moyenne", front)
+        is SceneData.Fast -> squareRanks(c, tr("Plus vite que son ombre"), listOf(d.winner) + d.others, tr("pour répondre, en moyenne"), front)
         is SceneData.Quiz -> {
             val y = text(c, d.title, MARGIN, 80f, 92f, display, front, WIDE, 3, still, 0f)
             val step = min(190f, (900f - y) / d.answers.size)
@@ -413,16 +414,16 @@ fun RewindPainter.square(c: Canvas, scene: RewindScene, side: Float) {
 private class Card(val title: String, val figure: String, val line: String, val emoji: String? = null, val wordy: Boolean = false)
 
 private fun card(d: SceneData): Card = when (d) {
-    is SceneData.Opening -> Card("Le Rewind de", d.group, "${d.period}. ${d.line}", wordy = true)
-    is SceneData.Total -> Card("Vous avez envoyé", number(d.count), "messages. ${d.perDay}", "💬")
-    is SceneData.Hour -> Card("L'heure de folie", "${d.peak} h", d.line, "🕰️")
-    is SceneData.Record -> Card("Le jour record", "${d.weekday} ${d.day} ${d.month}", "${number(d.count)} messages. ${d.line}", "📅", wordy = true)
-    is SceneData.Refrain -> Card("Le refrain", "« ${d.text} »", "${number(d.count)} fois. Personne ne l'a dit autant que vous.", wordy = true)
-    is SceneData.Emoji -> Card("L'emoji fétiche", d.emoji, "${number(d.count)} fois.")
+    is SceneData.Opening -> Card(tr("Le Rewind de"), d.group, "${d.period}. ${d.line}", wordy = true)
+    is SceneData.Total -> Card(tr("Vous avez envoyé"), number(d.count), tr("messages. {0}", d.perDay), "💬")
+    is SceneData.Hour -> Card(tr("L'heure de folie"), tr("{0} h", d.peak), d.line, "🕰️")
+    is SceneData.Record -> Card(tr("Le jour record"), "${d.weekday} ${d.day} ${d.month}", tr("{0} messages. {1}", number(d.count), d.line), "📅", wordy = true)
+    is SceneData.Refrain -> Card(tr("Le refrain"), tr("« {0} »", d.text), tr("{0} fois. Personne ne l'a dit autant que vous.", number(d.count)), wordy = true)
+    is SceneData.Emoji -> Card(tr("L'emoji fétiche"), d.emoji, tr("{0} fois.", number(d.count)))
     is SceneData.Big -> Card(d.lead, number(d.count), "${d.unit}. ${d.line}", d.app.emoji)
     is SceneData.Thumb -> Card(SceneData.Thumb.TITLE, d.shown, d.line, "👍")
     is SceneData.Equal -> Card(d.title, d.shown, d.line, d.icon)
-    is SceneData.Streak -> Card(d.title, "${number(d.days)} jours", d.line, "🔥")
+    is SceneData.Streak -> Card(d.title, tr("{0} jours", number(d.days)), d.line, "🔥")
     is SceneData.Versus -> Card(d.title, d.change, "${d.beforeLabel} : ${number(d.before)}. ${d.afterLabel} : ${number(d.after)}. ${d.line}")
     is SceneData.Profile -> Card(d.title, d.name, d.line, d.emoji, wordy = true)
     is SceneData.Podium, is SceneData.Fast, is SceneData.Quiz, is SceneData.Recap -> Card("", "", "")

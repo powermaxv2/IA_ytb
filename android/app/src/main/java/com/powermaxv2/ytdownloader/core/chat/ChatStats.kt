@@ -1,5 +1,7 @@
 package com.powermaxv2.ytdownloader.core.chat
 
+import com.powermaxv2.ytdownloader.core.i18n.Lang
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import java.time.LocalDate
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -65,7 +67,7 @@ data class Period(val key: Long, val messages: Int, val weekly: Boolean) {
     }
 }
 
-val MonthNames = listOf("janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc.")
+val MonthNames = listOf(tr("janv."), tr("févr."), tr("mars"), tr("avr."), tr("mai"), tr("juin"), tr("juil."), tr("août"), tr("sept."), tr("oct."), tr("nov."), tr("déc."))
 
 /** A record held by [person]: [value] (words, messages in a row…), on [clock], with an [excerpt]. */
 data class TextRecord(val person: String, val value: Int, val clock: Long, val excerpt: String? = null)
@@ -316,7 +318,7 @@ data class ChatStats(
                 host.endsWith("reddit.com") -> "Reddit"
                 host.endsWith("whatsapp.com") || host == "wa.me" -> "WhatsApp"
                 host.endsWith("amazon.fr") || host.endsWith("amazon.com") || host == "amzn.to" -> "Amazon"
-                else -> host.removePrefix("m.").ifEmpty { "lien" }
+                else -> host.removePrefix("m.").ifEmpty { tr("lien") }
             }
         }
 
@@ -589,7 +591,7 @@ enum class Gap(val seconds: Long, val label: String) {
     H6(21_600, "6 h"),
     H12(43_200, "12 h"),
     H24(86_400, "24 h"),
-    NEVER(Long.MAX_VALUE, "jamais"),
+    NEVER(Long.MAX_VALUE, tr("jamais")),
     ;
 
     companion object {
@@ -614,7 +616,7 @@ fun duration(seconds: Double?): String {
             val m = minutes % 60
             if (m != 0L) "$h h ${m.toString().padStart(2, '0')}" else "$h h"
         }
-        else -> String.format(java.util.Locale.FRANCE, "%.1f j", s / 86_400.0)
+        else -> String.format(Lang.locale, "%.1f j", s / 86_400.0)
     }
 }
 
@@ -624,4 +626,4 @@ fun duration(seconds: Long?): String = duration(seconds?.toDouble())
 fun percent(x: Double?): String = if (x == null || x.isNaN()) "—" else "${(x * 100).roundToInt()} %"
 
 /** "lundi"… for [ChatStats.weekdays] indexes. */
-val WeekdayNames = listOf("lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche")
+val WeekdayNames = listOf(tr("lundi"), tr("mardi"), tr("mercredi"), tr("jeudi"), tr("vendredi"), tr("samedi"), tr("dimanche"))

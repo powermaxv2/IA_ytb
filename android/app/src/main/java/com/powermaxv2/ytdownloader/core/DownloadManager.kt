@@ -2,6 +2,7 @@ package com.powermaxv2.ytdownloader.core
 
 import android.content.Context
 import android.os.SystemClock
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
 import com.yausername.youtubedl_android.YoutubeDL
 import com.yausername.youtubedl_android.YoutubeDLException
@@ -31,7 +32,7 @@ data class DownloadJob(
     val state: JobState = JobState.QUEUED,
     /** 0…1, or a negative value while the progress is unknown (post-processing). */
     val progress: Float = 0f,
-    val status: String = "En attente…",
+    val status: String = tr("En attente…"),
     val outputs: List<SavedFile> = emptyList(),
     val createdAt: Long = System.currentTimeMillis(),
 ) {
@@ -77,12 +78,12 @@ class DownloadManager(
     fun cancel(id: String) {
         runs.cancel(id)
         engine.cancel(id)
-        update(id) { if (it.isActive) it.copy(state = JobState.CANCELED, status = "Annulé", progress = 0f) else it }
+        update(id) { if (it.isActive) it.copy(state = JobState.CANCELED, status = tr("Annulé"), progress = 0f) else it }
     }
 
     fun retry(id: String) {
         if (!specs.containsKey(id)) return
-        update(id) { it.copy(state = JobState.QUEUED, status = "En attente…", progress = 0f, outputs = emptyList()) }
+        update(id) { it.copy(state = JobState.QUEUED, status = tr("En attente…"), progress = 0f, outputs = emptyList()) }
         launch(id)
     }
 
@@ -118,35 +119,35 @@ class DownloadManager(
         val workDir = File(context.cacheDir, "jobs/$id")
         workDir.deleteRecursively()
         workDir.mkdirs()
-        update(id, run) { it.copy(state = JobState.DOWNLOADING, status = "Démarrage…", progress = 0f) }
+        update(id, run) { it.copy(state = JobState.DOWNLOADING, status = tr("Démarrage…"), progress = 0f) }
         try {
             val files = when (spec) {
                 is JobSpec.YtDlp -> runYtDlp(id, run, spec.request, workDir)
                 is JobSpec.Direct -> runDirect(id, run, spec.items, workDir)
             }
-            if (files.isEmpty()) throw DownloadError("Aucun fichier n'a été produit.")
+            if (files.isEmpty()) throw DownloadError(tr("Aucun fichier n'a été produit."))
             if (run.canceled) return
-            update(id, run) { it.copy(state = JobState.PROCESSING, status = "Enregistrement dans la galerie…", progress = -1f) }
+            update(id, run) { it.copy(state = JobState.PROCESSING, status = tr("Enregistrement dans la galerie…"), progress = -1f) }
             val saved = files.map { MediaExporter.export(context, it, ToolRegistry.DOWNLOADER) }
             val size = saved.sumOf { it.size }.toDouble()
-            val detail = if (saved.size > 1) "${saved.size} fichiers · ${Fmt.bytes(size)}" else Fmt.bytes(size)
+            val detail = if (saved.size > 1) tr("{0} fichiers · {1}", saved.size, Fmt.bytes(size)) else Fmt.bytes(size)
             // Already retried: the new run has the last word. Canceled too late, the files are there all the same: say so.
             if (!runs.isLatest(id, run)) return
             update(id) {
-                it.copy(state = JobState.DONE, status = "Terminé · $detail", progress = 1f, outputs = saved)
+                it.copy(state = JobState.DONE, status = tr("Terminé · {0}", detail), progress = 1f, outputs = saved)
             }
             job(id)?.let { finished ->
                 _events.tryEmit(JobEvent.Finished(finished))
                 if (prefs.settings.value.notify) Notifications.finished(context, finished)
             }
         } catch (e: CancellationException) {
-            update(id, run) { it.copy(state = JobState.CANCELED, status = "Annulé", progress = 0f) }
+            update(id, run) { it.copy(state = JobState.CANCELED, status = tr("Annulé"), progress = 0f) }
             throw e
         } catch (e: Throwable) {
             if (run.canceled || e is YoutubeDL.CanceledException || e is InterruptedException) {
-                update(id, run) { it.copy(state = JobState.CANCELED, status = "Annulé", progress = 0f) }
+                update(id, run) { it.copy(state = JobState.CANCELED, status = tr("Annulé"), progress = 0f) }
             } else {
-                val message = e.message?.takeIf { it.isNotBlank() } ?: "Erreur inconnue."
+                val message = e.message?.takeIf { it.isNotBlank() } ?: tr("Erreur inconnue.")
                 update(id, run) { it.copy(state = JobState.FAILED, status = message, progress = 0f) }
                 job(id)?.let { _events.tryEmit(JobEvent.Failed(it)) }
             }
@@ -245,7 +246,7 @@ class DownloadManager(
                         it.copy(
                             state = JobState.DOWNLOADING,
                             progress = overall.coerceIn(0f, 1f),
-                            status = "${(overall * 100).toInt()} % · élément ${index + 1}/${items.size}",
+                            status = tr("{0} % · élément {1}/{2}", (overall * 100).toInt(), index + 1, items.size),
                         )
                     } else {
                         it
@@ -258,14 +259,14 @@ class DownloadManager(
     }
 
     private fun postprocessorLabel(name: String): String = when (name) {
-        "Merger" -> "Fusion de l'audio et de la vidéo…"
-        "FFmpegExtractAudio" -> "Conversion audio…"
-        "EmbedThumbnail" -> "Ajout de la miniature…"
-        "FFmpegMetadata" -> "Écriture des métadonnées…"
-        "FFmpegEmbedSubtitle" -> "Ajout des sous-titres…"
-        "FFmpegVideoRemuxer", "FFmpegVideoConvertor" -> "Conversion vidéo…"
-        "MoveFiles", "MoveFilesAfterDownload" -> "Finalisation…"
-        else -> "Traitement…"
+        "Merger" -> tr("Fusion de l'audio et de la vidéo…")
+        "FFmpegExtractAudio" -> tr("Conversion audio…")
+        "EmbedThumbnail" -> tr("Ajout de la miniature…")
+        "FFmpegMetadata" -> tr("Écriture des métadonnées…")
+        "FFmpegEmbedSubtitle" -> tr("Ajout des sous-titres…")
+        "FFmpegVideoRemuxer", "FFmpegVideoConvertor" -> tr("Conversion vidéo…")
+        "MoveFiles", "MoveFilesAfterDownload" -> tr("Finalisation…")
+        else -> tr("Traitement…")
     }
 
     companion object {
@@ -312,13 +313,13 @@ private class ProgressTracker(private val mode: MediaMode) {
         progress = maxOf(progress, minOf(1.0, (phase + fraction) / expected))
 
         if (fraction >= 1 && phase == expected - 1) {
-            return Snapshot(JobState.PROCESSING, -1f, "Finalisation…")
+            return Snapshot(JobState.PROCESSING, -1f, tr("Finalisation…"))
         }
         val pieces = mutableListOf("${(progress * 100).toInt()} %")
-        if (expected == 2) pieces += if (phase == 0) "vidéo" else "audio"
+        if (expected == 2) pieces += if (phase == 0) tr("vidéo") else "audio"
         if (total != null && total > 0) pieces += "${Fmt.bytes(downloaded)} / ${Fmt.bytes(total)}"
         if (speed != null && speed > 0) pieces += Fmt.speed(speed)
-        if (eta != null && eta > 0) pieces += "reste ${Fmt.eta(eta)}"
+        if (eta != null && eta > 0) pieces += tr("reste {0}", Fmt.eta(eta))
         return Snapshot(JobState.DOWNLOADING, progress.toFloat(), pieces.joinToString(" · "))
     }
 }

@@ -1,5 +1,6 @@
 package com.powermaxv2.ytdownloader.core.direct
 
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import java.net.URLEncoder
 
 // "Écrire sans enregistrer": a phone number typed or pasted any way people write it ("06 12 34 56 78",
@@ -25,27 +26,27 @@ data class Country(
 
 object Countries {
     val all: List<Country> = listOf(
-        Country("FR", "France", "33", "🇫🇷", 9..9, mobile = listOf("6", "7")),
-        Country("BE", "Belgique", "32", "🇧🇪", 8..9, mobile = listOf("4")),
-        Country("CH", "Suisse", "41", "🇨🇭", 9..9, mobile = listOf("7")),
-        Country("LU", "Luxembourg", "352", "🇱🇺", 6..11, trunkZero = false),
-        Country("CA", "Canada", "1", "🇨🇦", 10..10, trunkZero = false),
-        Country("US", "États-Unis", "1", "🇺🇸", 10..10, trunkZero = false),
-        Country("MA", "Maroc", "212", "🇲🇦", 9..9, mobile = listOf("6", "7")),
-        Country("DZ", "Algérie", "213", "🇩🇿", 8..9, mobile = listOf("5", "6", "7")),
-        Country("TN", "Tunisie", "216", "🇹🇳", 8..8, trunkZero = false),
-        Country("SN", "Sénégal", "221", "🇸🇳", 9..9, trunkZero = false),
-        Country("CI", "Côte d'Ivoire", "225", "🇨🇮", 10..10, trunkZero = false),
-        Country("CM", "Cameroun", "237", "🇨🇲", 9..9, trunkZero = false),
-        Country("ES", "Espagne", "34", "🇪🇸", 9..9, trunkZero = false),
-        Country("PT", "Portugal", "351", "🇵🇹", 9..9, trunkZero = false),
-        Country("IT", "Italie", "39", "🇮🇹", 6..11, trunkZero = false),
-        Country("DE", "Allemagne", "49", "🇩🇪", 6..13),
-        Country("GB", "Royaume-Uni", "44", "🇬🇧", 9..10, mobile = listOf("7")),
-        Country("RE", "La Réunion", "262", "🇷🇪", 9..9),
-        Country("GP", "Guadeloupe", "590", "🇬🇵", 9..9),
-        Country("MQ", "Martinique", "596", "🇲🇶", 9..9),
-        Country("GF", "Guyane", "594", "🇬🇫", 9..9),
+        Country("FR", tr("France"), "33", "🇫🇷", 9..9, mobile = listOf("6", "7")),
+        Country("BE", tr("Belgique"), "32", "🇧🇪", 8..9, mobile = listOf("4")),
+        Country("CH", tr("Suisse"), "41", "🇨🇭", 9..9, mobile = listOf("7")),
+        Country("LU", tr("Luxembourg"), "352", "🇱🇺", 6..11, trunkZero = false),
+        Country("CA", tr("Canada"), "1", "🇨🇦", 10..10, trunkZero = false),
+        Country("US", tr("États-Unis"), "1", "🇺🇸", 10..10, trunkZero = false),
+        Country("MA", tr("Maroc"), "212", "🇲🇦", 9..9, mobile = listOf("6", "7")),
+        Country("DZ", tr("Algérie"), "213", "🇩🇿", 8..9, mobile = listOf("5", "6", "7")),
+        Country("TN", tr("Tunisie"), "216", "🇹🇳", 8..8, trunkZero = false),
+        Country("SN", tr("Sénégal"), "221", "🇸🇳", 9..9, trunkZero = false),
+        Country("CI", tr("Côte d'Ivoire"), "225", "🇨🇮", 10..10, trunkZero = false),
+        Country("CM", tr("Cameroun"), "237", "🇨🇲", 9..9, trunkZero = false),
+        Country("ES", tr("Espagne"), "34", "🇪🇸", 9..9, trunkZero = false),
+        Country("PT", tr("Portugal"), "351", "🇵🇹", 9..9, trunkZero = false),
+        Country("IT", tr("Italie"), "39", "🇮🇹", 6..11, trunkZero = false),
+        Country("DE", tr("Allemagne"), "49", "🇩🇪", 6..13),
+        Country("GB", tr("Royaume-Uni"), "44", "🇬🇧", 9..10, mobile = listOf("7")),
+        Country("RE", tr("La Réunion"), "262", "🇷🇪", 9..9),
+        Country("GP", tr("Guadeloupe"), "590", "🇬🇵", 9..9),
+        Country("MQ", tr("Martinique"), "596", "🇲🇶", 9..9),
+        Country("GF", tr("Guyane"), "594", "🇬🇫", 9..9),
     )
 
     val france: Country get() = all.first()
@@ -96,24 +97,24 @@ object DirectNumbers {
     fun parse(input: String, country: Country): DirectNumber {
         val raw = input.trim().removePrefix("tel:").removePrefix("TEL:").replace(TRUNK_IN_BRACKETS, "")
         if (raw.isBlank()) return DirectNumber.Empty
-        if (LETTERS.containsMatchIn(raw)) return DirectNumber.Bad("Un numéro ne contient que des chiffres.")
+        if (LETTERS.containsMatchIn(raw)) return DirectNumber.Bad(tr("Un numéro ne contient que des chiffres."))
         val plus = raw.trimStart().startsWith("+")
         val digits = raw.filter { it.isDigit() }
-        if (digits.isEmpty()) return DirectNumber.Bad("Écris un numéro de téléphone.")
+        if (digits.isEmpty()) return DirectNumber.Bad(tr("Écris un numéro de téléphone."))
         val international = when {
             plus -> digits
             digits.startsWith("00") -> digits.drop(2)
             else -> national(digits, country) ?: return DirectNumber.Bad(lengthHint(country))
         }
-        if (international.startsWith("0")) return DirectNumber.Bad("Après l'indicatif, le numéro ne commence pas par 0.")
-        if (international.length < MIN_DIGITS) return DirectNumber.Bad("Il manque des chiffres.")
-        if (international.length > MAX_DIGITS) return DirectNumber.Bad("Il y a trop de chiffres.")
+        if (international.startsWith("0")) return DirectNumber.Bad(tr("Après l'indicatif, le numéro ne commence pas par 0."))
+        if (international.length < MIN_DIGITS) return DirectNumber.Bad(tr("Il manque des chiffres."))
+        if (international.length > MAX_DIGITS) return DirectNumber.Bad(tr("Il y a trop de chiffres."))
         val known = Countries.ofInternational(international)
         if (known != null) {
             val rest = international.removePrefix(known.code)
             val length = known.nationalLength
             // A national number with its trunk 0 kept after the code ("+33 06…") is the most common slip.
-            if (rest.startsWith("0") && known.trunkZero) return DirectNumber.Bad("Avec +${known.code}, enlève le 0 du début du numéro.")
+            if (rest.startsWith("0") && known.trunkZero) return DirectNumber.Bad(tr("Avec +{0}, enlève le 0 du début du numéro.", known.code))
             if (length != null && rest.length !in length && (known.code == country.code || plus || digits.startsWith("00"))) {
                 return DirectNumber.Bad(lengthHint(known))
             }
@@ -135,10 +136,10 @@ object DirectNumbers {
     }
 
     private fun lengthHint(country: Country): String = when (country.iso) {
-        "FR" -> "Un numéro français a 10 chiffres, par exemple 06 12 34 56 78."
-        "BE" -> "Un numéro belge a 9 ou 10 chiffres, par exemple 0470 12 34 56."
-        "CH" -> "Un numéro suisse a 10 chiffres, par exemple 079 123 45 67."
-        else -> "Ce numéro n'a pas le bon nombre de chiffres pour ${country.name}. Ajoute +indicatif s'il est d'un autre pays."
+        "FR" -> tr("Un numéro français a 10 chiffres, par exemple 06 12 34 56 78.")
+        "BE" -> tr("Un numéro belge a 9 ou 10 chiffres, par exemple 0470 12 34 56.")
+        "CH" -> tr("Un numéro suisse a 10 chiffres, par exemple 079 123 45 67.")
+        else -> tr("Ce numéro n'a pas le bon nombre de chiffres pour {0}. Ajoute +indicatif s'il est d'un autre pays.", country.name)
     }
 
     private fun maybeLandline(digits: String, country: Country?): Boolean {

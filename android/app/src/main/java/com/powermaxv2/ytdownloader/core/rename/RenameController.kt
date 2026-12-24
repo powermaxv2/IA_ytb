@@ -11,6 +11,7 @@ import com.powermaxv2.ytdownloader.core.files.FileIntake
 import com.powermaxv2.ytdownloader.core.files.MimeTypes
 import com.powermaxv2.ytdownloader.core.files.SafeNames
 import com.powermaxv2.ytdownloader.core.files.WorkDir
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -115,9 +116,9 @@ class RenameController(private val context: Context, private val scope: Coroutin
             } catch (e: CancellationException) {
                 throw e
             } catch (e: SecurityException) {
-                RenameUiState(phase = RenamePhase.Unsupported("Android a refusé l'accès : choisis les fichiers à nouveau."))
+                RenameUiState(phase = RenamePhase.Unsupported(tr("Android a refusé l'accès : choisis les fichiers à nouveau.")))
             } catch (e: Exception) {
-                RenameUiState(phase = RenamePhase.Unsupported(e.message ?: "Impossible de lire ces fichiers."))
+                RenameUiState(phase = RenamePhase.Unsupported(e.message ?: tr("Impossible de lire ces fichiers.")))
             }
             _state.update { current -> if (current.phase is RenamePhase.Working) current else next.copy(rule = current.rule) }
         }
@@ -127,13 +128,13 @@ class RenameController(private val context: Context, private val scope: Coroutin
         val known = keep.map { it.uri }.toSet()
         val fresh = uris.distinct().filter { it !in known }
         if (keep.size + fresh.size > MAX_FILES) {
-            return RenameUiState(phase = RenamePhase.Unsupported("$MAX_FILES fichiers au plus à la fois."), files = keep)
+            return RenameUiState(phase = RenamePhase.Unsupported(tr("{0} fichiers au plus à la fois.", MAX_FILES)), files = keep)
         }
         val files = keep + fresh.map { uri ->
             coroutineContext.ensureActive()
             describe(uri)
         }
-        if (files.isEmpty()) return RenameUiState(phase = RenamePhase.Unsupported("Aucun fichier."))
+        if (files.isEmpty()) return RenameUiState(phase = RenamePhase.Unsupported(tr("Aucun fichier.")))
         return RenameUiState(RenamePhase.Ready, files)
     }
 
@@ -144,7 +145,7 @@ class RenameController(private val context: Context, private val scope: Coroutin
         val folderName = runCatching {
             resolver.query(DocumentsContract.buildDocumentUriUsingTree(tree, treeId), arrayOf(DocumentsContract.Document.COLUMN_DISPLAY_NAME), null, null, null)
                 ?.use { c -> if (c.moveToFirst()) c.getString(0) else null }
-        }.getOrNull() ?: treeId.substringAfterLast(':').substringAfterLast('/').ifEmpty { "Dossier" }
+        }.getOrNull() ?: treeId.substringAfterLast(':').substringAfterLast('/').ifEmpty { tr("Dossier") }
         val children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, treeId)
         val columns = arrayOf(
             DocumentsContract.Document.COLUMN_DOCUMENT_ID,
@@ -165,9 +166,9 @@ class RenameController(private val context: Context, private val scope: Coroutin
                 val modified = if (c.isNull(3)) null else c.getLong(3).takeIf { it > 0 }
                 found += Triple(DocumentsContract.buildDocumentUriUsingTree(tree, c.getString(0)), name, mime to (modified to c.getInt(4)))
             }
-        } ?: throw IOException("Impossible de lire ce dossier.")
-        if (found.isEmpty()) return RenameUiState(phase = RenamePhase.Unsupported("« $folderName » ne contient aucun fichier."))
-        if (found.size > MAX_FILES) return RenameUiState(phase = RenamePhase.Unsupported("« $folderName » a ${found.size} fichiers : $MAX_FILES au plus à la fois."))
+        } ?: throw IOException(tr("Impossible de lire ce dossier."))
+        if (found.isEmpty()) return RenameUiState(phase = RenamePhase.Unsupported(tr("« {0} » ne contient aucun fichier.", folderName)))
+        if (found.size > MAX_FILES) return RenameUiState(phase = RenamePhase.Unsupported(tr("« {0} » a {1} fichiers : {2} au plus à la fois.", folderName, found.size, MAX_FILES)))
         val files = found.sortedWith(compareBy(NaturalOrder) { it.second }).map { (uri, name, info) ->
             coroutineContext.ensureActive()
             val (mime, rest) = info
@@ -278,7 +279,7 @@ class RenameController(private val context: Context, private val scope: Coroutin
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Throwable) {
-                _state.update { it.copy(phase = RenamePhase.Failed("Le renommage a échoué.", e.toString())) }
+                _state.update { it.copy(phase = RenamePhase.Failed(tr("Le renommage a échoué."), e.toString())) }
             }
         }
     }
@@ -377,7 +378,7 @@ class RenameController(private val context: Context, private val scope: Coroutin
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Throwable) {
-                _state.update { it.copy(phase = RenamePhase.Failed("Impossible de remettre les anciens noms.", e.toString())) }
+                _state.update { it.copy(phase = RenamePhase.Failed(tr("Impossible de remettre les anciens noms."), e.toString())) }
             }
         }
     }
@@ -399,7 +400,7 @@ class RenameController(private val context: Context, private val scope: Coroutin
     private suspend fun copyAs(file: RenameFile, newName: String, dir: File): SavedFile {
         val job = coroutineContext
         val out = FileIntake.uniqueFile(dir, SafeNames.sanitize(newName))
-        val input = context.contentResolver.openInputStream(file.uri) ?: throw IOException("Impossible de lire ${file.source.name}.")
+        val input = context.contentResolver.openInputStream(file.uri) ?: throw IOException(tr("Impossible de lire {0}.", file.source.name))
         input.use { i -> out.outputStream().use { o -> FileIntake.copyCapped(i, o, FileIntake.MEDIA_MAX_BYTES) { job.ensureActive() } } }
         return MediaExporter.export(context, out, ToolRegistry.RENAMER).also { out.delete() }
     }

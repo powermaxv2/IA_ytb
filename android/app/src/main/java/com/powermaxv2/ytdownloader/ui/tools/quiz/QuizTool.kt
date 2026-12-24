@@ -34,6 +34,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.quiz.QuizController
 import com.powermaxv2.ytdownloader.core.quiz.QuizHolder
 import com.powermaxv2.ytdownloader.core.quiz.QuizPhase
@@ -46,13 +47,13 @@ import com.powermaxv2.ytdownloader.ui.tools.ToolScaffold
 import com.powermaxv2.ytdownloader.ui.tools.chat.personColor
 import com.powermaxv2.ytdownloader.ui.tools.shareSavedFiles
 
-const val CHAT_QUIZ_TITLE = "Qui a écrit ça ?"
+val CHAT_QUIZ_TITLE = tr("Qui a écrit ça ?")
 const val CHAT_QUIZ_COMMAND = "quiz"
-const val CHAT_QUIZ_SUBTITLE = "Le jeu tiré de vos vrais messages."
+val CHAT_QUIZ_SUBTITLE = tr("Le jeu tiré de vos vrais messages.")
 
 /** WhatsApp exports are a .txt, or a .zip when shared. */
 private val ExportTypes = arrayOf("text/plain", "application/zip", "application/x-zip-compressed", "application/octet-stream")
-private const val GAME_ON = "Une partie est en cours : termine-la ou arrête-la d'abord."
+private val GAME_ON = tr("Une partie est en cours : termine-la ou arrête-la d'abord.")
 
 /** What the screen can ask for; every callback defaults to nothing (screenshot tests). */
 data class QuizActions(
@@ -95,14 +96,14 @@ fun QuizTool(vm: MainViewModel) {
     }
 
     fun share() = controller.share { saved, error ->
-        if (saved != null) shareSavedFiles(context, listOf(saved), vm) else vm.toast(error ?: "Partage impossible", success = false)
+        if (saved != null) shareSavedFiles(context, listOf(saved), vm) else vm.toast(error ?: tr("Partage impossible"), success = false)
     }
     // Android 9 and older: saving to Pictures needs the storage permission.
     val storage = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) share() else vm.toast("Gulp a besoin de l'accès au stockage pour enregistrer l'image.", success = false)
+        if (granted) share() else vm.toast(tr("Gulp a besoin de l'accès au stockage pour enregistrer l'image."), success = false)
     }
     fun start() {
-        if (!controller.start()) vm.toast("Plus aucune question : choisis une autre discussion.", success = false)
+        if (!controller.start()) vm.toast(tr("Plus aucune question : choisis une autre discussion."), success = false)
     }
     val actions = remember(controller, vm) {
         QuizActions(
@@ -110,7 +111,7 @@ fun QuizTool(vm: MainViewModel) {
                 try {
                     picker.launch(ExportTypes)
                 } catch (e: ActivityNotFoundException) {
-                    vm.toast("Aucun sélecteur de fichiers sur ce téléphone.", success = false)
+                    vm.toast(tr("Aucun sélecteur de fichiers sur ce téléphone."), success = false)
                 }
             },
             onSample = { controller.sample() },

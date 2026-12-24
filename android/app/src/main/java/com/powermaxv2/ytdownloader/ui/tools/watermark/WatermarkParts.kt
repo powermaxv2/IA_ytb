@@ -61,6 +61,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.powermaxv2.ytdownloader.core.Skin
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.watermark.Watermark
 import com.powermaxv2.ytdownloader.core.watermark.WatermarkInk
 import com.powermaxv2.ytdownloader.core.watermark.WatermarkStyle
@@ -127,7 +128,7 @@ internal fun WatermarkPreview(
             .aspectRatio(aspect.coerceIn(0.55f, 1.9f))
             .clip(RoundedCornerShape(radius))
             .background(Color.White)
-            .semantics { contentDescription = "Aperçu du filigrane : $label" },
+            .semantics { contentDescription = tr("Aperçu du filigrane : {0}", label) },
     ) {
         if (image != null) {
             Image(image, contentDescription = null, contentScale = ContentScale.FillBounds, modifier = Modifier.fillMaxSize())
@@ -250,7 +251,7 @@ private fun Swatch(ink: WatermarkInk, selected: Boolean, onClick: () -> Unit) {
         Modifier
             .size(40.dp)
             .bounceClick(pressedScale = 0.85f, onClick = onClick)
-            .semantics { contentDescription = "Couleur ${ink.label}" + if (selected) ", choisie" else "" },
+            .semantics { contentDescription = tr("Couleur {0}", ink.label) + if (selected) tr(", choisie") else "" },
         contentAlignment = Alignment.Center,
     ) {
         Box(

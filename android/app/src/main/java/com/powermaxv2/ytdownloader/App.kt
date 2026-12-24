@@ -1,6 +1,7 @@
 package com.powermaxv2.ytdownloader
 
 import android.app.Application
+import android.content.Context
 import com.powermaxv2.ytdownloader.core.AppUpdater
 import com.powermaxv2.ytdownloader.core.DownloadManager
 import com.powermaxv2.ytdownloader.core.Engine
@@ -18,6 +19,8 @@ import com.powermaxv2.ytdownloader.core.dossier.DossierController
 import com.powermaxv2.ytdownloader.core.files.WorkDir
 import com.powermaxv2.ytdownloader.core.history.History
 import com.powermaxv2.ytdownloader.core.history.Savings
+import com.powermaxv2.ytdownloader.core.i18n.Lang
+import com.powermaxv2.ytdownloader.core.i18n.LanguageSwitch
 import com.powermaxv2.ytdownloader.core.pdfjoin.JoinController
 import com.powermaxv2.ytdownloader.core.rename.RenameController
 import com.powermaxv2.ytdownloader.core.photodup.PhotoDupController
@@ -119,6 +122,12 @@ class App : Application() {
     /** True while the main screen is visible (Android only lets a visible app open the install confirmation). */
     @Volatile
     var inForeground = false
+
+    /** The language first: the texts of the enums and tables are read once, some of them by the content providers. */
+    override fun attachBaseContext(base: Context) {
+        LanguageSwitch.start(base)
+        super.attachBaseContext(Lang.wrap(base))
+    }
 
     override fun onCreate() {
         super.onCreate()

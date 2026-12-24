@@ -1,5 +1,6 @@
 package com.powermaxv2.ytdownloader.core.styled
 
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import java.text.Normalizer
 
 // Texte stylé: the same text written several ways, ready to paste in WhatsApp.
@@ -9,31 +10,31 @@ import java.text.Normalizer
 
 /** One way of writing the text. */
 enum class TextStyleKind(val label: String, val whatsApp: Boolean) {
-    BOLD("Gras", true),
-    ITALIC("Italique", true),
-    STRIKE("Barré", true),
-    MONO("Monospace", true),
-    BOLD_ITALIC("Gras italique", true),
-    QUOTE("Citation", true),
+    BOLD(tr("Gras"), true),
+    ITALIC(tr("Italique"), true),
+    STRIKE(tr("Barré"), true),
+    MONO(tr("Monospace"), true),
+    BOLD_ITALIC(tr("Gras italique"), true),
+    QUOTE(tr("Citation"), true),
 
-    SERIF_BOLD("Gras partout", false),
-    SANS_BOLD("Gras moderne", false),
-    SERIF_ITALIC("Italique partout", false),
-    SCRIPT("Manuscrit", false),
-    SCRIPT_BOLD("Manuscrit gras", false),
-    GOTHIC("Gothique", false),
-    GOTHIC_BOLD("Gothique gras", false),
-    DOUBLE("Contour", false),
-    TYPEWRITER("Machine à écrire", false),
-    BUBBLES("Bulles", false),
-    BUBBLES_DARK("Bulles noires", false),
-    SQUARES("Carrés", false),
-    SQUARES_DARK("Carrés noirs", false),
-    WIDE("Large", false),
-    SMALL_CAPS("Petites capitales", false),
-    STRIKE_ALL("Barré partout", false),
-    UNDERLINE("Souligné", false),
-    UPSIDE_DOWN("À l'envers", false),
+    SERIF_BOLD(tr("Gras partout"), false),
+    SANS_BOLD(tr("Gras moderne"), false),
+    SERIF_ITALIC(tr("Italique partout"), false),
+    SCRIPT(tr("Manuscrit"), false),
+    SCRIPT_BOLD(tr("Manuscrit gras"), false),
+    GOTHIC(tr("Gothique"), false),
+    GOTHIC_BOLD(tr("Gothique gras"), false),
+    DOUBLE(tr("Contour"), false),
+    TYPEWRITER(tr("Machine à écrire"), false),
+    BUBBLES(tr("Bulles"), false),
+    BUBBLES_DARK(tr("Bulles noires"), false),
+    SQUARES(tr("Carrés"), false),
+    SQUARES_DARK(tr("Carrés noirs"), false),
+    WIDE(tr("Large"), false),
+    SMALL_CAPS(tr("Petites capitales"), false),
+    STRIKE_ALL(tr("Barré partout"), false),
+    UNDERLINE(tr("Souligné"), false),
+    UPSIDE_DOWN(tr("À l'envers"), false),
 }
 
 /** A variant ready to copy: what the user pastes ([text]) and what WhatsApp shows once sent ([shown]). */
@@ -54,7 +55,7 @@ object StyledText {
     const val MAX_LENGTH = 2_000
 
     /** Shown while the field is empty, so the screen is never blank. */
-    const val SAMPLE = "Rendez-vous à 20h"
+    val SAMPLE = tr("Rendez-vous à 20h")
 
     val whatsAppKinds: List<TextStyleKind> = TextStyleKind.entries.filter { it.whatsApp }
     val fontKinds: List<TextStyleKind> = TextStyleKind.entries.filterNot { it.whatsApp }

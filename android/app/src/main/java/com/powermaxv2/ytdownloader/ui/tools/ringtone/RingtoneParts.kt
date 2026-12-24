@@ -69,6 +69,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.powermaxv2.ytdownloader.core.Skin
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.ringtone.RingUiState
 import com.powermaxv2.ytdownloader.core.ringtone.RingtonePlan
 import com.powermaxv2.ytdownloader.core.ringtone.RingtoneUse
@@ -281,19 +282,19 @@ internal fun RangeReadout(state: RingUiState, actions: RingtoneActions) {
     val accent = LocalAccent.current
     val r = state.range
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
-        TimeBlock("Début", RingtonePlan.timecode(r.startMs), Alignment.Start, Modifier.weight(1f)) {
-            Nudge(Icons.Rounded.Remove, "Début plus tôt") { actions.onStart(r.startMs - NUDGE_MS) }
-            Nudge(Icons.Rounded.Add, "Début plus tard") { actions.onStart(r.startMs + NUDGE_MS) }
+        TimeBlock(tr("Début"), RingtonePlan.timecode(r.startMs), Alignment.Start, Modifier.weight(1f)) {
+            Nudge(Icons.Rounded.Remove, tr("Début plus tôt")) { actions.onStart(r.startMs - NUDGE_MS) }
+            Nudge(Icons.Rounded.Add, tr("Début plus tard")) { actions.onStart(r.startMs + NUDGE_MS) }
         }
         Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-            SmallLabel("Durée")
+            SmallLabel(tr("Durée"))
             Text(RingtonePlan.length(r.durationMs), color = accent.start, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, fontFamily = FontFamily.Monospace, maxLines = 1)
-            Text("max ${RingtonePlan.length(state.use.maxMs)}", color = Palette.TextTertiary, fontSize = 11.sp, maxLines = 1)
+            Text(tr("max {0}", RingtonePlan.length(state.use.maxMs)), color = Palette.TextTertiary, fontSize = 11.sp, maxLines = 1)
             Spacer(Modifier.height(18.dp))
         }
-        TimeBlock("Fin", RingtonePlan.timecode(r.endMs), Alignment.End, Modifier.weight(1f)) {
-            Nudge(Icons.Rounded.Remove, "Fin plus tôt") { actions.onEnd(r.endMs - NUDGE_MS) }
-            Nudge(Icons.Rounded.Add, "Fin plus tard") { actions.onEnd(r.endMs + NUDGE_MS) }
+        TimeBlock(tr("Fin"), RingtonePlan.timecode(r.endMs), Alignment.End, Modifier.weight(1f)) {
+            Nudge(Icons.Rounded.Remove, tr("Fin plus tôt")) { actions.onEnd(r.endMs - NUDGE_MS) }
+            Nudge(Icons.Rounded.Add, tr("Fin plus tard")) { actions.onEnd(r.endMs + NUDGE_MS) }
         }
     }
 }
@@ -359,7 +360,7 @@ internal fun PlayButton(playing: Boolean, onClick: () -> Unit, modifier: Modifie
         ) {
             Icon(
                 if (playing) Icons.Rounded.Stop else Icons.Rounded.PlayArrow,
-                contentDescription = if (playing) "Arrêter l'écoute" else "Écouter le passage",
+                contentDescription = if (playing) tr("Arrêter l'écoute") else tr("Écouter le passage"),
                 tint = if (skin == Skin.TERMINAL) accent.start else if (skin == Skin.PAPER) Palette.Background else Palette.OnAccent,
                 modifier = Modifier.size(size * 0.5f),
             )

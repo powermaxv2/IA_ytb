@@ -75,6 +75,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.powermaxv2.ytdownloader.App
 import com.powermaxv2.ytdownloader.core.SavedFile
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.warranty.ReminderChoice
 import com.powermaxv2.ytdownloader.core.warranty.ReminderPlan
 import com.powermaxv2.ytdownloader.core.warranty.Warranties
@@ -104,9 +105,9 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 
-const val WARRANTIES_TITLE = "Tickets et garanties"
+val WARRANTIES_TITLE = tr("Tickets et garanties")
 const val WARRANTIES_COMMAND = "garanties"
-const val WARRANTIES_SUBTITLE = "Plus jamais une garantie oubliée."
+val WARRANTIES_SUBTITLE = tr("Plus jamais une garantie oubliée.")
 
 /** What the screen can ask for; every callback defaults to nothing (screenshot tests). */
 data class WarrantyActions(
@@ -173,17 +174,17 @@ fun WarrantyTool(vm: MainViewModel) {
         try {
             camera.launch(FileProvider.getUriForFile(context, "${context.packageName}.files", controller.newShotFile()))
         } catch (e: ActivityNotFoundException) {
-            vm.toast("Aucune app photo sur ce téléphone : choisis une image.", success = false)
+            vm.toast(tr("Aucune app photo sur ce téléphone : choisis une image."), success = false)
         } catch (e: SecurityException) {
-            vm.toast("Android a refusé l'appareil photo.", success = false)
+            vm.toast(tr("Android a refusé l'appareil photo."), success = false)
         } catch (e: Exception) {
-            vm.toast("Impossible de préparer la photo.", success = false)
+            vm.toast(tr("Impossible de préparer la photo."), success = false)
         }
     }
 
     // Gulp declares the camera permission (QR codes): Android then wants it before opening the camera app.
     val cameraPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) shoot() else vm.toast("Sans l'appareil photo, choisis une image déjà prise.", success = false)
+        if (granted) shoot() else vm.toast(tr("Sans l'appareil photo, choisis une image déjà prise."), success = false)
     }
 
     /** Set when the user touched "Autoriser": a refusal then leads to the settings, the only place left. */
@@ -200,7 +201,7 @@ fun WarrantyTool(vm: MainViewModel) {
     // Android 9 and older: saving to Download needs the storage permission.
     var afterStorage by remember { mutableStateOf<(() -> Unit)?>(null) }
     val storage = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) afterStorage?.invoke() else vm.toast("Gulp a besoin de l'accès au stockage pour enregistrer ce fichier.", success = false)
+        if (granted) afterStorage?.invoke() else vm.toast(tr("Gulp a besoin de l'accès au stockage pour enregistrer ce fichier."), success = false)
         afterStorage = null
     }
 
@@ -225,7 +226,7 @@ fun WarrantyTool(vm: MainViewModel) {
                 try {
                     picker.launch(arrayOf("image/*", "application/pdf"))
                 } catch (e: ActivityNotFoundException) {
-                    vm.toast("Aucun sélecteur de fichiers sur ce téléphone.", success = false)
+                    vm.toast(tr("Aucun sélecteur de fichiers sur ce téléphone."), success = false)
                 }
             },
             onNew = { controller.startNew() },
@@ -248,7 +249,7 @@ fun WarrantyTool(vm: MainViewModel) {
             onArchive = { id, archived ->
                 controller.setArchived(id, archived)
                 controller.openList()
-                vm.toast(if (archived) "Fiche archivée" else "Fiche remise dans la liste")
+                vm.toast(if (archived) tr("Fiche archivée") else tr("Fiche remise dans la liste"))
             },
             onArchiveOver = { controller.archiveOver(LocalDate.now()) },
             onDelete = { controller.delete(it) },
@@ -312,7 +313,7 @@ private fun openNotificationSettings(context: Context, vm: MainViewModel) {
         Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
     }
     runCatching { context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-        .onFailure { vm.toast("Ouvre les réglages Android de Gulp, puis Notifications.", success = false) }
+        .onFailure { vm.toast(tr("Ouvre les réglages Android de Gulp, puis Notifications."), success = false) }
 }
 
 /** The whole screen for a [state] (stateless: also drawn by the screenshot tests). One lazy list, so the top bar never blinks. */
@@ -410,13 +411,13 @@ private fun LazyListScope.listItems(
             Column(Modifier.animateItem(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 ToolErrorCard(
                     if (state.items.isEmpty()) {
-                        "Le fichier de tes fiches était abîmé. Gulp l'a mis de côté sans l'effacer ; tu peux ajouter de nouvelles fiches."
+                        tr("Le fichier de tes fiches était abîmé. Gulp l'a mis de côté sans l'effacer ; tu peux ajouter de nouvelles fiches.")
                     } else {
-                        "Le fichier de tes fiches était abîmé. Gulp a retrouvé " +
-                            (if (state.items.size == 1) "une fiche" else "${state.items.size} fiches") + " et a mis l'ancien fichier de côté."
+                        tr("Le fichier de tes fiches était abîmé. Gulp a retrouvé ") +
+                            (if (state.items.size == 1) tr("une fiche") else tr("{0} fiches", state.items.size)) + tr(" et a mis l'ancien fichier de côté.")
                     },
                 )
-                SideButton("J'ai compris", Icons.Rounded.Close, Modifier.fillMaxWidth(), onClick = actions.onCloseDamaged)
+                SideButton(tr("J'ai compris"), Icons.Rounded.Close, Modifier.fillMaxWidth(), onClick = actions.onCloseDamaged)
             }
         }
     }
@@ -431,7 +432,7 @@ private fun LazyListScope.listItems(
     val over = state.items.count { !it.archived && WarrantyDates.isOver(it.end, today) }
     item(key = "add") {
         val placed = Modifier.animateItem().staggeredEntrance(1)
-        MainButton("Ajouter un ticket", icon = Icons.Rounded.Receipt, modifier = placed, onClick = actions.onNew)
+        MainButton(tr("Ajouter un ticket"), icon = Icons.Rounded.Receipt, modifier = placed, onClick = actions.onNew)
     }
     if (state.items.size >= SEARCH_FROM || state.query.isNotEmpty()) {
         item(key = "search") { SearchField(state.query, actions.onQuery, Modifier.animateItem().staggeredEntrance(2)) }
@@ -441,7 +442,7 @@ private fun LazyListScope.listItems(
             OptionChips(
                 listOf(false, true),
                 state.showArchive,
-                { if (it) "Archivées ($archived)" else "En cours (${state.items.size - archived})" },
+                { if (it) tr("Archivées ({0})", archived) else tr("En cours ({0})", state.items.size - archived) },
                 actions.onShowArchive,
                 Modifier.animateItem(),
             )
@@ -450,7 +451,7 @@ private fun LazyListScope.listItems(
     if (visible.isEmpty()) {
         item(key = "nothing") {
             Hint(
-                if (state.query.isNotBlank()) "Aucune fiche ne correspond à « ${state.query.trim()} »." else "Toutes tes fiches sont archivées.",
+                if (state.query.isNotBlank()) tr("Aucune fiche ne correspond à « {0} ».", state.query.trim()) else tr("Toutes tes fiches sont archivées."),
                 modifier = Modifier.animateItem().padding(horizontal = 8.dp),
             )
         }
@@ -461,7 +462,7 @@ private fun LazyListScope.listItems(
     if (over > 0 && !state.showArchive) {
         item(key = "archive") {
             SideButton(
-                if (over == 1) "Archiver la terminée" else "Archiver les $over terminées",
+                if (over == 1) tr("Archiver la terminée") else tr("Archiver les {0} terminées", over),
                 Icons.Rounded.Archive,
                 Modifier.animateItem().fillMaxWidth(),
                 onClick = actions.onArchiveOver,
@@ -471,9 +472,9 @@ private fun LazyListScope.listItems(
     item(key = "export") {
         Column(Modifier.animateItem(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (state.export == WarrantyExportState.None) {
-                SideButton("Tout exporter (ZIP)", Icons.Rounded.FolderZip, Modifier.fillMaxWidth(), onClick = actions.onExportAll)
+                SideButton(tr("Tout exporter (ZIP)"), Icons.Rounded.FolderZip, Modifier.fillMaxWidth(), onClick = actions.onExportAll)
             } else {
-                ExportCard(state.export, "Tout est dans le ZIP", actions)
+                ExportCard(state.export, tr("Tout est dans le ZIP"), actions)
             }
             Hint(PRIVACY, modifier = Modifier.padding(horizontal = 8.dp))
         }
@@ -481,23 +482,23 @@ private fun LazyListScope.listItems(
 }
 
 private const val SEARCH_FROM = 4
-private const val PRIVACY =
-    "Tes fiches restent sur ce téléphone, sans copie ailleurs. Désinstaller Gulp les efface : exporte-les de temps en temps."
+private val PRIVACY =
+    tr("Tes fiches restent sur ce téléphone, sans copie ailleurs. Désinstaller Gulp les efface : exporte-les de temps en temps.")
 
 @Composable
 private fun EmptyStep(actions: WarrantyActions, modifier: Modifier) {
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         PrintedTicket(slow = true) { SampleTicket() }
         MainButton(
-            "Photographier un ticket",
-            subtitle = "L'encre s'efface, la photo reste",
+            tr("Photographier un ticket"),
+            subtitle = tr("L'encre s'efface, la photo reste"),
             icon = Icons.Rounded.PhotoCamera,
             modifier = Modifier.staggeredEntrance(2, baseDelay = 160),
             onClick = actions.onShoot,
         )
         Row(Modifier.fillMaxWidth().staggeredEntrance(3, baseDelay = 160), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            SideButton("Image ou PDF", Icons.Rounded.PhotoLibrary, Modifier.weight(1f), onClick = actions.onPick)
-            SideButton("Sans photo", Icons.Rounded.Edit, Modifier.weight(1f), onClick = actions.onNew)
+            SideButton(tr("Image ou PDF"), Icons.Rounded.PhotoLibrary, Modifier.weight(1f), onClick = actions.onPick)
+            SideButton(tr("Sans photo"), Icons.Rounded.Edit, Modifier.weight(1f), onClick = actions.onNew)
         }
         Hint(PRIVACY, modifier = Modifier.padding(horizontal = 8.dp))
     }
@@ -532,23 +533,23 @@ private fun CardStep(
         PrintedTicket(slow = justSaved, stow = { stow.value }) { TicketFace(w, today) }
         if (w.photos.isNotEmpty()) PhotoStrip(w.photos, onView, Modifier.staggeredEntrance(1, baseDelay = 200))
         ReminderNote(w, today, alerts, actions, Modifier.staggeredEntrance(2, baseDelay = 200))
-        MainButton("Ranger le ticket", icon = Icons.Rounded.Receipt, modifier = Modifier.staggeredEntrance(3, baseDelay = 200), onClick = close)
+        MainButton(tr("Ranger le ticket"), icon = Icons.Rounded.Receipt, modifier = Modifier.staggeredEntrance(3, baseDelay = 200), onClick = close)
         if (export == WarrantyExportState.None) {
             Row(Modifier.fillMaxWidth().staggeredEntrance(4, baseDelay = 200), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                SideButton("En PDF", Icons.Rounded.PictureAsPdf, Modifier.weight(1f)) { actions.onExportPdf(w.id) }
-                SideButton("En image", Icons.Rounded.Image, Modifier.weight(1f)) { actions.onExportPicture(w.id) }
+                SideButton(tr("En PDF"), Icons.Rounded.PictureAsPdf, Modifier.weight(1f)) { actions.onExportPdf(w.id) }
+                SideButton(tr("En image"), Icons.Rounded.Image, Modifier.weight(1f)) { actions.onExportPicture(w.id) }
             }
         } else {
-            ExportCard(export, "La fiche est prête", actions)
+            ExportCard(export, tr("La fiche est prête"), actions)
         }
         Row(Modifier.fillMaxWidth().staggeredEntrance(5, baseDelay = 200), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            SideButton("Modifier", Icons.Rounded.Edit, Modifier.weight(1f)) { actions.onEdit(w.id) }
-            SideButton("Supprimer", Icons.Rounded.DeleteOutline, Modifier.weight(1f)) { actions.onDelete(w.id) }
+            SideButton(tr("Modifier"), Icons.Rounded.Edit, Modifier.weight(1f)) { actions.onEdit(w.id) }
+            SideButton(tr("Supprimer"), Icons.Rounded.DeleteOutline, Modifier.weight(1f)) { actions.onDelete(w.id) }
         }
         if (w.archived) {
-            SideButton("Remettre dans la liste", Icons.Rounded.Unarchive, Modifier.fillMaxWidth()) { actions.onArchive(w.id, false) }
+            SideButton(tr("Remettre dans la liste"), Icons.Rounded.Unarchive, Modifier.fillMaxWidth()) { actions.onArchive(w.id, false) }
         } else if (WarrantyDates.isOver(w.end, today)) {
-            SideButton("Archiver", Icons.Rounded.Archive, Modifier.fillMaxWidth()) { actions.onArchive(w.id, true) }
+            SideButton(tr("Archiver"), Icons.Rounded.Archive, Modifier.fillMaxWidth()) { actions.onArchive(w.id, true) }
         }
     }
 }
@@ -565,16 +566,16 @@ private fun ReminderNote(w: Warranty, today: LocalDate, alerts: Boolean, actions
     }
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         when {
-            w.reminders == ReminderChoice.NONE -> Hint("Aucun rappel pour cette garantie.", modifier = Modifier.padding(horizontal = 8.dp))
-            next == null -> Hint("Plus de rappel à venir : la fin est toute proche.", modifier = Modifier.padding(horizontal = 8.dp))
-            alerts -> Hint("Prochain rappel le ${WarrantyDates.long(next)}, vers 10 h.", modifier = Modifier.padding(horizontal = 8.dp))
+            w.reminders == ReminderChoice.NONE -> Hint(tr("Aucun rappel pour cette garantie."), modifier = Modifier.padding(horizontal = 8.dp))
+            next == null -> Hint(tr("Plus de rappel à venir : la fin est toute proche."), modifier = Modifier.padding(horizontal = 8.dp))
+            alerts -> Hint(tr("Prochain rappel le {0}, vers 10 h.", WarrantyDates.long(next)), modifier = Modifier.padding(horizontal = 8.dp))
             else -> {
                 Hint(
-                    "Les notifications de Gulp sont coupées : la fiche est gardée, mais aucun rappel ne pourra s'afficher.",
+                    tr("Les notifications de Gulp sont coupées : la fiche est gardée, mais aucun rappel ne pourra s'afficher."),
                     warning = true,
                     modifier = Modifier.padding(horizontal = 8.dp),
                 )
-                SideButton("Autoriser les rappels", Icons.Rounded.NotificationsActive, Modifier.fillMaxWidth(), onClick = actions.onAllowAlerts)
+                SideButton(tr("Autoriser les rappels"), Icons.Rounded.NotificationsActive, Modifier.fillMaxWidth(), onClick = actions.onAllowAlerts)
             }
         }
     }

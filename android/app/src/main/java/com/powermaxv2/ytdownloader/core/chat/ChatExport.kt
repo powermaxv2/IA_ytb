@@ -3,6 +3,7 @@ package com.powermaxv2.ytdownloader.core.chat
 import android.content.Context
 import android.net.Uri
 import com.powermaxv2.ytdownloader.core.files.FileIntake
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -32,18 +33,18 @@ object ChatExport {
     /** Biggest discussion read: 40 Mo of text is several hundred thousand messages. */
     const val MAX_TEXT_BYTES: Long = 40L * 1024 * 1024
 
-    const val NOT_WHATSAPP =
-        "Je n'ai pas reconnu d'export WhatsApp dans ce fichier. Vérifie qu'il s'agit bien du .txt exporté (ou le .zip), avec ou sans médias."
-    const val NO_TXT_IN_ZIP = "Ce .zip ne contient pas de fichier .txt de discussion."
-    const val BAD_ZIP = "Ce .zip est abîmé ou refusé par Android. Dézippe-le et choisis le fichier .txt qu'il contient."
-    const val TOO_BIG = "Discussion trop longue : 40 Mo de texte au maximum."
+    val NOT_WHATSAPP =
+        tr("Je n'ai pas reconnu d'export WhatsApp dans ce fichier. Vérifie qu'il s'agit bien du .txt exporté (ou le .zip), avec ou sans médias.")
+    val NO_TXT_IN_ZIP = tr("Ce .zip ne contient pas de fichier .txt de discussion.")
+    val BAD_ZIP = tr("Ce .zip est abîmé ou refusé par Android. Dézippe-le et choisis le fichier .txt qu'il contient.")
+    val TOO_BIG = tr("Discussion trop longue : 40 Mo de texte au maximum.")
 
     /** Reads and analyses [uri] (content:// only), off the main thread. Never throws except on cancellation. */
     suspend fun load(context: Context, uri: Uri): ChatPhase = withContext(Dispatchers.IO) {
         try {
             val info = FileIntake.describe(context, uri)
             val export = context.contentResolver.openInputStream(uri)?.use { read(it, shrink = ::thumbnail) }
-                ?: throw IOException("Impossible de lire ce fichier.")
+                ?: throw IOException(tr("Impossible de lire ce fichier."))
             analyse(export.text, info.name, export.media, ZoneId.systemDefault())
         } catch (e: CancellationException) {
             throw e
@@ -52,7 +53,7 @@ object ChatExport {
         } catch (e: OutOfMemoryError) {
             ChatPhase.Failed(TOO_BIG)
         } catch (e: Exception) {
-            ChatPhase.Failed(e.message?.takeIf { it.isNotBlank() } ?: "Impossible de lire ce fichier.")
+            ChatPhase.Failed(e.message?.takeIf { it.isNotBlank() } ?: tr("Impossible de lire ce fichier."))
         }
     }
 

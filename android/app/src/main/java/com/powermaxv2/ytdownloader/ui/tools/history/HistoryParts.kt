@@ -1,5 +1,7 @@
 package com.powermaxv2.ytdownloader.ui.tools.history
 
+import com.powermaxv2.ytdownloader.core.i18n.Lang
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.ui.FitText
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
@@ -101,7 +103,6 @@ import com.powermaxv2.ytdownloader.ui.tools.convert.SideButton
 import com.powermaxv2.ytdownloader.ui.tools.convert.toolCard
 import java.text.SimpleDateFormat
 import java.util.Date
-import java.util.Locale
 
 // Pieces of "Le ventre de Gulp": the counter with its milestones, the milestone card, the search field, the rows.
 
@@ -125,19 +126,19 @@ internal fun SavingsBlock(savings: SavingsState, onShareCard: () -> Unit) {
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         if (savings.swallowed == 0L) {
             Text(
-                if (terminal) "0 MO AVALÉ" else "0 Mo avalé",
+                if (terminal) tr("0 MO AVALÉ") else tr("0 Mo avalé"),
                 color = Palette.TextPrimary,
                 fontSize = 26.sp,
                 fontWeight = FontWeight.ExtraBold,
                 fontFamily = LocalTokens.current.display,
             )
-            Caption("Compresse, redimensionne ou fais le ménage : Gulp compte le poids gagné, et il grossit.")
+            Caption(tr("Compresse, redimensionne ou fais le ménage : Gulp compte le poids gagné, et il grossit."))
             return@Column
         }
         Row(verticalAlignment = Alignment.Bottom) {
             CountingBytes(savings.swallowed, accent.start, 34.sp)
             Text(
-                if (terminal) " AVALÉS" else " avalés",
+                if (terminal) tr(" AVALÉS") else tr(" avalés"),
                 color = Palette.TextPrimary,
                 fontSize = 20.sp,
                 fontWeight = FontWeight.ExtraBold,
@@ -147,9 +148,9 @@ internal fun SavingsBlock(savings: SavingsState, onShareCard: () -> Unit) {
         }
         Caption(
             if (savings.freed > 0) {
-                "C'est le poids gagné. ${Fmt.bytes(savings.freed.toDouble())} vraiment libérés par des suppressions."
+                tr("C'est le poids gagné. {0} vraiment libérés par des suppressions.", Fmt.bytes(savings.freed.toDouble()))
             } else {
-                "C'est le poids gagné sur tes copies. La place se libère quand tu supprimes les originaux."
+                tr("C'est le poids gagné sur tes copies. La place se libère quand tu supprimes les originaux.")
             },
         )
         Spacer(Modifier.height(14.dp))
@@ -164,7 +165,7 @@ internal fun SavingsBlock(savings: SavingsState, onShareCard: () -> Unit) {
         )
         if (savings.level > 0 && savings.celebrate == 0) {
             Spacer(Modifier.height(12.dp))
-            SideButton("Partager ma carte ${SavingsFacts.milestoneLabel(savings.level)}", Icons.Rounded.Share, Modifier.fillMaxWidth(), onClick = onShareCard)
+            SideButton(tr("Partager ma carte {0}", SavingsFacts.milestoneLabel(savings.level)), Icons.Rounded.Share, Modifier.fillMaxWidth(), onClick = onShareCard)
         }
     }
 }
@@ -248,7 +249,7 @@ internal fun MilestoneReached(level: Int, onShare: () -> Unit, onClose: () -> Un
                 .padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text(if (terminal) "PALIER PASSÉ" else "Palier passé", color = Palette.TextSecondary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            Text(if (terminal) tr("PALIER PASSÉ") else tr("Palier passé"), color = Palette.TextSecondary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
             Box(contentAlignment = Alignment.Center) {
                 SuccessBurst(play = true, color = accent.start, modifier = Modifier.size(110.dp))
                 Text(
@@ -266,11 +267,11 @@ internal fun MilestoneReached(level: Int, onShare: () -> Unit, onClose: () -> Un
                     },
                 )
             }
-            Text("Gulp a grossi. Montre-le !", color = Palette.TextPrimary, fontSize = 15.sp, textAlign = TextAlign.Center)
+            Text(tr("Gulp a grossi. Montre-le !"), color = Palette.TextPrimary, fontSize = 15.sp, textAlign = TextAlign.Center)
             Spacer(Modifier.height(14.dp))
-            MainButton("Partager la carte", icon = Icons.Rounded.Share, onClick = onShare)
+            MainButton(tr("Partager la carte"), icon = Icons.Rounded.Share, onClick = onShare)
         }
-        RoundIcon(Icons.Rounded.Close, "Fermer", Modifier.align(Alignment.TopEnd), onClose)
+        RoundIcon(Icons.Rounded.Close, tr("Fermer"), Modifier.align(Alignment.TopEnd), onClose)
     }
 }
 
@@ -318,15 +319,15 @@ internal fun HistorySearchField(text: String, onText: (String) -> Unit) {
             keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
             modifier = Modifier
                 .weight(1f)
-                .semantics { contentDescription = "Chercher dans le ventre" },
+                .semantics { contentDescription = tr("Chercher dans le ventre") },
             decorationBox = { inner ->
                 Box(contentAlignment = Alignment.CenterStart) {
-                    if (text.isEmpty()) Text("Un nom, un outil…", color = Palette.TextTertiary, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    if (text.isEmpty()) Text(tr("Un nom, un outil…"), color = Palette.TextTertiary, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     inner()
                 }
             },
         )
-        if (text.isNotEmpty()) RoundIcon(Icons.Rounded.Close, "Effacer la recherche") { onText("") } else Spacer(Modifier.width(14.dp))
+        if (text.isNotEmpty()) RoundIcon(Icons.Rounded.Close, tr("Effacer la recherche")) { onText("") } else Spacer(Modifier.width(14.dp))
     }
 }
 
@@ -354,7 +355,7 @@ internal fun HistoryRow(
             Modifier
                 .fillMaxWidth()
                 .bounceClick(pressedScale = 0.98f, onClick = onToggle)
-                .semantics { stateDescription = if (open) "Déplié" else "Replié" }
+                .semantics { stateDescription = if (open) tr("Déplié") else tr("Replié") }
                 .padding(10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -371,7 +372,7 @@ internal fun HistoryRow(
                     overflow = TextOverflow.Ellipsis,
                 )
                 Spacer(Modifier.height(2.dp))
-                val time = remember(entry.date) { SimpleDateFormat("HH:mm", Locale.FRANCE).format(Date(entry.date)) }
+                val time = remember(entry.date) { SimpleDateFormat("HH:mm", Lang.locale).format(Date(entry.date)) }
                 val from = entry.tool?.let(::toolName)
                 val line = listOfNotNull(time, Fmt.bytes(entry.size.toDouble()), from).joinToString(" · ")
                 Text(
@@ -381,7 +382,7 @@ internal fun HistoryRow(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                if (!exists) Text("Introuvable : supprimé ou déplacé", color = Palette.Danger, fontSize = 12.5.sp, lineHeight = 17.sp)
+                if (!exists) Text(tr("Introuvable : supprimé ou déplacé"), color = Palette.Danger, fontSize = 12.5.sp, lineHeight = 17.sp)
             }
             Icon(
                 Icons.Rounded.ExpandMore,
@@ -400,15 +401,15 @@ internal fun HistoryRow(
             Column(Modifier.padding(start = 10.dp, end = 10.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (exists) {
-                        RowAction(Icons.AutoMirrored.Rounded.OpenInNew, "Ouvrir", Modifier.weight(1f)) { actions.onOpen(entry) }
-                        RowAction(Icons.Rounded.Share, "Partager", Modifier.weight(1f)) { actions.onShare(entry) }
+                        RowAction(Icons.AutoMirrored.Rounded.OpenInNew, tr("Ouvrir"), Modifier.weight(1f)) { actions.onOpen(entry) }
+                        RowAction(Icons.Rounded.Share, tr("Partager"), Modifier.weight(1f)) { actions.onShare(entry) }
                     }
                     if (entry.tool != null && entry.tool != ToolRegistry.HISTORY && ToolRegistry.find(entry.tool) != null) {
-                        RowAction(Icons.Rounded.Refresh, "Refaire", Modifier.weight(1f), "Refaire pareil avec ${toolName(entry.tool)}") {
+                        RowAction(Icons.Rounded.Refresh, tr("Refaire"), Modifier.weight(1f), tr("Refaire pareil avec {0}", toolName(entry.tool))) {
                             actions.onRedo(entry)
                         }
                     }
-                    RowAction(Icons.Rounded.DeleteOutline, "Oublier", Modifier.weight(1f), "Retirer de l'historique") { actions.onForget(entry) }
+                    RowAction(Icons.Rounded.DeleteOutline, tr("Oublier"), Modifier.weight(1f), tr("Retirer de l'historique")) { actions.onForget(entry) }
                 }
                 if (exists) SendTo(remember(entry) { listOf(entry.toSavedFile()) })
             }
@@ -499,7 +500,7 @@ internal fun UndoBar(text: String, onUndo: () -> Unit) {
                 .padding(horizontal = 18.dp),
             contentAlignment = Alignment.Center,
         ) {
-            Text("Annuler", color = if (tokens.isLight) Color(0xFFFFB27A) else LocalAccent.current.start, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+            Text(tr("Annuler"), color = if (tokens.isLight) Color(0xFFFFB27A) else LocalAccent.current.start, fontSize = 14.sp, fontWeight = FontWeight.Bold)
         }
     }
 }

@@ -19,6 +19,7 @@ import com.powermaxv2.ytdownloader.core.files.FileIntake
 import com.powermaxv2.ytdownloader.core.files.FileKind
 import com.powermaxv2.ytdownloader.core.files.FileTooLarge
 import com.powermaxv2.ytdownloader.core.files.WorkDir
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.scan.Quad
 import com.powermaxv2.ytdownloader.core.scan.ScanFilter
 import com.powermaxv2.ytdownloader.core.scan.ScanImages
@@ -134,7 +135,7 @@ class DossierController(private val context: Context, private val scope: Corouti
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _state.update { it.copy(phase = DossierPhase.Edit, notice = "Le brouillon n'a pas pu être relu.") }
+                _state.update { it.copy(phase = DossierPhase.Edit, notice = tr("Le brouillon n'a pas pu être relu.")) }
             } finally {
                 loaded.complete(Unit)
             }
@@ -152,8 +153,8 @@ class DossierController(private val context: Context, private val scope: Corouti
             is StoredDraft.Found -> {
                 val draft = stored.draft
                 val notes = listOfNotNull(
-                    if (stored.lostPages > 0) "${DossierPlan.pagesText(stored.lostPages)} du brouillon : introuvable ou illisible." else null,
-                    if (stored.lostMasks) "Des zones masquées n'ont pas été relues : vérifie l'étape Protéger." else null,
+                    if (stored.lostPages > 0) tr("{0} du brouillon : introuvable ou illisible.", DossierPlan.pagesText(stored.lostPages)) else null,
+                    if (stored.lostMasks) tr("Des zones masquées n'ont pas été relues : vérifie l'étape Protéger.") else null,
                 )
                 store.sweep { draft.pages.map { it.file }.toSet() }
                 _state.update {
@@ -176,17 +177,17 @@ class DossierController(private val context: Context, private val scope: Corouti
         }
         if (pages.isEmpty()) {
             store.wipe()
-            _state.update { it.copy(phase = DossierPhase.Edit, notice = "Le brouillon était abîmé : il a été effacé.") }
+            _state.update { it.copy(phase = DossierPhase.Edit, notice = tr("Le brouillon était abîmé : il a été effacé.")) }
             return
         }
         val empty = DossierPlan.create(DossierKind.OTHER)
-        val piece = DossierPiece(empty.nextId, "Pages retrouvées", watermark = true)
+        val piece = DossierPiece(empty.nextId, tr("Pages retrouvées"), watermark = true)
         val draft = DossierPlan.addPages(empty.copy(pieces = empty.pieces + piece, step = DossierStep.PIECES), piece.id, pages)
         _state.update {
             it.copy(
                 phase = DossierPhase.Resume,
                 draft = draft,
-                notice = "Le brouillon était abîmé. Les pages sont là, mais les zones masquées sont à refaire.",
+                notice = tr("Le brouillon était abîmé. Les pages sont là, mais les zones masquées sont à refaire."),
             )
         }
         refreshThumbs(draft.pages.map { it.id })
@@ -212,7 +213,7 @@ class DossierController(private val context: Context, private val scope: Corouti
                 reading + now.inbox.map { it.file } + now.draft?.pages.orEmpty().map { it.file } + draft.pages.map { it.file }
             }
         } catch (e: IOException) {
-            _state.update { it.copy(notice = "Le brouillon n'a pas pu être enregistré : vérifie l'espace libre.") }
+            _state.update { it.copy(notice = tr("Le brouillon n'a pas pu être enregistré : vérifie l'espace libre.")) }
         }
     }
 
@@ -241,7 +242,7 @@ class DossierController(private val context: Context, private val scope: Corouti
         scope.launch(Dispatchers.IO) {
             val clean = disk.withLock { store.wipe(keep = inbox.map { it.file }.toSet()) }
             _state.update {
-                it.copy(notice = if (clean) "Dossier effacé de ce téléphone." else "Tout n'a pas pu être supprimé : réessaie.")
+                it.copy(notice = if (clean) tr("Dossier effacé de ce téléphone.") else tr("Tout n'a pas pu être supprimé : réessaie."))
             }
         }
     }
@@ -300,9 +301,9 @@ class DossierController(private val context: Context, private val scope: Corouti
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: SecurityException) {
-                    notes += "Android a refusé l'accès à un fichier."
+                    notes += tr("Android a refusé l'accès à un fichier.")
                 } catch (e: Exception) {
-                    notes += e.message ?: "Un fichier n'a pas pu être lu."
+                    notes += e.message ?: tr("Un fichier n'a pas pu être lu.")
                 }
             }
             if (notes.isNotEmpty()) _state.update { it.copy(notice = notes.joinToString("\n")) }
@@ -321,7 +322,7 @@ class DossierController(private val context: Context, private val scope: Corouti
                 loaded.await()
                 work(session.get())
             } catch (e: OutOfMemoryError) {
-                _state.update { it.copy(notice = "Pas assez de mémoire pour ce fichier.") }
+                _state.update { it.copy(notice = tr("Pas assez de mémoire pour ce fichier.")) }
             } finally {
                 count(-1)
             }
@@ -332,18 +333,18 @@ class DossierController(private val context: Context, private val scope: Corouti
         val info = FileIntake.describe(context, uri)
         val head = runCatching { FileIntake.readHead(context, uri) }.getOrDefault(ByteArray(0))
         val kind = FileKind.detect(info.name, info.mime, head)
-        if (kind != FileKind.PDF && kind != FileKind.IMAGE) throw IOException("« ${info.name} » n'est ni une photo ni un PDF.")
+        if (kind != FileKind.PDF && kind != FileKind.IMAGE) throw IOException(tr("« {0} » n'est ni une photo ni un PDF.", info.name))
         val pdf = kind == FileKind.PDF
         val file = store.newFile(pdf)
         inFlight += file.name
         try {
-            val input = context.contentResolver.openInputStream(uri) ?: throw IOException("« ${info.name} » n'a pas pu être lu.")
+            val input = context.contentResolver.openInputStream(uri) ?: throw IOException(tr("« {0} » n'a pas pu être lu.", info.name))
             input.use { from -> file.outputStream().use { to -> FileIntake.copyCapped(from, to, if (pdf) PDF_MAX_BYTES else PHOTO_MAX_BYTES) } }
             return file to probe(file, pdf, info.name, camera = false)
         } catch (e: Throwable) {
             file.delete()
             inFlight -= file.name
-            throw if (e is FileTooLarge) IOException("« ${info.name} » est trop lourd (${if (pdf) "100 Mo" else "40 Mo"} au plus).") else e
+            throw if (e is FileTooLarge) IOException(tr("« {0} » est trop lourd ({1} au plus).", info.name, if (pdf) tr("100 Mo") else tr("40 Mo"))) else e
         }
     }
 
@@ -354,13 +355,13 @@ class DossierController(private val context: Context, private val scope: Corouti
                 val renderer = try {
                     PdfRenderer(fd)
                 } catch (e: SecurityException) {
-                    throw IOException("« $name » est protégé par un mot de passe.")
+                    throw IOException(tr("« {0} » est protégé par un mot de passe.", name))
                 } catch (e: Exception) {
-                    throw IOException("« $name » est illisible ou abîmé.")
+                    throw IOException(tr("« {0} » est illisible ou abîmé.", name))
                 }
                 renderer.use { r ->
                     val count = r.pageCount
-                    if (count == 0) throw IOException("« $name » n'a aucune page.")
+                    if (count == 0) throw IOException(tr("« {0} » n'a aucune page.", name))
                     return (0 until minOf(count, DossierPlan.MAX_PAGES)).map { i ->
                         r.openPage(i).use { p ->
                             DossierPage(0, file.name, true, i, count, p.width.coerceAtLeast(1).toFloat(), p.height.coerceAtLeast(1).toFloat())
@@ -372,7 +373,7 @@ class DossierController(private val context: Context, private val scope: Corouti
         val photo = try {
             Images.decode(file, WORK_SIDE)
         } catch (e: ConversionError) {
-            throw IOException("« $name » est une photo illisible.")
+            throw IOException(tr("« {0} » est une photo illisible.", name))
         }
         try {
             val found = runCatching { ScanImages.detect(photo) }.getOrNull()
@@ -411,14 +412,14 @@ class DossierController(private val context: Context, private val scope: Corouti
         if (after == before) file.delete()
         saveSoon()
         refreshMissing()
-        return if (after - before < pages.size && session.get() == mine) "${DossierPlan.MAX_PAGES} pages au plus : la suite n'est pas prise." else null
+        return if (after - before < pages.size && session.get() == mine) tr("{0} pages au plus : la suite n'est pas prise.", DossierPlan.MAX_PAGES) else null
     }
 
     /** The waiting files go to [pieceId]; null = a new piece. */
     fun fileInbox(pieceId: Long?) {
         _state.update { s ->
             val draft = s.draft ?: return@update s
-            val room = if (pieceId == null) DossierPlan.addPiece(draft, "Autre pièce") else draft
+            val room = if (pieceId == null) DossierPlan.addPiece(draft, tr("Autre pièce")) else draft
             val target = pieceId ?: room.pieces.last().id
             s.copy(draft = DossierPlan.addPages(room, target, s.inbox), inbox = emptyList())
         }
@@ -446,11 +447,11 @@ class DossierController(private val context: Context, private val scope: Corouti
             val file = store.newFile(pdf = false)
             inFlight += file.name
             try {
-                if (!shot.renameTo(file)) throw IOException("La photo n'a pas pu être gardée.")
-                val pages = probe(file, false, "Photo", camera = true)
+                if (!shot.renameTo(file)) throw IOException(tr("La photo n'a pas pu être gardée."))
+                val pages = probe(file, false, tr("Photo"), camera = true)
                 resume()
                 val pieces = _state.value.draft?.pieces.orEmpty()
-                val target = pieces.firstOrNull { it.id == pieceId } ?: pieces.firstOrNull() ?: throw IOException("Choisis d'abord un modèle.")
+                val target = pieces.firstOrNull { it.id == pieceId } ?: pieces.firstOrNull() ?: throw IOException(tr("Choisis d'abord un modèle."))
                 val note = deliver(target.id, file, pages, mine)
                 if (note != null) _state.update { it.copy(notice = note) }
                 _state.value.draft?.pages?.firstOrNull { it.file == file.name }?.let { openCrop(it.id) }
@@ -526,7 +527,7 @@ class DossierController(private val context: Context, private val scope: Corouti
         _state.update { it.copy(phase = DossierPhase.Mask(id), editorImage = null, selectedZone = null, notice = null) }
         editorJob?.cancel()
         editorJob = scope.launch(Dispatchers.Default) {
-            val base = picture { render.plain(page, EDITOR_SIDE) } ?: return@launch _state.update { it.copy(notice = "Cette page n'a pas pu être dessinée.") }
+            val base = picture { render.plain(page, EDITOR_SIDE) } ?: return@launch _state.update { it.copy(notice = tr("Cette page n'a pas pu être dessinée.")) }
             coroutineContext.ensureActive()
             maskBase = base
             redraw(id, base)
@@ -700,7 +701,7 @@ class DossierController(private val context: Context, private val scope: Corouti
         if (busy || s.reading || draft.pages.isEmpty()) return
         val token = makeToken.incrementAndGet()
         val date = Watermark.today()
-        _state.update { it.copy(phase = DossierPhase.Working(0f, "Préparation"), date = date, notice = null) }
+        _state.update { it.copy(phase = DossierPhase.Working(0f, tr("Préparation")), date = date, notice = null) }
         makeJob = scope.launch(Dispatchers.IO) {
             var dir: File? = null
             try {
@@ -710,7 +711,7 @@ class DossierController(private val context: Context, private val scope: Corouti
                     show(token) { if (it is DossierPhase.Working) DossierPhase.Working(progress, text) else it }
                 }
                 coroutineContext.ensureActive()
-                show(token) { DossierPhase.Working(1f, "Enregistrement") }
+                show(token) { DossierPhase.Working(1f, tr("Enregistrement")) }
                 val saved = MediaExporter.export(context, made.file, ToolRegistry.DOSSIER)
                 show(token) { DossierPhase.Done(saved, made.pages, made.verdict, made.redrawn) }
             } catch (e: CancellationException) {
@@ -718,11 +719,11 @@ class DossierController(private val context: Context, private val scope: Corouti
             } catch (e: ConversionError) {
                 fail(token, e.message ?: GENERIC, e.debug)
             } catch (e: SecurityException) {
-                fail(token, "Android a refusé l'enregistrement : autorise le stockage et réessaie.", e.toString())
+                fail(token, tr("Android a refusé l'enregistrement : autorise le stockage et réessaie."), e.toString())
             } catch (e: IOException) {
-                fail(token, "Lecture ou écriture impossible : vérifie l'espace libre et réessaie.", e.toString())
+                fail(token, tr("Lecture ou écriture impossible : vérifie l'espace libre et réessaie."), e.toString())
             } catch (e: OutOfMemoryError) {
-                fail(token, "Pas assez de mémoire : ferme d'autres apps ou choisis une limite de poids.", e.toString())
+                fail(token, tr("Pas assez de mémoire : ferme d'autres apps ou choisis une limite de poids."), e.toString())
             } catch (e: Throwable) {
                 fail(token, GENERIC, e.toString())
             } finally {
@@ -757,6 +758,6 @@ class DossierController(private val context: Context, private val scope: Corouti
         const val SAVE_DELAY_MS = 400L
         const val STAMP_DELAY_MS = 450L
         const val PREVIEW_DELAY_MS = 60L
-        const val GENERIC = "Le PDF n'a pas pu être créé."
+        val GENERIC = tr("Le PDF n'a pas pu être créé.")
     }
 }

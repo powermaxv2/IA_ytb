@@ -1,5 +1,6 @@
 package com.powermaxv2.ytdownloader.ui.skin.paper
 
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.ui.FitText
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.unit.IntOffset
@@ -275,7 +276,7 @@ fun PaperBackground(modifier: Modifier = Modifier) {
 /** Short tab names: the title is set very large. */
 private fun paperTitle(platform: Platform) = when (platform) {
     Platform.INSTAGRAM -> "Instagram"
-    Platform.OTHER -> "Autres"
+    Platform.OTHER -> tr("Autres")
     else -> "YouTube"
 }
 
@@ -362,7 +363,7 @@ fun PaperHeader(platform: Platform, engineState: EngineState, onSettings: () -> 
                 .paperCard(RoundedCornerShape(18.dp)),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(Icons.Rounded.Tune, contentDescription = "Réglages", tint = Palette.TextPrimary, modifier = Modifier.size(24.dp))
+            Icon(Icons.Rounded.Tune, contentDescription = tr("Réglages"), tint = Palette.TextPrimary, modifier = Modifier.size(24.dp))
         }
     }
 }
@@ -372,8 +373,8 @@ fun PaperHeader(platform: Platform, engineState: EngineState, onSettings: () -> 
 private val paperTabs = listOf(
     Tab.YOUTUBE to "YouTube",
     Tab.INSTAGRAM to "Instagram",
-    Tab.OTHER to "Autres",
-    Tab.DOWNLOADS to "Fichiers",
+    Tab.OTHER to tr("Autres"),
+    Tab.DOWNLOADS to tr("Fichiers"),
 )
 
 /** Gulp's drop (a small rounded play triangle pointing down), centred on [center], [side] wide. */
@@ -604,7 +605,7 @@ fun PaperLinkCard(
                         .background(Palette.Surface),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(Icons.Rounded.Close, contentDescription = "Effacer", tint = Palette.TextPrimary, modifier = Modifier.size(17.dp))
+                    Icon(Icons.Rounded.Close, contentDescription = tr("Effacer"), tint = Palette.TextPrimary, modifier = Modifier.size(17.dp))
                 }
             }
         }
@@ -614,12 +615,12 @@ fun PaperLinkCard(
             label = "paperLinkAction",
         ) { empty ->
             if (empty) {
-                PaperButton("Coller le lien", Modifier.fillMaxWidth(), icon = Icons.Rounded.ContentPaste, enabled = enabled, onClick = paste)
+                PaperButton(tr("Coller le lien"), Modifier.fillMaxWidth(), icon = Icons.Rounded.ContentPaste, enabled = enabled, onClick = paste)
             } else {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    PaperInkButton(Icons.Rounded.ContentPaste, "Coller", onClick = paste)
+                    PaperInkButton(Icons.Rounded.ContentPaste, tr("Coller"), onClick = paste)
                     PaperButton(
-                        "Analyser",
+                        tr("Analyser"),
                         Modifier.weight(1f),
                         icon = Icons.Rounded.Search,
                         enabled = enabled,
@@ -651,7 +652,7 @@ fun PaperGuide(platform: Platform) {
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    "Comment faire",
+                    tr("Comment faire"),
                     color = Palette.TextPrimary,
                     fontSize = 20.sp,
                     fontWeight = FontWeight.ExtraBold,

@@ -1,6 +1,8 @@
 package com.powermaxv2.ytdownloader.core.warranty
 
 import com.powermaxv2.ytdownloader.core.convert.Csv
+import com.powermaxv2.ytdownloader.core.i18n.Lang
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import java.text.Normalizer
 import java.time.LocalDate
 import java.time.LocalTime
@@ -14,10 +16,10 @@ import java.time.temporal.ChronoUnit
 
 /** When the user wants to hear about the end of a warranty: days before it. */
 enum class ReminderChoice(val key: String, val leads: List<Int>, val label: String) {
-    BOTH("both", listOf(30, 7), "30 j et 7 j avant"),
-    MONTH("month", listOf(30), "30 jours avant"),
-    WEEK("week", listOf(7), "7 jours avant"),
-    NONE("none", emptyList(), "Aucun"),
+    BOTH("both", listOf(30, 7), tr("30 j et 7 j avant")),
+    MONTH("month", listOf(30), tr("30 jours avant")),
+    WEEK("week", listOf(7), tr("7 jours avant")),
+    NONE("none", emptyList(), tr("Aucun")),
     ;
 
     companion object {
@@ -67,11 +69,11 @@ object WarrantyDates {
     fun remaining(end: LocalDate, today: LocalDate): String {
         val days = daysLeft(end, today)
         return when {
-            days < 0 -> "terminée"
-            days == 0L -> "finit aujourd'hui"
-            days == 1L -> "finit demain"
-            days < MONTHS_FROM_DAYS -> "finit dans $days jours"
-            else -> "encore " + duration(Period.between(today, end).toTotalMonths().toInt())
+            days < 0 -> tr("terminée")
+            days == 0L -> tr("finit aujourd'hui")
+            days == 1L -> tr("finit demain")
+            days < MONTHS_FROM_DAYS -> tr("finit dans {0} jours", days)
+            else -> tr("encore {0}", duration(Period.between(today, end).toTotalMonths().toInt()))
         }
     }
 
@@ -80,10 +82,10 @@ object WarrantyDates {
         val days = daysLeft(end, today)
         val months = if (days >= 0) Period.between(today, end).toTotalMonths().toInt() else 0
         return when {
-            days < 0 -> "0" to "fini"
-            days < MONTHS_FROM_DAYS -> "$days" to if (days > 1) "jours" else "jour"
-            months < 24 -> "$months" to "mois"
-            else -> "${months / 12}" to "ans"
+            days < 0 -> "0" to tr("fini")
+            days < MONTHS_FROM_DAYS -> "$days" to if (days > 1) tr("jours") else tr("jour")
+            months < 24 -> "$months" to tr("mois")
+            else -> "${months / 12}" to tr("ans")
         }
     }
 
@@ -91,17 +93,17 @@ object WarrantyDates {
     fun duration(months: Int): String {
         val y = months / 12
         val m = months % 12
-        val years = if (y == 1) "1 an" else "$y ans"
+        val years = if (y == 1) tr("1 an") else tr("{0} ans", y)
         return when {
-            y == 0 -> "$m mois"
+            y == 0 -> tr("{0} mois", m)
             m == 0 -> years
-            else -> "$years et $m mois"
+            else -> tr("{0} et {1} mois", years, m)
         }
     }
 
     /** "1er mars 2027". */
     fun long(date: LocalDate): String =
-        "${if (date.dayOfMonth == 1) "1er" else "${date.dayOfMonth}"} ${MONTHS[date.monthValue - 1]} ${date.year}"
+        "${if (date.dayOfMonth == 1) tr("1er") else "${date.dayOfMonth}"} ${MONTHS[date.monthValue - 1]} ${date.year}"
 
     /** The Material date picker speaks in UTC midnights, whatever the phone's zone. */
     fun toPicker(date: LocalDate): Long = date.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
@@ -112,7 +114,7 @@ object WarrantyDates {
     private const val MONTHS_FROM_DAYS = 62
 
     private val MONTHS = listOf(
-        "janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre",
+        tr("janvier"), tr("février"), tr("mars"), tr("avril"), tr("mai"), tr("juin"), tr("juillet"), tr("août"), tr("septembre"), tr("octobre"), tr("novembre"), tr("décembre"),
     )
 }
 
@@ -166,14 +168,14 @@ object Price {
     fun field(cents: Long, group: String = ""): String {
         val whole = (cents / 100).toString().reversed().chunked(3).joinToString(group.reversed()).reversed()
         val rest = (cents % 100).toInt()
-        return if (rest == 0) whole else "$whole,${rest.toString().padStart(2, '0')}"
+        return if (rest == 0) whole else "$whole${Lang.decimal}${rest.toString().padStart(2, '0')}"
     }
 }
 
 /** The table of the "Tout exporter" archive: ";" and a byte order mark, what a French spreadsheet opens as is. */
 object WarrantyCsv {
     private val HEADER = listOf(
-        "Objet", "Magasin", "Date d'achat", "Garantie (mois)", "Fin de garantie", "Prix (€)", "Note", "Rappels", "Archivé", "Photos",
+        tr("Objet"), tr("Magasin"), tr("Date d'achat"), tr("Garantie (mois)"), tr("Fin de garantie"), tr("Prix (€)"), tr("Note"), tr("Rappels"), tr("Archivé"), tr("Photos"),
     )
 
     /** [photos] gives the names the pictures have in the archive. */
@@ -189,7 +191,7 @@ object WarrantyCsv {
                     w.priceCents?.let { Price.field(it) }.orEmpty(),
                     guard(w.note),
                     w.reminders.label,
-                    if (w.archived) "oui" else "non",
+                    if (w.archived) tr("oui") else tr("non"),
                     guard(photos(w).joinToString(", ")),
                 )
             },

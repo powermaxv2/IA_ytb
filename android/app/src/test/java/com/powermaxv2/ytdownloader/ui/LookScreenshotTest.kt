@@ -101,7 +101,10 @@ class LookScreenshotTest {
     private fun tool(look: Look) = shot(look, "${look.name.lowercase()}_tool") { SampleTool() }
 
     private fun settings(settings: Settings, name: String) = shot(settings.look, name) {
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) { SettingsInterfaceSection(settings) {} }
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            SettingsInterfaceSection(settings) {}
+            SettingsLanguageSection(null) {}
+        }
     }
 
     @Composable

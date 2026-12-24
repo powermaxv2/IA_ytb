@@ -11,6 +11,7 @@ import com.powermaxv2.ytdownloader.core.files.FileKind
 import com.powermaxv2.ytdownloader.core.files.FileTooLarge
 import com.powermaxv2.ytdownloader.core.files.SafeNames
 import com.powermaxv2.ytdownloader.core.files.WorkDir
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.preview.PdfPages
 import com.powermaxv2.ytdownloader.core.preview.PdfUnreadable
 import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
@@ -153,12 +154,12 @@ class SignController(private val context: Context, private val scope: CoroutineS
             try {
                 val info = FileIntake.describe(context, uri)
                 val head = runCatching { FileIntake.readHead(context, uri) }.getOrDefault(ByteArray(0))
-                if (FileKind.detect(info.name, info.mime, head) != FileKind.PDF) throw IOException("« ${info.name} » n'est pas un PDF.")
+                if (FileKind.detect(info.name, info.mime, head) != FileKind.PDF) throw IOException(tr("« {0} » n'est pas un PDF.", info.name))
                 folder = WorkDir.create(context)
                 val work = try {
                     FileIntake.copyToWork(context, uri, PDF_MAX_BYTES, folder)
                 } catch (e: FileTooLarge) {
-                    throw IOException("Ce PDF est trop gros (200 Mo au plus).")
+                    throw IOException(tr("Ce PDF est trop gros (200 Mo au plus)."))
                 }
                 val pages = PdfPages.open(context, uri)
                 if (generation.get() != token) {
@@ -168,7 +169,7 @@ class SignController(private val context: Context, private val scope: CoroutineS
                 }
                 if (pages.pageCount == 0) {
                     pages.close()
-                    throw IOException("Ce PDF n'a aucune page.")
+                    throw IOException(tr("Ce PDF n'a aucune page."))
                 }
                 pdf = pages
                 dir = folder
@@ -193,7 +194,7 @@ class SignController(private val context: Context, private val scope: CoroutineS
                     val message = when (e) {
                         is PdfUnreadable, is IOException -> e.message
                         else -> null
-                    } ?: "Ce PDF n'a pas pu être ouvert."
+                    } ?: tr("Ce PDF n'a pas pu être ouvert.")
                     _state.update { it.copy(phase = SignPhase.Failed(message, e.toString()), doc = null) }
                 }
             }
@@ -245,8 +246,8 @@ class SignController(private val context: Context, private val scope: CoroutineS
         job = scope.launch(Dispatchers.IO) {
             val outDir = WorkDir.create(context)
             try {
-                val signature = store.load() ?: throw ConversionError("La signature enregistrée est introuvable : dessinez-la à nouveau.")
-                val out = File(outDir, SafeNames.withExtension(SafeNames.baseOf(doc.name) + " signé", "pdf"))
+                val signature = store.load() ?: throw ConversionError(tr("La signature enregistrée est introuvable : dessinez-la à nouveau."))
+                val out = File(outDir, SafeNames.withExtension(SafeNames.baseOf(doc.name) + tr(" signé"), "pdf"))
                 try {
                     SignWriter.write(doc.work, out, s.page, box, signature, s.stamp, LocalDate.now()) { done, total ->
                         if (generation.get() == token) _state.update { it.copy(phase = SignPhase.Working(done, total)) }
@@ -260,11 +261,11 @@ class SignController(private val context: Context, private val scope: CoroutineS
             } catch (e: CancellationException) {
                 throw e
             } catch (e: ConversionError) {
-                fail(token, e.message ?: "Le PDF n'a pas pu être signé.", e.debug)
+                fail(token, e.message ?: tr("Le PDF n'a pas pu être signé."), e.debug)
             } catch (e: OutOfMemoryError) {
-                fail(token, "Ce PDF est trop lourd pour la mémoire du téléphone.", e.toString())
+                fail(token, tr("Ce PDF est trop lourd pour la mémoire du téléphone."), e.toString())
             } catch (e: Exception) {
-                fail(token, "Le PDF n'a pas pu être signé.", e.toString())
+                fail(token, tr("Le PDF n'a pas pu être signé."), e.toString())
             } finally {
                 withContext(NonCancellable) { WorkDir.delete(context, outDir) }
             }

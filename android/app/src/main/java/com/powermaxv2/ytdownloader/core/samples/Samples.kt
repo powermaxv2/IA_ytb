@@ -10,6 +10,7 @@ import android.graphics.Shader
 import android.net.Uri
 import androidx.core.content.FileProvider
 import com.powermaxv2.ytdownloader.core.files.WorkDir
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import java.io.File
 import kotlin.math.sin
 
@@ -30,7 +31,7 @@ object Samples {
     fun photos(context: Context, count: Int): List<Uri> {
         val dir = WorkDir.create(context)
         return List(count) { i ->
-            val file = File(dir, "Exemple ${i + 1}.jpg")
+            val file = File(dir, tr("Exemple {0}.jpg", i + 1))
             val bitmap = paint(i)
             file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.JPEG, 90, it) }
             bitmap.recycle()

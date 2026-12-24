@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.powermaxv2.ytdownloader.core.SavedFile
 import com.powermaxv2.ytdownloader.core.Skin
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.ui.AnimatedCheck
 import com.powermaxv2.ytdownloader.ui.LocalAccent
 import com.powermaxv2.ytdownloader.ui.MainViewModel
@@ -79,7 +80,7 @@ internal fun ToolErrorCard(message: String, debug: String? = null, title: String
         debug?.takeIf { it.isNotBlank() }?.let { log ->
             Spacer(Modifier.height(10.dp))
             Text(
-                if (details) "Masquer les détails" else "Détails",
+                if (details) tr("Masquer les détails") else tr("Détails"),
                 color = LocalAccent.current.start,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -136,8 +137,8 @@ internal fun openSavedFile(context: Context, file: SavedFile, vm: MainViewModel)
     val intent = Intent(Intent.ACTION_VIEW)
         .setDataAndType(file.uri, file.mime)
         .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-    runCatching { context.startActivity(Intent.createChooser(intent, "Ouvrir avec")) }
-        .onFailure { vm.toast("Aucune app ne peut ouvrir ce fichier", success = false) }
+    runCatching { context.startActivity(Intent.createChooser(intent, tr("Ouvrir avec"))) }
+        .onFailure { vm.toast(tr("Aucune app ne peut ouvrir ce fichier"), success = false) }
 }
 
 /** Shares [files] (one or several). */
@@ -154,6 +155,6 @@ internal fun shareSavedFiles(context: Context, files: List<SavedFile>, vm: MainV
             .putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList<Uri>(files.map { it.uri }))
     }
     intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-    runCatching { context.startActivity(Intent.createChooser(intent, "Partager")) }
-        .onFailure { vm.toast("Partage impossible", success = false) }
+    runCatching { context.startActivity(Intent.createChooser(intent, tr("Partager"))) }
+        .onFailure { vm.toast(tr("Partage impossible"), success = false) }
 }

@@ -4,6 +4,7 @@ import android.content.Context
 import com.powermaxv2.ytdownloader.core.engine.EngineMissing
 import com.powermaxv2.ytdownloader.core.engine.EnginePack
 import com.powermaxv2.ytdownloader.core.engine.EnginePacks
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.yausername.youtubedl_android.YoutubeDL
 import com.yausername.youtubedl_android.YoutubeDLException
 import com.yausername.youtubedl_android.YoutubeDLRequest
@@ -114,7 +115,7 @@ class Engine(
             file.parentFile?.deleteRecursively()
             prefs.ytdlpHash = null
             _integrityAlert.value =
-                "yt-dlp avait été modifié : il a été supprimé et remplacé par la version d'origine de l'app."
+                tr("yt-dlp avait été modifié : il a été supprimé et remplacé par la version d'origine de l'app.")
         }
     }
 
@@ -128,7 +129,7 @@ class Engine(
         startPython()
         val state = _state.value
         if (state is EngineState.Failed) {
-            throw DownloadError("Le moteur de téléchargement n'a pas pu démarrer : ${state.message}")
+            throw DownloadError(tr("Le moteur de téléchargement n'a pas pu démarrer : {0}", state.message))
         }
     }
 
@@ -182,7 +183,7 @@ class Engine(
     suspend fun update(): UpdateResult {
         awaitReady(PYTHON)
         gate.withLock {
-            if (activeRuns > 0) throw DownloadError("Attendez la fin des téléchargements en cours.")
+            if (activeRuns > 0) throw DownloadError(tr("Attendez la fin des téléchargements en cours."))
             _updating.value = true
         }
         val result = try {
@@ -214,18 +215,18 @@ class Engine(
             }
         }
         val binary = binaryUrl?.takeIf { it.startsWith(DOWNLOAD_PREFIX) }
-            ?: throw IOException("Fichier yt-dlp introuvable dans la dernière version.")
+            ?: throw IOException(tr("Fichier yt-dlp introuvable dans la dernière version."))
         val sums = sumsUrl?.takeIf { it.startsWith(DOWNLOAD_PREFIX) }
-            ?: throw IOException("Empreintes SHA-256 introuvables : mise à jour refusée.")
+            ?: throw IOException(tr("Empreintes SHA-256 introuvables : mise à jour refusée."))
 
         val expected = Http.getText(sums).lineSequence()
             .map { it.trim().split(Regex("\\s+")) }
             .firstOrNull { it.size >= 2 && it[1].removePrefix("*") == "yt-dlp" }
             ?.get(0)?.lowercase()
-            ?: throw IOException("Empreinte de yt-dlp absente : mise à jour refusée.")
+            ?: throw IOException(tr("Empreinte de yt-dlp absente : mise à jour refusée."))
 
         val target = ytdlpFile
-        val dir = target.parentFile ?: throw IOException("Dossier yt-dlp invalide")
+        val dir = target.parentFile ?: throw IOException(tr("Dossier yt-dlp invalide"))
         dir.mkdirs()
         val part = File(dir, "yt-dlp.part")
         val actual = try {
@@ -236,13 +237,13 @@ class Engine(
         }
         if (actual != expected) {
             part.delete()
-            throw SecurityException("Empreinte SHA-256 incorrecte : le fichier téléchargé a été refusé.")
+            throw SecurityException(tr("Empreinte SHA-256 incorrecte : le fichier téléchargé a été refusé."))
         }
         if (!part.renameTo(target)) {
             target.delete()
             if (!part.renameTo(target)) {
                 part.delete()
-                throw IOException("Impossible d'installer la nouvelle version de yt-dlp.")
+                throw IOException(tr("Impossible d'installer la nouvelle version de yt-dlp."))
             }
         }
         prefs.ytdlpHash = actual

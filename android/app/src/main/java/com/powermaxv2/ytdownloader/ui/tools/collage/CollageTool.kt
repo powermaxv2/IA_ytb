@@ -60,6 +60,7 @@ import com.powermaxv2.ytdownloader.core.collage.CollageOptions
 import com.powermaxv2.ytdownloader.core.collage.CollagePhase
 import com.powermaxv2.ytdownloader.core.collage.CollageSpacing
 import com.powermaxv2.ytdownloader.core.collage.CollageUiState
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.ui.MainViewModel
 import com.powermaxv2.ytdownloader.ui.Palette
 import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
@@ -80,9 +81,9 @@ import com.powermaxv2.ytdownloader.ui.tools.convert.toolCard
 import com.powermaxv2.ytdownloader.ui.tools.openSavedFile
 import com.powermaxv2.ytdownloader.ui.tools.shareSavedFiles
 
-const val COLLAGE_TITLE = "Collage photos"
+val COLLAGE_TITLE = tr("Collage photos")
 const val COLLAGE_COMMAND = "collage"
-const val COLLAGE_SUBTITLE = "Plusieurs photos en une seule : grille, une grande, bande ou pêle-mêle."
+val COLLAGE_SUBTITLE = tr("Plusieurs photos en une seule : grille, une grande, bande ou pêle-mêle.")
 
 /** What the screen can ask for; every callback defaults to nothing (screenshot tests). */
 data class CollageActions(
@@ -114,24 +115,24 @@ fun CollageTool(vm: MainViewModel) {
     // "Envoyer vers" from another tool.
     LaunchedEffect(vm.pendingFile) {
         val uris = vm.consumePendingFiles(ToolRegistry.COLLAGE).ifEmpty { return@LaunchedEffect }
-        if (!controller.pick(uris)) vm.toast("Un collage est en cours : attendez-le.", success = false)
+        if (!controller.pick(uris)) vm.toast(tr("Un collage est en cours : attendez-le."), success = false)
     }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
-        if (uris.isNotEmpty() && !controller.pick(uris)) vm.toast("Un collage est en cours.", success = false)
+        if (uris.isNotEmpty() && !controller.pick(uris)) vm.toast(tr("Un collage est en cours."), success = false)
     }
     val adder = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
-        if (uris.isNotEmpty() && !controller.pick(uris, add = true)) vm.toast("Un collage est en cours.", success = false)
+        if (uris.isNotEmpty() && !controller.pick(uris, add = true)) vm.toast(tr("Un collage est en cours."), success = false)
     }
     fun launch(block: () -> Unit) {
         try {
             block()
         } catch (e: ActivityNotFoundException) {
-            vm.toast("Aucun sélecteur de fichiers sur ce téléphone.", success = false)
+            vm.toast(tr("Aucun sélecteur de fichiers sur ce téléphone."), success = false)
         }
     }
     // Android 9 and older: saving to Pictures needs the storage permission.
     val storage = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) controller.save() else vm.toast("Gulp a besoin de l'accès au stockage pour enregistrer le collage.", success = false)
+        if (granted) controller.save() else vm.toast(tr("Gulp a besoin de l'accès au stockage pour enregistrer le collage."), success = false)
     }
 
     val actions = CollageActions(
@@ -185,16 +186,16 @@ fun ColumnScope.CollageContent(state: CollageUiState, actions: CollageActions) {
                 is CollagePhase.Reading -> ReadingStep(phase.count)
                 is CollagePhase.Unsupported -> {
                     ToolErrorCard(phase.message)
-                    SideButton("Choisir d'autres photos", Icons.Rounded.AddPhotoAlternate, Modifier.fillMaxWidth(), onClick = actions.onChoose)
+                    SideButton(tr("Choisir d'autres photos"), Icons.Rounded.AddPhotoAlternate, Modifier.fillMaxWidth(), onClick = actions.onChoose)
                 }
                 CollagePhase.Ready, CollagePhase.Saving -> ReadyStep(current, actions)
                 is CollagePhase.Done -> DoneStep(current, phase, actions)
                 is CollagePhase.Failed -> {
-                    ToolErrorCard(phase.message, phase.debug, title = "Le collage n'a pas été enregistré")
-                    MainButton("Réessayer", icon = Icons.Rounded.Refresh, onClick = actions.onSave)
+                    ToolErrorCard(phase.message, phase.debug, title = tr("Le collage n'a pas été enregistré"))
+                    MainButton(tr("Réessayer"), icon = Icons.Rounded.Refresh, onClick = actions.onSave)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        SideButton("Réglages", Icons.Rounded.Tune, Modifier.weight(1f), onClick = actions.onBack)
-                        SideButton("Recommencer", Icons.Rounded.AddPhotoAlternate, Modifier.weight(1f), onClick = actions.onReset)
+                        SideButton(tr("Réglages"), Icons.Rounded.Tune, Modifier.weight(1f), onClick = actions.onBack)
+                        SideButton(tr("Recommencer"), Icons.Rounded.AddPhotoAlternate, Modifier.weight(1f), onClick = actions.onReset)
                     }
                 }
             }
@@ -207,8 +208,8 @@ fun ColumnScope.CollageContent(state: CollageUiState, actions: CollageActions) {
 @Composable
 private fun IdleStep(actions: CollageActions) {
     FileDropZone(
-        title = "Choisir des photos",
-        hint = "De ${Collage.MIN_PHOTOS} à ${Collage.MAX_PHOTOS} photos, dans l'ordre que tu veux",
+        title = tr("Choisir des photos"),
+        hint = tr("De {0} à {1} photos, dans l'ordre que tu veux", Collage.MIN_PHOTOS, Collage.MAX_PHOTOS),
         icon = Icons.Rounded.Dashboard,
         onClick = actions.onChoose,
     )
@@ -219,19 +220,19 @@ private fun IdleStep(actions: CollageActions) {
             .toolCard()
             .padding(16.dp),
     ) {
-        BlockLabel("Quatre façons de les assembler")
+        BlockLabel(tr("Quatre façons de les assembler"))
         Spacer(Modifier.height(14.dp))
         CollageDemo()
         Spacer(Modifier.height(12.dp))
         Text(
-            terminalize("Choisis la forme (carré, story, 16:9), l'espace entre les photos et le fond. Touche deux photos pour les échanger."),
+            terminalize(tr("Choisis la forme (carré, story, 16:9), l'espace entre les photos et le fond. Touche deux photos pour les échanger.")),
             color = Palette.TextSecondary,
             fontSize = 13.sp,
             lineHeight = 18.sp,
         )
     }
     Hint(
-        "Tout se passe sur le téléphone, hors ligne. Les photos d'origine ne sont pas modifiées.",
+        tr("Tout se passe sur le téléphone, hors ligne. Les photos d'origine ne sont pas modifiées."),
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 8.dp),
@@ -252,7 +253,7 @@ private fun ReadingStep(count: Int) {
             CollageDemo()
             Spacer(Modifier.height(12.dp))
             Text(
-                terminalize(if (count == 1) "Lecture de la photo…" else "Lecture des $count photos…"),
+                terminalize(if (count == 1) tr("Lecture de la photo…") else tr("Lecture des {0} photos…", count)),
                 color = Palette.TextSecondary,
                 fontSize = 13.sp,
             )
@@ -289,13 +290,13 @@ private fun ReadyStep(state: CollageUiState, actions: CollageActions) {
         ) { selected ->
             if (selected != null && selected in state.photos.indices) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SideButton("Avant", Icons.AutoMirrored.Rounded.ArrowBack, Modifier.weight(1f)) { actions.onShift(selected, -1) }
-                    SideButton("Après", Icons.AutoMirrored.Rounded.ArrowForward, Modifier.weight(1f)) { actions.onShift(selected, 1) }
-                    SideButton("Retirer", Icons.Rounded.Close, Modifier.weight(1f)) { actions.onRemove(selected) }
+                    SideButton(tr("Avant"), Icons.AutoMirrored.Rounded.ArrowBack, Modifier.weight(1f)) { actions.onShift(selected, -1) }
+                    SideButton(tr("Après"), Icons.AutoMirrored.Rounded.ArrowForward, Modifier.weight(1f)) { actions.onShift(selected, 1) }
+                    SideButton(tr("Retirer"), Icons.Rounded.Close, Modifier.weight(1f)) { actions.onRemove(selected) }
                 }
             } else {
                 Text(
-                    terminalize("Touche une photo, puis une autre, pour les échanger."),
+                    terminalize(tr("Touche une photo, puis une autre, pour les échanger.")),
                     color = Palette.TextTertiary,
                     fontSize = 12.5.sp,
                     modifier = Modifier.fillMaxWidth(),
@@ -307,8 +308,8 @@ private fun ReadyStep(state: CollageUiState, actions: CollageActions) {
         }
     }
     Row(Modifier.fillMaxWidth().staggeredEntrance(1, baseDelay = 60), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        SideButton("Mélanger", Icons.Rounded.Shuffle, Modifier.weight(1f), onClick = actions.onShuffle)
-        if (state.canAdd) SideButton("Ajouter", Icons.Rounded.AddPhotoAlternate, Modifier.weight(1f), onClick = actions.onAdd)
+        SideButton(tr("Mélanger"), Icons.Rounded.Shuffle, Modifier.weight(1f), onClick = actions.onShuffle)
+        if (state.canAdd) SideButton(tr("Ajouter"), Icons.Rounded.AddPhotoAlternate, Modifier.weight(1f), onClick = actions.onAdd)
     }
     Column(
         Modifier
@@ -317,41 +318,41 @@ private fun ReadyStep(state: CollageUiState, actions: CollageActions) {
             .toolCard()
             .padding(16.dp),
     ) {
-        BlockLabel("Disposition")
+        BlockLabel(tr("Disposition"))
         Spacer(Modifier.height(10.dp))
         LayoutTiles(count, options) { actions.onOptions(options.copy(layout = it)) }
         Spacer(Modifier.height(16.dp))
-        BlockLabel("Forme")
+        BlockLabel(tr("Forme"))
         Spacer(Modifier.height(8.dp))
         OptionChips(CollageFormat.entries, options.format, { it.label }, { actions.onOptions(options.copy(format = it)) })
         if (options.layout != CollageLayout.SCATTER) {
             Spacer(Modifier.height(16.dp))
-            BlockLabel("Espace")
+            BlockLabel(tr("Espace"))
             Spacer(Modifier.height(8.dp))
             OptionChips(CollageSpacing.entries, options.spacing, { it.label }, { actions.onOptions(options.copy(spacing = it)) })
             Spacer(Modifier.height(16.dp))
-            BlockLabel("Coins")
+            BlockLabel(tr("Coins"))
             Spacer(Modifier.height(8.dp))
-            OptionChips(listOf(false, true), options.rounded, { if (it) "Arrondis" else "Droits" }, { actions.onOptions(options.copy(rounded = it)) })
+            OptionChips(listOf(false, true), options.rounded, { if (it) tr("Arrondis") else tr("Droits") }, { actions.onOptions(options.copy(rounded = it)) })
         }
         Spacer(Modifier.height(16.dp))
-        BlockLabel("Fond")
+        BlockLabel(tr("Fond"))
         Spacer(Modifier.height(10.dp))
         BackgroundSwatches(state.photos, options.background) { actions.onOptions(options.copy(background = it)) }
     }
     MainButton(
         when {
-            saving -> "Enregistrement…"
-            !state.enough -> "Ajoute au moins ${Collage.MIN_PHOTOS} photos"
-            else -> "Enregistrer le collage"
+            saving -> tr("Enregistrement…")
+            !state.enough -> tr("Ajoute au moins {0} photos", Collage.MIN_PHOTOS)
+            else -> tr("Enregistrer le collage")
         },
-        subtitle = "$count photos · ${Collage.sizeLabel(options.format)}, en JPG",
+        subtitle = tr("{0} photos · {1}, en JPG", count, Collage.sizeLabel(options.format)),
         icon = Icons.Rounded.Download,
         enabled = !saving && state.enough,
         modifier = Modifier.staggeredEntrance(3, baseDelay = 120),
         onClick = actions.onSave,
     )
-    SideButton("Autres photos", Icons.Rounded.Dashboard, Modifier.fillMaxWidth().staggeredEntrance(4, baseDelay = 120), onClick = actions.onReset)
+    SideButton(tr("Autres photos"), Icons.Rounded.Dashboard, Modifier.fillMaxWidth().staggeredEntrance(4, baseDelay = 120), onClick = actions.onReset)
 }
 
 @Composable
@@ -363,7 +364,7 @@ private fun DoneStep(state: CollageUiState, phase: CollagePhase.Done, actions: C
             .padding(horizontal = 16.dp, vertical = 22.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        DoneHeader("Collage prêt", "Enregistré dans Galerie › Gulp")
+        DoneHeader(tr("Collage prêt"), tr("Enregistré dans Galerie › Gulp"))
         Spacer(Modifier.height(16.dp))
         CollageStage(state.photos, state.options, numbers = false)
         Spacer(Modifier.height(10.dp))
@@ -371,13 +372,13 @@ private fun DoneStep(state: CollageUiState, phase: CollagePhase.Done, actions: C
     }
     SendTo(listOf(phase.saved))
     MainButton(
-        "Partager le collage",
+        tr("Partager le collage"),
         icon = Icons.Rounded.Share,
         modifier = Modifier.staggeredEntrance(1, baseDelay = 200),
     ) { actions.onShare(phase.saved) }
     Row(Modifier.fillMaxWidth().staggeredEntrance(2, baseDelay = 200), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        SideButton("Retoucher", Icons.Rounded.Tune, Modifier.weight(1f), onClick = actions.onBack)
-        SideButton("Galerie", Icons.Rounded.Image, Modifier.weight(1f)) { actions.onOpen(phase.saved) }
+        SideButton(tr("Retoucher"), Icons.Rounded.Tune, Modifier.weight(1f), onClick = actions.onBack)
+        SideButton(tr("Galerie"), Icons.Rounded.Image, Modifier.weight(1f)) { actions.onOpen(phase.saved) }
     }
 }
 

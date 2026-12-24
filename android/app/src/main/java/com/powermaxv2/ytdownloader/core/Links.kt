@@ -1,6 +1,7 @@
 package com.powermaxv2.ytdownloader.core
 
 import android.net.Uri
+import com.powermaxv2.ytdownloader.core.i18n.tr
 
 enum class Platform(val label: String) {
     YOUTUBE("YouTube"),
@@ -10,7 +11,7 @@ enum class Platform(val label: String) {
     SNAPCHAT("Snapchat"),
     FACEBOOK("Facebook"),
     BEREAL("BeReal"),
-    OTHER("Lien"),
+    OTHER(tr("Lien")),
 }
 
 object Links {

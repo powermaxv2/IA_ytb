@@ -83,6 +83,7 @@ import com.powermaxv2.ytdownloader.core.collage.CollageLayout
 import com.powermaxv2.ytdownloader.core.collage.CollageOptions
 import com.powermaxv2.ytdownloader.core.collage.CollagePhoto
 import com.powermaxv2.ytdownloader.core.collage.CollageSpacing
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.ui.LocalAccent
 import com.powermaxv2.ytdownloader.ui.Palette
 import com.powermaxv2.ytdownloader.ui.bounceClick
@@ -223,7 +224,7 @@ private fun PhotoTile(
             .clip(shape)
             .then(if (print) Modifier.background(Color.White) else Modifier)
             .semantics {
-                contentDescription = "Photo ${position + 1}"
+                contentDescription = tr("Photo {0}", position + 1)
                 selected = lifted
                 if (onTouch != null) role = Role.Button
             }

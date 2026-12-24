@@ -1,5 +1,8 @@
 package com.powermaxv2.ytdownloader.core.chat
 
+import com.powermaxv2.ytdownloader.core.i18n.Lang
+import com.powermaxv2.ytdownloader.core.i18n.tr
+
 // What the files of an export "with media" tell, joined to the messages that name them: weight sent per person
 // and per kind, vocal and video lengths, documents, the most used stickers (by fingerprint) and the last photos.
 
@@ -163,10 +166,10 @@ data class MediaStats(
             "doc", "docx", "odt", "rtf" -> "Word"
             "xls", "xlsx", "ods", "csv" -> "Excel"
             "ppt", "pptx", "odp" -> "PowerPoint"
-            "txt", "md" -> "Texte"
-            "zip", "rar", "7z" -> "Archive"
-            "apk" -> "Appli"
-            "" -> "Autre"
+            "txt", "md" -> tr("Texte")
+            "zip", "rar", "7z" -> tr("Archive")
+            "apk" -> tr("Appli")
+            "" -> tr("Autre")
             else -> name.substringAfterLast('.').uppercase().take(5)
         }
     }
@@ -177,11 +180,11 @@ fun weight(bytes: Long): String {
     val kb = bytes / 1024.0
     return when {
         kb < 1 -> "$bytes o"
-        kb < 1024 -> "${kb.toLong()} Ko"
+        kb < 1024 -> tr("{0} Ko", kb.toLong())
         kb < 1024 * 1024 -> {
             val mb = kb / 1024
-            if (mb < 10) String.format(java.util.Locale.FRANCE, "%.1f Mo", mb) else "${mb.toLong()} Mo"
+            if (mb < 10) String.format(Lang.locale, tr("%.1f Mo"), mb) else tr("{0} Mo", mb.toLong())
         }
-        else -> String.format(java.util.Locale.FRANCE, "%.1f Go", kb / 1024 / 1024)
+        else -> String.format(Lang.locale, tr("%.1f Go"), kb / 1024 / 1024)
     }
 }

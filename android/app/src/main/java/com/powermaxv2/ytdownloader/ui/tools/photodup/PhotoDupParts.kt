@@ -55,6 +55,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.powermaxv2.ytdownloader.core.Skin
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.photodup.DupGroup
 import com.powermaxv2.ytdownloader.core.photodup.DupKind
 import com.powermaxv2.ytdownloader.core.photodup.Photo
@@ -148,7 +149,7 @@ internal fun PhotoTile(
                 ) {
                     Icon(Icons.Rounded.Star, contentDescription = null, tint = Color.White, modifier = Modifier.size(12.dp))
                     Spacer(Modifier.width(3.dp))
-                    Text(if (terminal) "garder" else "À garder", color = Color.White, fontSize = 10.5.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                    Text(if (terminal) tr("garder") else tr("À garder"), color = Color.White, fontSize = 10.5.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                 }
             }
         }
@@ -188,7 +189,7 @@ internal fun GroupCard(
     val terminal = LocalSkin.current == Skin.TERMINAL
     Column(Modifier.fillMaxWidth().staggeredEntrance(index, key = group.keep.id).padding(horizontal = 6.dp, vertical = 8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            val title = "${PhotoDupFacts.photos(group.photos.size)} ${if (group.kind == DupKind.EXACT) "identiques" else "ressemblantes"}"
+            val title = "${PhotoDupFacts.photos(group.photos.size)} ${if (group.kind == DupKind.EXACT) tr("identiques") else tr("ressemblantes")}"
             Text(if (terminal) "> ${title.lowercase()}" else title, color = Palette.TextSecondary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
             val gain = "−${PhotoDupFacts.bytes(group.wasted)}"
             Text(if (terminal) gain.lowercase() else gain, color = Palette.Danger, fontSize = 13.sp, fontWeight = FontWeight.Bold)
@@ -213,7 +214,7 @@ internal fun GroupCard(
         }
         val best = selection.containsAll(group.others.map { it.id }) && group.keep.id !in selection
         Spacer(Modifier.height(10.dp))
-        KeepChip(if (best) "Seule la meilleure reste" else "Garder la meilleure", best) { onKeepBest(group) }
+        KeepChip(if (best) tr("Seule la meilleure reste") else tr("Garder la meilleure"), best) { onKeepBest(group) }
     }
 }
 

@@ -21,6 +21,7 @@ import androidx.core.content.ContextCompat
 import com.powermaxv2.ytdownloader.App
 import com.powermaxv2.ytdownloader.GulpActivity
 import com.powermaxv2.ytdownloader.R
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -66,9 +67,9 @@ object Notifications {
         val notes = UpdateNotes.preview(release.notes, maxLines = 6)
         val notification = NotificationCompat.Builder(context, CHANNEL_UPDATES)
             .setSmallIcon(R.drawable.ic_stat_download)
-            .setContentTitle("Mise à jour disponible : ${release.version}")
-            .setContentText("Touchez pour mettre à jour Gulp")
-            .setStyle(NotificationCompat.BigTextStyle().bigText(listOf("Touchez pour mettre à jour Gulp.", notes).filter { it.isNotBlank() }.joinToString("\n")))
+            .setContentTitle(tr("Mise à jour disponible : {0}", release.version))
+            .setContentText(tr("Touchez pour mettre à jour Gulp"))
+            .setStyle(NotificationCompat.BigTextStyle().bigText(listOf(tr("Touchez pour mettre à jour Gulp."), notes).filter { it.isNotBlank() }.joinToString("\n")))
             .setAutoCancel(true)
             .setContentIntent(open)
             .build()
@@ -86,8 +87,8 @@ object Notifications {
         )
         val notification = NotificationCompat.Builder(context, CHANNEL_UPDATES)
             .setSmallIcon(R.drawable.ic_stat_download)
-            .setContentTitle("Mise à jour prête" + (version?.let { " : $it" } ?: ""))
-            .setContentText("Touchez pour installer la nouvelle version")
+            .setContentTitle(tr("Mise à jour prête") + (version?.let { " : $it" } ?: ""))
+            .setContentText(tr("Touchez pour installer la nouvelle version"))
             .setAutoCancel(true)
             .setContentIntent(pending)
             .build()
@@ -98,8 +99,8 @@ object Notifications {
         if (!canPost(context)) return
         val notification = NotificationCompat.Builder(context, CHANNEL_UPDATES)
             .setSmallIcon(R.drawable.ic_stat_download)
-            .setContentTitle("Gulp est à jour")
-            .setContentText("Version $version installée")
+            .setContentTitle(tr("Gulp est à jour"))
+            .setContentText(tr("Version {0} installée", version))
             .setAutoCancel(true)
             .setContentIntent(openAppIntent(context))
             .build()
@@ -128,9 +129,9 @@ object Notifications {
         val active = jobs.filter { it.isActive }
         val current = active.firstOrNull { it.state != JobState.QUEUED } ?: active.firstOrNull()
         val title = when {
-            active.size > 1 -> "${active.size} téléchargements en cours"
+            active.size > 1 -> tr("{0} téléchargements en cours", active.size)
             current != null -> current.title
-            else -> "Téléchargements terminés"
+            else -> tr("Téléchargements terminés")
         }
         val builder = NotificationCompat.Builder(context, CHANNEL_PROGRESS)
             .setSmallIcon(R.drawable.ic_stat_download)
@@ -168,7 +169,7 @@ object Notifications {
         }
         val notification = NotificationCompat.Builder(context, CHANNEL_DONE)
             .setSmallIcon(R.drawable.ic_stat_download)
-            .setContentTitle("Téléchargement terminé")
+            .setContentTitle(tr("Téléchargement terminé"))
             .setContentText(job.title)
             .setSubText(output?.location)
             .setAutoCancel(true)

@@ -71,6 +71,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
 import com.powermaxv2.ytdownloader.core.Skin
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.profilefit.Backdrop
 import com.powermaxv2.ytdownloader.core.profilefit.FitPhoto
 import com.powermaxv2.ytdownloader.ui.LocalAccent
@@ -130,7 +131,7 @@ internal fun ProfileStage(preview: Bitmap?, modifier: Modifier = Modifier, busy:
                         Image(img, null, Modifier.fillMaxSize().graphicsLayer { alpha = 0.32f }, contentScale = ContentScale.Crop)
                         Image(
                             img,
-                            contentDescription = "Aperçu de la photo de profil",
+                            contentDescription = tr("Aperçu de la photo de profil"),
                             contentScale = ContentScale.Crop,
                             modifier = Modifier
                                 .fillMaxSize()
@@ -164,8 +165,8 @@ internal fun FitCompare(photo: FitPhoto, preview: Bitmap?, hidden: Float, shown:
     val source = rememberImage(photo.bitmap)
     val after = rememberImage(preview)
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.Top) {
-        CompareCircle("WhatsApp seul", source, -hidden, warn = true, index = 0)
-        CompareCircle("Avec Gulp", after, shown, warn = false, index = 1)
+        CompareCircle(tr("WhatsApp seul"), source, -hidden, warn = true, index = 0)
+        CompareCircle(tr("Avec Gulp"), after, shown, warn = false, index = 1)
     }
 }
 
@@ -231,7 +232,7 @@ private fun Swatch(backdrop: Backdrop, chosen: Boolean, index: Int, blurred: Ima
             .semantics(mergeDescendants = true) {
                 role = Role.RadioButton
                 selected = chosen
-                contentDescription = "Fond ${backdrop.label}"
+                contentDescription = tr("Fond {0}", backdrop.label)
             }
             .bounceClick(pressedScale = 0.9f, onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -347,8 +348,8 @@ internal fun FitDemo(modifier: Modifier = Modifier) {
         }
         Spacer(Modifier.height(8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            DemoTag("WhatsApp coupe", danger, active = !fitted)
-            DemoTag("Gulp garde tout", accent.start, active = fitted)
+            DemoTag(tr("WhatsApp coupe"), danger, active = !fitted)
+            DemoTag(tr("Gulp garde tout"), accent.start, active = fitted)
         }
     }
 }

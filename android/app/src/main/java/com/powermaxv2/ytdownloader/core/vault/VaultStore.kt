@@ -1,5 +1,6 @@
 package com.powermaxv2.ytdownloader.core.vault
 
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.DataInputStream
@@ -20,7 +21,7 @@ import java.util.Locale
 
 /** What a file in the vault is, for its icon and how the viewer shows it. */
 enum class VaultKind(val label: String) {
-    PHOTO("Photo"), VIDEO("Vidéo"), AUDIO("Son"), PDF("PDF"), TEXT("Texte"), OTHER("Fichier");
+    PHOTO(tr("Photo")), VIDEO(tr("Vidéo")), AUDIO(tr("Son")), PDF("PDF"), TEXT(tr("Texte")), OTHER(tr("Fichier"));
 
     companion object {
         fun of(mime: String): VaultKind = when {

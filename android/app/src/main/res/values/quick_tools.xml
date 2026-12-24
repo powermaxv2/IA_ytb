@@ -3,30 +3,30 @@
 <resources>
     <!-- Short names: they must fit under a home screen icon. -->
     <string name="quick_scanner">Scanner</string>
-    <string name="quick_recorder">Enregistrer</string>
-    <string name="quick_timer">Minuteur</string>
+    <string name="quick_recorder">Record</string>
+    <string name="quick_timer">Timer</string>
     <string name="quick_qr">QR code</string>
-    <string name="quick_download">Télécharger</string>
-    <string name="quick_compress">Compresser</string>
-    <string name="quick_pdf">Assembler PDF</string>
-    <string name="quick_transcribe">Transcrire</string>
-    <string name="quick_read">Lire</string>
-    <string name="quick_count">Compter</string>
-    <string name="quick_bill">Addition</string>
-    <string name="quick_level">Niveau</string>
+    <string name="quick_download">Download</string>
+    <string name="quick_compress">Compress</string>
+    <string name="quick_pdf">Join PDFs</string>
+    <string name="quick_transcribe">Transcribe</string>
+    <string name="quick_read">Read</string>
+    <string name="quick_count">Count</string>
+    <string name="quick_bill">Bill</string>
+    <string name="quick_level">Level</string>
 
-    <string name="shortcut_scanner_long">Scanner un papier</string>
-    <string name="shortcut_recorder_long">Enregistreur vocal</string>
-    <string name="shortcut_timer_long">Minuteur et chrono</string>
-    <string name="shortcut_qr_long">Lire ou créer un QR code</string>
+    <string name="shortcut_scanner_long">Scan a paper</string>
+    <string name="shortcut_recorder_long">Voice recorder</string>
+    <string name="shortcut_timer_long">Timer and stopwatch</string>
+    <string name="shortcut_qr_long">Read or create a QR code</string>
 
-    <string name="select_read_label">Lire avec Gulp</string>
-    <string name="select_count_label">Compter avec Gulp</string>
-    <string name="select_qr_label">QR code avec Gulp</string>
+    <string name="select_read_label">Read with Gulp</string>
+    <string name="select_count_label">Count with Gulp</string>
+    <string name="select_qr_label">QR code with Gulp</string>
 
-    <string name="widget_label">Outils Gulp</string>
-    <string name="widget_description">Tes outils préférés à un toucher. Choisis lesquels, étire-le pour en voir jusqu\'à 4.</string>
-    <string name="widget_open_gulp">Ouvrir Gulp</string>
+    <string name="widget_label">Gulp tools</string>
+    <string name="widget_description">Your favourite tools one tap away. Choose which ones, stretch it to see up to 4.</string>
+    <string name="widget_open_gulp">Open Gulp</string>
 
     <!-- The widget follows the phone's light or dark theme (values-night), not the look chosen inside Gulp. -->
     <color name="widget_background">#FFFBF1E7</color>

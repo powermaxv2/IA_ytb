@@ -12,6 +12,7 @@ import android.provider.Settings
 import androidx.annotation.RequiresApi
 import com.powermaxv2.ytdownloader.core.MediaExporter
 import com.powermaxv2.ytdownloader.core.SavedFile
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -58,10 +59,10 @@ object RingtoneSaver {
             put(MediaStore.MediaColumns.IS_PENDING, 1)
         }
         val collection = MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
-        val uri = resolver.insert(collection, values) ?: throw IOException("Impossible de créer le son dans $location")
+        val uri = resolver.insert(collection, values) ?: throw IOException(tr("Impossible de créer le son dans {0}", location))
         try {
             resolver.openOutputStream(uri)?.use { output -> file.inputStream().use { it.copyTo(output, 128 * 1024) } }
-                ?: throw IOException("Impossible d'écrire dans $location")
+                ?: throw IOException(tr("Impossible d'écrire dans {0}", location))
             resolver.update(uri, ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }, null, null)
         } catch (e: Exception) {
             runCatching { resolver.delete(uri, null, null) }
@@ -78,7 +79,7 @@ object RingtoneSaver {
             RingtoneUse.ALARM -> Environment.DIRECTORY_ALARMS
         }
         val dir = File(Environment.getExternalStoragePublicDirectory(publicDir), MediaExporter.FOLDER)
-        if (!dir.exists() && !dir.mkdirs()) throw IOException("Autorisez l'accès au stockage pour enregistrer le son.")
+        if (!dir.exists() && !dir.mkdirs()) throw IOException(tr("Autorisez l'accès au stockage pour enregistrer le son."))
         var target = File(dir, name)
         var n = 1
         while (target.exists()) {

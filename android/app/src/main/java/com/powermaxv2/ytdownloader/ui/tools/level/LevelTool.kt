@@ -49,6 +49,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.powermaxv2.ytdownloader.core.Skin
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.level.Calibration
 import com.powermaxv2.ytdownloader.core.level.Gravity
 import com.powermaxv2.ytdownloader.core.level.LevelMath
@@ -70,9 +71,9 @@ import com.powermaxv2.ytdownloader.ui.tools.convert.SideButton
 import com.powermaxv2.ytdownloader.ui.tools.convert.toolCard
 import kotlinx.coroutines.delay
 
-const val LEVEL_TITLE = "Niveau à bulle"
+val LEVEL_TITLE = tr("Niveau à bulle")
 const val LEVEL_COMMAND = "level"
-const val LEVEL_SUBTITLE = "Pose le téléphone sur l'étagère, ou appuie sa tranche contre le cadre : la bulle dit si c'est droit."
+val LEVEL_SUBTITLE = tr("Pose le téléphone sur l'étagère, ou appuie sa tranche contre le cadre : la bulle dit si c'est droit.")
 
 /** Where the sensor stands. */
 enum class SensorStatus {
@@ -197,18 +198,18 @@ fun LevelTool(vm: MainViewModel) {
         onCalibrate = {
             val next = g?.let { LevelMath.calibrate(it, active, calibration) }
             if (next == null) {
-                vm.toast("Trop penché pour servir de zéro : pose le téléphone sur une surface bien droite.", success = false)
+                vm.toast(tr("Trop penché pour servir de zéro : pose le téléphone sur une surface bien droite."), success = false)
             } else {
                 calibration = next
                 held = null
                 prefs.edit().putString(KEY_CALIBRATION, next.encode()).apply()
-                vm.toast("Zéro réglé")
+                vm.toast(tr("Zéro réglé"))
             }
         },
         onResetCalibration = {
             calibration = Calibration()
             prefs.edit().remove(KEY_CALIBRATION).apply()
-            vm.toast("Zéro d'usine remis")
+            vm.toast(tr("Zéro d'usine remis"))
         },
     )
 
@@ -241,7 +242,7 @@ fun ColumnScope.LevelContent(state: LevelUiState, actions: LevelActions) {
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        BlockLabel("Comment tu le poses")
+        BlockLabel(tr("Comment tu le poses"))
         OptionChips(LevelMode.entries, state.mode, ::modeLabel, actions.onMode)
     }
 
@@ -256,7 +257,7 @@ fun ColumnScope.LevelContent(state: LevelUiState, actions: LevelActions) {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
-            (if (edge) "Sur la tranche" else "À plat").uppercase(),
+            (if (edge) tr("Sur la tranche") else tr("À plat")).uppercase(),
             color = Palette.TextTertiary,
             fontSize = 12.sp,
             fontWeight = FontWeight.Bold,
@@ -282,26 +283,26 @@ fun ColumnScope.LevelContent(state: LevelUiState, actions: LevelActions) {
     }
 
     MainButton(
-        if (state.frozen) "Reprendre la mesure" else "Figer la mesure",
+        if (state.frozen) tr("Reprendre la mesure") else tr("Figer la mesure"),
         icon = if (state.frozen) Icons.Rounded.LockOpen else Icons.Rounded.Lock,
-        subtitle = if (state.frozen) "La bulle bouge de nouveau" else "Pour lire l'angle une fois le téléphone repris",
+        subtitle = if (state.frozen) tr("La bulle bouge de nouveau") else tr("Pour lire l'angle une fois le téléphone repris"),
         enabled = state.reading != null,
         modifier = Modifier.staggeredEntrance(2, baseDelay = 80),
         onClick = actions.onFreeze,
     )
     Row(Modifier.fillMaxWidth().staggeredEntrance(3, baseDelay = 80), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        SideButton("Calibrer ici", Icons.Rounded.CenterFocusStrong, Modifier.weight(1f)) { actions.onCalibrate() }
+        SideButton(tr("Calibrer ici"), Icons.Rounded.CenterFocusStrong, Modifier.weight(1f)) { actions.onCalibrate() }
         AnimatedVisibility(state.calibrated, Modifier.weight(1f), enter = fadeIn() + scaleIn(spring(dampingRatio = 0.55f)), exit = fadeOut() + scaleOut()) {
-            SideButton("Zéro d'usine", Icons.Rounded.RestartAlt, Modifier.fillMaxWidth()) { actions.onResetCalibration() }
+            SideButton(tr("Zéro d'usine"), Icons.Rounded.RestartAlt, Modifier.fillMaxWidth()) { actions.onResetCalibration() }
         }
     }
     AnimatedVisibility(state.calibrated, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
-        Hint("Zéro réglé sur ce téléphone : les mesures en tiennent compte.", modifier = Modifier.padding(horizontal = 8.dp))
+        Hint(tr("Zéro réglé sur ce téléphone : les mesures en tiennent compte."), modifier = Modifier.padding(horizontal = 8.dp))
     }
     Hint(
-        "Si l'appareil photo dépasse au dos, le téléphone ne pose pas à plat : mets-le sur une surface que tu sais droite et touche « Calibrer ici ». " +
-            "L'écran reste allumé tant que le niveau est ouvert." +
-            (state.sensorKind?.let { " Mesure faite par le $it du téléphone." } ?: ""),
+        tr("Si l'appareil photo dépasse au dos, le téléphone ne pose pas à plat : mets-le sur une surface que tu sais droite et touche « Calibrer ici ». " +
+            "L'écran reste allumé tant que le niveau est ouvert.") +
+            (state.sensorKind?.let { tr(" Mesure faite par le {0} du téléphone.", it) } ?: ""),
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 8.dp),
@@ -321,7 +322,7 @@ private fun NoSensorCard(status: SensorStatus, modifier: Modifier = Modifier) {
     ) {
         NoSensorArt()
         Spacer(Modifier.height(14.dp))
-        val title = if (status == SensorStatus.SILENT) "Le capteur ne répond pas" else "Pas de capteur d'inclinaison"
+        val title = if (status == SensorStatus.SILENT) tr("Le capteur ne répond pas") else tr("Pas de capteur d'inclinaison")
         Text(
             if (terminal) title.uppercase() else title,
             color = Palette.TextPrimary,
@@ -332,18 +333,18 @@ private fun NoSensorCard(status: SensorStatus, modifier: Modifier = Modifier) {
         )
         Spacer(Modifier.height(8.dp))
         val text = if (status == SensorStatus.SILENT) {
-            "Ce téléphone a un capteur de mouvement mais il n'envoie aucune mesure. Ferme Gulp puis rouvre-le ; si rien ne change, le capteur est désactivé ou en panne."
+            tr("Ce téléphone a un capteur de mouvement mais il n'envoie aucune mesure. Ferme Gulp puis rouvre-le ; si rien ne change, le capteur est désactivé ou en panne.")
         } else {
-            "Ce téléphone n'a ni accéléromètre ni capteur de gravité : il ne peut pas sentir s'il penche, le niveau à bulle ne peut donc pas marcher ici."
+            tr("Ce téléphone n'a ni accéléromètre ni capteur de gravité : il ne peut pas sentir s'il penche, le niveau à bulle ne peut donc pas marcher ici.")
         }
         Text(if (terminal) "# $text" else text, color = Palette.TextSecondary, fontSize = 14.sp, lineHeight = 20.sp, textAlign = TextAlign.Center)
     }
 }
 
 private fun modeLabel(mode: LevelMode): String = when (mode) {
-    LevelMode.AUTO -> "Auto"
-    LevelMode.FLAT -> "À plat"
-    LevelMode.EDGE -> "Sur la tranche"
+    LevelMode.AUTO -> tr("Auto")
+    LevelMode.FLAT -> tr("À plat")
+    LevelMode.EDGE -> tr("Sur la tranche")
 }
 
 private const val PREFS = "level"

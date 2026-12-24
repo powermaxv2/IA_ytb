@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.powermaxv2.ytdownloader.core.SavedFile
 import com.powermaxv2.ytdownloader.core.Skin
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.quiz.QuizGame
 import com.powermaxv2.ytdownloader.core.quiz.QuizRank
 import com.powermaxv2.ytdownloader.core.quiz.QuizWords
@@ -105,7 +106,7 @@ internal fun PodiumStep(game: QuizGame, exporting: Boolean, saved: SavedFile?, a
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            BlockLabel("La suite du classement")
+            BlockLabel(tr("La suite du classement"))
             ranking.drop(3).forEach { RankRow(it) }
         }
     }
@@ -123,9 +124,9 @@ internal fun PodiumStep(game: QuizGame, exporting: Boolean, saved: SavedFile?, a
             Text(text, color = Palette.TextPrimary, fontSize = 14.5.sp, lineHeight = 20.sp)
         }
     }
-    MainButton("Rejouer", icon = Icons.Rounded.Refresh, modifier = Modifier.staggeredEntrance(6, baseDelay = 1_300), onClick = actions.onStart)
+    MainButton(tr("Rejouer"), icon = Icons.Rounded.Refresh, modifier = Modifier.staggeredEntrance(6, baseDelay = 1_300), onClick = actions.onStart)
     SideButton(
-        if (exporting) "Préparation de l'image…" else "Partager le classement",
+        if (exporting) tr("Préparation de l'image…") else tr("Partager le classement"),
         Icons.Rounded.Share,
         Modifier
             .fillMaxWidth()
@@ -139,8 +140,8 @@ internal fun PodiumStep(game: QuizGame, exporting: Boolean, saved: SavedFile?, a
             .staggeredEntrance(8, baseDelay = 1_300),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        SideButton("Réglages", Icons.Rounded.Tune, Modifier.weight(1f), onClick = actions.onSetup)
-        SideButton("Terminer", Icons.Rounded.Close, Modifier.weight(1f), onClick = actions.onClear)
+        SideButton(tr("Réglages"), Icons.Rounded.Tune, Modifier.weight(1f), onClick = actions.onSetup)
+        SideButton(tr("Terminer"), Icons.Rounded.Close, Modifier.weight(1f), onClick = actions.onClear)
     }
 }
 
@@ -152,12 +153,12 @@ private fun Solo(entry: QuizRank, total: Int) {
     Spacer(Modifier.height(10.dp))
     Text(player.name, color = Palette.TextPrimary, fontSize = 18.sp, fontWeight = FontWeight.Bold)
     val word = when {
-        player.right == total -> "Sans faute. Tu les connais par cœur."
-        player.right * 2 >= total -> "Tu les connais bien."
-        else -> "Relis un peu tes messages !"
+        player.right == total -> tr("Sans faute. Tu les connais par cœur.")
+        player.right * 2 >= total -> tr("Tu les connais bien.")
+        else -> tr("Relis un peu tes messages !")
     }
     Text(
-        "${QuizWords.points(player.score)} · meilleure série : ${player.best}",
+        tr("{0} · meilleure série : {1}", QuizWords.points(player.score), player.best),
         color = Palette.TextSecondary,
         fontSize = 13.5.sp,
     )

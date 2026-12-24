@@ -1,5 +1,7 @@
 package com.powermaxv2.ytdownloader.core.history
 
+import com.powermaxv2.ytdownloader.core.i18n.Lang
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
 import java.text.Normalizer
 import java.time.Instant
@@ -12,11 +14,11 @@ import java.util.Locale
 
 /** Family of a saved file, for the filters and the drawings. */
 enum class HistoryKind(val label: String) {
-    PHOTO("Photos"),
-    VIDEO("Vidéos"),
-    SOUND("Sons"),
+    PHOTO(tr("Photos")),
+    VIDEO(tr("Vidéos")),
+    SOUND(tr("Sons")),
     PDF("PDF"),
-    OTHER("Autres"),
+    OTHER(tr("Autres")),
     ;
 
     companion object {
@@ -90,8 +92,8 @@ data class HistoryView(
 
 object HistoryFacts {
     private val MARKS = Regex("\\p{M}+")
-    private val DAY = DateTimeFormatter.ofPattern("EEEE d MMMM", Locale.FRANCE)
-    private val DAY_YEAR = DateTimeFormatter.ofPattern("EEEE d MMMM yyyy", Locale.FRANCE)
+    private val DAY = DateTimeFormatter.ofPattern(Lang.pattern("EEEE d MMMM", spanish = "EEE d 'de' MMMM"), Lang.locale)
+    private val DAY_YEAR = DateTimeFormatter.ofPattern(Lang.pattern("EEEE d MMMM yyyy", spanish = "EEE d 'de' MMMM 'de' yyyy"), Lang.locale)
 
     /** Lower case, without accents. */
     fun fold(text: String): String = Normalizer.normalize(text, Normalizer.Form.NFD).replace(MARKS, "")
@@ -129,10 +131,10 @@ object HistoryFacts {
     private fun dayOf(time: Long, zone: ZoneId): LocalDate = Instant.ofEpochMilli(time).atZone(zone).toLocalDate()
 
     fun dayLabel(date: LocalDate, today: LocalDate): String = when {
-        date == today -> "Aujourd'hui"
-        date == today.minusDays(1) -> "Hier"
-        else -> date.format(if (date.year == today.year) DAY else DAY_YEAR).replaceFirstChar { it.uppercase(Locale.FRANCE) }
+        date == today -> tr("Aujourd'hui")
+        date == today.minusDays(1) -> tr("Hier")
+        else -> date.format(if (date.year == today.year) DAY else DAY_YEAR).replaceFirstChar { it.uppercase(Lang.locale) }
     }
 
-    fun files(count: Int): String = if (count == 1) "1 fichier" else "$count fichiers"
+    fun files(count: Int): String = if (count == 1) tr("1 fichier") else tr("{0} fichiers", count)
 }

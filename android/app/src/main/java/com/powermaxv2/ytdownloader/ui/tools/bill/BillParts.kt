@@ -77,6 +77,7 @@ import com.powermaxv2.ytdownloader.core.bill.BillCurrency
 import com.powermaxv2.ytdownloader.core.bill.BillSplitter
 import com.powermaxv2.ytdownloader.core.bill.Payback
 import com.powermaxv2.ytdownloader.core.bill.Share
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.ui.LocalAccent
 import com.powermaxv2.ytdownloader.ui.Palette
 import com.powermaxv2.ytdownloader.ui.bounceClick
@@ -153,7 +154,7 @@ internal fun BigAmountField(value: String, currency: BillCurrency, onChange: (St
             .padding(horizontal = 16.dp, vertical = 12.dp),
     ) {
         Text(
-            if (skin == Skin.TERMINAL) "> MONTANT DE LA NOTE" else "Montant de la note",
+            if (skin == Skin.TERMINAL) tr("> MONTANT DE LA NOTE") else tr("Montant de la note"),
             color = Palette.TextTertiary,
             fontSize = 11.5.sp,
             maxLines = 1,
@@ -183,7 +184,7 @@ internal fun BigAmountField(value: String, currency: BillCurrency, onChange: (St
             }
         }
         AnimatedVisibility(bad, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
-            Text(skinText("Écris un montant comme 86,50"), color = Palette.Danger, fontSize = 12.5.sp)
+            Text(skinText(tr("Écris un montant comme 86,50")), color = Palette.Danger, fontSize = 12.5.sp)
         }
     }
 }
@@ -242,7 +243,7 @@ internal fun Avatar(name: String, index: Int, payer: Boolean, size: Int = 38) {
                     .background(Color(0xFFF0B940)),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(Icons.Rounded.Payments, contentDescription = "A payé", tint = Color(0xFF5A3D00), modifier = Modifier.size(12.dp))
+                Icon(Icons.Rounded.Payments, contentDescription = tr("A payé"), tint = Color(0xFF5A3D00), modifier = Modifier.size(12.dp))
             }
         }
     }
@@ -258,7 +259,7 @@ internal fun PartsStepper(halves: Int, onChange: (Int) -> Unit) {
             .border(1.dp, Palette.Stroke, shape),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        StepButton(Icons.Rounded.Remove, "Moins", enabled = halves > 0) { onChange(halves - 1) }
+        StepButton(Icons.Rounded.Remove, tr("Moins"), enabled = halves > 0) { onChange(halves - 1) }
         AnimatedContent(
             targetState = halves,
             transitionSpec = {
@@ -266,7 +267,7 @@ internal fun PartsStepper(halves: Int, onChange: (Int) -> Unit) {
                 (slideInVertically(spring(dampingRatio = 0.6f, stiffness = 500f)) { if (up) it else -it } + fadeIn()) togetherWith
                     (slideOutVertically { if (up) -it else it } + fadeOut())
             },
-            label = "parts",
+            label = tr("parts"),
         ) { h ->
             Column(Modifier.width(38.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
@@ -276,10 +277,10 @@ internal fun PartsStepper(halves: Int, onChange: (Int) -> Unit) {
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
                 )
-                Text(skinText(if (h <= 2) "part" else "parts"), color = Palette.TextTertiary, fontSize = 9.5.sp, maxLines = 1)
+                Text(skinText(if (h <= 2) tr("part") else tr("parts")), color = Palette.TextTertiary, fontSize = 9.5.sp, maxLines = 1)
             }
         }
-        StepButton(Icons.Rounded.Add, "Plus", enabled = halves < BillSplitter.MAX_HALVES) { onChange(halves + 1) }
+        StepButton(Icons.Rounded.Add, tr("Plus"), enabled = halves < BillSplitter.MAX_HALVES) { onChange(halves + 1) }
     }
 }
 
@@ -353,7 +354,7 @@ internal fun DinerRow(
             Avatar(diner.name, index, payer)
             Box(Modifier.weight(1f)) {
                 if (diner.name.isEmpty()) {
-                    Text(skinText("Personne ${index + 1}"), color = Palette.TextTertiary, fontSize = 16.sp, maxLines = 1)
+                    Text(skinText(tr("Personne {0}", index + 1)), color = Palette.TextTertiary, fontSize = 16.sp, maxLines = 1)
                 }
                 BasicTextField(
                     value = diner.name,
@@ -373,15 +374,15 @@ internal fun DinerRow(
             ) {
                 Icon(
                     Icons.Rounded.Close,
-                    contentDescription = "Retirer",
+                    contentDescription = tr("Retirer"),
                     tint = if (canRemove) Palette.TextTertiary else Color.Transparent,
                     modifier = Modifier.size(18.dp),
                 )
             }
         }
         Row(Modifier.padding(start = 48.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            TogglePill("Commande perso", Icons.Rounded.ShoppingBag, diner.ownOpen) { actions.onOwnOpen(diner.id) }
-            TogglePill("A payé", Icons.Rounded.Payments, payer) { actions.onPayer(diner.id) }
+            TogglePill(tr("Commande perso"), Icons.Rounded.ShoppingBag, diner.ownOpen) { actions.onOwnOpen(diner.id) }
+            TogglePill(tr("A payé"), Icons.Rounded.Payments, payer) { actions.onPayer(diner.id) }
         }
         AnimatedVisibility(
             diner.ownOpen,
@@ -401,7 +402,7 @@ internal fun DinerRow(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(Modifier.weight(1f)) {
-                    Text(skinText("Rien que pour ${BillSplitter.displayName(diner.name, index)}"), color = Palette.TextTertiary, fontSize = 11.sp, maxLines = 1)
+                    Text(skinText(tr("Rien que pour {0}", BillSplitter.displayName(diner.name, index))), color = Palette.TextTertiary, fontSize = 11.sp, maxLines = 1)
                     Box {
                         if (diner.own.isEmpty()) Text("0,00", color = Palette.TextTertiary, fontSize = 16.sp)
                         BasicTextField(
@@ -509,7 +510,7 @@ internal fun PaybackLine(payback: Payback, fromIndex: Int, toIndex: Int, index: 
         Avatar(payback.from, fromIndex, payer = false, size = 26)
         Icon(
             Icons.AutoMirrored.Rounded.ArrowForward,
-            contentDescription = "doit à",
+            contentDescription = tr("doit à"),
             tint = LocalAccent.current.start,
             modifier = Modifier
                 .size(18.dp)

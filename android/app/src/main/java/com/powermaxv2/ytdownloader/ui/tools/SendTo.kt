@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.powermaxv2.ytdownloader.core.SavedFile
 import com.powermaxv2.ytdownloader.core.Skin
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.ui.LocalAccent
 import com.powermaxv2.ytdownloader.ui.MainViewModel
 import com.powermaxv2.ytdownloader.ui.Palette
@@ -80,7 +81,7 @@ internal fun SendTo(files: List<SavedFile>, modifier: Modifier = Modifier) {
     // One touch is enough: the first tile swallows the file, the others stop answering.
     var sent by remember(files) { mutableStateOf(false) }
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        BlockLabel("Envoyer vers", Modifier.padding(start = 4.dp))
+        BlockLabel(tr("Envoyer vers"), Modifier.padding(start = 4.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             next.forEachIndexed { index, tool ->
                 val info = ToolRegistry.find(tool.id)
@@ -137,7 +138,7 @@ private fun SendTile(
                     onSend()
                 }
             }
-            .semantics(mergeDescendants = true) { contentDescription = "Envoyer vers $toolName" }
+            .semantics(mergeDescendants = true) { contentDescription = tr("Envoyer vers {0}", toolName) }
             .clip(shape)
             .background(if (tokens.isLight) tokens.surface else tokens.surface2)
             .border(1.dp, Palette.Stroke, shape)

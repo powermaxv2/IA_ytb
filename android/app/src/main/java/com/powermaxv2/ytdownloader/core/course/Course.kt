@@ -1,5 +1,6 @@
 package com.powermaxv2.ytdownloader.core.course
 
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.voice.VoiceText
 import java.time.LocalDateTime
 import java.util.Locale
@@ -109,10 +110,10 @@ object CourseText {
     fun cleanTitle(input: String, fallback: String): String =
         input.replace(Regex("\\s+"), " ").trim().take(MAX_TITLE).trim().ifEmpty { fallback }
 
-    fun defaultTitle(at: LocalDateTime): String = "Cours du ${date(at, year = false)} à ${"%dh%02d".format(at.hour, at.minute)}"
+    fun defaultTitle(at: LocalDateTime): String = tr("Cours du {0} à {1}", date(at, year = false), "%dh%02d".format(at.hour, at.minute))
 
     fun date(at: LocalDateTime, year: Boolean = true): String {
-        val day = if (at.dayOfMonth == 1) "1er" else "${at.dayOfMonth}"
+        val day = if (at.dayOfMonth == 1) tr("1er") else "${at.dayOfMonth}"
         return "$day ${MONTHS[at.monthValue - 1]}" + if (year) " ${at.year}" else ""
     }
 
@@ -126,10 +127,10 @@ object CourseText {
         }
     }
 
-    fun momentsLabel(n: Int): String = if (n <= 1) "$n moment" else "$n moments"
+    fun momentsLabel(n: Int): String = if (n <= 1) tr("{0} moment", n) else tr("{0} moments", n)
 
     private val MONTHS = listOf(
-        "janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre",
+        tr("janvier"), tr("février"), tr("mars"), tr("avril"), tr("mai"), tr("juin"), tr("juillet"), tr("août"), tr("septembre"), tr("octobre"), tr("novembre"), tr("décembre"),
     )
 }
 
@@ -269,7 +270,7 @@ object CourseTitles {
                 .sortedByDescending { it.second }
                 .take(WORDS)
                 .joinToString(", ") { it.first }
-                .let { if (it.isEmpty()) "Moment ${i + 1}" else CourseText.capital(it) }
+                .let { if (it.isEmpty()) tr("Moment {0}", i + 1) else CourseText.capital(it) }
         }
     }
 
@@ -399,9 +400,9 @@ object CoursePieces {
     fun remainingText(ms: Long): String {
         val minutes = (ms + 30_000) / 60_000
         return when {
-            minutes < 1 -> "moins d'une minute"
-            minutes < 60 -> "environ $minutes min"
-            else -> "environ ${minutes / 60} h ${"%02d".format(minutes % 60)}"
+            minutes < 1 -> tr("moins d'une minute")
+            minutes < 60 -> tr("environ {0} min", minutes)
+            else -> tr("environ {0} h {1}", minutes / 60, "%02d".format(minutes % 60))
         }
     }
 }
@@ -423,7 +424,7 @@ object CourseSpace {
 
 /** The lesson as plain text and Markdown. Pure, unit tested. */
 object CourseFiles {
-    const val NOTICE = "Écrit automatiquement par Gulp à partir du son : des mots peuvent être faux et la ponctuation manque. Relis-le."
+    val NOTICE = tr("Écrit automatiquement par Gulp à partir du son : des mots peuvent être faux et la ponctuation manque. Relis-le.")
 
     fun facts(info: CourseInfo, words: Int, at: LocalDateTime): String =
         listOfNotNull(

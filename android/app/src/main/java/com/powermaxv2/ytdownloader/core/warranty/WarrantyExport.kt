@@ -15,6 +15,7 @@ import com.powermaxv2.ytdownloader.core.compress.JpegPdfWriter
 import com.powermaxv2.ytdownloader.core.convert.Images
 import com.powermaxv2.ytdownloader.core.convert.Target
 import com.powermaxv2.ytdownloader.core.files.SafeNames
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.util.zip.ZipEntry
@@ -52,7 +53,7 @@ object WarrantyExport {
             y += layout.height + gap
         }
 
-        text("TICKET ET GARANTIE", 26f, GREY, bold = true)
+        text(tr("TICKET ET GARANTIE"), 26f, GREY, bold = true)
         text(w.name, 62f, INK, bold = true, gap = 26f)
         lines(w).forEach { text(it, 34f, INK) }
         if (w.note.isNotBlank()) text(w.note, 30f, GREY, maxLines = 6)
@@ -78,10 +79,10 @@ object WarrantyExport {
 
     /** The facts of a card, one per line. */
     fun lines(w: Warranty): List<String> = listOfNotNull(
-        w.store.takeIf { it.isNotBlank() }?.let { "Magasin : $it" },
-        "Acheté le ${WarrantyDates.long(w.purchase)}",
-        "Garantie : ${WarrantyDates.duration(w.months)}, jusqu'au ${WarrantyDates.long(w.end)}",
-        w.priceCents?.let { "Prix : ${Price.format(it)}" },
+        w.store.takeIf { it.isNotBlank() }?.let { tr("Magasin : {0}", it) },
+        tr("Acheté le {0}", WarrantyDates.long(w.purchase)),
+        tr("Garantie : {0}, jusqu'au {1}", WarrantyDates.duration(w.months), WarrantyDates.long(w.end)),
+        w.priceCents?.let { tr("Prix : {0}", Price.format(it)) },
     )
 
     fun picture(w: Warranty, photo: File?, dir: File): File {
@@ -125,7 +126,7 @@ object WarrantyExport {
 
     /** Names of the pictures of [items] in the archive, by card id: "photos/001 Lave-linge 1.jpg". */
     fun archiveNames(items: List<Warranty>): Map<String, List<String>> = items.withIndex().associate { (i, w) ->
-        val base = "${(i + 1).toString().padStart(3, '0')} ${SafeNames.sanitize(w.name, "objet").take(60).trim()}"
+        val base = "${(i + 1).toString().padStart(3, '0')} ${SafeNames.sanitize(w.name, tr("objet")).take(60).trim()}"
         w.id to w.photos.indices.map { "photos/$base ${it + 1}.jpg" }
     }
 
@@ -148,7 +149,7 @@ object WarrantyExport {
         }
     }
 
-    private fun baseName(w: Warranty) = "Garantie ${SafeNames.sanitize(w.name, "objet").take(60).trim()}"
+    private fun baseName(w: Warranty) = tr("Garantie {0}", SafeNames.sanitize(w.name, tr("objet")).take(60).trim())
 
     private const val A4_W = 595f
     private const val A4_H = 842f

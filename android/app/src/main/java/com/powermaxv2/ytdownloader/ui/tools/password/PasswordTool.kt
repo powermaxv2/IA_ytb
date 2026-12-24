@@ -40,6 +40,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.password.Checked
 import com.powermaxv2.ytdownloader.core.password.GeneratedPassword
 import com.powermaxv2.ytdownloader.core.password.PasswordMode
@@ -61,9 +62,9 @@ import com.powermaxv2.ytdownloader.ui.tools.watermark.SettingSlider
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
-const val PASSWORD_TITLE = "Mots de passe"
+val PASSWORD_TITLE = tr("Mots de passe")
 const val PASSWORD_COMMAND = "pwgen"
-const val PASSWORD_SUBTITLE = "Des mots de passe solides ou faciles à retenir, faits sur le téléphone, avec leur jauge de force."
+val PASSWORD_SUBTITLE = tr("Des mots de passe solides ou faciles à retenir, faits sur le téléphone, avec leur jauge de force.")
 
 /** How long a copied password stays in the clipboard before Gulp empties it. */
 private const val CLIPBOARD_CLEAR_MS = 60_000L
@@ -140,7 +141,7 @@ fun PasswordTool(vm: MainViewModel) {
                 copies++
             }
             // Android 13+ shows its own bubble (and hides the text, since the clip is marked sensitive).
-            if (Build.VERSION.SDK_INT < 33) vm.toast("Copié · effacé du presse-papiers dans 1 min")
+            if (Build.VERSION.SDK_INT < 33) vm.toast(tr("Copié · effacé du presse-papiers dans 1 min"))
         },
         onTyped = { typed = it },
     )
@@ -177,8 +178,8 @@ fun ColumnScope.PasswordContent(state: PasswordUiState, actions: PasswordActions
     }
 
     Hint(
-        "Tiré au hasard sur le téléphone (SecureRandom), hors ligne. Rien n'est enregistré ni envoyé ; " +
-            "un mot de passe copié est retiré du presse-papiers au bout d'une minute.",
+        tr("Tiré au hasard sur le téléphone (SecureRandom), hors ligne. Rien n'est enregistré ni envoyé ; " +
+            "un mot de passe copié est retiré du presse-papiers au bout d'une minute."),
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 8.dp),
@@ -189,9 +190,9 @@ fun ColumnScope.PasswordContent(state: PasswordUiState, actions: PasswordActions
 private fun GeneratorBlock(state: PasswordUiState, actions: PasswordActions) {
     val current = state.current
     val title = when (state.mode) {
-        PasswordMode.PASSPHRASE -> "Ta phrase de passe"
-        PasswordMode.PIN -> "Ton code PIN"
-        else -> "Ton mot de passe"
+        PasswordMode.PASSPHRASE -> tr("Ta phrase de passe")
+        PasswordMode.PIN -> tr("Ton code PIN")
+        else -> tr("Ton mot de passe")
     }
     Column(
         Modifier
@@ -207,7 +208,7 @@ private fun GeneratorBlock(state: PasswordUiState, actions: PasswordActions) {
         StrengthBlock(current?.bits)
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             MainButton(
-                if (state.copied) "Copié" else "Copier",
+                if (state.copied) tr("Copié") else tr("Copier"),
                 modifier = Modifier.weight(1f),
                 icon = if (state.copied) Icons.Rounded.Check else Icons.Rounded.ContentCopy,
                 enabled = current != null,
@@ -225,50 +226,50 @@ private fun GeneratorBlock(state: PasswordUiState, actions: PasswordActions) {
             .animateContentSize(),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        BlockLabel("Réglages")
+        BlockLabel(tr("Réglages"))
         val o = state.options
         when (state.mode) {
             PasswordMode.PASSPHRASE -> {
                 SettingSlider(
-                    "Nombre de mots",
+                    tr("Nombre de mots"),
                     "${o.words}",
                     o.words.toFloat(),
                     Passwords.MIN_WORDS.toFloat()..Passwords.MAX_WORDS.toFloat(),
                     onChange = { v -> v.roundToInt().let { if (it != o.words) actions.onOptions(o.copy(words = it)) } },
                 )
-                Text(skinText("Entre les mots"), color = Palette.TextSecondary, fontSize = 13.5.sp)
+                Text(skinText(tr("Entre les mots")), color = Palette.TextSecondary, fontSize = 13.5.sp)
                 OptionChips(
                     options = Separator.entries,
                     selected = o.separator,
                     label = { it.label },
                     onSelect = { actions.onOptions(o.copy(separator = it)) },
                 )
-                SwitchRow("Majuscules", "Chaque mot commence par une majuscule.", o.capitalize) { actions.onOptions(o.copy(capitalize = it)) }
-                SwitchRow("Un nombre", "Un nombre collé à un mot, pour les sites qui veulent un chiffre.", o.addNumber) { actions.onOptions(o.copy(addNumber = it)) }
+                SwitchRow(tr("Majuscules"), tr("Chaque mot commence par une majuscule."), o.capitalize) { actions.onOptions(o.copy(capitalize = it)) }
+                SwitchRow(tr("Un nombre"), tr("Un nombre collé à un mot, pour les sites qui veulent un chiffre."), o.addNumber) { actions.onOptions(o.copy(addNumber = it)) }
             }
             PasswordMode.PIN -> {
                 SettingSlider(
-                    "Chiffres",
+                    tr("Chiffres"),
                     "${o.pinLength}",
                     o.pinLength.toFloat(),
                     Passwords.MIN_PIN.toFloat()..Passwords.MAX_PIN.toFloat(),
                     onChange = { v -> v.roundToInt().let { if (it != o.pinLength) actions.onOptions(o.copy(pinLength = it)) } },
                 )
-                Hint("Jamais 0000 ni 1234 : les suites et les répétitions sont écartées.")
+                Hint(tr("Jamais 0000 ni 1234 : les suites et les répétitions sont écartées."))
             }
             else -> {
                 SettingSlider(
-                    "Longueur",
+                    tr("Longueur"),
                     "${o.length}",
                     o.length.toFloat(),
                     Passwords.MIN_LENGTH.toFloat()..Passwords.MAX_LENGTH.toFloat(),
                     onChange = { v -> v.roundToInt().let { if (it != o.length) actions.onOptions(o.copy(length = it)) } },
                 )
-                SwitchRow("Minuscules", "abc", o.lower) { actions.onOptions(o.copy(lower = it)) }
-                SwitchRow("Majuscules", "ABC", o.upper) { actions.onOptions(o.copy(upper = it)) }
-                SwitchRow("Chiffres", "123", o.digits) { actions.onOptions(o.copy(digits = it)) }
-                SwitchRow("Symboles", Passwords.SYMBOLS.take(9), o.symbols) { actions.onOptions(o.copy(symbols = it)) }
-                SwitchRow("Sans caractères ambigus", "Ni I, l, 1, O, 0 : rien à confondre en le recopiant.", o.avoidAmbiguous) {
+                SwitchRow(tr("Minuscules"), "abc", o.lower) { actions.onOptions(o.copy(lower = it)) }
+                SwitchRow(tr("Majuscules"), "ABC", o.upper) { actions.onOptions(o.copy(upper = it)) }
+                SwitchRow(tr("Chiffres"), "123", o.digits) { actions.onOptions(o.copy(digits = it)) }
+                SwitchRow(tr("Symboles"), Passwords.SYMBOLS.take(9), o.symbols) { actions.onOptions(o.copy(symbols = it)) }
+                SwitchRow(tr("Sans caractères ambigus"), tr("Ni I, l, 1, O, 0 : rien à confondre en le recopiant."), o.avoidAmbiguous) {
                     actions.onOptions(o.copy(avoidAmbiguous = it))
                 }
             }
@@ -284,8 +285,8 @@ private fun GeneratorBlock(state: PasswordUiState, actions: PasswordActions) {
                 .padding(horizontal = 18.dp, vertical = 14.dp)
                 .animateContentSize(),
         ) {
-            BlockLabel("Derniers copiés")
-            Hint("Gardés jusqu'à la fermeture de Gulp, jamais enregistrés.", modifier = Modifier.padding(top = 2.dp, bottom = 4.dp))
+            BlockLabel(tr("Derniers copiés"))
+            Hint(tr("Gardés jusqu'à la fermeture de Gulp, jamais enregistrés."), modifier = Modifier.padding(top = 2.dp, bottom = 4.dp))
             state.history.forEachIndexed { i, text -> HistoryRow(text, i) { actions.onCopy(text) } }
         }
     }
@@ -303,21 +304,21 @@ private fun CheckBlock(state: PasswordUiState, actions: PasswordActions) {
             .animateContentSize(),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        BlockLabel("Tester le mien")
+        BlockLabel(tr("Tester le mien"))
         QrField(
-            label = "Ton mot de passe",
+            label = tr("Ton mot de passe"),
             value = state.typed,
             onChange = actions.onTyped,
             secret = true,
-            placeholder = "Tape-le ici",
+            placeholder = tr("Tape-le ici"),
             maxLength = 128,
         )
         StrengthBlock(if (state.typed.isEmpty()) null else checked.bits)
         checked.tips.forEach { tip -> Hint(tip, warning = checked.common) }
     }
     Hint(
-        "Ce que tu tapes reste ici : pas enregistré, pas envoyé, effacé en quittant l'écran. L'estimation est prudente " +
-            "mais approximative ; un mot de passe tiré par Gulp est plus sûr qu'un mot de passe inventé.",
+        tr("Ce que tu tapes reste ici : pas enregistré, pas envoyé, effacé en quittant l'écran. L'estimation est prudente " +
+            "mais approximative ; un mot de passe tiré par Gulp est plus sûr qu'un mot de passe inventé."),
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 8.dp),
@@ -332,7 +333,7 @@ private fun CheckBlock(state: PasswordUiState, actions: PasswordActions) {
  */
 private fun copySecret(context: Context, text: String) {
     val clipboard = context.getSystemService(ClipboardManager::class.java) ?: return
-    val clip = ClipData.newPlainText("Mot de passe", text)
+    val clip = ClipData.newPlainText(tr("Mot de passe"), text)
     clip.description.extras = PersistableBundle().apply {
         // ClipDescription.EXTRA_IS_SENSITIVE, by its value so it also compiles against older SDK stubs.
         putBoolean("android.content.extra.IS_SENSITIVE", true)

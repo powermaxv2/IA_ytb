@@ -1,5 +1,6 @@
 package com.powermaxv2.ytdownloader.core.status
 
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -105,17 +106,17 @@ fun leftLabel(hours: Int): String = if (hours <= 0) "0h" else "${hours}h"
  */
 fun keptName(original: String, modifiedAt: Long, zone: TimeZone = TimeZone.getDefault()): String {
     val ext = original.substringAfterLast('.', "").lowercase(Locale.ROOT).ifEmpty { "jpg" }
-    val code = original.substringBeforeLast('.').filter { it.isLetterOrDigit() }.take(6).lowercase(Locale.ROOT).ifEmpty { "statut" }
-    if (modifiedAt <= 0L) return "Statut $code.$ext"
+    val code = original.substringBeforeLast('.').filter { it.isLetterOrDigit() }.take(6).lowercase(Locale.ROOT).ifEmpty { tr("statut") }
+    if (modifiedAt <= 0L) return tr("Statut {0}.{1}", code, ext)
     val format = SimpleDateFormat("yyyy-MM-dd HH'h'mm", Locale.FRANCE).apply { timeZone = zone }
-    return "Statut ${format.format(Date(modifiedAt))} $code.$ext"
+    return tr("Statut {0} {1}.{2}", format.format(Date(modifiedAt)), code, ext)
 }
 
 /** Which statuses the grid shows. */
 enum class StatusFilter(val title: String) {
-    ALL("Tout"),
-    PHOTOS("Photos"),
-    VIDEOS("Vidéos"),
+    ALL(tr("Tout")),
+    PHOTOS(tr("Photos")),
+    VIDEOS(tr("Vidéos")),
     ;
 
     fun accepts(kind: StatusKind): Boolean = when (this) {
@@ -127,24 +128,24 @@ enum class StatusFilter(val title: String) {
 
 /** "9 statuts", "1 statut", "Aucun statut". */
 fun statusCount(n: Int): String = when (n) {
-    0 -> "Aucun statut"
-    1 -> "1 statut"
-    else -> "$n statuts"
+    0 -> tr("Aucun statut")
+    1 -> tr("1 statut")
+    else -> tr("{0} statuts", n)
 }
 
 /** "6 photos · 3 vidéos", "1 photo", "2 vidéos". */
 fun kindsLine(photos: Int, videos: Int): String = listOfNotNull(
-    photos.takeIf { it > 0 }?.let { if (it > 1) "$it photos" else "1 photo" },
-    videos.takeIf { it > 0 }?.let { if (it > 1) "$it vidéos" else "1 vidéo" },
-).joinToString(" · ").ifEmpty { "rien pour l'instant" }
+    photos.takeIf { it > 0 }?.let { if (it > 1) tr("{0} photos", it) else tr("1 photo") },
+    videos.takeIf { it > 0 }?.let { if (it > 1) tr("{0} vidéos", it) else tr("1 vidéo") },
+).joinToString(" · ").ifEmpty { tr("rien pour l'instant") }
 
 /** Title of the "done" card. */
-fun keptTitle(n: Int): String = if (n > 1) "$n statuts gardés" else "Statut gardé"
+fun keptTitle(n: Int): String = if (n > 1) tr("{0} statuts gardés", n) else tr("Statut gardé")
 
 /** Where the kept files went: "5 photos dans Pictures/Gulp · 2 vidéos dans Movies/Gulp". */
 fun keptWhere(photos: Int, videos: Int): String = listOfNotNull(
-    photos.takeIf { it > 0 }?.let { (if (it > 1) "$it photos" else "1 photo") + " dans Pictures/Gulp" },
-    videos.takeIf { it > 0 }?.let { (if (it > 1) "$it vidéos" else "1 vidéo") + " dans Movies/Gulp" },
+    photos.takeIf { it > 0 }?.let { (if (it > 1) tr("{0} photos", it) else tr("1 photo")) + tr(" dans Pictures/Gulp") },
+    videos.takeIf { it > 0 }?.let { (if (it > 1) tr("{0} vidéos", it) else tr("1 vidéo")) + tr(" dans Movies/Gulp") },
 ).joinToString(" · ")
 
 /** "0:28" for a video of 28 s, "1:05" for 65 s; null when unknown. */

@@ -4,6 +4,7 @@ import com.powermaxv2.ytdownloader.core.blur.BlurEffect
 import com.powermaxv2.ytdownloader.core.blur.BlurPlan
 import com.powermaxv2.ytdownloader.core.blur.BlurZone
 import com.powermaxv2.ytdownloader.core.blur.ZoneShape
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.scan.Pt
 import com.powermaxv2.ytdownloader.core.scan.Quad
 import com.powermaxv2.ytdownloader.core.scan.ScanFilter
@@ -38,12 +39,12 @@ class DossierStore(private val root: File) {
 
     /** A new name for a copy. */
     fun newFile(pdf: Boolean): File {
-        if (!pages.isDirectory && !pages.mkdirs()) throw IOException("Impossible de préparer le dossier.")
+        if (!pages.isDirectory && !pages.mkdirs()) throw IOException(tr("Impossible de préparer le dossier."))
         return File(pages, UUID.randomUUID().toString() + if (pdf) ".pdf" else ".img")
     }
 
     fun newShot(): File {
-        if (!shots.isDirectory && !shots.mkdirs()) throw IOException("Impossible de préparer la photo.")
+        if (!shots.isDirectory && !shots.mkdirs()) throw IOException(tr("Impossible de préparer la photo."))
         return File(shots, UUID.randomUUID().toString() + ".jpg")
     }
 
@@ -51,13 +52,13 @@ class DossierStore(private val root: File) {
 
     /** Written beside, then renamed: a phone that dies half-way leaves the last good draft. */
     fun save(draft: DossierDraft) {
-        if (!root.isDirectory && !root.mkdirs()) throw IOException("Impossible d'écrire le brouillon.")
+        if (!root.isDirectory && !root.mkdirs()) throw IOException(tr("Impossible d'écrire le brouillon."))
         val tmp = File(root, "draft.json.tmp")
         tmp.outputStream().use { out ->
             out.write(encode(draft).toByteArray())
             out.fd.sync()
         }
-        if (!tmp.renameTo(json)) throw IOException("Impossible d'écrire le brouillon.")
+        if (!tmp.renameTo(json)) throw IOException(tr("Impossible d'écrire le brouillon."))
     }
 
     fun load(): StoredDraft {
@@ -171,7 +172,7 @@ class DossierStore(private val root: File) {
                     pages += page
                 }
                 val id = o.optLong("id", -1L)
-                val name = DossierPlan.pieceName(o.optString("name")).ifEmpty { "Pièce ${i + 1}" }
+                val name = DossierPlan.pieceName(o.optString("name")).ifEmpty { tr("Pièce {0}", i + 1) }
                 // Two pieces with one id would be edited together: the second gets one of its own.
                 val own = if (id > 0 && seen.add(id)) id else generateSequence(1_000_000L + i) { it + 1_000 }.first(seen::add)
                 pieces += DossierPiece(own, name, o.optBoolean("watermark", DossierPlan.isIdentity(name)), pages)

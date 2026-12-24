@@ -6,6 +6,7 @@ import android.graphics.Paint
 import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Typeface
+import com.powermaxv2.ytdownloader.core.i18n.tr
 
 /**
  * The palette as a picture to keep or send: the photo on top, then one band per colour with its code, its
@@ -16,7 +17,7 @@ object PaletteCard {
     private const val MARGIN = 60f
     private const val BAND = 150f
 
-    fun outputName(photoName: String): String = "${photoName.substringBeforeLast('.').ifBlank { "photo" }}-palette.png"
+    fun outputName(photoName: String): String = tr("{0}-palette.png", photoName.substringBeforeLast('.').ifBlank { "photo" })
 
     fun draw(photo: Bitmap, palette: List<Swatch>): Bitmap {
         val inner = WIDTH - 2 * MARGIN

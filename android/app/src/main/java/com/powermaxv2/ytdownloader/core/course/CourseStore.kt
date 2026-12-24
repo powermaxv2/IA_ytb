@@ -1,5 +1,6 @@
 package com.powermaxv2.ytdownloader.core.course
 
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -117,7 +118,7 @@ class CourseStore(private val root: File) {
     }
 
     fun create(info: CourseInfo): CourseInfo {
-        if (!dir(info.id).mkdirs()) throw IOException("Dossier privé indisponible.")
+        if (!dir(info.id).mkdirs()) throw IOException(tr("Dossier privé indisponible."))
         save(info)
         return info
     }
@@ -148,7 +149,7 @@ class CourseStore(private val root: File) {
         val heard = pieces.lastOrNull()?.nextMs ?: 0
         val info = CourseInfo(
             id = id,
-            title = "Cours retrouvé",
+            title = tr("Cours retrouvé"),
             createdAt = folder.lastModified(),
             durationMs = if (moments.isNotEmpty()) heard else 0,
             written = moments.isNotEmpty(),
@@ -250,7 +251,7 @@ class CourseStore(private val root: File) {
         }
         if (!tmp.renameTo(target)) {
             tmp.delete()
-            throw IOException("Écriture refusée.")
+            throw IOException(tr("Écriture refusée."))
         }
     }
 

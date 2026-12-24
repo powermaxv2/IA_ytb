@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.powermaxv2.ytdownloader.core.Skin
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.quiz.QuizGame
 import com.powermaxv2.ytdownloader.core.quiz.QuizSeat
 import com.powermaxv2.ytdownloader.core.quiz.QuizTimer
@@ -103,13 +104,13 @@ internal fun PlayerDot(name: String, index: Int, modifier: Modifier = Modifier, 
 @Composable
 internal fun IdleStep(actions: QuizActions) {
     FileDropZone(
-        title = "Choisir une discussion",
-        hint = "Export WhatsApp : fichier .txt ou .zip",
+        title = tr("Choisir une discussion"),
+        hint = tr("Export WhatsApp : fichier .txt ou .zip"),
         icon = Icons.Rounded.UploadFile,
         onClick = actions.onChoose,
     )
     SideButton(
-        "Essayer avec un exemple",
+        tr("Essayer avec un exemple"),
         Icons.Rounded.AutoAwesome,
         Modifier
             .fillMaxWidth()
@@ -117,11 +118,11 @@ internal fun IdleStep(actions: QuizActions) {
         onClick = actions.onSample,
     )
     CardColumn(Modifier.staggeredEntrance(4, baseDelay = 160)) {
-        BlockLabel("Comment on joue")
+        BlockLabel(tr("Comment on joue"))
         listOf(
-            "Dans WhatsApp, ouvre la discussion : ⋮ › Plus › Exporter la discussion, « Sans médias ».",
-            "Choisis le fichier ici, puis les joueurs : de 1 à ${QuizGame.MAX_PLAYERS}, sur un seul téléphone.",
-            "Chacun son tour : on se passe le téléphone et on devine qui a écrit la phrase.",
+            tr("Dans WhatsApp, ouvre la discussion : ⋮ › Plus › Exporter la discussion, « Sans médias »."),
+            tr("Choisis le fichier ici, puis les joueurs : de 1 à {0}, sur un seul téléphone.", QuizGame.MAX_PLAYERS),
+            tr("Chacun son tour : on se passe le téléphone et on devine qui a écrit la phrase."),
         ).forEachIndexed { i, line ->
             Row(verticalAlignment = Alignment.Top) {
                 Box(
@@ -138,7 +139,7 @@ internal fun IdleStep(actions: QuizActions) {
             }
         }
     }
-    PrivacyNote("Tout reste sur le téléphone. La discussion est oubliée quand tu quittes le classement, ou quand Gulp se ferme.")
+    PrivacyNote(tr("Tout reste sur le téléphone. La discussion est oubliée quand tu quittes le classement, ou quand Gulp se ferme."))
 }
 
 @Composable
@@ -163,17 +164,17 @@ internal fun LoadingStep() {
         KindTile(Icons.Rounded.Quiz)
         Spacer(Modifier.width(14.dp))
         Column {
-            Text("Je cherche les perles…", color = Palette.TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-            Text("Lecture de la discussion et tri des messages.", color = Palette.TextSecondary, fontSize = 13.sp)
+            Text(tr("Je cherche les perles…"), color = Palette.TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            Text(tr("Lecture de la discussion et tri des messages."), color = Palette.TextSecondary, fontSize = 13.sp)
         }
     }
 }
 
 @Composable
 internal fun FailedStep(message: String, actions: QuizActions) {
-    ToolErrorCard(message, title = "Pas de partie possible")
-    SideButton("Choisir une autre discussion", Icons.Rounded.UploadFile, Modifier.fillMaxWidth(), onClick = actions.onChoose)
-    SideButton("Essayer avec un exemple", Icons.Rounded.AutoAwesome, Modifier.fillMaxWidth(), onClick = actions.onSample)
+    ToolErrorCard(message, title = tr("Pas de partie possible"))
+    SideButton(tr("Choisir une autre discussion"), Icons.Rounded.UploadFile, Modifier.fillMaxWidth(), onClick = actions.onChoose)
+    SideButton(tr("Essayer avec un exemple"), Icons.Rounded.AutoAwesome, Modifier.fillMaxWidth(), onClick = actions.onSample)
 }
 
 // MARK: - Setup
@@ -191,7 +192,7 @@ internal fun SetupStep(state: QuizUiState, actions: QuizActions) {
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(
-                if (state.sample) "${state.name} (exemple)" else state.name,
+                if (state.sample) tr("{0} (exemple)", state.name) else state.name,
                 color = Palette.TextPrimary,
                 fontSize = 15.5.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -200,23 +201,23 @@ internal fun SetupStep(state: QuizUiState, actions: QuizActions) {
             )
             val questions = state.available
             Text(
-                "${pool.people.size} personnes · $questions question${if (questions > 1) "s" else ""}",
+                tr("{0} personnes · {1} question{2}", pool.people.size, questions, if (questions > 1) "s" else ""),
                 color = Palette.TextSecondary,
                 fontSize = 13.sp,
                 lineHeight = 18.sp,
             )
         }
-        TextAction("Changer", actions.onChoose)
+        TextAction(tr("Changer"), actions.onChoose)
     }
     PlayersCard(state, actions)
     CardColumn(Modifier.staggeredEntrance(2)) {
-        BlockLabel("Nombre de questions")
+        BlockLabel(tr("Nombre de questions"))
         OptionChips(QuizGame.LENGTHS, state.wanted, { "$it" }, actions.onWanted)
-        BlockLabel("Chrono")
+        BlockLabel(tr("Chrono"))
         OptionChips(QuizTimer.entries.toList(), state.timer, { it.label }, actions.onTimer)
     }
     MainButton(
-        "C'est parti",
+        tr("C'est parti"),
         subtitle = lengthLine(state.total, state.seats.size),
         icon = Icons.Rounded.PlayArrow,
         enabled = state.total > 0,
@@ -224,20 +225,20 @@ internal fun SetupStep(state: QuizUiState, actions: QuizActions) {
         onClick = actions.onStart,
     )
     val left = when (pool.left) {
-        0 -> "Gulp écarte les numéros, liens, adresses, codes et sujets délicats."
-        1 -> "1 message écarté : numéro, lien, adresse, code ou sujet délicat."
-        else -> "${pool.left} messages écartés : numéros, liens, adresses, codes ou sujets délicats."
+        0 -> tr("Gulp écarte les numéros, liens, adresses, codes et sujets délicats.")
+        1 -> tr("1 message écarté : numéro, lien, adresse, code ou sujet délicat.")
+        else -> tr("{0} messages écartés : numéros, liens, adresses, codes ou sujets délicats.", pool.left)
     }
-    PrivacyNote("$left Ce tri n'est pas parfait : en cas de doute, touche « Passer cette question ».")
+    PrivacyNote(tr("{0} Ce tri n'est pas parfait : en cas de doute, touche « Passer cette question ».", left))
 }
 
 /** "12 questions · 4 chacun". */
 private fun lengthLine(total: Int, players: Int): String {
-    val questions = if (total > 1) "$total questions" else "$total question"
+    val questions = if (total > 1) tr("{0} questions", total) else tr("{0} question", total)
     return when {
         players <= 1 -> questions
-        total % players == 0 -> "$questions · ${total / players} chacun"
-        else -> "$questions, pas assez pour tout le monde"
+        total % players == 0 -> tr("{0} · {1} chacun", questions, total / players)
+        else -> tr("{0}, pas assez pour tout le monde", questions)
     }
 }
 
@@ -261,14 +262,14 @@ internal fun TextAction(text: String, onClick: () -> Unit, modifier: Modifier = 
 private fun PlayersCard(state: QuizUiState, actions: QuizActions) {
     val full = state.seats.size >= QuizGame.MAX_PLAYERS
     CardColumn(Modifier.staggeredEntrance(1)) {
-        BlockLabel("Qui joue ? (${state.seats.size}/${QuizGame.MAX_PLAYERS})")
+        BlockLabel(tr("Qui joue ? ({0}/{1})", state.seats.size, QuizGame.MAX_PLAYERS))
         state.seats.forEachIndexed { i, seat ->
             key(seat.id) { SeatRow(seat, i, removable = state.seats.size > 1, actions) }
         }
         if (!full) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                NameChip("Ajouter", strong = true, description = "Ajouter un joueur") { actions.onAdd("") }
-                state.suggestions.forEach { name -> key(name) { NameChip(name, strong = false, description = "Ajouter $name") { actions.onAdd(name) } } }
+                NameChip(tr("Ajouter"), strong = true, description = tr("Ajouter un joueur")) { actions.onAdd("") }
+                state.suggestions.forEach { name -> key(name) { NameChip(name, strong = false, description = tr("Ajouter {0}", name)) { actions.onAdd(name) } } }
             }
         }
     }
@@ -292,14 +293,14 @@ private fun SeatRow(seat: QuizSeat, index: Int, removable: Boolean, actions: Qui
         PlayerDot(text.ifBlank { "?" }, index)
         Spacer(Modifier.width(10.dp))
         QrField(
-            "Joueur ${index + 1}",
+            tr("Joueur {0}", index + 1),
             text,
             {
                 text = it
                 actions.onName(seat.id, it)
             },
             modifier = Modifier.weight(1f),
-            placeholder = "Prénom",
+            placeholder = tr("Prénom"),
             maxLength = QuizGame.MAX_NAME,
         )
         if (removable) {
@@ -311,7 +312,7 @@ private fun SeatRow(seat: QuizSeat, index: Int, removable: Boolean, actions: Qui
             ) {
                 Icon(
                     Icons.Rounded.Close,
-                    contentDescription = "Retirer ${text.ifBlank { "le joueur ${index + 1}" }}",
+                    contentDescription = tr("Retirer {0}", text.ifBlank { tr("le joueur {0}", index + 1) }),
                     tint = Palette.TextTertiary,
                     modifier = Modifier.size(20.dp),
                 )

@@ -32,6 +32,7 @@ import com.powermaxv2.ytdownloader.core.files.MimeTypes
 import com.powermaxv2.ytdownloader.core.files.SafeNames
 import com.powermaxv2.ytdownloader.core.files.UnsupportedSource
 import com.powermaxv2.ytdownloader.core.files.WorkDir
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.pdfjoin.JoinPage
 import com.powermaxv2.ytdownloader.core.pdfjoin.JoinPlan
 import com.powermaxv2.ytdownloader.core.pdfjoin.JoinSource
@@ -162,7 +163,7 @@ class RecipeEngine(
                             coroutineContext.ensureActive()
                             next += apply(recipe.steps[index], piece) { p -> inside((n + p) / total) }
                         }
-                        if (out.size + next.size > RecipePlan.MAX_PIECES) throw ConversionError("Trop d'images à la fois : ${RecipePlan.MAX_PIECES} au plus.")
+                        if (out.size + next.size > RecipePlan.MAX_PIECES) throw ConversionError(tr("Trop d'images à la fois : {0} au plus.", RecipePlan.MAX_PIECES))
                         current = next
                         done++
                     }
@@ -202,7 +203,7 @@ class RecipeEngine(
         return pieces.map { piece ->
             val name = RecipePlan.finalName(piece.name.takeIf { piece.source >= 0 }, recipe.name, piece.file.extension)
             val target = FileIntake.uniqueFile(folder, name)
-            if (!piece.file.renameTo(target)) throw IOException("Impossible de préparer le résultat.")
+            if (!piece.file.renameTo(target)) throw IOException(tr("Impossible de préparer le résultat."))
             target
         }
     }
@@ -219,11 +220,11 @@ class RecipeEngine(
         }
         val folder = fresh()
         val copy = FileIntake.copyToWork(context, source.uri, cap, folder) { job.ensureActive() }
-        if (copy.length() == 0L) throw ConversionError("Ce fichier est vide.")
+        if (copy.length() == 0L) throw ConversionError(tr("Ce fichier est vide."))
         val head = copy.inputStream().use { input -> ByteArray(FileKind.HEAD_SIZE).let { b -> b.copyOf(input.read(b).coerceAtLeast(0)) } }
         val kind = FileKind.detect(source.name, source.mime, head)
         val sniffed = FileKind.sniff(head)
-        if (sniffed?.ext == "gif" || Stuff.of(kind, source.name) != wanted) throw ConversionError("Ce n'est pas ${wanted.one}.")
+        if (sniffed?.ext == "gif" || Stuff.of(kind, source.name) != wanted) throw ConversionError(tr("Ce n'est pas {0}.", wanted.one))
         val ext = if (wanted == Stuff.VIDEO || wanted == Stuff.SOUND) {
             FfmpegInput.refusal(head)?.let { throw ConversionError(it) }
             FfmpegInput.workExt(head, source.name)
@@ -231,17 +232,17 @@ class RecipeEngine(
             sniffed?.ext ?: FfmpegArgs.safeExt(SafeNames.extensionOf(source.name))
         }
         val file = File(folder, "in.$ext")
-        if (copy != file && !copy.renameTo(file)) throw IOException("Impossible de préparer ce fichier.")
+        if (copy != file && !copy.renameTo(file)) throw IOException(tr("Impossible de préparer ce fichier."))
         return Piece(file, SafeNames.baseOf(source.name), index)
     }
 
     /** A new empty folder: each step writes in its own, so names never clash. */
-    private fun fresh(): File = File(dir, "s${counter.incrementAndGet()}").apply { if (!mkdirs()) throw IOException("Dossier de travail indisponible.") }
+    private fun fresh(): File = File(dir, "s${counter.incrementAndGet()}").apply { if (!mkdirs()) throw IOException(tr("Dossier de travail indisponible.")) }
 
     /** [made], renamed neutrally, in place of [old], whose folder goes. */
     private fun replace(old: Piece, made: File, name: String = old.name): Piece {
         val file = File(made.parentFile, "in.${made.extension}")
-        if (made != file && !made.renameTo(file)) throw IOException("Impossible de préparer ce fichier.")
+        if (made != file && !made.renameTo(file)) throw IOException(tr("Impossible de préparer ce fichier."))
         old.file.delete()
         return Piece(file, name, old.source)
     }
@@ -276,7 +277,7 @@ class RecipeEngine(
             is RecipeStep.ToPdf -> one(piece, assemble(listOf(file), onProgress))
             is RecipeStep.ToImages -> {
                 val count = Images.pdfPageCount(file)
-                if (count != null && count > Images.MAX_PDF_PAGES) throw ConversionError("${Images.MAX_PDF_PAGES} pages au plus par PDF.")
+                if (count != null && count > Images.MAX_PDF_PAGES) throw ConversionError(tr("{0} pages au plus par PDF.", Images.MAX_PDF_PAGES))
                 val made = Images.pdfToImages(file, step.target, Quality.HIGH.imageQuality, fresh(), piece.name) { done, total -> onProgress(done.toFloat() / total) }
                 file.delete()
                 made.map { Piece(it, it.nameWithoutExtension, piece.source) }
@@ -294,7 +295,7 @@ class RecipeEngine(
             RecipeStep.Mute -> one(piece, ffmpeg(file.extension, Target.MP4, probe(file).seconds, onProgress) { MuteArgs.build(root, file.absolutePath, it) })
             is RecipeStep.ConvertVideo -> convert(piece, step.target, ConvertOptions(resolution = step.resolution), onProgress)
             is RecipeStep.ExtractSound -> {
-                if (!probe(file).sound) throw ConversionError("Cette vidéo n'a pas de son.")
+                if (!probe(file).sound) throw ConversionError(tr("Cette vidéo n'a pas de son."))
                 convert(piece, step.target, ConvertOptions(), onProgress)
             }
             is RecipeStep.ConvertSound -> if (file.extension == step.target.ext) listOf(piece) else convert(piece, step.target, ConvertOptions(), onProgress)
@@ -382,7 +383,7 @@ class RecipeEngine(
         }
         if (good.isEmpty()) return emptyList()
         if (step is RecipeStep.MakeCollage && good.size < Collage.MIN_PHOTOS) {
-            onFail(null, ConversionError("Il ne reste qu'une photo : il en faut au moins ${Collage.MIN_PHOTOS} pour un collage."))
+            onFail(null, ConversionError(tr("Il ne reste qu'une photo : il en faut au moins {0} pour un collage.", Collage.MIN_PHOTOS)))
             return emptyList()
         }
         val groups = RecipePlan.groups(good, if (step is RecipeStep.MakeCollage) Collage.MAX_PHOTOS else JoinPlan.MAX_PAGES)
@@ -433,7 +434,7 @@ class RecipeEngine(
         val sources = files.map { JoinSource(local(it), pdf = false, work = it, pages = 1) }
         val pages = files.indices.map { JoinPage(it.toLong(), it, 0, A4_WIDTH, A4_HEIGHT) }
         val out = File(fresh(), "in.pdf")
-        PdfAssembler(sources) { throw IOException("Page illisible.") }.use { it.write(pages, out) { n -> onProgress(n.toFloat() / files.size) } }
+        PdfAssembler(sources) { throw IOException(tr("Page illisible.")) }.use { it.write(pages, out) { n -> onProgress(n.toFloat() / files.size) } }
         return out
     }
 
@@ -448,12 +449,12 @@ class RecipeEngine(
 
         /** Why something failed, for the user. */
         fun reason(e: Throwable): String = when (e) {
-            is InvalidPasswordException -> "Protégé par un mot de passe."
-            is ConversionError, is FileTooLarge, is UnsupportedSource, is NotStrippable -> e.message ?: "Fichier illisible."
-            is SecurityException -> "Android a refusé l'accès à ce fichier."
-            is IOException -> "Lecture ou écriture impossible : vérifie l'espace libre."
-            is OutOfMemoryError -> "Pas assez de mémoire pour ce fichier."
-            else -> "Cette étape a échoué."
+            is InvalidPasswordException -> tr("Protégé par un mot de passe.")
+            is ConversionError, is FileTooLarge, is UnsupportedSource, is NotStrippable -> e.message ?: tr("Fichier illisible.")
+            is SecurityException -> tr("Android a refusé l'accès à ce fichier.")
+            is IOException -> tr("Lecture ou écriture impossible : vérifie l'espace libre.")
+            is OutOfMemoryError -> tr("Pas assez de mémoire pour ce fichier.")
+            else -> tr("Cette étape a échoué.")
         }
     }
 }

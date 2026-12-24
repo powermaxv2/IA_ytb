@@ -87,6 +87,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.powermaxv2.ytdownloader.core.Skin
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.vault.CapsuleReminders
 import com.powermaxv2.ytdownloader.core.vault.CodeStep
 import com.powermaxv2.ytdownloader.core.vault.VaultCode
@@ -119,9 +120,9 @@ import com.powermaxv2.ytdownloader.ui.tools.styled.MiniAction
 import kotlinx.coroutines.delay
 import java.time.LocalDate
 
-const val VAULT_TITLE = "Coffre-fort"
+val VAULT_TITLE = tr("Coffre-fort")
 const val VAULT_COMMAND = "vault"
-const val VAULT_SUBTITLE = "Cache tes photos et fichiers dans un coffre chiffré, ouvert par ton code."
+val VAULT_SUBTITLE = tr("Cache tes photos et fichiers dans un coffre chiffré, ouvert par ton code.")
 
 /** What the screen can ask for; every callback defaults to nothing (screenshot tests). */
 data class VaultActions(
@@ -223,7 +224,7 @@ fun VaultTool(vm: MainViewModel) {
         controller.expectingReturn = false
         val allowed = CapsuleReminders.allowed(context)
         controller.editCapsule { it.copy(remind = allowed) }
-        if (!allowed) toast("Sans les notifications de Gulp, pas de rappel.", false)
+        if (!allowed) toast(tr("Sans les notifications de Gulp, pas de rappel."), false)
     }
     // The countdowns move on while the vault is open.
     LaunchedEffect(state.phase is VaultPhase.Open, state.capsules.any { !it.isDue(state.now) }) {
@@ -263,7 +264,7 @@ fun VaultTool(vm: MainViewModel) {
                 picker.launch(arrayOf("*/*"))
             } catch (_: ActivityNotFoundException) {
                 controller.expectingReturn = false
-                toast("Aucun sélecteur de fichiers sur ce téléphone.", false)
+                toast(tr("Aucun sélecteur de fichiers sur ce téléphone."), false)
             }
         },
         onTap = { if (state.selecting) controller.toggle(it) else controller.view(it) },
@@ -291,7 +292,7 @@ fun VaultTool(vm: MainViewModel) {
                     capsulePicker.launch(arrayOf("image/*", "video/*", "audio/*"))
                 } catch (_: ActivityNotFoundException) {
                     controller.expectingReturn = false
-                    toast("Aucun sélecteur de fichiers sur ce téléphone.", false)
+                    toast(tr("Aucun sélecteur de fichiers sur ce téléphone."), false)
                 }
             },
             onRemind = { on ->
@@ -301,7 +302,7 @@ fun VaultTool(vm: MainViewModel) {
                         controller.expectingReturn = true
                         notifications.launch(Manifest.permission.POST_NOTIFICATIONS)
                     }
-                    else -> toast("Les notifications de Gulp sont coupées dans les réglages du téléphone.", false)
+                    else -> toast(tr("Les notifications de Gulp sont coupées dans les réglages du téléphone."), false)
                 }
             },
             onClose = { controller.closeCapsule(toast) },
@@ -407,7 +408,7 @@ private fun WarningStep(actions: VaultActions) {
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         VaultPadlock(open = false, size = 132f)
     }
-    Title("Ton coffre-fort", "Ce que tu y mets ne se lit qu'avec ton code.")
+    Title(tr("Ton coffre-fort"), tr("Ce que tu y mets ne se lit qu'avec ton code."))
     Column(
         Modifier
             .fillMaxWidth()
@@ -415,11 +416,11 @@ private fun WarningStep(actions: VaultActions) {
             .padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        WarningLine(0, "Tes photos et fichiers sont chiffrés (AES-256) et rangés dans Gulp, illisibles sans le code, même leurs noms.")
-        WarningLine(1, "Après l'import, Gulp te propose d'effacer les originaux de la Galerie.")
-        WarningLine(2, "Le coffre se referme dès que tu quittes l'outil ou Gulp.")
-        WarningLine(3, "Si tu oublies ton code, personne ne peut ouvrir le coffre, pas même Gulp : tes fichiers sont perdus pour de bon.", danger = true)
-        WarningLine(4, "Désinstaller Gulp efface aussi le coffre. Garde une copie de ce qui compte ailleurs.", danger = true)
+        WarningLine(0, tr("Tes photos et fichiers sont chiffrés (AES-256) et rangés dans Gulp, illisibles sans le code, même leurs noms."))
+        WarningLine(1, tr("Après l'import, Gulp te propose d'effacer les originaux de la Galerie."))
+        WarningLine(2, tr("Le coffre se referme dès que tu quittes l'outil ou Gulp."))
+        WarningLine(3, tr("Si tu oublies ton code, personne ne peut ouvrir le coffre, pas même Gulp : tes fichiers sont perdus pour de bon."), danger = true)
+        WarningLine(4, tr("Désinstaller Gulp efface aussi le coffre. Garde une copie de ce qui compte ailleurs."), danger = true)
     }
     Row(
         Modifier
@@ -433,14 +434,14 @@ private fun WarningStep(actions: VaultActions) {
         AnimatedCheckbox(understood)
         Spacer(Modifier.width(12.dp))
         Text(
-            skinText("J'ai compris : si j'oublie mon code, mes fichiers sont perdus."),
+            skinText(tr("J'ai compris : si j'oublie mon code, mes fichiers sont perdus.")),
             color = Palette.TextPrimary,
             fontSize = 14.5.sp,
             fontWeight = FontWeight.SemiBold,
             lineHeight = 20.sp,
         )
     }
-    MainButton("Choisir mon code", icon = Icons.Rounded.Password, enabled = understood, modifier = Modifier.staggeredEntrance(6, baseDelay = 120), onClick = actions.onUnderstood)
+    MainButton(tr("Choisir mon code"), icon = Icons.Rounded.Password, enabled = understood, modifier = Modifier.staggeredEntrance(6, baseDelay = 120), onClick = actions.onUnderstood)
 }
 
 @Composable
@@ -451,18 +452,18 @@ private fun CodeStepScreen(phase: VaultPhase.Setup, entered: Int, weak: Boolean,
     }
     Title(
         when {
-            confirm -> "Retape le code"
-            phase.changing -> "Nouveau code"
-            else -> "Choisis ton code"
+            confirm -> tr("Retape le code")
+            phase.changing -> tr("Nouveau code")
+            else -> tr("Choisis ton code")
         },
-        if (confirm) "Pour être sûr qu'il n'y a pas de faute de frappe." else "De ${VaultCode.MIN} à ${VaultCode.MAX} chiffres. Plus il est long, plus il est sûr.",
+        if (confirm) tr("Pour être sûr qu'il n'y a pas de faute de frappe.") else tr("De {0} à {1} chiffres. Plus il est long, plus il est sûr.", VaultCode.MIN, VaultCode.MAX),
     )
     CodeBlock(
         entered = entered,
         shake = if (phase.mismatch) 1 else 0,
         message = when {
-            phase.mismatch -> "Les deux codes ne sont pas pareils, recommence."
-            weak -> "Facile à deviner : préfère des chiffres sans suite logique."
+            phase.mismatch -> tr("Les deux codes ne sont pas pareils, recommence.")
+            weak -> tr("Facile à deviner : préfère des chiffres sans suite logique.")
             else -> null
         },
         danger = phase.mismatch,
@@ -471,12 +472,12 @@ private fun CodeStepScreen(phase: VaultPhase.Setup, entered: Int, weak: Boolean,
         actions = actions,
     )
     MainButton(
-        if (confirm) (if (phase.changing) "Changer le code" else "Créer le coffre") else "Continuer",
+        if (confirm) (if (phase.changing) tr("Changer le code") else tr("Créer le coffre")) else tr("Continuer"),
         icon = if (confirm) Icons.Rounded.Lock else null,
         enabled = entered >= VaultCode.MIN,
         onClick = actions.onSubmit,
     )
-    SideButton("Retour", Icons.AutoMirrored.Rounded.ArrowBack, Modifier.fillMaxWidth(), onClick = actions.onBack)
+    SideButton(tr("Retour"), Icons.AutoMirrored.Rounded.ArrowBack, Modifier.fillMaxWidth(), onClick = actions.onBack)
 }
 
 @Composable
@@ -516,13 +517,13 @@ private fun LockedStep(state: VaultUiState, phase: VaultPhase.Locked, entered: I
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         VaultPadlock(open = false, size = 104f)
     }
-    Title("Coffre verrouillé", if (state.fingerprintOn) "Pose ton doigt ou tape ton code." else "Tape ton code pour l'ouvrir.")
+    Title(tr("Coffre verrouillé"), if (state.fingerprintOn) tr("Pose ton doigt ou tape ton code.") else tr("Tape ton code pour l'ouvrir."))
     val waiting = phase.waitSeconds > 0
     CodeBlock(
         entered = entered,
         shake = phase.shake,
         message = when {
-            waiting -> "Trop d'essais : attends ${VaultWords.wait(phase.waitSeconds)}"
+            waiting -> tr("Trop d'essais : attends {0}", VaultWords.wait(phase.waitSeconds))
             else -> phase.error
         },
         danger = waiting || phase.error != null,
@@ -530,11 +531,11 @@ private fun LockedStep(state: VaultUiState, phase: VaultPhase.Locked, entered: I
         fingerprint = if (state.fingerprintOn) actions.onFingerprint else null,
         actions = actions,
     )
-    MainButton("Ouvrir", icon = Icons.Rounded.LockOpen, enabled = !waiting && entered >= VaultCode.MIN, onClick = actions.onSubmit)
+    MainButton(tr("Ouvrir"), icon = Icons.Rounded.LockOpen, enabled = !waiting && entered >= VaultCode.MIN, onClick = actions.onSubmit)
     AnimatedContent(phase.forgot, label = "forgot") { forgot ->
         if (!forgot) {
             Text(
-                skinText("Code oublié ?"),
+                skinText(tr("Code oublié ?")),
                 color = LocalAccent.current.start,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -554,13 +555,13 @@ private fun LockedStep(state: VaultUiState, phase: VaultPhase.Locked, entered: I
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Text(
-                    skinText("Sans le code, le coffre ne s'ouvre plus : ni Gulp ni personne ne peut le retrouver. Tu peux seulement tout effacer et repartir d'un coffre vide."),
+                    skinText(tr("Sans le code, le coffre ne s'ouvre plus : ni Gulp ni personne ne peut le retrouver. Tu peux seulement tout effacer et repartir d'un coffre vide.")),
                     color = Palette.TextPrimary,
                     fontSize = 14.sp,
                     lineHeight = 20.sp,
                 )
-                MainButton("Tout effacer et recommencer", icon = Icons.Rounded.DeleteForever, onClick = actions.onDestroy)
-                SideButton("Annuler, je me souviens", null, Modifier.fillMaxWidth()) { actions.onForgot(false) }
+                MainButton(tr("Tout effacer et recommencer"), icon = Icons.Rounded.DeleteForever, onClick = actions.onDestroy)
+                SideButton(tr("Annuler, je me souviens"), null, Modifier.fillMaxWidth()) { actions.onForgot(false) }
             }
         }
     }
@@ -571,7 +572,7 @@ private fun BusyStep(label: String) {
     Column(Modifier.fillMaxWidth().padding(top = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         VaultPadlock(open = false, working = true, size = 150f)
     }
-    Title(label, "La clé se calcule à partir de ton code, exprès lentement : deviner un code devient très long.")
+    Title(label, tr("La clé se calcule à partir de ton code, exprès lentement : deviner un code devient très long."))
 }
 
 @Composable
@@ -588,16 +589,16 @@ private fun OpenStep(state: VaultUiState, thumbs: Map<String, ImageBitmap>, acti
         VaultPadlock(open = true, size = 54f)
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
-            Text(skinText("Coffre ouvert"), color = Palette.TextPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+            Text(skinText(tr("Coffre ouvert")), color = Palette.TextPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold)
             Text(
                 "${VaultWords.files(state.items.size)} · ${VaultWords.size(state.usedBytes)}",
                 color = Palette.TextSecondary,
                 fontSize = 13.sp,
             )
         }
-        RoundIcon(Icons.Rounded.Settings, "Réglages", active = state.settingsOpen) { actions.onSettings(!state.settingsOpen) }
+        RoundIcon(Icons.Rounded.Settings, tr("Réglages"), active = state.settingsOpen) { actions.onSettings(!state.settingsOpen) }
         Spacer(Modifier.width(8.dp))
-        RoundIcon(Icons.Rounded.Lock, "Verrouiller", onClick = actions.onLock)
+        RoundIcon(Icons.Rounded.Lock, tr("Verrouiller"), onClick = actions.onLock)
     }
 
     AnimatedVisibility(state.settingsOpen, enter = expandVertically(spring(dampingRatio = 0.8f, stiffness = 380f)) + fadeIn(), exit = shrinkVertically() + fadeOut()) {
@@ -607,7 +608,7 @@ private fun OpenStep(state: VaultUiState, thumbs: Map<String, ImageBitmap>, acti
     state.importing?.let { ImportingCard(it) }
     state.exporting?.let { (done, total) ->
         Column(Modifier.fillMaxWidth().toolCard().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(skinText("Sortie du coffre… ${done + 1} / $total"), color = Palette.TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            Text(skinText(tr("Sortie du coffre… {0} / {1}", done + 1, total)), color = Palette.TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
             ProgressBar((done + 0.5f) / total)
         }
     }
@@ -619,8 +620,8 @@ private fun OpenStep(state: VaultUiState, thumbs: Map<String, ImageBitmap>, acti
         SelectionBar(state, actions)
     } else if (!state.busy) {
         FileDropZone(
-            title = "Cacher des photos ou des fichiers",
-            hint = "Photos, vidéos, PDF, tout type de fichier",
+            title = tr("Cacher des photos ou des fichiers"),
+            hint = tr("Photos, vidéos, PDF, tout type de fichier"),
             icon = Icons.Rounded.AddPhotoAlternate,
             modifier = Modifier.staggeredEntrance(1),
             onClick = actions.onAdd,
@@ -631,7 +632,7 @@ private fun OpenStep(state: VaultUiState, thumbs: Map<String, ImageBitmap>, acti
 
     if (state.kinds.size >= 2) {
         Row(Modifier.fillMaxWidth().staggeredEntrance(2), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip("Tout", state.filter == null) { actions.onFilter(null) }
+            FilterChip(tr("Tout"), state.filter == null) { actions.onFilter(null) }
             state.kinds.take(4).forEach { kind -> FilterChip(kind.label, state.filter == kind) { actions.onFilter(kind) } }
         }
     }
@@ -639,7 +640,7 @@ private fun OpenStep(state: VaultUiState, thumbs: Map<String, ImageBitmap>, acti
     val shown = state.shown
     if (shown.isEmpty()) {
         Text(
-            skinText(if (state.items.isEmpty()) "Le coffre est vide. Ajoute une photo ou un fichier : il disparaît des regards." else "Rien de ce type ici."),
+            skinText(if (state.items.isEmpty()) tr("Le coffre est vide. Ajoute une photo ou un fichier : il disparaît des regards.") else tr("Rien de ce type ici.")),
             color = Palette.TextTertiary,
             fontSize = 14.sp,
             textAlign = TextAlign.Center,
@@ -649,12 +650,12 @@ private fun OpenStep(state: VaultUiState, thumbs: Map<String, ImageBitmap>, acti
                 .staggeredEntrance(3),
         )
     } else {
-        if (!state.selecting) Hint("Touche pour ouvrir, appui long pour choisir.", modifier = Modifier.padding(horizontal = 4.dp))
+        if (!state.selecting) Hint(tr("Touche pour ouvrir, appui long pour choisir."), modifier = Modifier.padding(horizontal = 4.dp))
         VaultGrid(shown, thumbs, state.selected, onClick = actions.onTap, onLongClick = actions.onLongTap)
     }
 
     Hint(
-        "Tout est chiffré sur le téléphone (AES-256-GCM), rien n'est envoyé. Les captures d'écran sont bloquées ici.",
+        tr("Tout est chiffré sur le téléphone (AES-256-GCM), rien n'est envoyé. Les captures d'écran sont bloquées ici."),
         modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
     )
 }
@@ -702,7 +703,7 @@ private fun ImportingCard(importing: VaultImport) {
             VaultPadlock(open = false, working = true, size = 40f)
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
-                Text(skinText("Chiffrement ${importing.done + 1} / ${importing.total}"), color = Palette.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                Text(skinText(tr("Chiffrement {0} / {1}", importing.done + 1, importing.total)), color = Palette.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
                 Text(importing.name, color = Palette.TextSecondary, fontSize = 12.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
@@ -722,7 +723,7 @@ private fun ImportDoneCard(done: VaultImportDone, actions: VaultActions) {
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                skinText(if (done.added == 1) "1 fichier caché dans le coffre" else "${done.added} fichiers cachés dans le coffre"),
+                skinText(if (done.added == 1) tr("1 fichier caché dans le coffre") else tr("{0} fichiers cachés dans le coffre", done.added)),
                 color = Palette.TextPrimary,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.Bold,
@@ -730,23 +731,23 @@ private fun ImportDoneCard(done: VaultImportDone, actions: VaultActions) {
             )
             Icon(
                 Icons.Rounded.Close,
-                contentDescription = "Fermer",
+                contentDescription = tr("Fermer"),
                 tint = Palette.TextSecondary,
                 modifier = Modifier
                     .size(22.dp)
                     .bounceClick(onClick = actions.onDismissImport),
             )
         }
-        if (done.failed > 0) Hint("${VaultWords.files(done.failed)} n'ont pas pu être lus.", warning = true)
+        if (done.failed > 0) Hint(tr("{0} n'ont pas pu être lus.", VaultWords.files(done.failed)), warning = true)
         when {
             done.originals == 0 -> Unit
             done.deleted == null -> {
-                Hint("Les originaux sont encore sur le téléphone (Galerie, Téléchargements…).")
-                SideButton("Effacer les originaux du téléphone", Icons.Rounded.DeleteOutline, Modifier.fillMaxWidth(), onClick = actions.onDeleteOriginals)
+                Hint(tr("Les originaux sont encore sur le téléphone (Galerie, Téléchargements…)."))
+                SideButton(tr("Effacer les originaux du téléphone"), Icons.Rounded.DeleteOutline, Modifier.fillMaxWidth(), onClick = actions.onDeleteOriginals)
             }
-            done.deleted == done.originals -> Hint("Originaux effacés : ils ne sont plus que dans le coffre.")
+            done.deleted == done.originals -> Hint(tr("Originaux effacés : ils ne sont plus que dans le coffre."))
             else -> Hint(
-                "${done.deleted} original(aux) effacé(s) sur ${done.originals}. L'app qui a donné les autres refuse : efface-les toi-même depuis la Galerie.",
+                tr("{0} original(aux) effacé(s) sur {1}. L'app qui a donné les autres refuse : efface-les toi-même depuis la Galerie.", done.deleted, done.originals),
                 warning = true,
             )
         }
@@ -765,31 +766,31 @@ private fun SelectionBar(state: VaultUiState, actions: VaultActions) {
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                skinText(if (state.selected.size == 1) "1 choisi" else "${state.selected.size} choisis"),
+                skinText(if (state.selected.size == 1) tr("1 choisi") else tr("{0} choisis", state.selected.size)),
                 color = Palette.TextPrimary,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.weight(1f),
             )
-            RoundIcon(Icons.Rounded.SelectAll, "Tout choisir", onClick = actions.onSelectAll)
+            RoundIcon(Icons.Rounded.SelectAll, tr("Tout choisir"), onClick = actions.onSelectAll)
             Spacer(Modifier.width(8.dp))
-            RoundIcon(Icons.Rounded.Close, "Annuler", onClick = actions.onClearSelection)
+            RoundIcon(Icons.Rounded.Close, tr("Annuler"), onClick = actions.onClearSelection)
         }
         if (!state.confirmDelete) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                MiniAction("Sortir du coffre", Icons.Rounded.Upload, onClick = actions.onExportSelected)
-                MiniAction("Supprimer", Icons.Rounded.DeleteOutline) { actions.onConfirmDelete(true) }
+                MiniAction(tr("Sortir du coffre"), Icons.Rounded.Upload, onClick = actions.onExportSelected)
+                MiniAction(tr("Supprimer"), Icons.Rounded.DeleteOutline) { actions.onConfirmDelete(true) }
             }
         } else {
             Text(
-                skinText("Supprimer pour de bon ${VaultWords.files(state.selected.size)} ? Ils ne seront plus nulle part."),
+                skinText(tr("Supprimer pour de bon {0} ? Ils ne seront plus nulle part.", VaultWords.files(state.selected.size))),
                 color = Palette.Danger,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold,
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                MiniAction("Oui, supprimer", Icons.Rounded.DeleteForever, onClick = actions.onDeleteSelected)
-                MiniAction("Non", Icons.Rounded.Close) { actions.onConfirmDelete(false) }
+                MiniAction(tr("Oui, supprimer"), Icons.Rounded.DeleteForever, onClick = actions.onDeleteSelected)
+                MiniAction(tr("Non"), Icons.Rounded.Close) { actions.onConfirmDelete(false) }
             }
         }
     }
@@ -804,7 +805,7 @@ private fun SettingsCard(state: VaultUiState, actions: VaultActions) {
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        BlockLabel("Réglages du coffre")
+        BlockLabel(tr("Réglages du coffre"))
         if (state.fingerprintAvailable) {
             Row(
                 Modifier
@@ -815,28 +816,28 @@ private fun SettingsCard(state: VaultUiState, actions: VaultActions) {
                 Icon(Icons.Rounded.Fingerprint, contentDescription = null, tint = LocalAccent.current.start, modifier = Modifier.size(24.dp))
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(skinText("Ouvrir avec l'empreinte"), color = Palette.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                    Text("Le code marche toujours aussi.", color = Palette.TextSecondary, fontSize = 12.5.sp)
+                    Text(skinText(tr("Ouvrir avec l'empreinte")), color = Palette.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                    Text(tr("Le code marche toujours aussi."), color = Palette.TextSecondary, fontSize = 12.5.sp)
                 }
                 AnimatedCheckbox(state.fingerprintOn)
             }
         } else {
-            Hint("Empreinte : il faut Android 11 et une empreinte enregistrée dans le téléphone.")
+            Hint(tr("Empreinte : il faut Android 11 et une empreinte enregistrée dans le téléphone."))
         }
-        SideButton("Changer le code", Icons.Rounded.LockReset, Modifier.fillMaxWidth(), onClick = actions.onNewCode)
+        SideButton(tr("Changer le code"), Icons.Rounded.LockReset, Modifier.fillMaxWidth(), onClick = actions.onNewCode)
         if (!state.confirmDestroy) {
-            SideButton("Supprimer le coffre", Icons.Rounded.DeleteForever, Modifier.fillMaxWidth()) { actions.onConfirmDestroy(true) }
+            SideButton(tr("Supprimer le coffre"), Icons.Rounded.DeleteForever, Modifier.fillMaxWidth()) { actions.onConfirmDestroy(true) }
         } else {
             Text(
-                skinText("Tout ce qui est dans le coffre sera effacé, sans retour. Sors d'abord ce que tu veux garder."),
+                skinText(tr("Tout ce qui est dans le coffre sera effacé, sans retour. Sors d'abord ce que tu veux garder.")),
                 color = Palette.Danger,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold,
                 lineHeight = 19.sp,
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                MiniAction("Oui, tout effacer", Icons.Rounded.DeleteForever, onClick = actions.onDestroy)
-                MiniAction("Non", Icons.Rounded.Close) { actions.onConfirmDestroy(false) }
+                MiniAction(tr("Oui, tout effacer"), Icons.Rounded.DeleteForever, onClick = actions.onDestroy)
+                MiniAction(tr("Non"), Icons.Rounded.Close) { actions.onConfirmDestroy(false) }
             }
         }
     }
@@ -867,7 +868,7 @@ fun VaultViewer(state: VaultUiState, picture: ImageBitmap?, text: String?, actio
                 }
                 Icon(
                     Icons.Rounded.Close,
-                    contentDescription = "Fermer",
+                    contentDescription = tr("Fermer"),
                     tint = Color.White,
                     modifier = Modifier
                         .size(30.dp)
@@ -889,12 +890,12 @@ fun VaultViewer(state: VaultUiState, picture: ImageBitmap?, text: String?, actio
                             .verticalScroll(rememberScrollState()),
                     )
                     current.kind == VaultKind.PHOTO || current.kind == VaultKind.TEXT -> VaultPadlock(open = true, working = true, size = 90f)
-                    else -> ViewerNote(current, "Gulp ne lit pas ce type ici : ouvre-le avec une app, une copie temporaire est faite puis effacée au verrouillage.")
+                    else -> ViewerNote(current, tr("Gulp ne lit pas ce type ici : ouvre-le avec une app, une copie temporaire est faite puis effacée au verrouillage."))
                 }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                SideButton("Ouvrir avec…", Icons.AutoMirrored.Rounded.OpenInNew, Modifier.weight(1f)) { actions.onOpenOutside(current) }
-                SideButton("Sortir", Icons.Rounded.Upload, Modifier.weight(1f)) { actions.onExport(current) }
+                SideButton(tr("Ouvrir avec…"), Icons.AutoMirrored.Rounded.OpenInNew, Modifier.weight(1f)) { actions.onOpenOutside(current) }
+                SideButton(tr("Sortir"), Icons.Rounded.Upload, Modifier.weight(1f)) { actions.onExport(current) }
             }
         }
     }

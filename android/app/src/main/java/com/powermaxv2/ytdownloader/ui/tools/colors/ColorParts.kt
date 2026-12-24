@@ -82,6 +82,7 @@ import com.powermaxv2.ytdownloader.core.colors.ColorMath
 import com.powermaxv2.ytdownloader.core.colors.PaletteExtractor
 import com.powermaxv2.ytdownloader.core.colors.PickPhoto
 import com.powermaxv2.ytdownloader.core.colors.Swatch
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.ui.LocalAccent
 import com.powermaxv2.ytdownloader.ui.Palette
 import com.powermaxv2.ytdownloader.ui.bounceClick
@@ -140,7 +141,7 @@ internal fun PickStage(photo: PickPhoto, x: Float, y: Float, color: Int, onTouch
                 .size(width, height)
                 .clip(RoundedCornerShape(corner))
                 .then(if (paper) Modifier.border(2.dp, ink, RoundedCornerShape(corner)) else Modifier)
-                .semantics { contentDescription = "Photo : touche-la pour prendre une couleur" }
+                .semantics { contentDescription = tr("Photo : touche-la pour prendre une couleur") }
                 .pointerInput(photo) {
                     awaitEachGesture {
                         val down = awaitFirstDown()
@@ -354,9 +355,9 @@ internal fun FormatRows(formats: List<ColorFormat>, onCopy: (ColorFormat) -> Uni
                 )
                 AnimatedContent(done, label = "copyIcon") { isDone ->
                     if (isDone) {
-                        Text(if (terminal) "[OK]" else "Copié", color = accent, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Text(if (terminal) "[OK]" else tr("Copié"), color = accent, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     } else {
-                        Icon(Icons.Rounded.ContentCopy, contentDescription = "Copier ${format.label}", tint = Palette.TextSecondary, modifier = Modifier.size(18.dp))
+                        Icon(Icons.Rounded.ContentCopy, contentDescription = tr("Copier {0}", format.label), tint = Palette.TextSecondary, modifier = Modifier.size(18.dp))
                     }
                 }
             }
@@ -461,7 +462,7 @@ internal fun KeptRow(kept: List<Int>, current: Int, onRecall: (Int) -> Unit, onF
                         alpha = pop.value.coerceIn(0f, 1f)
                     }
                     .pointerInput(rgb) { detectTapGestures(onTap = { onRecall(rgb) }, onLongPress = { onForget(rgb) }) }
-                    .semantics { contentDescription = "Couleur gardée ${ColorMath.hex(rgb)}" },
+                    .semantics { contentDescription = tr("Couleur gardée {0}", ColorMath.hex(rgb)) },
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Box(

@@ -8,6 +8,7 @@ import com.powermaxv2.ytdownloader.core.convert.Resolution
 import com.powermaxv2.ytdownloader.core.convert.Target
 import com.powermaxv2.ytdownloader.core.files.FileKind
 import com.powermaxv2.ytdownloader.core.files.SafeNames
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.resize.CropRatio
 import com.powermaxv2.ytdownloader.core.resize.SidePreset
 import com.powermaxv2.ytdownloader.core.speed.SpeedPlan
@@ -20,18 +21,18 @@ import com.powermaxv2.ytdownloader.core.wipe.WipeChoices
 
 /** What goes through a recipe. */
 enum class Stuff(val label: String, val one: String, val many: String, val mimes: List<String>) {
-    PHOTO("Photos", "une photo", "des photos", listOf("image/*")),
-    PDF("PDF", "un PDF", "des PDF", listOf("application/pdf")),
-    VIDEO("Vidéos", "une vidéo", "des vidéos", listOf("video/*")),
-    SOUND("Sons", "un son", "des sons", listOf("audio/*")),
+    PHOTO(tr("Photos"), tr("une photo"), tr("des photos"), listOf("image/*")),
+    PDF("PDF", tr("un PDF"), tr("des PDF"), listOf("application/pdf")),
+    VIDEO(tr("Vidéos"), tr("une vidéo"), tr("des vidéos"), listOf("video/*")),
+    SOUND(tr("Sons"), tr("un son"), tr("des sons"), listOf("audio/*")),
     ;
 
     /** "3 photos", "1 PDF". */
     fun count(n: Int): String = when (this) {
-        PHOTO -> if (n > 1) "$n photos" else "$n photo"
+        PHOTO -> if (n > 1) tr("{0} photos", n) else tr("{0} photo", n)
         PDF -> "$n PDF"
-        VIDEO -> if (n > 1) "$n vidéos" else "$n vidéo"
-        SOUND -> if (n > 1) "$n sons" else "$n son"
+        VIDEO -> if (n > 1) tr("{0} vidéos", n) else tr("{0} vidéo", n)
+        SOUND -> if (n > 1) tr("{0} sons", n) else tr("{0} son", n)
     }
 
     companion object {
@@ -50,19 +51,19 @@ enum class Stuff(val label: String, val one: String, val many: String, val mimes
 data class Flow(val stuff: Stuff, val many: Boolean, val silent: Boolean = false)
 
 enum class StepType(val label: String, val detail: String, val accepts: Set<Stuff>) {
-    RESIZE("Redimensionner", "Plus petite, ou recadrée", setOf(Stuff.PHOTO)),
-    WIPE("Effacer les traces", "Lieu, téléphone, auteur", setOf(Stuff.PHOTO)),
-    WATERMARK("Filigrane", "Un texte par-dessus", setOf(Stuff.PHOTO, Stuff.PDF)),
-    LIGHTEN("Alléger", "Moins de mégaoctets", setOf(Stuff.PHOTO, Stuff.PDF, Stuff.VIDEO, Stuff.SOUND)),
-    CONVERT_PHOTO("Convertir", "JPG, PNG ou WebP", setOf(Stuff.PHOTO)),
-    COLLAGE("Collage", "Les photos en une image", setOf(Stuff.PHOTO)),
-    TO_PDF("En PDF", "Les photos en pages", setOf(Stuff.PHOTO)),
-    TO_IMAGES("En images", "Une image par page", setOf(Stuff.PDF)),
-    SPEED("Vitesse", "Ralenti ou accéléré", setOf(Stuff.VIDEO)),
-    MUTE("Couper le son", "Vidéo muette", setOf(Stuff.VIDEO)),
-    CONVERT_VIDEO("Convertir la vidéo", "MP4, WebM, MKV", setOf(Stuff.VIDEO)),
-    EXTRACT_SOUND("Garder le son", "La vidéo devient un son", setOf(Stuff.VIDEO)),
-    CONVERT_SOUND("Convertir le son", "MP3, M4A, Opus…", setOf(Stuff.SOUND)),
+    RESIZE(tr("Redimensionner"), tr("Plus petite, ou recadrée"), setOf(Stuff.PHOTO)),
+    WIPE(tr("Effacer les traces"), tr("Lieu, téléphone, auteur"), setOf(Stuff.PHOTO)),
+    WATERMARK(tr("Filigrane"), tr("Un texte par-dessus"), setOf(Stuff.PHOTO, Stuff.PDF)),
+    LIGHTEN(tr("Alléger"), tr("Moins de mégaoctets"), setOf(Stuff.PHOTO, Stuff.PDF, Stuff.VIDEO, Stuff.SOUND)),
+    CONVERT_PHOTO(tr("Convertir"), tr("JPG, PNG ou WebP"), setOf(Stuff.PHOTO)),
+    COLLAGE(tr("Collage"), tr("Les photos en une image"), setOf(Stuff.PHOTO)),
+    TO_PDF(tr("En PDF"), tr("Les photos en pages"), setOf(Stuff.PHOTO)),
+    TO_IMAGES(tr("En images"), tr("Une image par page"), setOf(Stuff.PDF)),
+    SPEED(tr("Vitesse"), tr("Ralenti ou accéléré"), setOf(Stuff.VIDEO)),
+    MUTE(tr("Couper le son"), tr("Vidéo muette"), setOf(Stuff.VIDEO)),
+    CONVERT_VIDEO(tr("Convertir la vidéo"), "MP4, WebM, MKV", setOf(Stuff.VIDEO)),
+    EXTRACT_SOUND(tr("Garder le son"), tr("La vidéo devient un son"), setOf(Stuff.VIDEO)),
+    CONVERT_SOUND(tr("Convertir le son"), "MP3, M4A, Opus…", setOf(Stuff.SOUND)),
     ;
 
     fun default(): RecipeStep = when (this) {
@@ -84,16 +85,16 @@ enum class StepType(val label: String, val detail: String, val accepts: Set<Stuf
 
 /** How much the wipe erases. */
 enum class WipeScope(val label: String, val choices: WipeChoices) {
-    PLACE("Le lieu", WipeChoices(location = true, device = false, author = false, date = false)),
-    PERSONAL("Lieu, téléphone, auteur", WipeChoices()),
-    ALL("Tout, date comprise", WipeChoices(date = true)),
+    PLACE(tr("Le lieu"), WipeChoices(location = true, device = false, author = false, date = false)),
+    PERSONAL(tr("Lieu, téléphone, auteur"), WipeChoices()),
+    ALL(tr("Tout, date comprise"), WipeChoices(date = true)),
 }
 
 /** How visible the watermark is. */
 enum class StampStrength(val label: String, val opacity: Float) {
-    LIGHT("Discret", 0.2f),
-    NORMAL("Lisible", 0.32f),
-    STRONG("Bien visible", 0.55f),
+    LIGHT(tr("Discret"), 0.2f),
+    NORMAL(tr("Lisible"), 0.32f),
+    STRONG(tr("Bien visible"), 0.55f),
 }
 
 /** One step with its settings. */
@@ -120,7 +121,7 @@ sealed interface RecipeStep {
         val mode: WatermarkMode = WatermarkMode.TILED,
     ) : RecipeStep {
         override val type get() = StepType.WATERMARK
-        override val summary get() = "« ${text.trim().ifEmpty { Watermark.DEFAULT_TEXT }} »" + if (withDate) " + date" else ""
+        override val summary get() = tr("« {0} »", text.trim().ifEmpty { Watermark.DEFAULT_TEXT }) + if (withDate) tr(" + date") else ""
     }
 
     data class Lighten(val level: Level = Level.BALANCED) : RecipeStep {
@@ -130,7 +131,7 @@ sealed interface RecipeStep {
 
     data class ConvertPhoto(val target: Target = Target.JPG) : RecipeStep {
         override val type get() = StepType.CONVERT_PHOTO
-        override val summary get() = "En ${target.label}"
+        override val summary get() = tr("En {0}", target.label)
     }
 
     data class MakeCollage(val layout: CollageLayout = CollageLayout.GRID, val format: CollageFormat = CollageFormat.SQUARE) : RecipeStep {
@@ -141,12 +142,12 @@ sealed interface RecipeStep {
     /** [each]: one PDF per photo instead of one for all. */
     data class ToPdf(val each: Boolean = false) : RecipeStep {
         override val type get() = StepType.TO_PDF
-        override val summary get() = if (each) "Un PDF par photo" else "Un seul PDF"
+        override val summary get() = if (each) tr("Un PDF par photo") else tr("Un seul PDF")
     }
 
     data class ToImages(val target: Target = Target.JPG) : RecipeStep {
         override val type get() = StepType.TO_IMAGES
-        override val summary get() = "En ${target.label}"
+        override val summary get() = tr("En {0}", target.label)
     }
 
     data class Speed(val speed: Double = 2.0, val sound: SpeedSound = SpeedSound.NATURAL) : RecipeStep {
@@ -166,12 +167,12 @@ sealed interface RecipeStep {
 
     data class ExtractSound(val target: Target = Target.MP3) : RecipeStep {
         override val type get() = StepType.EXTRACT_SOUND
-        override val summary get() = "En ${target.label}"
+        override val summary get() = tr("En {0}", target.label)
     }
 
     data class ConvertSound(val target: Target = Target.MP3) : RecipeStep {
         override val type get() = StepType.CONVERT_SOUND
-        override val summary get() = "En ${target.label}"
+        override val summary get() = tr("En {0}", target.label)
     }
 
     companion object {
@@ -200,16 +201,16 @@ object RecipePlan {
     fun refusal(flow: Flow, step: RecipeStep): String? {
         val type = step.type
         return when {
-            flow.stuff !in type.accepts -> "« ${type.label} » prend ${wants(type)}, mais reçoit ici ${if (flow.many) flow.stuff.many else flow.stuff.one}."
-            type == StepType.COLLAGE && !flow.many -> "Un collage réunit plusieurs photos : ici il n'en reste qu'une."
-            type == StepType.MUTE && flow.silent -> "Le son est déjà coupé à cette étape."
-            type == StepType.EXTRACT_SOUND && flow.silent -> "Le son a été coupé avant : il n'y a plus rien à garder."
+            flow.stuff !in type.accepts -> tr("« {0} » prend {1}, mais reçoit ici {2}.", type.label, wants(type), if (flow.many) flow.stuff.many else flow.stuff.one)
+            type == StepType.COLLAGE && !flow.many -> tr("Un collage réunit plusieurs photos : ici il n'en reste qu'une.")
+            type == StepType.MUTE && flow.silent -> tr("Le son est déjà coupé à cette étape.")
+            type == StepType.EXTRACT_SOUND && flow.silent -> tr("Le son a été coupé avant : il n'y a plus rien à garder.")
             else -> null
         }
     }
 
     private fun wants(type: StepType): String = type.accepts.map { it.many }.let { list ->
-        if (list.size == 1) list.single() else list.dropLast(1).joinToString(", ") + " ou " + list.last()
+        if (list.size == 1) list.single() else list.dropLast(1).joinToString(", ") + tr(" ou ") + list.last()
     }
 
     /** What [step] gives from [flow]. */
@@ -245,7 +246,7 @@ object RecipePlan {
 
     /** Why moving step [from] to [to] is refused, or null when the chain still holds. */
     fun moveRefusal(input: Stuff, steps: List<RecipeStep>, from: Int, to: Int): String? {
-        if (from !in steps.indices || to !in steps.indices) return "Impossible de déplacer cette étape."
+        if (from !in steps.indices || to !in steps.indices) return tr("Impossible de déplacer cette étape.")
         if (from == to) return null
         val after = problems(input, Collage.move(steps, from, to))
         return if (after.size > problems(input, steps).size) after.first().reason else null
@@ -253,9 +254,9 @@ object RecipePlan {
 
     /** What keeps [recipe] from being saved or run, or null. */
     fun problem(recipe: Recipe): String? = when {
-        recipe.name.isBlank() -> "Donne un nom à ta recette."
-        recipe.steps.isEmpty() -> "Ajoute au moins une étape."
-        recipe.steps.size > MAX_STEPS -> "$MAX_STEPS étapes au plus."
+        recipe.name.isBlank() -> tr("Donne un nom à ta recette.")
+        recipe.steps.isEmpty() -> tr("Ajoute au moins une étape.")
+        recipe.steps.size > MAX_STEPS -> tr("{0} étapes au plus.", MAX_STEPS)
         else -> problems(recipe.input, recipe.steps).firstOrNull()?.reason
     }
 
@@ -268,10 +269,10 @@ object RecipePlan {
 
     /** Why [recipe] cannot take these [files], or null when it can. */
     fun mismatch(recipe: Recipe, files: List<Stuff?>): String? = when {
-        files.isEmpty() -> "Choisis au moins un fichier."
-        files.any { it != recipe.input } -> "Cette recette prend ${recipe.input.many}."
-        files.size > MAX_FILES -> "$MAX_FILES fichiers au plus à la fois."
-        files.size < minFiles(recipe) -> "Il faut au moins ${recipe.input.count(minFiles(recipe))}."
+        files.isEmpty() -> tr("Choisis au moins un fichier.")
+        files.any { it != recipe.input } -> tr("Cette recette prend {0}.", recipe.input.many)
+        files.size > MAX_FILES -> tr("{0} fichiers au plus à la fois.", MAX_FILES)
+        files.size < minFiles(recipe) -> tr("Il faut au moins {0}.", recipe.input.count(minFiles(recipe)))
         else -> null
     }
 
@@ -298,7 +299,7 @@ object RecipePlan {
 
     /** Name of a result: "IMG_12 - Photos de vente.jpg"; just the recipe's name when it holds several files ([base] null). */
     fun finalName(base: String?, recipe: String, ext: String): String {
-        val title = SafeNames.sanitize(recipe, "recette")
+        val title = SafeNames.sanitize(recipe, tr("recette"))
         if (base.isNullOrBlank() || base == title) return SafeNames.withExtension("$title.x", ext)
         val suffix = " - $title"
         val room = (SafeNames.MAX_LENGTH - suffix.length - ext.length - 1).coerceAtLeast(1)
@@ -309,15 +310,15 @@ object RecipePlan {
 /** The recipes Gulp comes with. */
 object ReadyRecipes {
     val all: List<Recipe> = listOf(
-        Recipe("ready-sale", "Photos de vente", Stuff.PHOTO, listOf(RecipeStep.Resize(SidePreset.POST), RecipeStep.Wipe(), RecipeStep.MakeCollage())),
+        Recipe("ready-sale", tr("Photos de vente"), Stuff.PHOTO, listOf(RecipeStep.Resize(SidePreset.POST), RecipeStep.Wipe(), RecipeStep.MakeCollage())),
         Recipe(
-            "ready-identity", "Copie d'identité", Stuff.PHOTO,
+            "ready-identity", tr("Copie d'identité"), Stuff.PHOTO,
             listOf(RecipeStep.Stamp(), RecipeStep.Wipe(WipeScope.ALL), RecipeStep.ToPdf()),
         ),
-        Recipe("ready-light", "Envoi léger", Stuff.PHOTO, listOf(RecipeStep.Resize(SidePreset.FULL_HD), RecipeStep.Lighten(), RecipeStep.Wipe())),
-        Recipe("ready-pdf", "Photos en PDF", Stuff.PHOTO, listOf(RecipeStep.Resize(SidePreset.FULL_HD), RecipeStep.ToPdf())),
+        Recipe("ready-light", tr("Envoi léger"), Stuff.PHOTO, listOf(RecipeStep.Resize(SidePreset.FULL_HD), RecipeStep.Lighten(), RecipeStep.Wipe())),
+        Recipe("ready-pdf", tr("Photos en PDF"), Stuff.PHOTO, listOf(RecipeStep.Resize(SidePreset.FULL_HD), RecipeStep.ToPdf())),
         Recipe(
-            "ready-video", "Vidéo pour discussion", Stuff.VIDEO,
+            "ready-video", tr("Vidéo pour discussion"), Stuff.VIDEO,
             listOf(RecipeStep.ConvertVideo(Target.MP4, Resolution.P720), RecipeStep.Lighten()),
         ),
     )

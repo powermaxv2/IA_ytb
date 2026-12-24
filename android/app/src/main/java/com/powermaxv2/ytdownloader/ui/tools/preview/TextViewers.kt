@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.powermaxv2.ytdownloader.core.Skin
 import com.powermaxv2.ytdownloader.core.convert.CsvTable
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.preview.Highlighter
 import com.powermaxv2.ytdownloader.core.preview.MdBlock
 import com.powermaxv2.ytdownloader.core.preview.MdBlockKind
@@ -153,7 +154,7 @@ internal fun CodeViewer(body: PreviewBody.Code, modifier: Modifier = Modifier) {
     }
 }
 
-private fun lineCount(n: Int): String = if (n == 1) "1 ligne" else "$n lignes"
+private fun lineCount(n: Int): String = if (n == 1) tr("1 ligne") else tr("{0} lignes", n)
 
 /** Line [index] of [body] with its tokens coloured; lines over [PreviewText.MAX_LINE_CHARS] are cut with "…". */
 private fun highlightedLine(body: PreviewBody.Code, index: Int, colors: SyntaxColors): AnnotatedString {
@@ -181,7 +182,7 @@ private fun highlightedLine(body: PreviewBody.Code, index: Int, colors: SyntaxCo
 internal fun TextViewer(body: PreviewBody.Text, modifier: Modifier = Modifier) {
     ViewerFrame(modifier) {
         Column(Modifier.fillMaxSize()) {
-            ViewerStrip("Texte · ${lineCount(body.rows.size)} · ${body.charset}")
+            ViewerStrip(tr("Texte · {0} · {1}", lineCount(body.rows.size), body.charset))
             LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp)) {
                 items(body.rows.size) { i ->
                     Text(
@@ -332,16 +333,16 @@ internal fun TableViewer(body: PreviewBody.Table, modifier: Modifier = Modifier)
     val terminal = LocalSkin.current == Skin.TERMINAL
     val stripe = Palette.TextPrimary.copy(alpha = 0.035f)
     val delimiter = when (table.delimiter) {
-        '\t' -> "tabulation"
-        ';' -> "point-virgule"
-        '|' -> "barre"
-        else -> "virgule"
+        '\t' -> tr("tabulation")
+        ';' -> tr("point-virgule")
+        '|' -> tr("barre")
+        else -> tr("virgule")
     }
     ViewerFrame(modifier) {
         Column(Modifier.fillMaxSize()) {
-            ViewerStrip("CSV · ${table.rows.size} lignes × ${table.columnCount} colonnes · séparateur $delimiter")
+            ViewerStrip(tr("CSV · {0} lignes × {1} colonnes · séparateur {2}", table.rows.size, table.columnCount, delimiter))
             if (header == null) {
-                Text("Tableau vide.", color = Palette.TextSecondary, fontSize = 14.sp, modifier = Modifier.padding(16.dp))
+                Text(tr("Tableau vide."), color = Palette.TextSecondary, fontSize = 14.sp, modifier = Modifier.padding(16.dp))
                 return@Column
             }
             Box(

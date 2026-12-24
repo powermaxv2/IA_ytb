@@ -2,6 +2,7 @@ package com.powermaxv2.ytdownloader.ui.hub
 
 import com.powermaxv2.ytdownloader.core.compress.Level
 import com.powermaxv2.ytdownloader.core.compress.SizeGoal
+import com.powermaxv2.ytdownloader.core.i18n.tr
 
 // "Dis ce que tu veux": a sentence typed in the search ("mon fichier est trop lourd pour Discord") read as a wish,
 // answered by a tool, already set when the sentence says how. Everything is a list of word stems: nothing is guessed
@@ -22,7 +23,12 @@ object Wishes {
      * [tool] answers a sentence that has one stem of every group of [needs]. A stem matches the start of a word
      * ("lourd" finds "lourde"); one ending with "=" is the whole word; one with "_" is a run of words.
      */
-    private class Rule(val tool: String, val answer: String, vararg val needs: String)
+    private class Rule(val tool: String, answer: String, vararg needs: String) {
+        val answer: String = tr(answer)
+
+        /** The stems of the language in use: the catalogs translate them like any other text. */
+        val needs: List<String> = needs.map { tr(it) }
+    }
 
     private const val PHOTO = "photo image selfie"
     private const val VIDEO = "video film clip"
@@ -93,10 +99,10 @@ object Wishes {
 
     /** What the search bar whispers before anything is typed. */
     val examples = listOf(
-        "mon fichier est trop lourd",
-        "sonne dans 10 minutes",
-        "flouter une plaque",
-        "couper une vidéo",
+        tr("mon fichier est trop lourd"),
+        tr("sonne dans 10 minutes"),
+        tr("flouter une plaque"),
+        tr("couper une vidéo"),
     )
 
     /** The wishes read in [text], best first ([MAX] at most); none for a mere tool name or an unknown sentence. */
@@ -165,7 +171,7 @@ object Wishes {
     /** "1 h 30", "10 minutes", "une demi heure", "90s"… or null; at most a day. */
     internal fun duration(words: List<String>): Long? {
         val parts = words.flatMap { w -> PIECES.findAll(w).map { it.value } }
-        if ((0 until parts.size - 1).any { parts[it] == "demi" && parts[it + 1].startsWith("heure") }) return 30 * 60_000L
+        if (HALF_HOURS.any { half -> parts.windowed(half.size).any { it == half } }) return 30 * 60_000L
         var total = 0L
         var i = 0
         while (i < parts.size) {
@@ -181,26 +187,33 @@ object Wishes {
             if (unit == HOUR) {
                 val next = parts.getOrNull(i)?.toLongOrNull()
                 if (next != null && next < 60 && parts.getOrNull(i + 1)?.let(::unitMs) == null) total += next * MINUTE
-                if (parts.getOrNull(i) == "et" && parts.getOrNull(i + 1)?.startsWith("demi") == true) total += HOUR / 2
+                if (AND_A_HALF.any { half -> parts.drop(i).take(half.size) == half }) total += HOUR / 2
             }
         }
         return total.takeIf { it in 1_000..24 * HOUR }
     }
 
     private fun unitMs(word: String): Long? = when (word) {
-        "h", "heure", "heures" -> HOUR
-        "min", "mn", "m", "minute", "minutes" -> MINUTE
-        "s", "sec", "seconde", "secondes" -> 1_000L
+        "h", "heure", "heures", "hour", "hours", "hora", "horas" -> HOUR
+        "min", "mn", "m", "minute", "minutes", "minuto", "minutos" -> MINUTE
+        "s", "sec", "seconde", "secondes", "second", "seconds", "segundo", "segundos" -> 1_000L
         else -> null
     }
 
     private const val MAX = 3
     private const val MINUTE = 60_000L
     private const val HOUR = 60 * MINUTE
-    private val MAIL = setOf("mail", "email", "mails", "gmail", "courriel")
-    private val STRONG = setOf("minimum", "maximum", "max", "maxi", "possible", "beaucoup", "tres")
+    private val MAIL = setOf("mail", "email", "mails", "gmail", "courriel", "correo")
+    private val STRONG = setOf("minimum", "maximum", "max", "maxi", "possible", "beaucoup", "tres", "smallest", "much", "very", "posible", "maximo", "minimo", "mucho", "muy")
     private val SLOW = listOf("ralenti", "lent", "slow")
-    private val FAST = listOf("acceler", "vite", "rapid")
+    private val FAST = listOf("acceler", "vite", "rapid", "fast", "quick", "aceler")
     private val PIECES = Regex("[0-9]+|[a-z]+")
-    private val NUMBERS = mapOf("une" to 1L, "un" to 1L, "deux" to 2L, "trois" to 3L, "quatre" to 4L, "cinq" to 5L, "six" to 6L, "sept" to 7L, "huit" to 8L, "neuf" to 9L, "dix" to 10L, "douze" to 12L, "quinze" to 15L, "vingt" to 20L, "trente" to 30L, "quarante" to 40L, "cinquante" to 50L)
+    private val HALF_HOURS = listOf(listOf("demi", "heure"), listOf("half", "an", "hour"), listOf("half", "hour"), listOf("media", "hora"))
+    private val AND_A_HALF = listOf(listOf("et", "demi"), listOf("et", "demie"), listOf("and", "a", "half"), listOf("y", "media"))
+    private val NUMBERS = mapOf("une" to 1L, "un" to 1L, "deux" to 2L, "trois" to 3L, "quatre" to 4L, "cinq" to 5L, "six" to 6L, "sept" to 7L, "huit" to 8L, "neuf" to 9L, "dix" to 10L, "douze" to 12L, "quinze" to 15L, "vingt" to 20L, "trente" to 30L, "quarante" to 40L, "cinquante" to 50L) +
+        listOf(
+            1L to "a an one una uno", 2L to "two dos", 3L to "three tres", 4L to "four cuatro", 5L to "five cinco", 6L to "six seis", 7L to "seven siete",
+            8L to "eight ocho", 9L to "nine nueve", 10L to "ten diez", 12L to "twelve doce", 15L to "fifteen quince", 20L to "twenty veinte",
+            30L to "thirty treinta", 40L to "forty cuarenta", 50L to "fifty cincuenta",
+        ).flatMap { (value, words) -> words.split(' ').map { it to value } }
 }

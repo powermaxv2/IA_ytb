@@ -1,6 +1,7 @@
 package com.powermaxv2.ytdownloader.core.pdfjoin
 
 import com.powermaxv2.ytdownloader.core.files.SafeNames
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -28,19 +29,19 @@ data class JoinPage(
 /** The three jobs of the tool, chosen with the chips at the top. */
 enum class JoinTool(val label: String) {
     /** Every page, in the order shown, in one PDF. */
-    JOIN("Assembler"),
+    JOIN(tr("Assembler")),
 
     /** The pages cut into several PDF. */
-    SPLIT("Séparer"),
+    SPLIT(tr("Séparer")),
 
     /** One PDF without the pages marked. */
-    REMOVE("Retirer des pages"),
+    REMOVE(tr("Retirer des pages")),
 }
 
 /** How [JoinTool.SPLIT] cuts. */
 enum class SplitMode(val label: String) {
-    EACH("Une page par PDF"),
-    CUTS("Couper où je touche"),
+    EACH(tr("Une page par PDF")),
+    CUTS(tr("Couper où je touche")),
 }
 
 /** A file that comes out: its name, its pages (in order) and where they come from. */
@@ -172,10 +173,10 @@ object JoinPlan {
     private fun base(sources: List<String>): String {
         val bases = sources.map { SafeNames.baseOf(SafeNames.sanitize(it)).ifBlank { "document" } }.distinct()
         return when (bases.size) {
-            0 -> "Assemblage"
+            0 -> tr("Assemblage")
             1 -> bases[0]
             2 -> "${bases[0]} + ${bases[1]}"
-            else -> "${bases[0]} + ${bases.size - 1} autres"
+            else -> tr("{0} + {1} autres", bases[0], bases.size - 1)
         }
     }
 
@@ -188,15 +189,15 @@ object JoinPlan {
     /** "devis + facture.pdf", "devis + 2 autres.pdf"; one file only (turned or reordered): "devis (modifié).pdf". */
     fun outputName(sourceNames: List<String>): String {
         val single = sourceNames.distinct().size <= 1
-        return named(base(sourceNames), if (single) " (modifié)" else "")
+        return named(base(sourceNames), if (single) tr(" (modifié)") else "")
     }
 
     /** "devis (pages retirées).pdf". */
-    fun removedName(sourceNames: List<String>): String = named(base(sourceNames), " (pages retirées)")
+    fun removedName(sourceNames: List<String>): String = named(base(sourceNames), tr(" (pages retirées)"))
 
     /** "devis (page 3).pdf", "devis (pages 4-6).pdf": [from] and [to] count from 1 in the pages shown. */
     fun pieceName(sourceNames: List<String>, from: Int, to: Int): String =
-        named(base(sourceNames), if (from == to) " (page $from)" else " (pages $from-$to)")
+        named(base(sourceNames), if (from == to) tr(" (page {0})", from) else tr(" (pages {0}-{1})", from, to))
 
     /**
      * Where the pages of each file landed in a result: for every source of [pages], in the order it first appears,
@@ -212,7 +213,7 @@ object JoinPlan {
     fun describePlaces(places: List<Int>): String {
         val sorted = places.distinct().sorted()
         if (sorted.isEmpty()) return ""
-        if (sorted.size == 1) return "page ${sorted[0]}"
+        if (sorted.size == 1) return tr("page {0}", sorted[0])
         val runs = ArrayList<IntRange>()
         var start = sorted[0]
         var prev = start
@@ -228,17 +229,17 @@ object JoinPlan {
             when {
                 r.first == r.last -> listOf("${r.first}")
                 r.last == r.first + 1 -> listOf("${r.first}", "${r.last}")
-                else -> listOf("${r.first} à ${r.last}")
+                else -> listOf(tr("{0} à {1}", r.first, r.last))
             }
         }
-        val text = if (words.size == 1) words[0] else words.dropLast(1).joinToString(", ") + " et " + words.last()
-        return "pages $text"
+        val text = if (words.size == 1) words[0] else words.dropLast(1).joinToString(", ") + tr(" et ") + words.last()
+        return tr("pages {0}", text)
     }
 
     /** Short description of the page list: "6 pages · 3 fichiers". */
     fun summary(pages: Int, files: Int): String =
-        (if (pages > 1) "$pages pages" else "$pages page") + " · " + (if (files > 1) "$files fichiers" else "$files fichier")
+        (if (pages > 1) tr("{0} pages", pages) else tr("{0} page", pages)) + " · " + (if (files > 1) tr("{0} fichiers", files) else tr("{0} fichier", files))
 
     /** "6 pages", "1 page". */
-    fun pages(count: Int): String = if (count > 1) "$count pages" else "$count page"
+    fun pages(count: Int): String = if (count > 1) tr("{0} pages", count) else tr("{0} page", count)
 }

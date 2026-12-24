@@ -1,21 +1,22 @@
 package com.powermaxv2.ytdownloader.core.cleaner
 
 import com.powermaxv2.ytdownloader.core.Fmt
+import com.powermaxv2.ytdownloader.core.i18n.tr
 
 // The Nettoyeur WhatsApp's pure part: what kind of media a file of the WhatsApp folder is, which files are copies
 // of each other, what is pre-checked, and the sentences the screen shows. No Android here (unit tested).
 
 /** The kinds of media WhatsApp keeps, as the screen groups them. Ordered as shown. */
 enum class MediaType(val label: String) {
-    VIDEOS("Vidéos"),
-    IMAGES("Photos"),
-    DOCUMENTS("Documents"),
-    VOICE("Vocaux"),
-    AUDIO("Sons"),
+    VIDEOS(tr("Vidéos")),
+    IMAGES(tr("Photos")),
+    DOCUMENTS(tr("Documents")),
+    VOICE(tr("Vocaux")),
+    AUDIO(tr("Sons")),
     GIFS("GIF"),
-    STICKERS("Stickers"),
-    STATUSES("Statuts vus"),
-    OTHER("Autres"),
+    STICKERS(tr("Stickers")),
+    STATUSES(tr("Statuts vus")),
+    OTHER(tr("Autres")),
 }
 
 /** One file of the WhatsApp folder. [id] is its document id (stable inside the chosen folder); [folder] is its path from the folder. */
@@ -149,17 +150,17 @@ object CleanerFacts {
 
     fun bytes(value: Long): String = Fmt.bytes(value.toDouble())
 
-    fun files(count: Int): String = if (count > 1) "$count fichiers" else "$count fichier"
+    fun files(count: Int): String = if (count > 1) tr("{0} fichiers", count) else tr("{0} fichier", count)
 
     /** Main button: "Libérer 1,2 Go · 34 fichiers". */
     fun freeLabel(bytes: Long, count: Int): String =
-        if (count == 0) "Coche ce que tu veux supprimer" else "Libérer ${bytes(bytes)} · ${files(count)}"
+        if (count == 0) tr("Coche ce que tu veux supprimer") else tr("Libérer {0} · {1}", bytes(bytes), files(count))
 
     /** Body of the confirmation. */
     fun confirmText(count: Int, bytes: Long, kept: Int): String {
-        val what = if (count > 1) "Ces $count fichiers seront supprimés" else "Ce fichier sera supprimé"
-        val keep = if (kept > 0) " Pour chaque doublon, un exemplaire reste." else ""
-        return "$what du téléphone pour de bon (${bytes(bytes)}). Ils disparaissent aussi des discussions WhatsApp, qui ne pourra plus les rouvrir.$keep"
+        val what = if (count > 1) tr("Ces {0} fichiers seront supprimés", count) else tr("Ce fichier sera supprimé")
+        val keep = if (kept > 0) tr(" Pour chaque doublon, un exemplaire reste.") else ""
+        return tr("{0} du téléphone pour de bon ({1}). Ils disparaissent aussi des discussions WhatsApp, qui ne pourra plus les rouvrir.{2}", what, bytes(bytes), keep)
     }
 
     /** Lines of the summary once deleted. */
@@ -169,10 +170,10 @@ object CleanerFacts {
         shares(deleted).forEach { lines += "${it.type.label} : ${files(it.count)}, ${bytes(it.bytes)}" }
         if (before > 0) {
             val ratio = freed * 100.0 / before
-            val percent = if (freed > 0 && ratio < 0.5) "moins de 1" else Math.round(ratio).toString()
-            lines += "Le dossier WhatsApp passe de ${bytes(before)} à ${bytes((before - freed).coerceAtLeast(0))} ($percent % de moins)"
+            val percent = if (freed > 0 && ratio < 0.5) tr("moins de 1") else Math.round(ratio).toString()
+            lines += tr("Le dossier WhatsApp passe de {0} à {1} ({2} % de moins)", bytes(before), bytes((before - freed).coerceAtLeast(0)), percent)
         }
-        if (failed > 0) lines += if (failed > 1) "$failed fichiers n'ont pas pu être supprimés" else "1 fichier n'a pas pu être supprimé"
+        if (failed > 0) lines += if (failed > 1) tr("{0} fichiers n'ont pas pu être supprimés", failed) else tr("1 fichier n'a pas pu être supprimé")
         return lines
     }
 }

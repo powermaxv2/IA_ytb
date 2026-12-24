@@ -66,6 +66,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.powermaxv2.ytdownloader.core.Skin
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.sticker.SavedPack
 import com.powermaxv2.ytdownloader.core.sticker.StickerRules
 import com.powermaxv2.ytdownloader.ui.LocalAccent
@@ -83,7 +84,7 @@ import kotlin.math.sin
 
 /** A sticker with its corner peeling off. */
 val StickerIcon: ImageVector by lazy {
-    ImageVector.Builder("Stickers", 24.dp, 24.dp, 24f, 24f).apply {
+    ImageVector.Builder(tr("Stickers"), 24.dp, 24.dp, 24f, 24f).apply {
         // Body: a rounded square whose bottom-right corner is folded back.
         path(fill = SolidColor(Color.Black)) {
             moveTo(7f, 3f)
@@ -198,7 +199,7 @@ internal fun StickerStage(
             }
             Image(
                 image,
-                contentDescription = "Aperçu du sticker",
+                contentDescription = tr("Aperçu du sticker"),
                 contentScale = ContentScale.Fit,
                 modifier = Modifier
                     .fillMaxSize(0.84f)
@@ -276,7 +277,7 @@ internal fun StickerStrip(thumbs: List<Bitmap>, count: Int, selected: Int, onSel
                 val thumb = thumbs.getOrNull(i)
                 if (thumb != null) {
                     val image = remember(thumb) { thumb.asImageBitmap() }
-                    Image(image, contentDescription = "Sticker ${i + 1}", modifier = Modifier.fillMaxSize().padding(4.dp))
+                    Image(image, contentDescription = tr("Sticker {0}", i + 1), modifier = Modifier.fillMaxSize().padding(4.dp))
                 } else {
                     Box(Modifier.fillMaxSize().shimmer())
                 }
@@ -297,7 +298,7 @@ internal fun StickerStrip(thumbs: List<Bitmap>, count: Int, selected: Int, onSel
                     .bounceClick(pressedScale = 0.9f, onClick = onAdd),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(Icons.Rounded.Add, contentDescription = "Ajouter une photo", tint = accent.start, modifier = Modifier.size(26.dp))
+                Icon(Icons.Rounded.Add, contentDescription = tr("Ajouter une photo"), tint = accent.start, modifier = Modifier.size(26.dp))
             }
         }
     }
@@ -381,7 +382,7 @@ internal fun PackRow(saved: SavedPack, index: Int, onOpen: () -> Unit, onDelete:
                 .bounceClick(pressedScale = 0.85f, onClick = onDelete),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(Icons.Rounded.DeleteOutline, contentDescription = "Supprimer le pack", tint = Palette.TextTertiary, modifier = Modifier.size(21.dp))
+            Icon(Icons.Rounded.DeleteOutline, contentDescription = tr("Supprimer le pack"), tint = Palette.TextTertiary, modifier = Modifier.size(21.dp))
         }
     }
 }
@@ -413,7 +414,7 @@ internal fun PackGrid(stickers: List<Bitmap>, sizes: List<Int>) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Image(
                                 image,
-                                contentDescription = "Sticker ${i + 1}",
+                                contentDescription = tr("Sticker {0}", i + 1),
                                 modifier = Modifier
                                     .size(cell)
                                     .graphicsLayer {

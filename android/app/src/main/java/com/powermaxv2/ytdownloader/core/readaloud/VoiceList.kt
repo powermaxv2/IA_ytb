@@ -1,5 +1,6 @@
 package com.powermaxv2.ytdownloader.core.readaloud
 
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import java.util.Locale
 
 /** A voice of the phone, as the tool needs it (from android.speech.tts.Voice). */
@@ -68,7 +69,7 @@ object VoiceList {
             val region = regionLabel(Locale.forLanguageTag(v.tag))
             val n = (counts[region] ?: 0) + 1
             counts[region] = n
-            VoiceChoice(v.name, "$region · voix $n", v.offline)
+            VoiceChoice(v.name, tr("{0} · voix {1}", region, n), v.offline)
         }
     }
 

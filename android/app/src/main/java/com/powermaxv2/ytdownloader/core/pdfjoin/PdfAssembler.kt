@@ -6,6 +6,7 @@ import android.graphics.Color
 import android.graphics.Paint
 import com.powermaxv2.ytdownloader.core.convert.ConversionError
 import com.powermaxv2.ytdownloader.core.convert.Images
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.tom_roush.pdfbox.cos.COSArray
 import com.tom_roush.pdfbox.cos.COSBase
 import com.tom_roush.pdfbox.cos.COSDictionary
@@ -52,7 +53,7 @@ class PdfAssembler(
                 val copied = ArrayList<PDPage>()
                 pages.forEachIndexed { i, page ->
                     coroutineContext.ensureActive()
-                    val source = sources.getOrNull(page.source) ?: throw IOException("Fichier disparu.")
+                    val source = sources.getOrNull(page.source) ?: throw IOException(tr("Fichier disparu."))
                     if (source.pdf) {
                         val original = document(page.source)?.let { d -> runCatching { d.getPage(page.index) }.getOrNull() }
                         val copy = original?.let { runCatching { doc.importPage(it) }.getOrNull() }
@@ -88,7 +89,7 @@ class PdfAssembler(
         val doc = try {
             PDDocument.load(source.work, MemoryUsageSetting.setupMixed(SCRATCH_MEMORY))
         } catch (e: InvalidPasswordException) {
-            throw ConversionError("« ${source.file.name} » est protégé par un mot de passe.")
+            throw ConversionError(tr("« {0} » est protégé par un mot de passe.", source.file.name))
         } catch (e: IOException) {
             null
         } catch (e: RuntimeException) {

@@ -5,6 +5,7 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Typeface
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.qr.QrCodec
 import com.powermaxv2.ytdownloader.core.qr.QrImage
 
@@ -49,7 +50,7 @@ object MyLinkImage {
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
             textSize = 68f
         }
-        canvas.drawText("Écris-moi sur WhatsApp", w / 2f, 150f, text)
+        canvas.drawText(tr("Écris-moi sur WhatsApp"), w / 2f, 150f, text)
         text.textSize = 54f
         canvas.drawText(ready.pretty, w / 2f, 252f, text)
 
@@ -81,7 +82,7 @@ object MyLinkImage {
             small.color = GREY
             y += 90f
         }
-        canvas.drawText("Scanne avec l'appareil photo pour m'écrire", w / 2f, y, small)
+        canvas.drawText(tr("Scanne avec l'appareil photo pour m'écrire"), w / 2f, y, small)
         small.typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
         small.color = GREEN_DARK
         small.textSize = 40f

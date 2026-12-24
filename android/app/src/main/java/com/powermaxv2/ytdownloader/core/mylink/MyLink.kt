@@ -3,6 +3,7 @@ package com.powermaxv2.ytdownloader.core.mylink
 import com.powermaxv2.ytdownloader.core.direct.Country
 import com.powermaxv2.ytdownloader.core.direct.DirectNumber
 import com.powermaxv2.ytdownloader.core.direct.DirectNumbers
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.qr.QrCodec
 
 // "Mon lien WhatsApp": the user's own number, typed once and kept on the phone, turned into WhatsApp's official
@@ -49,10 +50,10 @@ object MyLinks {
 
     /** Ready-made messages for the person who opens the link. */
     val QUICK: List<String> = listOf(
-        "Bonjour ! 👋",
-        "Bonjour, je vous écris de la part de votre carte.",
-        "Bonjour, je voudrais prendre rendez-vous.",
-        "Bonjour, je suis intéressé par votre annonce.",
+        tr("Bonjour ! 👋"),
+        tr("Bonjour, je vous écris de la part de votre carte."),
+        tr("Bonjour, je voudrais prendre rendez-vous."),
+        tr("Bonjour, je suis intéressé par votre annonce."),
     )
 
     fun build(number: String, country: Country, message: String): MyLink = when (val parsed = DirectNumbers.parse(number, country)) {
@@ -81,7 +82,7 @@ object MyLinks {
     }
 
     /** What "Partager le lien" sends: one friendly line, then the link alone so every app makes it clickable. */
-    fun shareText(link: String): String = "Écris-moi sur WhatsApp :\n$link"
+    fun shareText(link: String): String = tr("Écris-moi sur WhatsApp :\n{0}", link)
 
     /** The link without "https://", as printed under the code ("wa.me/33612345678"). */
     fun shortLink(digits: String): String = "wa.me/$digits"
@@ -90,7 +91,7 @@ object MyLinks {
     fun fileName(digits: String, format: MyImageFormat): String {
         val end = digits.takeLast(4)
         return when (format) {
-            MyImageFormat.CARD -> "gulp-mon-whatsapp-$end.png"
+            MyImageFormat.CARD -> tr("gulp-mon-whatsapp-{0}.png", end)
             MyImageFormat.QR -> "gulp-qr-whatsapp-$end.png"
         }
     }

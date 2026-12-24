@@ -56,6 +56,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.powermaxv2.ytdownloader.core.SavedFile
 import com.powermaxv2.ytdownloader.core.Skin
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.resize.FormatChoice
 import com.powermaxv2.ytdownloader.core.resize.OutFormat
 import com.powermaxv2.ytdownloader.core.resize.PercentPreset
@@ -95,9 +96,9 @@ import com.powermaxv2.ytdownloader.ui.tools.openSavedFile
 import com.powermaxv2.ytdownloader.ui.tools.shareSavedFiles
 import com.powermaxv2.ytdownloader.ui.tools.wipe.PhotoStrip
 
-const val RESIZE_TITLE = "Redimensionneur"
+val RESIZE_TITLE = tr("Redimensionneur")
 const val RESIZE_COMMAND = "resize"
-const val RESIZE_SUBTITLE = "Réduis ou recadre plusieurs photos d'un coup : taille, forme, format et poids."
+val RESIZE_SUBTITLE = tr("Réduis ou recadre plusieurs photos d'un coup : taille, forme, format et poids.")
 
 /** What the screen can ask for; every callback defaults to nothing (screenshot tests). */
 data class ResizeActions(
@@ -127,24 +128,24 @@ fun ResizeTool(vm: MainViewModel) {
     // "Envoyer vers" from another tool.
     LaunchedEffect(vm.pendingFile) {
         val uris = vm.consumePendingFiles(ToolRegistry.IMAGE_RESIZER).ifEmpty { return@LaunchedEffect }
-        if (!controller.pick(uris)) vm.toast("Un redimensionnement est en cours : attendez-le ou annulez-le.", success = false)
+        if (!controller.pick(uris)) vm.toast(tr("Un redimensionnement est en cours : attendez-le ou annulez-le."), success = false)
     }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
-        if (uris.isNotEmpty() && !controller.pick(uris)) vm.toast("Un redimensionnement est en cours.", success = false)
+        if (uris.isNotEmpty() && !controller.pick(uris)) vm.toast(tr("Un redimensionnement est en cours."), success = false)
     }
     val adder = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
-        if (uris.isNotEmpty() && !controller.pick(uris, add = true)) vm.toast("Un redimensionnement est en cours.", success = false)
+        if (uris.isNotEmpty() && !controller.pick(uris, add = true)) vm.toast(tr("Un redimensionnement est en cours."), success = false)
     }
     fun launch(launcher: () -> Unit) {
         try {
             launcher()
         } catch (e: ActivityNotFoundException) {
-            vm.toast("Aucun sélecteur de fichiers sur ce téléphone.", success = false)
+            vm.toast(tr("Aucun sélecteur de fichiers sur ce téléphone."), success = false)
         }
     }
     // Android 9 and older: saving to Pictures needs the storage permission.
     val storage = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) controller.start() else vm.toast("Gulp a besoin de l'accès au stockage pour enregistrer les photos.", success = false)
+        if (granted) controller.start() else vm.toast(tr("Gulp a besoin de l'accès au stockage pour enregistrer les photos."), success = false)
     }
 
     val actions = ResizeActions(
@@ -206,8 +207,8 @@ fun ColumnScope.ResizeContent(state: ResizeUiState, actions: ResizeActions) {
 @Composable
 private fun IdleStep(actions: ResizeActions) {
     FileDropZone(
-        title = "Choisir des photos",
-        hint = "JPG, PNG, WebP ou HEIC · une ou plusieurs à la fois",
+        title = tr("Choisir des photos"),
+        hint = tr("JPG, PNG, WebP ou HEIC · une ou plusieurs à la fois"),
         icon = ResizeIcon,
         onClick = actions.onChoose,
     )
@@ -218,19 +219,19 @@ private fun IdleStep(actions: ResizeActions) {
             .toolCard()
             .padding(16.dp),
     ) {
-        BlockLabel("Ce que Gulp peut faire")
+        BlockLabel(tr("Ce que Gulp peut faire"))
         Spacer(Modifier.height(8.dp))
         ResizeDemo()
         Spacer(Modifier.height(8.dp))
         listOf(
-            "Taille" to "le plus grand côté en pixels, ou un pourcentage",
-            "Poids" to "sous 100 Ko, 500 Ko, 1 Mo… pour un formulaire",
-            "Forme" to "carré, 4:5, 16:9, story, coupé au centre",
-            "Format" to "JPG, PNG ou WebP, avec ou sans infos EXIF",
+            tr("Taille") to tr("le plus grand côté en pixels, ou un pourcentage"),
+            tr("Poids") to tr("sous 100 Ko, 500 Ko, 1 Mo… pour un formulaire"),
+            tr("Forme") to tr("carré, 4:5, 16:9, story, coupé au centre"),
+            tr("Format") to tr("JPG, PNG ou WebP, avec ou sans infos EXIF"),
         ).forEachIndexed { index, (title, detail) -> FeatureLine(title, detail, index) }
     }
     Hint(
-        "Tout se passe sur le téléphone, hors ligne. Les photos d'origine ne changent pas : Gulp enregistre des copies dans la Galerie.",
+        tr("Tout se passe sur le téléphone, hors ligne. Les photos d'origine ne changent pas : Gulp enregistre des copies dans la Galerie."),
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 8.dp),
@@ -276,14 +277,14 @@ private fun ReadingStep() {
                 .background(Palette.TextPrimary.copy(alpha = 0.08f)),
         )
         Spacer(Modifier.width(14.dp))
-        Text("Lecture des photos…", color = Palette.TextSecondary, fontSize = 13.sp)
+        Text(tr("Lecture des photos…"), color = Palette.TextSecondary, fontSize = 13.sp)
     }
 }
 
 @Composable
 private fun UnsupportedStep(phase: ResizePhase.Unsupported, actions: ResizeActions) {
     ToolErrorCard(phase.message)
-    SideButton("Choisir d'autres photos", ResizeIcon, Modifier.fillMaxWidth(), onClick = actions.onChoose)
+    SideButton(tr("Choisir d'autres photos"), ResizeIcon, Modifier.fillMaxWidth(), onClick = actions.onChoose)
 }
 
 @Composable
@@ -299,7 +300,7 @@ private fun ReadyStep(state: ResizeUiState, actions: ResizeActions) {
             .toolCard()
             .padding(16.dp),
     ) {
-        BlockLabel(if (photos.size > 1) "${photos.size} photos choisies" else "1 photo choisie")
+        BlockLabel(if (photos.size > 1) tr("{0} photos choisies", photos.size) else tr("1 photo choisie"))
         Spacer(Modifier.height(12.dp))
         PhotoStrip(
             photos.map { it.file.uri },
@@ -316,7 +317,7 @@ private fun ReadyStep(state: ResizeUiState, actions: ResizeActions) {
             .toolCard()
             .padding(16.dp),
     ) {
-        BlockLabel("Nouvelle taille")
+        BlockLabel(tr("Nouvelle taille"))
         Spacer(Modifier.height(10.dp))
         OptionChips(ResizeMode.entries, settings.mode, { it.label }, { set { copy(mode = it) } })
         Spacer(Modifier.height(10.dp))
@@ -344,11 +345,11 @@ private fun ReadyStep(state: ResizeUiState, actions: ResizeActions) {
             DimsLine(first, to, extra = if (settings.mode == ResizeMode.WEIGHT) "≤ ${settings.weight.label}" else null)
             if (photos.size > 1) {
                 Spacer(Modifier.height(4.dp))
-                Hint("Exemple sur la 1re photo ; chaque photo garde ses proportions.", modifier = Modifier.fillMaxWidth())
+                Hint(tr("Exemple sur la 1re photo ; chaque photo garde ses proportions."), modifier = Modifier.fillMaxWidth())
             }
             if (ResizePlan.unchanged(first, settings)) {
                 Spacer(Modifier.height(4.dp))
-                Hint("Cette photo est déjà plus petite : Gulp ne l'agrandit pas.", modifier = Modifier.fillMaxWidth())
+                Hint(tr("Cette photo est déjà plus petite : Gulp ne l'agrandit pas."), modifier = Modifier.fillMaxWidth())
             }
         }
     }
@@ -360,7 +361,7 @@ private fun ReadyStep(state: ResizeUiState, actions: ResizeActions) {
             .toolCard()
             .padding(16.dp),
     ) {
-        BlockLabel("Forme")
+        BlockLabel(tr("Forme"))
         Spacer(Modifier.height(10.dp))
         RatioTiles(settings.crop, { set { copy(crop = it) } })
     }
@@ -372,7 +373,7 @@ private fun ReadyStep(state: ResizeUiState, actions: ResizeActions) {
             .toolCard()
             .padding(16.dp),
     ) {
-        BlockLabel("Format")
+        BlockLabel(tr("Format"))
         Spacer(Modifier.height(10.dp))
         OptionChips(FormatChoice.entries, settings.format, { it.label }, { set { copy(format = it) } })
         val png = settings.format == FormatChoice.PNG
@@ -383,26 +384,26 @@ private fun ReadyStep(state: ResizeUiState, actions: ResizeActions) {
         ) {
             Column {
                 Spacer(Modifier.height(14.dp))
-                BlockLabel("Qualité")
+                BlockLabel(tr("Qualité"))
                 Spacer(Modifier.height(10.dp))
                 OptionChips(QualityPreset.entries, settings.quality, { "${it.label} · ${it.quality}" }, { set { copy(quality = it) } })
             }
         }
         Spacer(Modifier.height(14.dp))
         SwitchRow(
-            "Garder les infos EXIF",
-            if (settings.keepExif) "Date, téléphone et lieu restent dans la copie" else "La copie ne dit ni où, ni quand, ni avec quoi",
+            tr("Garder les infos EXIF"),
+            if (settings.keepExif) tr("Date, téléphone et lieu restent dans la copie") else tr("La copie ne dit ni où, ni quand, ni avec quoi"),
             settings.keepExif,
         ) { on -> set { copy(keepExif = on) } }
     }
 
     MainButton(
-        if (photos.size > 1) "Redimensionner les ${photos.size} photos" else "Redimensionner la photo",
+        if (photos.size > 1) tr("Redimensionner les {0} photos", photos.size) else tr("Redimensionner la photo"),
         icon = ResizeIcon,
         modifier = Modifier.staggeredEntrance(4, baseDelay = 160),
         onClick = actions.onStart,
     )
-    val note = "Les photos d'origine ne changent pas. Gulp enregistre des copies dans Galerie › Gulp."
+    val note = tr("Les photos d'origine ne changent pas. Gulp enregistre des copies dans Galerie › Gulp.")
     Text(
         if (LocalSkin.current == Skin.TERMINAL) "# $note" else note,
         color = Palette.TextTertiary,
@@ -436,7 +437,7 @@ private fun WorkingStep(state: ResizeUiState, phase: ResizePhase.Working, action
     ) {
         ShrinkingPhoto(state.photos.getOrNull(current)?.file?.uri, current)
         Spacer(Modifier.height(22.dp))
-        val step = if (phase.total > 1) "Photo ${(phase.done + 1).coerceAtMost(phase.total)}/${phase.total}…" else "Redimensionnement…"
+        val step = if (phase.total > 1) tr("Photo {0}/{1}…", (phase.done + 1).coerceAtMost(phase.total), phase.total) else tr("Redimensionnement…")
         Text(
             if (terminal) "> $step" else step,
             color = Palette.TextPrimary,
@@ -456,12 +457,12 @@ private fun WorkingStep(state: ResizeUiState, phase: ResizePhase.Working, action
         if (terminal) TerminalProgress(progress) else ProgressBar(progress)
     }
     Hint(
-        "Tu peux revenir à l'accueil : le travail continue tant que Gulp reste ouvert.",
+        tr("Tu peux revenir à l'accueil : le travail continue tant que Gulp reste ouvert."),
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 8.dp),
     )
-    SideButton("Annuler", null, Modifier.fillMaxWidth(), onClick = actions.onCancel)
+    SideButton(tr("Annuler"), null, Modifier.fillMaxWidth(), onClick = actions.onCancel)
 }
 
 @Composable
@@ -502,8 +503,8 @@ private fun DoneStep(phase: ResizePhase.Done, actions: ResizeActions) {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         DoneHeader(
-            if (count > 1) "$count photos prêtes" else "Photo prête",
-            if (count > 1) "enregistrées dans Galerie › Gulp" else "enregistrée dans Galerie › Gulp",
+            if (count > 1) tr("{0} photos prêtes", count) else tr("Photo prête"),
+            if (count > 1) tr("enregistrées dans Galerie › Gulp") else tr("enregistrée dans Galerie › Gulp"),
         )
         if (gain > 0) GainCounter(gain, Modifier.staggeredEntrance(1, baseDelay = 200))
         Spacer(Modifier.height(10.dp))
@@ -521,7 +522,7 @@ private fun DoneStep(phase: ResizePhase.Done, actions: ResizeActions) {
     val missed = results.count { it.overWeight }
     if (missed > 0) {
         Hint(
-            if (missed > 1) "$missed photos restent au-dessus du poids demandé, même toutes petites." else "Une photo reste au-dessus du poids demandé, même toute petite.",
+            if (missed > 1) tr("{0} photos restent au-dessus du poids demandé, même toutes petites.", missed) else tr("Une photo reste au-dessus du poids demandé, même toute petite."),
             warning = true,
             modifier = Modifier
                 .fillMaxWidth()
@@ -530,28 +531,28 @@ private fun DoneStep(phase: ResizePhase.Done, actions: ResizeActions) {
     }
     SendTo(saved)
     MainButton(
-        if (count > 1) "Partager les $count photos" else "Partager la photo",
+        if (count > 1) tr("Partager les {0} photos", count) else tr("Partager la photo"),
         icon = Icons.Rounded.Share,
         modifier = Modifier.staggeredEntrance(3, baseDelay = 200),
     ) { actions.onShare(saved) }
     Row(Modifier.fillMaxWidth().staggeredEntrance(4, baseDelay = 200), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        SideButton("Galerie", Icons.Rounded.Image, Modifier.weight(1f)) { saved.firstOrNull()?.let(actions.onOpen) }
-        SideButton("Réglages", Icons.Rounded.Tune, Modifier.weight(1f), onClick = actions.onBack)
+        SideButton(tr("Galerie"), Icons.Rounded.Image, Modifier.weight(1f)) { saved.firstOrNull()?.let(actions.onOpen) }
+        SideButton(tr("Réglages"), Icons.Rounded.Tune, Modifier.weight(1f), onClick = actions.onBack)
     }
-    SideButton("D'autres photos", ResizeIcon, Modifier.fillMaxWidth().staggeredEntrance(5, baseDelay = 200), onClick = actions.onReset)
+    SideButton(tr("D'autres photos"), ResizeIcon, Modifier.fillMaxWidth().staggeredEntrance(5, baseDelay = 200), onClick = actions.onReset)
 }
 
 @Composable
 private fun FailedStep(state: ResizeUiState, phase: ResizePhase.Failed, actions: ResizeActions) {
-    ToolErrorCard(phase.message, phase.debug, title = "Le redimensionnement n'a pas abouti")
+    ToolErrorCard(phase.message, phase.debug, title = tr("Le redimensionnement n'a pas abouti"))
     if (state.photos.isNotEmpty()) {
-        MainButton("Réessayer", icon = Icons.Rounded.Refresh, onClick = actions.onStart)
+        MainButton(tr("Réessayer"), icon = Icons.Rounded.Refresh, onClick = actions.onStart)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            SideButton("Réglages", Icons.Rounded.Tune, Modifier.weight(1f), onClick = actions.onBack)
-            SideButton("Autres photos", ResizeIcon, Modifier.weight(1f), onClick = actions.onReset)
+            SideButton(tr("Réglages"), Icons.Rounded.Tune, Modifier.weight(1f), onClick = actions.onBack)
+            SideButton(tr("Autres photos"), ResizeIcon, Modifier.weight(1f), onClick = actions.onReset)
         }
     } else {
-        SideButton("Choisir d'autres photos", ResizeIcon, Modifier.fillMaxWidth(), onClick = actions.onReset)
+        SideButton(tr("Choisir d'autres photos"), ResizeIcon, Modifier.fillMaxWidth(), onClick = actions.onReset)
     }
 }
 

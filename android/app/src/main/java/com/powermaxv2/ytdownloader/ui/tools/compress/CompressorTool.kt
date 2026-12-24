@@ -74,6 +74,7 @@ import com.powermaxv2.ytdownloader.core.compress.Level
 import com.powermaxv2.ytdownloader.core.compress.Media
 import com.powermaxv2.ytdownloader.core.compress.Mode
 import com.powermaxv2.ytdownloader.core.compress.SizeGoal
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.ui.AnimatedCheck
 import com.powermaxv2.ytdownloader.ui.LocalAccent
 import com.powermaxv2.ytdownloader.ui.MainViewModel
@@ -101,9 +102,9 @@ import com.powermaxv2.ytdownloader.ui.tools.convert.TerminalProgress
 import com.powermaxv2.ytdownloader.ui.tools.convert.toolCard
 import kotlin.math.roundToInt
 
-const val COMPRESSOR_TITLE = "Compresseur"
+val COMPRESSOR_TITLE = tr("Compresseur")
 const val COMPRESSOR_COMMAND = "compress"
-const val COMPRESSOR_SUBTITLE = "Rend une photo, une vidéo, un son ou un PDF plus léger, ou range plusieurs fichiers dans un ZIP."
+val COMPRESSOR_SUBTITLE = tr("Rend une photo, une vidéo, un son ou un PDF plus léger, ou range plusieurs fichiers dans un ZIP.")
 
 /** What the screen can ask for; every callback defaults to nothing (screenshot tests). */
 data class CompressorActions(
@@ -132,18 +133,18 @@ fun CompressorTool(vm: MainViewModel) {
 
     LaunchedEffect(vm.pendingFile) {
         val uris = vm.consumePendingFiles(ToolRegistry.COMPRESSOR).ifEmpty { return@LaunchedEffect }
-        if (!controller.pick(uris)) vm.toast("Une compression est en cours : attendez-la ou annulez-la.", success = false)
+        if (!controller.pick(uris)) vm.toast(tr("Une compression est en cours : attendez-la ou annulez-la."), success = false)
     }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
-        if (uris.isNotEmpty() && !controller.pick(uris)) vm.toast("Une compression est en cours.", success = false)
+        if (uris.isNotEmpty() && !controller.pick(uris)) vm.toast(tr("Une compression est en cours."), success = false)
     }
     val adder = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
-        if (uris.isNotEmpty() && !controller.pick(uris, add = true)) vm.toast("Une compression est en cours.", success = false)
+        if (uris.isNotEmpty() && !controller.pick(uris, add = true)) vm.toast(tr("Une compression est en cours."), success = false)
     }
     // Android 9 and older: saving to Pictures / Movies / Download needs the storage permission.
     val storage = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) controller.start() else vm.toast("Gulp a besoin de l'accès au stockage pour enregistrer le fichier.", success = false)
+        if (granted) controller.start() else vm.toast(tr("Gulp a besoin de l'accès au stockage pour enregistrer le fichier."), success = false)
     }
 
     val actions = remember(controller) {
@@ -151,7 +152,7 @@ fun CompressorTool(vm: MainViewModel) {
             try {
                 launcher()
             } catch (e: ActivityNotFoundException) {
-                vm.toast("Aucun sélecteur de fichiers sur ce téléphone.", success = false)
+                vm.toast(tr("Aucun sélecteur de fichiers sur ce téléphone."), success = false)
             }
         }
         CompressorActions(
@@ -213,8 +214,8 @@ fun ColumnScope.CompressorContent(state: CompressorUiState, actions: CompressorA
 @Composable
 private fun IdleStep(actions: CompressorActions) {
     FileDropZone(
-        title = "Choisir des fichiers",
-        hint = "Un fichier pour l'alléger, plusieurs pour les alléger ou en faire un ZIP",
+        title = tr("Choisir des fichiers"),
+        hint = tr("Un fichier pour l'alléger, plusieurs pour les alléger ou en faire un ZIP"),
         icon = Icons.Rounded.Compress,
         onClick = actions.onChooseFiles,
     )
@@ -225,16 +226,16 @@ private fun IdleStep(actions: CompressorActions) {
             .toolCard()
             .padding(16.dp),
     ) {
-        BlockLabel("Gulp sait alléger")
+        BlockLabel(tr("Gulp sait alléger"))
         Spacer(Modifier.height(8.dp))
-        SupportRow(Media.IMAGE, "Photos", "JPG · PNG · WebP · HEIC", 0)
-        SupportRow(Media.VIDEO, "Vidéos", "MP4 · MOV · MKV…", 1)
-        SupportRow(Media.AUDIO, "Sons", "MP3 · M4A · WAV…", 2)
-        SupportRow(Media.PDF, "PDF", "scans et pages photo", 3)
-        SupportRow(Media.OTHER, "Tout le reste", "dans un ZIP", 4)
+        SupportRow(Media.IMAGE, tr("Photos"), "JPG · PNG · WebP · HEIC", 0)
+        SupportRow(Media.VIDEO, tr("Vidéos"), "MP4 · MOV · MKV…", 1)
+        SupportRow(Media.AUDIO, tr("Sons"), "MP3 · M4A · WAV…", 2)
+        SupportRow(Media.PDF, "PDF", tr("scans et pages photo"), 3)
+        SupportRow(Media.OTHER, tr("Tout le reste"), tr("dans un ZIP"), 4)
     }
     Hint(
-        "Tout se passe sur le téléphone, hors ligne. L'original n'est jamais modifié : Gulp enregistre une copie plus légère.",
+        tr("Tout se passe sur le téléphone, hors ligne. L'original n'est jamais modifié : Gulp enregistre une copie plus légère."),
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 8.dp),
@@ -258,14 +259,14 @@ private fun ReadingStep() {
                 .background(Palette.TextPrimary.copy(alpha = 0.08f)),
         )
         Spacer(Modifier.width(14.dp))
-        Text("Lecture des fichiers…", color = Palette.TextSecondary, fontSize = 13.sp)
+        Text(tr("Lecture des fichiers…"), color = Palette.TextSecondary, fontSize = 13.sp)
     }
 }
 
 @Composable
 private fun UnsupportedStep(phase: CompressPhase.Unsupported, actions: CompressorActions) {
     ErrorCard(null, phase.message)
-    SideButton("Choisir d'autres fichiers", Icons.Rounded.UploadFile, Modifier.fillMaxWidth(), onClick = actions.onChooseFiles)
+    SideButton(tr("Choisir d'autres fichiers"), Icons.Rounded.UploadFile, Modifier.fillMaxWidth(), onClick = actions.onChooseFiles)
 }
 
 @Composable
@@ -296,7 +297,7 @@ private fun ReadyStep(state: CompressorUiState, actions: CompressorActions) {
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            BlockLabel("Niveau")
+            BlockLabel(tr("Niveau"))
             val levelOff = state.goalAllowed && settings.goal != null
             TileGrid(Level.entries, columns = 3) { index, level, cell ->
                 FormatTile(
@@ -309,11 +310,11 @@ private fun ReadyStep(state: CompressorUiState, actions: CompressorActions) {
                 )
             }
             if (state.goalAllowed) {
-                BlockLabel("Ou une taille précise")
+                BlockLabel(tr("Ou une taille précise"))
                 OptionChips(
                     listOf<SizeGoal?>(null) + SizeGoal.entries,
                     settings.goal,
-                    { goal -> goal?.let { "${it.label} · ${it.bytes / 1_000_000} Mo" } ?: "Libre" },
+                    { goal -> goal?.let { tr("{0} · {1} Mo", it.label, it.bytes / 1_000_000) } ?: tr("Libre") },
                     { actions.onSettings(settings.copy(goal = it)) },
                 )
             }
@@ -328,24 +329,24 @@ private fun ReadyStep(state: CompressorUiState, actions: CompressorActions) {
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        BlockLabel("Résultat estimé")
+        BlockLabel(tr("Résultat estimé"))
         SizeBars(state.totalSize, state.estimate, estimated = true)
         if (state.mode == Mode.ZIP && anyMedia) {
             SwitchRow(
-                "Alléger les photos et vidéos d'abord",
-                "Sinon le ZIP ne gagne presque rien sur elles",
+                tr("Alléger les photos et vidéos d'abord"),
+                tr("Sinon le ZIP ne gagne presque rien sur elles"),
                 settings.shrinkBeforeZip,
             ) { actions.onSettings(settings.copy(shrinkBeforeZip = it)) }
         }
         if (state.hasVideo && shrinking && !(state.goalAllowed && settings.goal != null)) {
             SwitchRow(
-                if (settings.level == Level.STRONG) "Réduire à 720p" else "Réduire à 1080p",
-                "Une vidéo 4K se regarde très bien en plus petit sur un téléphone",
+                if (settings.level == Level.STRONG) tr("Réduire à 720p") else tr("Réduire à 1080p"),
+                tr("Une vidéo 4K se regarde très bien en plus petit sur un téléphone"),
                 settings.downscale,
             ) { actions.onSettings(settings.copy(downscale = it)) }
         }
         if (state.items.any { it.media == Media.PDF } && shrinking) {
-            Hint("PDF : les pages sont refaites en images, le texte n'est plus sélectionnable.")
+            Hint(tr("PDF : les pages sont refaites en images, le texte n'est plus sélectionnable."))
         }
     }
 
@@ -353,7 +354,7 @@ private fun ReadyStep(state: CompressorUiState, actions: CompressorActions) {
     blocker?.let { Hint(it, warning = true, modifier = Modifier.padding(horizontal = 4.dp)) }
     val zip = state.mode == Mode.ZIP
     MainButton(
-        if (zip) "Créer le ZIP" else "Compresser",
+        if (zip) tr("Créer le ZIP") else tr("Compresser"),
         subtitle = summary(state),
         icon = if (zip) Icons.Rounded.FolderZip else Icons.Rounded.Compress,
         enabled = blocker == null,
@@ -364,10 +365,10 @@ private fun ReadyStep(state: CompressorUiState, actions: CompressorActions) {
 
 private fun summary(state: CompressorUiState): String {
     val count = state.items.size
-    val what = if (count > 1) "$count fichiers" else state.items.firstOrNull()?.media?.label ?: ""
+    val what = if (count > 1) tr("{0} fichiers", count) else state.items.firstOrNull()?.media?.label ?: ""
     val goal = state.settings.goal?.takeIf { state.goalAllowed }
-    val how = goal?.let { "moins de ${it.bytes / 1_000_000} Mo" } ?: state.settings.level.label.lowercase()
-    return if (state.mode == Mode.ZIP && !state.settings.shrinkBeforeZip) "$what · sans retoucher" else "$what · $how"
+    val how = goal?.let { tr("moins de {0} Mo", it.bytes / 1_000_000) } ?: state.settings.level.label.lowercase()
+    return if (state.mode == Mode.ZIP && !state.settings.shrinkBeforeZip) tr("{0} · sans retoucher", what) else "$what · $how"
 }
 
 @Composable
@@ -399,7 +400,7 @@ private fun SingleFileCard(item: CompressItem, actions: CompressorActions) {
         }
         Spacer(Modifier.width(8.dp))
         Text(
-            if (terminal) "[CHANGER]" else "Changer",
+            if (terminal) tr("[CHANGER]") else tr("Changer"),
             color = LocalAccent.current.start,
             fontSize = 13.5.sp,
             fontWeight = FontWeight.Bold,
@@ -419,7 +420,7 @@ private fun SingleFileCard(item: CompressItem, actions: CompressorActions) {
         Icon(Icons.Rounded.Add, contentDescription = null, tint = LocalAccent.current.start, modifier = Modifier.size(18.dp))
         Spacer(Modifier.width(6.dp))
         Text(
-            if (terminal) "AJOUTER D'AUTRES FICHIERS (ZIP)" else "Ajouter d'autres fichiers (pour un ZIP)",
+            if (terminal) tr("AJOUTER D'AUTRES FICHIERS (ZIP)") else tr("Ajouter d'autres fichiers (pour un ZIP)"),
             color = LocalAccent.current.start,
             fontSize = 13.5.sp,
             fontWeight = FontWeight.SemiBold,
@@ -437,7 +438,7 @@ private fun meta(item: CompressItem): String = buildList {
         val s = d.roundToInt()
         add(if (s >= 60) "${s / 60} min ${(s % 60).toString().padStart(2, '0')}" else "$s s")
     }
-    item.info.pages?.let { add(if (it > 1) "$it pages" else "1 page") }
+    item.info.pages?.let { add(if (it > 1) tr("{0} pages", it) else tr("1 page")) }
 }.joinToString(" · ")
 
 @Composable
@@ -450,14 +451,14 @@ private fun FileList(state: CompressorUiState, actions: CompressorActions) {
             .toolCard()
             .padding(horizontal = 16.dp, vertical = 14.dp),
     ) {
-        BlockLabel("${state.items.size} fichiers" + (state.totalSize?.let { " · ${bytes(it)}" } ?: ""))
+        BlockLabel(tr("{0} fichiers", state.items.size) + (state.totalSize?.let { " · ${bytes(it)}" } ?: ""))
         Spacer(Modifier.height(6.dp))
         val shown = state.items.take(MAX_ROWS)
         shown.forEachIndexed { index, item ->
             FileRow(item.file.name, item.file.size, item.media, index) { actions.onRemove(item) }
         }
         if (state.items.size > MAX_ROWS) {
-            Hint("et ${state.items.size - MAX_ROWS} autres", modifier = Modifier.padding(start = 48.dp, top = 2.dp))
+            Hint(tr("et {0} autres", state.items.size - MAX_ROWS), modifier = Modifier.padding(start = 48.dp, top = 2.dp))
         }
         Row(
             Modifier
@@ -469,7 +470,7 @@ private fun FileList(state: CompressorUiState, actions: CompressorActions) {
             Icon(Icons.Rounded.Add, contentDescription = null, tint = LocalAccent.current.start, modifier = Modifier.size(20.dp))
             Spacer(Modifier.width(8.dp))
             Text(
-                if (terminal) "AJOUTER DES FICHIERS" else "Ajouter des fichiers",
+                if (terminal) tr("AJOUTER DES FICHIERS") else tr("Ajouter des fichiers"),
                 color = LocalAccent.current.start,
                 fontSize = 14.5.sp,
                 fontWeight = FontWeight.Bold,
@@ -501,7 +502,7 @@ private fun WorkingStep(state: CompressorUiState, phase: CompressPhase.Working, 
         )
         Spacer(Modifier.height(4.dp))
         Text(
-            if (state.multiple) "${state.items.size} fichiers" else state.items.firstOrNull()?.file?.name.orEmpty(),
+            if (state.multiple) tr("{0} fichiers", state.items.size) else state.items.firstOrNull()?.file?.name.orEmpty(),
             color = Palette.TextSecondary,
             fontSize = 13.sp,
             maxLines = 1,
@@ -512,16 +513,16 @@ private fun WorkingStep(state: CompressorUiState, phase: CompressPhase.Working, 
             Spacer(Modifier.height(20.dp))
             SizeBars(state.totalSize, phase.written, estimated = false)
             Spacer(Modifier.height(10.dp))
-            Hint("La taille « Après » grandit pendant que Gulp écrit le fichier.", modifier = Modifier.fillMaxWidth())
+            Hint(tr("La taille « Après » grandit pendant que Gulp écrit le fichier."), modifier = Modifier.fillMaxWidth())
         }
     }
     Hint(
-        "Vous pouvez revenir à l'accueil : la compression continue tant que Gulp reste ouvert.",
+        tr("Vous pouvez revenir à l'accueil : la compression continue tant que Gulp reste ouvert."),
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 8.dp),
     )
-    SideButton("Annuler", null, Modifier.fillMaxWidth(), onClick = actions.onCancel)
+    SideButton(tr("Annuler"), null, Modifier.fillMaxWidth(), onClick = actions.onCancel)
 }
 
 @Composable
@@ -547,7 +548,7 @@ private fun DoneStep(state: CompressorUiState, phase: CompressPhase.Done, action
         if (saved.isEmpty()) {
             Spacer(Modifier.height(8.dp))
             Text(
-                if (terminal) "DÉJÀ LÉGER" else "Déjà bien compressé",
+                if (terminal) tr("DÉJÀ LÉGER") else tr("Déjà bien compressé"),
                 color = Palette.TextPrimary,
                 fontSize = 22.sp,
                 fontWeight = FontWeight.ExtraBold,
@@ -556,7 +557,7 @@ private fun DoneStep(state: CompressorUiState, phase: CompressPhase.Done, action
             )
             Spacer(Modifier.height(6.dp))
             Text(
-                "Gulp n'a pas réussi à faire plus léger sans abîmer le fichier : gardez l'original. Essayez « Maxi » ou une taille précise.",
+                tr("Gulp n'a pas réussi à faire plus léger sans abîmer le fichier : gardez l'original. Essayez « Maxi » ou une taille précise."),
                 color = Palette.TextSecondary,
                 fontSize = 13.5.sp,
                 lineHeight = 19.sp,
@@ -565,7 +566,7 @@ private fun DoneStep(state: CompressorUiState, phase: CompressPhase.Done, action
         } else {
             GainCounter(gain)
             Text(
-                if (terminal) "> ${bytes(before - after)} GAGNÉS" else "${bytes(before - after)} gagnés",
+                if (terminal) tr("> {0} GAGNÉS", bytes(before - after)) else tr("{0} gagnés", bytes(before - after)),
                 color = Palette.TextPrimary,
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
@@ -574,7 +575,7 @@ private fun DoneStep(state: CompressorUiState, phase: CompressPhase.Done, action
             Spacer(Modifier.height(4.dp))
             val where = saved.first().location
             Text(
-                if (saved.size > 1) "${saved.size} fichiers enregistrés dans $where" else "Enregistré dans $where",
+                if (saved.size > 1) tr("{0} fichiers enregistrés dans {1}", saved.size, where) else tr("Enregistré dans {0}", where),
                 color = Palette.TextSecondary,
                 fontSize = 13.5.sp,
                 textAlign = TextAlign.Center,
@@ -586,24 +587,24 @@ private fun DoneStep(state: CompressorUiState, phase: CompressPhase.Done, action
                 phase.results.take(4).forEachIndexed { index, result ->
                     ResultRow(result.name, result.before, result.after, result.saved != null, index) { result.saved?.let(actions.onOpen) }
                 }
-                if (phase.results.size > 4) Hint("et ${phase.results.size - 4} autres", modifier = Modifier.padding(start = 4.dp))
+                if (phase.results.size > 4) Hint(tr("et {0} autres", phase.results.size - 4), modifier = Modifier.padding(start = 4.dp))
             }
             val kept = phase.results.count { it.saved == null }
             if (kept > 0 && !zip) {
                 Spacer(Modifier.height(8.dp))
-                Hint(if (kept > 1) "$kept fichiers déjà légers ont été laissés tels quels." else "Un fichier déjà léger a été laissé tel quel.")
+                Hint(if (kept > 1) tr("{0} fichiers déjà légers ont été laissés tels quels.", kept) else tr("Un fichier déjà léger a été laissé tel quel."))
             }
         }
     }
     SendTo(saved)
     saved.firstOrNull()?.let { first ->
-        MainButton("Ouvrir", icon = Icons.Rounded.OpenInNew, modifier = Modifier.staggeredEntrance(1, baseDelay = 200)) { actions.onOpen(first) }
+        MainButton(tr("Ouvrir"), icon = Icons.Rounded.OpenInNew, modifier = Modifier.staggeredEntrance(1, baseDelay = 200)) { actions.onOpen(first) }
     }
     Row(Modifier.fillMaxWidth().staggeredEntrance(2, baseDelay = 200), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        if (saved.isNotEmpty()) SideButton("Partager", Icons.Rounded.Share, Modifier.weight(1f)) { actions.onShare(saved) }
-        SideButton("Réglages", Icons.Rounded.Tune, Modifier.weight(1f), onClick = actions.onBackToFiles)
+        if (saved.isNotEmpty()) SideButton(tr("Partager"), Icons.Rounded.Share, Modifier.weight(1f)) { actions.onShare(saved) }
+        SideButton(tr("Réglages"), Icons.Rounded.Tune, Modifier.weight(1f), onClick = actions.onBackToFiles)
     }
-    SideButton("Autres fichiers", Icons.Rounded.UploadFile, Modifier.fillMaxWidth().staggeredEntrance(3, baseDelay = 200), onClick = actions.onReset)
+    SideButton(tr("Autres fichiers"), Icons.Rounded.UploadFile, Modifier.fillMaxWidth().staggeredEntrance(3, baseDelay = 200), onClick = actions.onReset)
 }
 
 @Composable
@@ -644,15 +645,15 @@ private fun ResultRow(name: String, before: Long, after: Long, saved: Boolean, i
 
 @Composable
 private fun FailedStep(state: CompressorUiState, phase: CompressPhase.Failed, actions: CompressorActions) {
-    ErrorCard(phase.debug, phase.message, title = if (LocalSkin.current == Skin.TERMINAL) "ERREUR" else "La compression n'a pas abouti")
+    ErrorCard(phase.debug, phase.message, title = if (LocalSkin.current == Skin.TERMINAL) tr("ERREUR") else tr("La compression n'a pas abouti"))
     if (state.items.isNotEmpty()) {
-        MainButton("Réessayer", icon = Icons.Rounded.Refresh, onClick = actions.onStart)
+        MainButton(tr("Réessayer"), icon = Icons.Rounded.Refresh, onClick = actions.onStart)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            SideButton("Réglages", Icons.Rounded.Tune, Modifier.weight(1f), onClick = actions.onBackToFiles)
-            SideButton("Autres fichiers", Icons.Rounded.UploadFile, Modifier.weight(1f), onClick = actions.onReset)
+            SideButton(tr("Réglages"), Icons.Rounded.Tune, Modifier.weight(1f), onClick = actions.onBackToFiles)
+            SideButton(tr("Autres fichiers"), Icons.Rounded.UploadFile, Modifier.weight(1f), onClick = actions.onReset)
         }
     } else {
-        SideButton("Choisir d'autres fichiers", Icons.Rounded.UploadFile, Modifier.fillMaxWidth(), onClick = actions.onReset)
+        SideButton(tr("Choisir d'autres fichiers"), Icons.Rounded.UploadFile, Modifier.fillMaxWidth(), onClick = actions.onReset)
     }
 }
 
@@ -681,7 +682,7 @@ private fun ErrorCard(debug: String?, message: String, title: String? = null) {
         debug?.takeIf { it.isNotBlank() }?.let { log ->
             Spacer(Modifier.height(10.dp))
             Text(
-                if (details) "Masquer les détails" else "Détails",
+                if (details) tr("Masquer les détails") else tr("Détails"),
                 color = LocalAccent.current.start,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -712,8 +713,8 @@ private fun openFile(context: Context, file: SavedFile, vm: MainViewModel) {
     val intent = Intent(Intent.ACTION_VIEW)
         .setDataAndType(file.uri, file.mime)
         .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-    runCatching { context.startActivity(Intent.createChooser(intent, "Ouvrir avec")) }
-        .onFailure { vm.toast("Aucune app ne peut ouvrir ce fichier", success = false) }
+    runCatching { context.startActivity(Intent.createChooser(intent, tr("Ouvrir avec"))) }
+        .onFailure { vm.toast(tr("Aucune app ne peut ouvrir ce fichier"), success = false) }
 }
 
 private fun shareFiles(context: Context, files: List<SavedFile>, vm: MainViewModel) {
@@ -728,6 +729,6 @@ private fun shareFiles(context: Context, files: List<SavedFile>, vm: MainViewMod
             .putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList<Uri>(files.map { it.uri }))
     }
     intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-    runCatching { context.startActivity(Intent.createChooser(intent, "Partager")) }
-        .onFailure { vm.toast("Partage impossible", success = false) }
+    runCatching { context.startActivity(Intent.createChooser(intent, tr("Partager"))) }
+        .onFailure { vm.toast(tr("Partage impossible"), success = false) }
 }

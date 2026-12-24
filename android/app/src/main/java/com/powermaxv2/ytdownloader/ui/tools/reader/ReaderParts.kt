@@ -78,6 +78,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.powermaxv2.ytdownloader.core.Skin
 import com.powermaxv2.ytdownloader.core.chat.Kind
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.reader.ChatPdf
 import com.powermaxv2.ytdownloader.core.reader.ChatReader
 import com.powermaxv2.ytdownloader.core.reader.ReaderRow
@@ -166,7 +167,7 @@ fun ReaderScreen(
                 }
                 item(key = "end") {
                     Text(
-                        skinText("Fin de la discussion"),
+                        skinText(tr("Fin de la discussion")),
                         color = Palette.TextTertiary,
                         fontSize = 12.sp,
                         textAlign = TextAlign.Center,
@@ -196,10 +197,10 @@ fun ReaderScreen(
 private fun SearchBar(query: String, count: Int, position: Int?, actions: ReaderActions) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         QrField(
-            label = "Rechercher",
+            label = tr("Rechercher"),
             value = query,
             onChange = actions.onQuery,
-            placeholder = "Un mot, un prénom…",
+            placeholder = tr("Un mot, un prénom…"),
             maxLength = 80,
             modifier = Modifier.weight(1f),
         )
@@ -212,8 +213,8 @@ private fun SearchBar(query: String, count: Int, position: Int?, actions: Reader
                 ) { text ->
                     Text(text, color = if (count == 0) Palette.Danger else Palette.TextSecondary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                 }
-                ArrowButton(Icons.Rounded.KeyboardArrowUp, "Précédent", enabled = count > 0) { actions.onStep(-1) }
-                ArrowButton(Icons.Rounded.KeyboardArrowDown, "Suivant", enabled = count > 0) { actions.onStep(1) }
+                ArrowButton(Icons.Rounded.KeyboardArrowUp, tr("Précédent"), enabled = count > 0) { actions.onStep(-1) }
+                ArrowButton(Icons.Rounded.KeyboardArrowDown, tr("Suivant"), enabled = count > 0) { actions.onStep(1) }
             }
         }
     }
@@ -257,9 +258,9 @@ private fun HeaderCard(state: ReaderUiState, actions: ReaderActions, modifier: M
                 Text(ChatReader.summary(chat.messages), color = Palette.TextSecondary, fontSize = 12.5.sp)
             }
         }
-        if (chat.sample) Hint("Exemple inventé : choisis ton export pour lire ta discussion.")
+        if (chat.sample) Hint(tr("Exemple inventé : choisis ton export pour lire ta discussion."))
 
-        BlockLabel("Moi, c'est")
+        BlockLabel(tr("Moi, c'est"))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             authors.take(12).forEach { name ->
                 val chosen = name == state.me
@@ -281,7 +282,7 @@ private fun HeaderCard(state: ReaderUiState, actions: ReaderActions, modifier: M
         }
 
         if (months.size > 1) {
-            BlockLabel("Aller à")
+            BlockLabel(tr("Aller à"))
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 months.forEach { m ->
                     Text(
@@ -307,13 +308,13 @@ private fun HeaderCard(state: ReaderUiState, actions: ReaderActions, modifier: M
         ) { pdf ->
             when (pdf) {
                 is PdfState.Done -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    MiniAction("Ouvrir le PDF", Icons.Rounded.OpenInNew, onClick = actions.onOpenPdf)
-                    MiniAction("Partager", Icons.Rounded.Share, onClick = actions.onSharePdf)
+                    MiniAction(tr("Ouvrir le PDF"), Icons.Rounded.OpenInNew, onClick = actions.onOpenPdf)
+                    MiniAction(tr("Partager"), Icons.Rounded.Share, onClick = actions.onSharePdf)
                 }
                 else -> PrimaryButton(
-                    text = if (pdf is PdfState.Working) "PDF en cours… ${(pdf.progress * 100).toInt()} %" else "Exporter en PDF",
+                    text = if (pdf is PdfState.Working) tr("PDF en cours… {0} %", (pdf.progress * 100).toInt()) else tr("Exporter en PDF"),
                     icon = Icons.Rounded.PictureAsPdf,
-                    subtitle = state.me?.let { "« $it » à droite, comme dans WhatsApp" },
+                    subtitle = state.me?.let { tr("« {0} » à droite, comme dans WhatsApp", it) },
                     loading = false,
                     enabled = pdf !is PdfState.Working,
                     modifier = Modifier.fillMaxWidth(),
@@ -321,7 +322,7 @@ private fun HeaderCard(state: ReaderUiState, actions: ReaderActions, modifier: M
                 )
             }
         }
-        MiniAction("Autre discussion", Icons.Rounded.UploadFile, onClick = actions.onChooseFile)
+        MiniAction(tr("Autre discussion"), Icons.Rounded.UploadFile, onClick = actions.onChooseFile)
     }
 }
 
@@ -424,7 +425,7 @@ private fun Bubble(row: ReaderRow.Message, photo: ByteArray?, query: String, cur
                 )
             }
             Text(
-                row.time + if (m.edited) " · modifié" else "",
+                row.time + if (m.edited) tr(" · modifié") else "",
                 color = Palette.TextTertiary,
                 fontSize = 10.5.sp,
                 modifier = Modifier.align(Alignment.End),
@@ -461,7 +462,7 @@ private fun JumpButton(onClick: () -> Unit) {
     ) {
         Icon(
             Icons.Rounded.KeyboardArrowDown,
-            contentDescription = "Derniers messages",
+            contentDescription = tr("Derniers messages"),
             tint = Palette.OnAccent,
             modifier = Modifier
                 .size(30.dp)
@@ -486,9 +487,9 @@ internal fun ReaderLoading() {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Rounded.Forum, contentDescription = null, tint = LocalAccent.current.start, modifier = Modifier.size(22.dp))
             Spacer(Modifier.width(10.dp))
-            Text(skinText("Ouverture de la discussion…"), color = Palette.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            Text(skinText(tr("Ouverture de la discussion…")), color = Palette.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
         }
-        Text("Les photos d'un export avec médias sont réduites au passage.", color = Palette.TextSecondary, fontSize = 13.sp)
+        Text(tr("Les photos d'un export avec médias sont réduites au passage."), color = Palette.TextSecondary, fontSize = 13.sp)
     }
 }
 
@@ -500,10 +501,10 @@ internal fun ReaderDemo(modifier: Modifier = Modifier) {
     val loop = rememberInfiniteTransition(label = "readerDemo")
     val t by loop.animateFloat(0f, 1f, infiniteRepeatable(tween(5_200, easing = LinearEasing)), label = "readerDemoT")
     val lines = listOf(
-        Triple(false, 0.55f, "On se voit samedi ?"),
-        Triple(true, 0.40f, "Oui ! 🎉"),
-        Triple(false, 0.70f, "Je ramène le gâteau"),
-        Triple(true, 0.50f, "Parfait, à samedi"),
+        Triple(false, 0.55f, tr("On se voit samedi ?")),
+        Triple(true, 0.40f, tr("Oui ! 🎉")),
+        Triple(false, 0.70f, tr("Je ramène le gâteau")),
+        Triple(true, 0.50f, tr("Parfait, à samedi")),
     )
     Column(
         modifier
@@ -569,9 +570,9 @@ internal fun ReaderDemo(modifier: Modifier = Modifier) {
 internal fun ReaderHowTo(modifier: Modifier = Modifier) {
     val accent = LocalAccent.current
     val steps = listOf(
-        "Dans WhatsApp, ouvre la discussion, puis ⋮ › Plus › Exporter la discussion (iPhone : nom du contact ou du groupe › Exporter).",
-        "« Avec médias » ajoute les photos dans les bulles et dans le PDF ; « Sans médias » est plus rapide.",
-        "Enregistre le fichier (ou envoie-le-toi), puis choisis-le ici.",
+        tr("Dans WhatsApp, ouvre la discussion, puis ⋮ › Plus › Exporter la discussion (iPhone : nom du contact ou du groupe › Exporter)."),
+        tr("« Avec médias » ajoute les photos dans les bulles et dans le PDF ; « Sans médias » est plus rapide."),
+        tr("Enregistre le fichier (ou envoie-le-toi), puis choisis-le ici."),
     )
     Column(
         modifier
@@ -580,7 +581,7 @@ internal fun ReaderHowTo(modifier: Modifier = Modifier) {
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        BlockLabel("Exporter une discussion")
+        BlockLabel(tr("Exporter une discussion"))
         steps.forEachIndexed { i, step ->
             Row(verticalAlignment = Alignment.Top) {
                 Box(
@@ -596,6 +597,6 @@ internal fun ReaderHowTo(modifier: Modifier = Modifier) {
                 Text(step, color = Palette.TextSecondary, fontSize = 13.5.sp, lineHeight = 19.sp, modifier = Modifier.weight(1f))
             }
         }
-        Hint("Tout reste sur le téléphone : rien n'est envoyé, et rien n'est gardé en quittant l'outil (sauf le PDF si tu l'exportes).")
+        Hint(tr("Tout reste sur le téléphone : rien n'est envoyé, et rien n'est gardé en quittant l'outil (sauf le PDF si tu l'exportes)."))
     }
 }

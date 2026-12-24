@@ -3,6 +3,7 @@ package com.powermaxv2.ytdownloader.core.scan
 import android.content.Context
 import android.os.Build
 import android.os.Process
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.sun.jna.Callback
 import com.sun.jna.Library
 import com.sun.jna.Native
@@ -112,8 +113,8 @@ class TesseractReader(private val api: TesseractApi, model: ByteArray) : TextRea
         /** The engine's count stops around here: the rest is its last pass, too short to show. */
         private const val LAST_PROGRESS = 70f
         private const val A4_INCHES = 11.7f
-        private const val NOT_STARTED = "La lecture du texte n'a pas pu démarrer sur ce téléphone."
-        private const val NOT_READ = "Cette page n'a pas pu être lue."
+        private val NOT_STARTED = tr("La lecture du texte n'a pas pu démarrer sur ce téléphone.")
+        private val NOT_READ = tr("Cette page n'a pas pu être lue.")
 
         /** The engine ships for 64-bit processors only; the function is hidden elsewhere. */
         fun isAvailable(): Boolean = Build.SUPPORTED_64_BIT_ABIS.isNotEmpty() && Process.is64Bit()

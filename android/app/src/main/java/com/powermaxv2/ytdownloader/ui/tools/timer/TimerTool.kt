@@ -78,6 +78,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import com.powermaxv2.ytdownloader.core.Skin
+import com.powermaxv2.ytdownloader.core.i18n.Lang
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.timer.Lap
 import com.powermaxv2.ytdownloader.core.timer.Stopwatch
 import com.powermaxv2.ytdownloader.core.timer.TimerAlarms
@@ -101,12 +103,11 @@ import com.powermaxv2.ytdownloader.ui.tools.qr.QrField
 import com.powermaxv2.ytdownloader.ui.tools.styled.MiniAction
 import java.text.SimpleDateFormat
 import java.util.Date
-import java.util.Locale
 import kotlinx.coroutines.delay
 
-const val TIMER_TITLE = "Minuteur et chrono"
+val TIMER_TITLE = tr("Minuteur et chrono")
 const val TIMER_COMMAND = "timer"
-const val TIMER_SUBTITLE = "Plusieurs minuteurs avec un nom, et un chrono avec des tours. Ils continuent écran éteint, appli fermée."
+val TIMER_SUBTITLE = tr("Plusieurs minuteurs avec un nom, et un chrono avec des tours. Ils continuent écran éteint, appli fermée.")
 
 /** The timer being set up. */
 data class TimerDraft(val name: String = "", val durationMs: Long = 5 * 60_000L)
@@ -196,7 +197,7 @@ fun TimerTool(vm: MainViewModel) {
 
     val notifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         notificationsOff = !granted
-        if (granted) TimerAlarms.sync(app, timers) else vm.toast("Sans notifications, le minuteur ne sonnera qu'appli ouverte", success = false)
+        if (granted) TimerAlarms.sync(app, timers) else vm.toast(tr("Sans notifications, le minuteur ne sonnera qu'appli ouverte"), success = false)
     }
 
     fun askNotifications() {
@@ -226,8 +227,8 @@ fun TimerTool(vm: MainViewModel) {
         onCreate = {
             val d = draft ?: TimerDraft()
             when {
-                d.durationMs < 1000 -> vm.toast("Choisis une durée", success = false)
-                timers.size >= Timers.MAX_COUNT -> vm.toast("${Timers.MAX_COUNT} minuteurs au plus : supprimes-en un", success = false)
+                d.durationMs < 1000 -> vm.toast(tr("Choisis une durée"), success = false)
+                timers.size >= Timers.MAX_COUNT -> vm.toast(tr("{0} minuteurs au plus : supprimes-en un", Timers.MAX_COUNT), success = false)
                 else -> {
                     saveTimers(Timers.add(timers, d.name, d.durationMs, System.currentTimeMillis()))
                     draft = null
@@ -252,8 +253,8 @@ fun TimerTool(vm: MainViewModel) {
         onLap = { saveWatch(Timers.lap(watch, System.currentTimeMillis())) },
         onWatchReset = { saveWatch(Timers.resetWatch()) },
         onCopyLaps = {
-            context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("Tours", Timers.lapsText(watch)))
-            if (Build.VERSION.SDK_INT < 33) vm.toast("Tours copiés")
+            context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText(tr("Tours"), Timers.lapsText(watch)))
+            if (Build.VERSION.SDK_INT < 33) vm.toast(tr("Tours copiés"))
         },
         onAllowNotifications = {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !TimerAlarms.canPost(app)) {
@@ -313,16 +314,16 @@ fun ColumnScope.TimerContent(state: TimerUiState, actions: TimerActions) {
 private fun TimersPage(state: TimerUiState, actions: TimerActions) {
     if (state.notificationsOff && state.timers.isNotEmpty()) {
         WarningCard(
-            "Notifications coupées",
-            "Autorise-les pour que les minuteurs sonnent écran éteint ou appli fermée.",
-            "Autoriser",
+            tr("Notifications coupées"),
+            tr("Autorise-les pour que les minuteurs sonnent écran éteint ou appli fermée."),
+            tr("Autoriser"),
             actions.onAllowNotifications,
         )
     } else if (state.exactOff && state.timers.any { it.running }) {
         WarningCard(
-            "Alarmes à l'heure exacte refusées",
-            "Le minuteur peut sonner avec un peu de retard. Autorise « Alarmes et rappels » pour qu'il sonne à la seconde.",
-            "Autoriser",
+            tr("Alarmes à l'heure exacte refusées"),
+            tr("Le minuteur peut sonner avec un peu de retard. Autorise « Alarmes et rappels » pour qu'il sonne à la seconde."),
+            tr("Autoriser"),
             actions.onAllowExact,
         )
     }
@@ -352,11 +353,11 @@ private fun TimersPage(state: TimerUiState, actions: TimerActions) {
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.weight(1f).padding(start = 8.dp),
             )
-            if (state.timers.size < Timers.MAX_COUNT) MiniAction("Nouveau minuteur", Icons.Rounded.Add, onClick = actions.onNew)
+            if (state.timers.size < Timers.MAX_COUNT) MiniAction(tr("Nouveau minuteur"), Icons.Rounded.Add, onClick = actions.onNew)
         }
     }
     Hint(
-        "Chaque minuteur sonne comme un réveil, même téléphone en veille. Touche « Arrêter » ou « +1 min » dans la notification.",
+        tr("Chaque minuteur sonne comme un réveil, même téléphone en veille. Touche « Arrêter » ou « +1 min » dans la notification."),
         modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
     )
 }
@@ -374,12 +375,12 @@ private fun DraftCard(draft: TimerDraft, canCancel: Boolean, actions: TimerActio
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        BlockLabel("Nouveau minuteur")
+        BlockLabel(tr("Nouveau minuteur"))
         QrField(
-            label = "Nom",
+            label = tr("Nom"),
             value = draft.name,
             onChange = { actions.onDraft(draft.copy(name = it)) },
-            placeholder = "Pâtes, lessive, four…",
+            placeholder = tr("Pâtes, lessive, four…"),
             maxLength = Timers.MAX_NAME,
         )
         if (draft.name.isEmpty()) {
@@ -387,7 +388,7 @@ private fun DraftCard(draft: TimerDraft, canCancel: Boolean, actions: TimerActio
                 Timers.nameIdeas.forEachIndexed { i, idea -> PickChip(idea, false, i) { actions.onDraft(draft.copy(name = idea)) } }
             }
         }
-        BlockLabel("Durée")
+        BlockLabel(tr("Durée"))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Timers.presets.forEachIndexed { i, sec ->
                 val ms = sec * 1000L
@@ -395,20 +396,20 @@ private fun DraftCard(draft: TimerDraft, canCancel: Boolean, actions: TimerActio
             }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-            DurationColumn(h, "heures", { actions.onDraft(draft.copy(durationMs = Timers.ofParts(it, m, s))) }, max = 23)
+            DurationColumn(h, tr("heures"), { actions.onDraft(draft.copy(durationMs = Timers.ofParts(it, m, s))) }, max = 23)
             Colon()
-            DurationColumn(m, "minutes", { actions.onDraft(draft.copy(durationMs = Timers.ofParts(h, it, s))) }, max = 59)
+            DurationColumn(m, tr("minutes"), { actions.onDraft(draft.copy(durationMs = Timers.ofParts(h, it, s))) }, max = 59)
             Colon()
             DurationColumn(s, "secondes", { actions.onDraft(draft.copy(durationMs = Timers.ofParts(h, m, it))) }, max = 59)
         }
         MainButton(
-            "Lancer",
-            subtitle = if (draft.durationMs >= 1000) "${draft.name.trim().ifEmpty { "Minuteur" }} · ${Timers.words(draft.durationMs)}" else "Choisis une durée",
+            tr("Lancer"),
+            subtitle = if (draft.durationMs >= 1000) "${draft.name.trim().ifEmpty { tr("Minuteur") }} · ${Timers.words(draft.durationMs)}" else tr("Choisis une durée"),
             icon = Icons.Rounded.PlayArrow,
             enabled = draft.durationMs >= 1000,
             onClick = actions.onCreate,
         )
-        if (canCancel) SideButton("Annuler", null, Modifier.fillMaxWidth(), onClick = actions.onCancel)
+        if (canCancel) SideButton(tr("Annuler"), null, Modifier.fillMaxWidth(), onClick = actions.onCancel)
     }
 }
 
@@ -475,18 +476,18 @@ private fun TimerCard(timer: TimerItem, now: Long, index: Int, actions: TimerAct
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 when {
                     ringing -> {
-                        RoundAction(Icons.Rounded.Stop, "Arrêter", strong = true, danger = true) { actions.onReset(timer.id) }
+                        RoundAction(Icons.Rounded.Stop, tr("Arrêter"), strong = true, danger = true) { actions.onReset(timer.id) }
                         PlusOne { actions.onPlus(timer.id) }
                     }
                     timer.running -> {
-                        RoundAction(Icons.Rounded.Pause, "Pause", strong = true) { actions.onPause(timer.id) }
+                        RoundAction(Icons.Rounded.Pause, tr("Pause"), strong = true) { actions.onPause(timer.id) }
                         PlusOne { actions.onPlus(timer.id) }
-                        RoundAction(Icons.Rounded.Refresh, "Remettre à zéro") { actions.onReset(timer.id) }
+                        RoundAction(Icons.Rounded.Refresh, tr("Remettre à zéro")) { actions.onReset(timer.id) }
                     }
                     else -> {
-                        RoundAction(Icons.Rounded.PlayArrow, "Lancer", strong = true) { actions.onStart(timer.id) }
-                        if (timer.touched(now)) RoundAction(Icons.Rounded.Refresh, "Remettre à zéro") { actions.onReset(timer.id) }
-                        RoundAction(Icons.Rounded.DeleteOutline, "Supprimer", danger = true) { actions.onDelete(timer.id) }
+                        RoundAction(Icons.Rounded.PlayArrow, tr("Lancer"), strong = true) { actions.onStart(timer.id) }
+                        if (timer.touched(now)) RoundAction(Icons.Rounded.Refresh, tr("Remettre à zéro")) { actions.onReset(timer.id) }
+                        RoundAction(Icons.Rounded.DeleteOutline, tr("Supprimer"), danger = true) { actions.onDelete(timer.id) }
                     }
                 }
             }
@@ -504,18 +505,18 @@ private fun PlusOne(onClick: () -> Unit) {
 }
 
 internal fun stateText(timer: TimerItem, now: Long): String = when {
-    timer.ringing(now) -> "Ça sonne !"
-    timer.running -> "Sonne à ${hour(timer.endsAt!!)}"
-    timer.leftMs != timer.durationMs -> "En pause"
-    else -> "Prêt"
+    timer.ringing(now) -> tr("Ça sonne !")
+    timer.running -> tr("Sonne à {0}", hour(timer.endsAt!!))
+    timer.leftMs != timer.durationMs -> tr("En pause")
+    else -> tr("Prêt")
 }
 
-private fun hour(at: Long): String = SimpleDateFormat("HH:mm", Locale.FRANCE).format(Date(at))
+private fun hour(at: Long): String = SimpleDateFormat("HH:mm", Lang.locale).format(Date(at))
 
 internal fun countText(total: Int, running: Int): String = when {
-    total == 0 -> "Aucun minuteur"
-    running == 0 -> if (total == 1) "1 minuteur" else "$total minuteurs"
-    else -> "$total minuteur${if (total > 1) "s" else ""}, $running en cours"
+    total == 0 -> tr("Aucun minuteur")
+    running == 0 -> if (total == 1) tr("1 minuteur") else tr("{0} minuteurs", total)
+    else -> tr("{0} minuteur{1}, {2} en cours", total, if (total > 1) "s" else "", running)
 }
 
 @Composable
@@ -572,9 +573,9 @@ private fun WatchPage(state: TimerUiState, actions: TimerActions) {
                 Text(
                     skinText(
                         when {
-                            w.idle -> "Prêt"
-                            w.laps.isEmpty() -> if (w.running) "En marche" else "En pause"
-                            else -> "Tour $current · ${Timers.watch(elapsed - w.laps.last())}"
+                            w.idle -> tr("Prêt")
+                            w.laps.isEmpty() -> if (w.running) tr("En marche") else tr("En pause")
+                            else -> tr("Tour {0} · {1}", current, Timers.watch(elapsed - w.laps.last()))
                         },
                     ),
                     color = Palette.TextSecondary,
@@ -585,14 +586,14 @@ private fun WatchPage(state: TimerUiState, actions: TimerActions) {
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             when {
-                w.running -> SideButton("Tour", Icons.Rounded.Flag, Modifier.weight(1f), onClick = actions.onLap)
-                !w.idle -> SideButton("Remettre à zéro", Icons.Rounded.Refresh, Modifier.weight(1f), onClick = actions.onWatchReset)
+                w.running -> SideButton(tr("Tour"), Icons.Rounded.Flag, Modifier.weight(1f), onClick = actions.onLap)
+                !w.idle -> SideButton(tr("Remettre à zéro"), Icons.Rounded.Refresh, Modifier.weight(1f), onClick = actions.onWatchReset)
             }
             MainButton(
                 when {
-                    w.running -> "Pause"
-                    w.idle -> "Démarrer"
-                    else -> "Reprendre"
+                    w.running -> tr("Pause")
+                    w.idle -> tr("Démarrer")
+                    else -> tr("Reprendre")
                 },
                 modifier = Modifier.weight(1f),
                 icon = if (w.running) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
@@ -612,14 +613,14 @@ private fun WatchPage(state: TimerUiState, actions: TimerActions) {
                 .padding(vertical = 10.dp),
         ) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                BlockLabel(if (laps.size == 1) "1 tour" else "${laps.size} tours", Modifier.weight(1f))
-                MiniAction("Copier", Icons.Rounded.ContentCopy, onClick = actions.onCopyLaps)
+                BlockLabel(if (laps.size == 1) tr("1 tour") else tr("{0} tours", laps.size), Modifier.weight(1f))
+                MiniAction(tr("Copier"), Icons.Rounded.ContentCopy, onClick = actions.onCopyLaps)
             }
             laps.forEach { lap -> key(lap.number) { LapRow(lap, newest = lap.number == laps.first().number) } }
         }
     }
     Hint(
-        "Le chrono continue écran éteint ou appli fermée : sa notification compte avec lui.",
+        tr("Le chrono continue écran éteint ou appli fermée : sa notification compte avec lui."),
         modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
     )
 }
@@ -660,8 +661,8 @@ private fun LapRow(lap: Lap, newest: Boolean) {
                 modifier = Modifier.weight(1f),
             )
             val tag = when {
-                lap.best -> "plus rapide"
-                lap.worst -> "plus lent"
+                lap.best -> tr("plus rapide")
+                lap.worst -> tr("plus lent")
                 else -> null
             }
             tag?.let {

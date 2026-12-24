@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.powermaxv2.ytdownloader.core.Skin
 import com.powermaxv2.ytdownloader.core.entry.QuickTool
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.widget.ToolsWidget
 import com.powermaxv2.ytdownloader.core.widget.WidgetPlan
 import com.powermaxv2.ytdownloader.ui.LocalAccent
@@ -72,13 +73,13 @@ private val PREVIEW_HEIGHT = 92.dp
 fun WidgetConfigScreen(tools: List<QuickTool>, onToggle: (QuickTool) -> Unit, onDone: () -> Unit) {
     val insets = WindowInsets.systemBars.asPaddingValues()
     ToolScaffold(
-        title = "Ton widget",
+        title = tr("Ton widget"),
         command = "widget",
-        subtitle = "Choisis jusqu'à ${WidgetPlan.MAX_TOOLS} outils, dans l'ordre où tu les veux.",
+        subtitle = tr("Choisis jusqu'à {0} outils, dans l'ordre où tu les veux.", WidgetPlan.MAX_TOOLS),
         onHome = null,
         contentPadding = PaddingValues(top = insets.calculateTopPadding() + 16.dp, bottom = insets.calculateBottomPadding() + 32.dp),
     ) {
-        BlockLabel("Aperçu", Modifier.padding(start = 4.dp).staggeredEntrance(0, baseDelay = 40))
+        BlockLabel(tr("Aperçu"), Modifier.padding(start = 4.dp).staggeredEntrance(0, baseDelay = 40))
         // The widget itself (same RemoteViews), its buttons asleep; the list below already says what it holds.
         AndroidView(
             factory = { FrameLayout(it) },
@@ -97,7 +98,7 @@ fun WidgetConfigScreen(tools: List<QuickTool>, onToggle: (QuickTool) -> Unit, on
         )
         val full = tools.size >= WidgetPlan.MAX_TOOLS
         Hint(
-            if (full) "C'est complet : retire un outil pour en mettre un autre." else "Un widget réduit montre les premiers. Étire-le pour voir les autres.",
+            if (full) tr("C'est complet : retire un outil pour en mettre un autre.") else tr("Un widget réduit montre les premiers. Étire-le pour voir les autres."),
             modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
         )
         QuickTool.entries.chunked(2).forEachIndexed { i, pair ->
@@ -105,7 +106,7 @@ fun WidgetConfigScreen(tools: List<QuickTool>, onToggle: (QuickTool) -> Unit, on
                 pair.forEach { tool -> ToolChoice(tool, tools.indexOf(tool), full, Modifier.weight(1f)) { onToggle(tool) } }
             }
         }
-        MainButton("C'est bon", icon = Icons.Rounded.Check, onClick = onDone)
+        MainButton(tr("C'est bon"), icon = Icons.Rounded.Check, onClick = onDone)
     }
 }
 
@@ -124,7 +125,7 @@ private fun ToolChoice(tool: QuickTool, place: Int, full: Boolean, modifier: Mod
             .bounceClick(onClick = onClick)
             .semantics {
                 selected = chosen
-                stateDescription = if (chosen) "Place ${place + 1} dans le widget" else "Pas dans le widget"
+                stateDescription = if (chosen) tr("Place {0} dans le widget", place + 1) else tr("Pas dans le widget")
             }
             .toolCard()
             .then(if (chosen) Modifier.border(1.5.dp, accent.start, shape) else Modifier)

@@ -48,6 +48,7 @@ import com.powermaxv2.ytdownloader.core.QualityOption
 import com.powermaxv2.ytdownloader.core.Settings
 import com.powermaxv2.ytdownloader.core.VideoContainer
 import com.powermaxv2.ytdownloader.core.VideoInfo
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.ui.ChoiceChips
 import com.powermaxv2.ytdownloader.ui.LocalDownloadGate
 import com.powermaxv2.ytdownloader.ui.Palette
@@ -174,7 +175,7 @@ fun ClassicVideoCard(
         ) { current ->
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (current == MediaMode.VIDEO) {
-                    SectionTitle("Qualité")
+                    SectionTitle(tr("Qualité"))
                     TileGrid(qualities, columns = 2) { index, option, cell ->
                         SelectableTile(
                             title = option.label,
@@ -186,13 +187,13 @@ fun ClassicVideoCard(
                             modifier = cell.staggeredEntrance(index, key = info.id to "video"),
                         )
                     }
-                    SectionTitle("Format", Modifier.padding(top = 2.dp))
+                    SectionTitle(tr("Format"), Modifier.padding(top = 2.dp))
                     ChoiceChips(VideoContainer.entries, container, { it.title }, { container = it })
                     AnimatedContent(targetState = container, label = "containerInfo") {
                         Text(it.subtitle, color = Palette.TextTertiary, fontSize = 12.5.sp)
                     }
                 } else {
-                    SectionTitle("Format audio")
+                    SectionTitle(tr("Format audio"))
                     val audioSize = info.audioEstimatedSize
                     TileGrid(AudioFormat.entries, columns = 2) { index, format, cell ->
                         SelectableTile(
@@ -208,14 +209,14 @@ fun ClassicVideoCard(
             }
         }
         PrimaryButton(
-            "Télécharger",
+            tr("Télécharger"),
             Modifier
                 .fillMaxWidth()
                 .padding(top = 2.dp)
                 .staggeredEntrance(3, key = info.id)
                 .sheen(),
             icon = Icons.Rounded.Download,
-            subtitle = if (mode == MediaMode.VIDEO) "${quality?.label ?: "Max"} · ${container.title}" else "Audio · ${audioFormat.title}",
+            subtitle = if (mode == MediaMode.VIDEO) "${quality?.label ?: tr("Max")} · ${container.title}" else "Audio · ${audioFormat.title}",
         ) {
             gate { onDownload(mode, quality, container, audioFormat) }
         }

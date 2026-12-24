@@ -54,6 +54,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.powermaxv2.ytdownloader.core.Fmt
 import com.powermaxv2.ytdownloader.core.SavedFile
 import com.powermaxv2.ytdownloader.core.Skin
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.pdfimages.ImagesFormat
 import com.powermaxv2.ytdownloader.core.pdfimages.ImagesMode
 import com.powermaxv2.ytdownloader.core.pdfimages.PdfImagesController
@@ -85,9 +86,9 @@ import com.powermaxv2.ytdownloader.ui.tools.pdfjoin.FannedPages
 import com.powermaxv2.ytdownloader.ui.tools.qr.QrField
 import com.powermaxv2.ytdownloader.ui.tools.shareSavedFiles
 
-const val PDF_IMAGES_TITLE = "PDF en images"
+val PDF_IMAGES_TITLE = tr("PDF en images")
 const val PDF_IMAGES_COMMAND = "pdf2img"
-const val PDF_IMAGES_SUBTITLE = "Chaque page d'un PDF en image JPG ou PNG, ou les images qu'il contient, à envoyer ou retoucher."
+val PDF_IMAGES_SUBTITLE = tr("Chaque page d'un PDF en image JPG ou PNG, ou les images qu'il contient, à envoyer ou retoucher.")
 
 /** What the screen can ask for; every callback defaults to nothing (screenshot tests). */
 data class PdfImagesActions(
@@ -122,14 +123,14 @@ fun PdfImagesTool(vm: MainViewModel) {
     // "Envoyer vers" from another tool.
     LaunchedEffect(vm.pendingFile) {
         val uri = vm.consumePendingFile(ToolRegistry.PDF_IMAGES) ?: return@LaunchedEffect
-        if (!controller.pick(uri)) vm.toast("Des images sont en cours de création : attendez-les ou annulez.", success = false)
+        if (!controller.pick(uri)) vm.toast(tr("Des images sont en cours de création : attendez-les ou annulez."), success = false)
     }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null && !controller.pick(uri)) vm.toast("Des images sont en cours de création.", success = false)
+        if (uri != null && !controller.pick(uri)) vm.toast(tr("Des images sont en cours de création."), success = false)
     }
     // Android 9 and older: saving to Pictures / Download needs the storage permission.
     val storage = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) controller.start() else vm.toast("Gulp a besoin de l'accès au stockage pour enregistrer les images.", success = false)
+        if (granted) controller.start() else vm.toast(tr("Gulp a besoin de l'accès au stockage pour enregistrer les images."), success = false)
     }
 
     val actions = PdfImagesActions(
@@ -137,7 +138,7 @@ fun PdfImagesTool(vm: MainViewModel) {
             try {
                 picker.launch(arrayOf("application/pdf"))
             } catch (e: ActivityNotFoundException) {
-                vm.toast("Aucun sélecteur de fichiers sur ce téléphone.", success = false)
+                vm.toast(tr("Aucun sélecteur de fichiers sur ce téléphone."), success = false)
             }
         },
         onToggle = controller::toggle,
@@ -189,28 +190,28 @@ fun ColumnScope.PdfImagesContent(state: PdfImagesUiState, thumbs: Map<Int, Image
                 PdfImagesPhase.Reading -> ReadingStep()
                 is PdfImagesPhase.Unsupported -> {
                     ToolErrorCard(phase.message)
-                    SideButton("Choisir un autre PDF", Icons.Rounded.UploadFile, Modifier.fillMaxWidth(), onClick = actions.onChoose)
+                    SideButton(tr("Choisir un autre PDF"), Icons.Rounded.UploadFile, Modifier.fillMaxWidth(), onClick = actions.onChoose)
                 }
                 PdfImagesPhase.Ready -> ReadyStep(current, thumbs, actions)
                 is PdfImagesPhase.Working -> WorkingStep(current, thumbs, phase, actions)
                 is PdfImagesPhase.Done -> DoneStep(current, covers, phase, actions)
                 PdfImagesPhase.NothingInside -> {
                     ToolErrorCard(
-                        "Ces pages ne contiennent aucune image : leur contenu est du texte ou du dessin. Choisis « Pages entières » pour en faire des images.",
-                        title = "Aucune image trouvée",
+                        tr("Ces pages ne contiennent aucune image : leur contenu est du texte ou du dessin. Choisis « Pages entières » pour en faire des images."),
+                        title = tr("Aucune image trouvée"),
                     )
-                    MainButton("Prendre les pages entières", icon = Icons.Rounded.Collections) {
+                    MainButton(tr("Prendre les pages entières"), icon = Icons.Rounded.Collections) {
                         actions.onEdit()
                         actions.onMode(ImagesMode.PAGES)
                     }
-                    SideButton("Autre PDF", Icons.Rounded.UploadFile, Modifier.fillMaxWidth(), onClick = actions.onReset)
+                    SideButton(tr("Autre PDF"), Icons.Rounded.UploadFile, Modifier.fillMaxWidth(), onClick = actions.onReset)
                 }
                 is PdfImagesPhase.Failed -> {
-                    ToolErrorCard(phase.message, phase.debug, title = "Les images n'ont pas été créées")
-                    MainButton("Réessayer", icon = Icons.Rounded.Refresh, onClick = actions.onStart)
+                    ToolErrorCard(phase.message, phase.debug, title = tr("Les images n'ont pas été créées"))
+                    MainButton(tr("Réessayer"), icon = Icons.Rounded.Refresh, onClick = actions.onStart)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        SideButton("Réglages", Icons.Rounded.Edit, Modifier.weight(1f), onClick = actions.onEdit)
-                        SideButton("Autre PDF", Icons.Rounded.UploadFile, Modifier.weight(1f), onClick = actions.onReset)
+                        SideButton(tr("Réglages"), Icons.Rounded.Edit, Modifier.weight(1f), onClick = actions.onEdit)
+                        SideButton(tr("Autre PDF"), Icons.Rounded.UploadFile, Modifier.weight(1f), onClick = actions.onReset)
                     }
                 }
             }
@@ -223,8 +224,8 @@ fun ColumnScope.PdfImagesContent(state: PdfImagesUiState, thumbs: Map<Int, Image
 @Composable
 private fun IdleStep(actions: PdfImagesActions) {
     FileDropZone(
-        title = "Choisir un PDF",
-        hint = "Facture, billet, plan, catalogue, cours… jusqu'à ${PdfImagesController.MAX_PAGES} pages",
+        title = tr("Choisir un PDF"),
+        hint = tr("Facture, billet, plan, catalogue, cours… jusqu'à {0} pages", PdfImagesController.MAX_PAGES),
         icon = Icons.Rounded.PictureAsPdf,
         onClick = actions.onChoose,
     )
@@ -235,19 +236,19 @@ private fun IdleStep(actions: PdfImagesActions) {
             .toolCard()
             .padding(16.dp),
     ) {
-        BlockLabel("Ce que fait l'outil")
+        BlockLabel(tr("Ce que fait l'outil"))
         Spacer(Modifier.height(8.dp))
         PageBurst()
         Spacer(Modifier.height(8.dp))
         Text(
-            terminalAware("Un billet ou une page de cours en image se partage partout : WhatsApp, statut, Instagram, galerie."),
+            terminalAware(tr("Un billet ou une page de cours en image se partage partout : WhatsApp, statut, Instagram, galerie.")),
             color = Palette.TextSecondary,
             fontSize = 13.5.sp,
             lineHeight = 19.sp,
         )
     }
     Hint(
-        "Tout se passe sur le téléphone, hors ligne. Le PDF n'est jamais modifié.",
+        tr("Tout se passe sur le téléphone, hors ligne. Le PDF n'est jamais modifié."),
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 8.dp),
@@ -264,7 +265,7 @@ private fun ReadingStep() {
             .padding(16.dp),
     ) {
         Spacer(Modifier.height(180.dp))
-        Text("Ouverture du PDF…", color = Palette.TextSecondary, fontSize = 13.sp)
+        Text(tr("Ouverture du PDF…"), color = Palette.TextSecondary, fontSize = 13.sp)
     }
 }
 
@@ -284,16 +285,16 @@ private fun ReadyStep(state: PdfImagesUiState, thumbs: Map<Int, ImageBitmap>, ac
         val size = source.file.size?.let { " · " + Fmt.bytes(it.toDouble()) }.orEmpty()
         Text(terminalAware("PDF · ${PdfImagesPlan.pagesText(source.count)}$size"), color = Palette.TextTertiary, fontSize = 12.5.sp)
         Spacer(Modifier.height(14.dp))
-        BlockLabel("Sortir")
+        BlockLabel(tr("Sortir"))
         Spacer(Modifier.height(8.dp))
         OptionChips(ImagesMode.entries, state.mode, label = { it.label }, onSelect = actions.onMode)
         Spacer(Modifier.height(6.dp))
         Text(
             terminalAware(
                 if (state.mode == ImagesMode.PAGES) {
-                    "Une image par page, telle qu'on la voit."
+                    tr("Une image par page, telle qu'on la voit.")
                 } else {
-                    "Les photos et dessins posés dans les pages, à leur résolution d'origine (sans le texte autour)."
+                    tr("Les photos et dessins posés dans les pages, à leur résolution d'origine (sans le texte autour).")
                 },
             ),
             color = Palette.TextSecondary,
@@ -310,7 +311,7 @@ private fun ReadyStep(state: PdfImagesUiState, thumbs: Map<Int, ImageBitmap>, ac
             .padding(16.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            BlockLabel("Pages", Modifier.weight(1f))
+            BlockLabel(tr("Pages"), Modifier.weight(1f))
             val count by animateFloatAsState(state.selected.size.toFloat(), spring(stiffness = 300f), label = "chosenCount")
             Text(
                 "${count.toInt()} / ${source.count}",
@@ -321,12 +322,12 @@ private fun ReadyStep(state: PdfImagesUiState, thumbs: Map<Int, ImageBitmap>, ac
         }
         Spacer(Modifier.height(10.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            SideButton("Toutes", null, Modifier.weight(1f), onClick = actions.onAll)
-            SideButton("Aucune", null, Modifier.weight(1f), onClick = actions.onNone)
+            SideButton(tr("Toutes"), null, Modifier.weight(1f), onClick = actions.onAll)
+            SideButton(tr("Aucune"), null, Modifier.weight(1f), onClick = actions.onNone)
         }
         Spacer(Modifier.height(10.dp))
         QrField(
-            label = if (state.pagesError) "Pages (ex. 1-3, 7) : page inexistante" else "Pages (ex. 1-3, 7)",
+            label = if (state.pagesError) tr("Pages (ex. 1-3, 7) : page inexistante") else tr("Pages (ex. 1-3, 7)"),
             value = state.pagesText,
             onChange = actions.onPagesText,
             placeholder = "1-${source.count}",
@@ -337,7 +338,7 @@ private fun ReadyStep(state: PdfImagesUiState, thumbs: Map<Int, ImageBitmap>, ac
         if (source.count > PdfImagesController.MAX_THUMBS) {
             Spacer(Modifier.height(10.dp))
             Text(
-                terminalAware("Les pages après la ${PdfImagesController.MAX_THUMBS}e se choisissent avec le champ « Pages »."),
+                terminalAware(tr("Les pages après la {0}e se choisissent avec le champ « Pages ».", PdfImagesController.MAX_THUMBS)),
                 color = Palette.TextTertiary,
                 fontSize = 12.5.sp,
             )
@@ -351,16 +352,16 @@ private fun ReadyStep(state: PdfImagesUiState, thumbs: Map<Int, ImageBitmap>, ac
             .toolCard()
             .padding(16.dp),
     ) {
-        BlockLabel("Format")
+        BlockLabel(tr("Format"))
         Spacer(Modifier.height(8.dp))
         OptionChips(ImagesFormat.entries, state.format, label = { it.label }, onSelect = actions.onFormat)
         Spacer(Modifier.height(6.dp))
         Text(
             terminalAware(
                 when {
-                    state.mode == ImagesMode.EMBEDDED -> "Les images déjà en JPG sont copiées telles quelles, sans perte."
-                    state.format == ImagesFormat.JPG -> "Léger, lu partout."
-                    else -> "Sans perte, net pour le texte, plus lourd."
+                    state.mode == ImagesMode.EMBEDDED -> tr("Les images déjà en JPG sont copiées telles quelles, sans perte.")
+                    state.format == ImagesFormat.JPG -> tr("Léger, lu partout.")
+                    else -> tr("Sans perte, net pour le texte, plus lourd.")
                 },
             ),
             color = Palette.TextSecondary,
@@ -373,29 +374,29 @@ private fun ReadyStep(state: PdfImagesUiState, thumbs: Map<Int, ImageBitmap>, ac
         ) {
             Column {
                 Spacer(Modifier.height(16.dp))
-                BlockLabel("Netteté")
+                BlockLabel(tr("Netteté"))
                 Spacer(Modifier.height(8.dp))
                 OptionChips(Sharpness.entries, state.sharpness, label = { it.label }, onSelect = actions.onSharpness)
                 Spacer(Modifier.height(6.dp))
                 val size = state.firstSize?.let { (w, h) -> " · $w × $h px" }.orEmpty()
-                Text(terminalAware("${state.sharpness.dpi} ppp, ${state.sharpness.detail}$size"), color = Palette.TextSecondary, fontSize = 12.5.sp)
+                Text(terminalAware(tr("{0} ppp, {1}{2}", state.sharpness.dpi, state.sharpness.detail, size)), color = Palette.TextSecondary, fontSize = 12.5.sp)
             }
         }
         Spacer(Modifier.height(10.dp))
-        SwitchRow("Tout dans un ZIP", "Un seul fichier dans Téléchargements › Gulp, au lieu d'une image par page dans la Galerie", state.zip, actions.onZip)
+        SwitchRow(tr("Tout dans un ZIP"), tr("Un seul fichier dans Téléchargements › Gulp, au lieu d'une image par page dans la Galerie"), state.zip, actions.onZip)
     }
     val chosen = state.selected.size
-    val what = if (state.mode == ImagesMode.PAGES) "Créer ${PdfImagesPlan.imagesText(chosen)}" else "Extraire les images"
+    val what = if (state.mode == ImagesMode.PAGES) tr("Créer {0}", PdfImagesPlan.imagesText(chosen)) else tr("Extraire les images")
     MainButton(
-        if (chosen == 0) "Choisis au moins une page" else what,
-        subtitle = if (chosen == 0) null else "Enregistré dans ${savedWhere(state.zip)}",
+        if (chosen == 0) tr("Choisis au moins une page") else what,
+        subtitle = if (chosen == 0) null else tr("Enregistré dans {0}", savedWhere(state.zip)),
         icon = Icons.Rounded.Collections,
         enabled = chosen > 0 && !state.pagesError,
         modifier = Modifier.staggeredEntrance(3, baseDelay = 120),
         onClick = actions.onStart,
     )
     SideButton(
-        if (terminal) "Autre PDF" else "Choisir un autre PDF",
+        if (terminal) tr("Autre PDF") else tr("Choisir un autre PDF"),
         Icons.Rounded.UploadFile,
         Modifier.fillMaxWidth().staggeredEntrance(4, baseDelay = 120),
         onClick = actions.onReset,
@@ -423,15 +424,15 @@ private fun WorkingStep(state: PdfImagesUiState, thumbs: Map<Int, ImageBitmap>, 
         )
         Spacer(Modifier.height(16.dp))
         val step = if (state.mode == ImagesMode.PAGES) {
-            "Page ${phase.page} · ${(phase.done + 1).coerceAtMost(phase.total)}/${phase.total}"
+            tr("Page {0} · {1}/{2}", phase.page, (phase.done + 1).coerceAtMost(phase.total), phase.total)
         } else {
-            "Recherche dans la page ${phase.page}…"
+            tr("Recherche dans la page {0}…", phase.page)
         }
         Text(if (terminal) "> $step" else step, color = Palette.TextPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
         Spacer(Modifier.height(14.dp))
         if (terminal) TerminalProgress(progress) else com.powermaxv2.ytdownloader.ui.tools.convert.ProgressRing(progress, size = 150.dp)
     }
-    SideButton("Annuler", null, Modifier.fillMaxWidth(), onClick = actions.onCancel)
+    SideButton(tr("Annuler"), null, Modifier.fillMaxWidth(), onClick = actions.onCancel)
 }
 
 @Composable
@@ -443,25 +444,25 @@ private fun DoneStep(state: PdfImagesUiState, covers: List<ImageBitmap>, phase: 
             .toolCard()
             .padding(horizontal = 16.dp, vertical = 20.dp),
     ) {
-        val title = if (phase.pictures > 1) "${phase.pictures} images créées" else "1 image créée"
-        val where = if (phase.zip) "${saved.firstOrNull()?.name}\ndans ${savedWhere(true)}" else "dans ${savedWhere(false)}"
+        val title = if (phase.pictures > 1) tr("{0} images créées", phase.pictures) else tr("1 image créée")
+        val where = if (phase.zip) tr("{0}\ndans {1}", saved.firstOrNull()?.name, savedWhere(true)) else tr("dans {0}", savedWhere(false))
         DoneHeader(title, where)
         Spacer(Modifier.height(10.dp))
         FannedPages(covers.ifEmpty { listOf(null, null, null).take(phase.pictures.coerceIn(1, 3)) })
     }
     SendTo(saved)
     MainButton(
-        if (phase.zip) "Partager le ZIP" else if (saved.size > 1) "Partager les images" else "Partager l'image",
+        if (phase.zip) tr("Partager le ZIP") else if (saved.size > 1) tr("Partager les images") else tr("Partager l'image"),
         icon = Icons.Rounded.Share,
         modifier = Modifier.staggeredEntrance(1, baseDelay = 200),
     ) { actions.onShare(saved) }
     Row(Modifier.fillMaxWidth().staggeredEntrance(2, baseDelay = 200), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         saved.firstOrNull()?.let { first ->
-            SideButton("Ouvrir", Icons.Rounded.OpenInNew, Modifier.weight(1f)) { actions.onOpen(first) }
+            SideButton(tr("Ouvrir"), Icons.Rounded.OpenInNew, Modifier.weight(1f)) { actions.onOpen(first) }
         }
-        SideButton("Autres pages", Icons.Rounded.Edit, Modifier.weight(1f), onClick = actions.onEdit)
+        SideButton(tr("Autres pages"), Icons.Rounded.Edit, Modifier.weight(1f), onClick = actions.onEdit)
     }
-    SideButton("Autre PDF", Icons.Rounded.UploadFile, Modifier.fillMaxWidth().staggeredEntrance(3, baseDelay = 200), onClick = actions.onReset)
+    SideButton(tr("Autre PDF"), Icons.Rounded.UploadFile, Modifier.fillMaxWidth().staggeredEntrance(3, baseDelay = 200), onClick = actions.onReset)
 }
 
 // MARK: - Words
@@ -469,4 +470,4 @@ private fun DoneStep(state: PdfImagesUiState, covers: List<ImageBitmap>, phase: 
 @Composable
 private fun terminalAware(text: String): String = if (LocalSkin.current == Skin.TERMINAL) "# $text" else text
 
-internal fun savedWhere(zip: Boolean): String = if (zip) "Téléchargements › Gulp" else "Galerie › Gulp"
+internal fun savedWhere(zip: Boolean): String = if (zip) tr("Téléchargements › Gulp") else tr("Galerie › Gulp")

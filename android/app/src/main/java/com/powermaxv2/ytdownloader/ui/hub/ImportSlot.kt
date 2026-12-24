@@ -72,6 +72,7 @@ import androidx.compose.ui.unit.sp
 import com.powermaxv2.ytdownloader.core.Fmt
 import com.powermaxv2.ytdownloader.core.Skin
 import com.powermaxv2.ytdownloader.core.files.ImportedFile
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.ui.LocalAccent
 import com.powermaxv2.ytdownloader.ui.LocalEntranceSkipped
 import com.powermaxv2.ytdownloader.ui.Palette
@@ -213,10 +214,10 @@ private fun ImportButton(busy: Boolean, onPick: () -> Unit) {
         Column(Modifier.weight(1f)) {
             Text(
                 when {
-                    busy && terminal -> "> lecture…"
-                    busy -> "Je regarde ce que c'est…"
-                    terminal -> "> importer un fichier"
-                    else -> "Importer un fichier"
+                    busy && terminal -> tr("> lecture…")
+                    busy -> tr("Je regarde ce que c'est…")
+                    terminal -> tr("> importer un fichier")
+                    else -> tr("Importer un fichier")
                 },
                 color = content,
                 fontSize = 17.sp,
@@ -224,7 +225,7 @@ private fun ImportButton(busy: Boolean, onPick: () -> Unit) {
                 maxLines = 1,
             )
             Text(
-                "Photo, vidéo, PDF, son, ZIP WhatsApp…",
+                tr("Photo, vidéo, PDF, son, ZIP WhatsApp…"),
                 color = if (terminal) Palette.TextSecondary else content.copy(alpha = 0.88f),
                 fontSize = 13.sp,
                 maxLines = 1,
@@ -289,7 +290,7 @@ private fun DocCard(doc: ImportedFile, flight: DocFlight, onTrash: () -> Unit, o
             Modifier.size(48.dp).bounceClick(pressedScale = 0.82f, onClick = onTrash),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(Icons.Rounded.DeleteOutline, contentDescription = if (several) "Retirer les documents" else "Retirer le document", tint = Palette.TextSecondary, modifier = Modifier.size(24.dp))
+            Icon(Icons.Rounded.DeleteOutline, contentDescription = if (several) tr("Retirer les documents") else tr("Retirer le document"), tint = Palette.TextSecondary, modifier = Modifier.size(24.dp))
         }
     }
 }
@@ -379,7 +380,7 @@ internal fun ImportOverlay(import: HomeImport, flight: DocFlight, scrolledFar: (
                     .background(LocalAccent.current.brush),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(Icons.Rounded.Add, contentDescription = "Importer un fichier", tint = Palette.OnAccent, modifier = Modifier.size(30.dp))
+                Icon(Icons.Rounded.Add, contentDescription = tr("Importer un fichier"), tint = Palette.OnAccent, modifier = Modifier.size(30.dp))
             }
         }
 
@@ -401,11 +402,11 @@ internal fun ImportOverlay(import: HomeImport, flight: DocFlight, scrolledFar: (
                 Modifier.toolCard().padding(start = 18.dp, end = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(if (gone?.more.isNullOrEmpty()) "Document retiré" else "Documents retirés", color = Palette.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                Text(if (gone?.more.isNullOrEmpty()) tr("Document retiré") else tr("Documents retirés"), color = Palette.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                 Box(
                     Modifier.bounceClick(pressedScale = 0.9f, onClick = import.onUndo).padding(horizontal = 14.dp, vertical = 14.dp),
                 ) {
-                    Text("Annuler", color = LocalAccent.current.start, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
+                    Text(tr("Annuler"), color = LocalAccent.current.start, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
                 }
             }
         }

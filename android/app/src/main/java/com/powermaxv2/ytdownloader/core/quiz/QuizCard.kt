@@ -13,30 +13,31 @@ import android.text.TextPaint
 import android.text.TextUtils
 import androidx.core.content.res.ResourcesCompat
 import com.powermaxv2.ytdownloader.R
+import com.powermaxv2.ytdownloader.core.i18n.tr
 
 /** Words of the ranking, the same on screen and on the shared picture. */
 object QuizWords {
-    fun points(n: Int): String = if (n > 1) "$n points" else "$n point"
+    fun points(n: Int): String = if (n > 1) tr("{0} points", n) else tr("{0} point", n)
 
     fun title(ranking: List<QuizRank>, total: Int): String {
         val winners = ranking.filter { it.rank == 1 }.map { it.player }
         return when {
-            ranking.size == 1 -> ranking[0].player.let { "${it.right} sur $total" }
-            winners.size == ranking.size -> "Égalité parfaite !"
-            winners.size == 1 -> "${winners[0].name} l'emporte !"
-            else -> "${join(winners.map { it.name })} à égalité !"
+            ranking.size == 1 -> ranking[0].player.let { tr("{0} sur {1}", it.right, total) }
+            winners.size == ranking.size -> tr("Égalité parfaite !")
+            winners.size == 1 -> tr("{0} l'emporte !", winners[0].name)
+            else -> tr("{0} à égalité !", join(winners.map { it.name }))
         }
     }
 
     /** The gentle forfeit; null alone or when nobody is last. */
     fun forfeit(losers: List<QuizPlayer>): String? = when {
         losers.isEmpty() -> null
-        losers.size == 1 -> "${losers[0].name} paie sa tournée… de chips, de sirop ou de blagues, au choix."
-        losers.size > 3 -> "Les derniers partagent la tournée… de chips, de sirop ou de blagues, au choix."
-        else -> "${join(losers.map { it.name })} partagent la tournée… de chips, de sirop ou de blagues, au choix."
+        losers.size == 1 -> tr("{0} paie sa tournée… de chips, de sirop ou de blagues, au choix.", losers[0].name)
+        losers.size > 3 -> tr("Les derniers partagent la tournée… de chips, de sirop ou de blagues, au choix.")
+        else -> tr("{0} partagent la tournée… de chips, de sirop ou de blagues, au choix.", join(losers.map { it.name }))
     }
 
-    fun join(names: List<String>): String = if (names.size < 2) names.joinToString() else names.dropLast(1).joinToString() + " et " + names.last()
+    fun join(names: List<String>): String = if (names.size < 2) names.joinToString() else names.dropLast(1).joinToString() + tr(" et ") + names.last()
 }
 
 /**
@@ -44,7 +45,7 @@ object QuizWords {
  * typed for the game and the scores: nothing of the discussion, not even its name. 1080 px wide.
  */
 object QuizCard {
-    const val FILE_NAME = "Gulp-quiz-classement.png"
+    val FILE_NAME = tr("Gulp-quiz-classement.png")
     private const val WIDTH = 1080
     private const val MARGIN = 72f
     private const val ROW = 124f
@@ -68,7 +69,7 @@ object QuizCard {
 
         val band = Paint(Paint.ANTI_ALIAS_FLAG).apply { shader = LinearGradient(0f, 0f, WIDTH.toFloat(), 0f, RED, ORANGE, Shader.TileMode.CLAMP) }
         c.drawRect(0f, 0f, WIDTH.toFloat(), 340f, band)
-        c.drawText("Qui a écrit ça ?", MARGIN, 130f, paint(plain, 46f, 0xE6FFFFFF.toInt()))
+        c.drawText(tr("Qui a écrit ça ?"), MARGIN, 130f, paint(plain, 46f, 0xE6FFFFFF.toInt()))
         val title = paint(bold, 92f, 0xFFFFFFFF.toInt())
         val headline = QuizWords.title(ranking, game.total)
         while (title.measureText(headline) > inner && title.textSize > 50f) title.textSize -= 2f
@@ -108,7 +109,7 @@ object QuizCard {
                 y += 50f
             }
         }
-        c.drawText("Fait avec Gulp", MARGIN, height - 60f, paint(plain, 34f, SOFT))
+        c.drawText(tr("Fait avec Gulp"), MARGIN, height - 60f, paint(plain, 34f, SOFT))
         return bitmap
     }
 

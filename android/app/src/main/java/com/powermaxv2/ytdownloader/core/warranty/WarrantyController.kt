@@ -9,6 +9,7 @@ import com.powermaxv2.ytdownloader.core.convert.Images
 import com.powermaxv2.ytdownloader.core.convert.Target
 import com.powermaxv2.ytdownloader.core.files.FileIntake
 import com.powermaxv2.ytdownloader.core.files.WorkDir
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.preview.PdfPages
 import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
 import kotlinx.coroutines.CancellationException
@@ -137,7 +138,7 @@ class WarrantyController(private val context: Context, private val scope: Corout
             _state.update { it.copy(items = items) }
             true
         } catch (e: IOException) {
-            _messages.tryEmit("Impossible d'enregistrer : vérifie la place libre du téléphone.")
+            _messages.tryEmit(tr("Impossible d'enregistrer : vérifie la place libre du téléphone."))
             false
         }
     }
@@ -189,7 +190,7 @@ class WarrantyController(private val context: Context, private val scope: Corout
     /** Opens the editor on card [id]; another unfinished card comes first. */
     fun edit(id: String) {
         val unfinished = _state.value.draft
-        if (unfinished != null && unfinished.id != id) _messages.tryEmit("Termine ou abandonne d'abord cette fiche.")
+        if (unfinished != null && unfinished.id != id) _messages.tryEmit(tr("Termine ou abandonne d'abord cette fiche."))
         _state.update { s ->
             val draft = s.draft ?: s.item(id)?.let(WarrantyDraft::of) ?: return@update s
             s.copy(screen = WarrantyScreen.Edit, draft = draft, export = WarrantyExportState.None)
@@ -259,7 +260,7 @@ class WarrantyController(private val context: Context, private val scope: Corout
     /** An empty file for the camera app. The draft is written first: the phone may kill Gulp while the camera is open. */
     fun newShotFile(): File {
         io { writeDraft() }
-        if (!shotsDir.isDirectory && !shotsDir.mkdirs()) throw IOException("Dossier privé indisponible.")
+        if (!shotsDir.isDirectory && !shotsDir.mkdirs()) throw IOException(tr("Dossier privé indisponible."))
         return File(shotsDir, "${UUID.randomUUID()}.jpg")
     }
 
@@ -299,9 +300,9 @@ class WarrantyController(private val context: Context, private val scope: Corout
         } catch (e: IOException) {
             _messages.tryEmit(e.message?.takeIf { it.endsWith('.') } ?: UNREADABLE)
         } catch (e: SecurityException) {
-            _messages.tryEmit("Android a refusé l'accès à ce fichier.")
+            _messages.tryEmit(tr("Android a refusé l'accès à ce fichier."))
         } catch (e: OutOfMemoryError) {
-            _messages.tryEmit("Pas assez de mémoire pour cette image.")
+            _messages.tryEmit(tr("Pas assez de mémoire pour cette image."))
         } finally {
             _state.update { it.copy(importing = it.importing - 1) }
         }
@@ -343,12 +344,12 @@ class WarrantyController(private val context: Context, private val scope: Corout
     /** Writes the pixels as a new JPEG: turned upright, and without the camera's EXIF (place, date, device). */
     private fun keep(bitmap: android.graphics.Bitmap) {
         val photos = store.photosDir
-        if (!photos.isDirectory && !photos.mkdirs()) throw IOException("Dossier privé indisponible.")
+        if (!photos.isDirectory && !photos.mkdirs()) throw IOException(tr("Dossier privé indisponible."))
         val name = "${UUID.randomUUID()}.jpg"
         val tmp = File(photos, "$name.tmp")
         try {
             Images.encode(bitmap, Target.JPG, 85, tmp)
-            if (!tmp.renameTo(store.photo(name))) throw IOException("Impossible de garder cette photo.")
+            if (!tmp.renameTo(store.photo(name))) throw IOException(tr("Impossible de garder cette photo."))
         } finally {
             tmp.delete()
             bitmap.recycle()
@@ -418,13 +419,13 @@ class WarrantyController(private val context: Context, private val scope: Corout
     // MARK: - Export
 
     fun exportCard(id: String, asPdf: Boolean) = export { work, checkpoint ->
-        val w = _state.value.item(id) ?: throw IOException("Cette fiche n'existe plus.")
+        val w = _state.value.item(id) ?: throw IOException(tr("Cette fiche n'existe plus."))
         val photos = w.photos.map(store::photo).filter { it.isFile }
         if (asPdf) WarrantyExport.pdf(w, photos, work, checkpoint) else WarrantyExport.picture(w, photos.firstOrNull(), work)
     }
 
     fun exportAll(today: LocalDate = LocalDate.now()) = export { work, checkpoint ->
-        File(work, "Garanties $today.zip").also { zip ->
+        File(work, tr("Garanties {0}.zip", today)).also { zip ->
             WarrantyExport.zip(Warranties.sorted(_state.value.items, today), store::photo, zip, checkpoint)
         }
     }
@@ -442,9 +443,9 @@ class WarrantyController(private val context: Context, private val scope: Corout
             } catch (e: CancellationException) {
                 WarrantyExportState.None
             } catch (e: Exception) {
-                WarrantyExportState.Failed(e.message ?: "L'export a échoué.")
+                WarrantyExportState.Failed(e.message ?: tr("L'export a échoué."))
             } catch (e: OutOfMemoryError) {
-                WarrantyExportState.Failed("Pas assez de mémoire pour cet export.")
+                WarrantyExportState.Failed(tr("Pas assez de mémoire pour cet export."))
             } finally {
                 work?.let { WorkDir.delete(context, it) }
             }
@@ -464,8 +465,8 @@ class WarrantyController(private val context: Context, private val scope: Corout
         const val UNDO_MS = 7_000L
         private const val DRAFT_DELAY_MS = 400L
         private const val MAX_BYTES = 40L * 1024 * 1024
-        private const val FULL = "$MAX_PHOTOS photos au plus par fiche : le reste n'a pas été ajouté."
-        private const val UNREADABLE = "Ce fichier n'a pas pu être lu."
+        private val FULL = tr("{0} photos au plus par fiche : le reste n'a pas été ajouté.", MAX_PHOTOS)
+        private val UNREADABLE = tr("Ce fichier n'a pas pu être lu.")
 
         /** Whether there is a card on this phone (checked at launch without opening anything). */
         fun hasData(context: Context): Boolean = WarrantyStore(File(context.filesDir, WarrantyStore.FOLDER)).hasData

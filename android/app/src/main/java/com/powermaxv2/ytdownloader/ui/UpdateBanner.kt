@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.powermaxv2.ytdownloader.core.AppUpdateState
 import com.powermaxv2.ytdownloader.core.UpdateNotes
+import com.powermaxv2.ytdownloader.core.i18n.tr
 
 /** "Mise à jour disponible" card at the top of the screens, from the announcement to the installation. */
 @Composable
@@ -66,11 +67,11 @@ private fun UpdateCard(state: AppUpdateState, vm: MainViewModel) {
     val context = LocalContext.current
     val accent = LocalAccent.current
     val (title, subtitle) = when (state) {
-        is AppUpdateState.Available -> "Mise à jour ${state.release.version} disponible" to "Vous avez la version ${vm.updater.currentVersion}"
-        is AppUpdateState.Downloading -> "Téléchargement de la ${state.release.version}…" to "${(state.progress * 100).toInt()} %"
-        is AppUpdateState.NeedsPermission -> "Une autorisation, une seule fois" to "Pour installer la ${state.release.version}"
-        is AppUpdateState.Installing -> "Installation de la ${state.release.version}…" to "Confirmez si Android le demande"
-        is AppUpdateState.Failed -> "Mise à jour ${state.release.version} interrompue" to "Vous pouvez réessayer"
+        is AppUpdateState.Available -> tr("Mise à jour {0} disponible", state.release.version) to tr("Vous avez la version {0}", vm.updater.currentVersion)
+        is AppUpdateState.Downloading -> tr("Téléchargement de la {0}…", state.release.version) to "${(state.progress * 100).toInt()} %"
+        is AppUpdateState.NeedsPermission -> tr("Une autorisation, une seule fois") to tr("Pour installer la {0}", state.release.version)
+        is AppUpdateState.Installing -> tr("Installation de la {0}…", state.release.version) to tr("Confirmez si Android le demande")
+        is AppUpdateState.Failed -> tr("Mise à jour {0} interrompue", state.release.version) to tr("Vous pouvez réessayer")
         AppUpdateState.None -> return
     }
     Column(
@@ -96,7 +97,7 @@ private fun UpdateCard(state: AppUpdateState, vm: MainViewModel) {
                 Text(subtitle, color = Palette.TextSecondary, fontSize = 12.5.sp)
             }
             if (state is AppUpdateState.Available) {
-                IconCircleButton(Icons.Rounded.Close, size = 32.dp, contentDescription = "Plus tard") {
+                IconCircleButton(Icons.Rounded.Close, size = 32.dp, contentDescription = tr("Plus tard")) {
                     vm.dismissAppUpdate(state.release.version)
                 }
             }
@@ -107,18 +108,18 @@ private fun UpdateCard(state: AppUpdateState, vm: MainViewModel) {
                 if (notes.isNotBlank()) {
                     Text(notes, color = Palette.TextSecondary, fontSize = 13.sp, lineHeight = 18.sp, maxLines = 6, overflow = TextOverflow.Ellipsis)
                 }
-                PrimaryButton("Mettre à jour", Modifier.fillMaxWidth(), icon = Icons.Rounded.SystemUpdate) { vm.startAppUpdate() }
+                PrimaryButton(tr("Mettre à jour"), Modifier.fillMaxWidth(), icon = Icons.Rounded.SystemUpdate) { vm.startAppUpdate() }
             }
             is AppUpdateState.Downloading -> ProgressBar(state.progress)
             is AppUpdateState.NeedsPermission -> {
                 Text(
-                    "Android doit autoriser Gulp à installer ses propres mises à jour. Activez " +
-                        "« Autoriser cette source », puis revenez : l'installation reprend toute seule.",
+                    tr("Android doit autoriser Gulp à installer ses propres mises à jour. Activez " +
+                        "« Autoriser cette source », puis revenez : l'installation reprend toute seule."),
                     color = Palette.TextSecondary,
                     fontSize = 13.sp,
                     lineHeight = 18.sp,
                 )
-                PrimaryButton("Autoriser", Modifier.fillMaxWidth(), icon = Icons.Rounded.Security) {
+                PrimaryButton(tr("Autoriser"), Modifier.fillMaxWidth(), icon = Icons.Rounded.Security) {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                         val intent = Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${context.packageName}"))
                         runCatching { context.startActivity(intent) }
@@ -130,11 +131,11 @@ private fun UpdateCard(state: AppUpdateState, vm: MainViewModel) {
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 CircularProgressIndicator(Modifier.size(16.dp), color = accent.start, strokeWidth = 2.dp)
-                Text("L'app va redémarrer dans sa nouvelle version.", color = Palette.TextSecondary, fontSize = 13.sp)
+                Text(tr("L'app va redémarrer dans sa nouvelle version."), color = Palette.TextSecondary, fontSize = 13.sp)
             }
             is AppUpdateState.Failed -> {
                 Text(state.message, color = Palette.Danger, fontSize = 13.sp, lineHeight = 18.sp)
-                TonalButton("Réessayer", Icons.Rounded.Refresh, compact = true) { vm.startAppUpdate() }
+                TonalButton(tr("Réessayer"), Icons.Rounded.Refresh, compact = true) { vm.startAppUpdate() }
             }
             AppUpdateState.None -> Unit
         }

@@ -1,5 +1,6 @@
 package com.powermaxv2.ytdownloader.ui
 
+import android.app.Activity
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
@@ -8,7 +9,9 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.border
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material3.Icon
+import androidx.compose.runtime.remember
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -20,6 +23,9 @@ import com.powermaxv2.ytdownloader.core.AppIcon
 import com.powermaxv2.ytdownloader.core.Look
 import com.powermaxv2.ytdownloader.core.Settings
 import com.powermaxv2.ytdownloader.core.Skin
+import com.powermaxv2.ytdownloader.core.i18n.Language
+import com.powermaxv2.ytdownloader.core.i18n.LanguageSwitch
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.ui.brand.GulpMarkStatic
 import com.powermaxv2.ytdownloader.ui.brand.GulpMark
 import com.powermaxv2.ytdownloader.ui.brand.gulpStyleOf
@@ -99,8 +105,8 @@ fun SettingsScreen(vm: MainViewModel, contentPadding: PaddingValues) {
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp, bottom = 4.dp)) {
-            ScreenTitle("Réglages", null, Modifier.weight(1f))
-            IconCircleButton(Icons.Rounded.Close, contentDescription = "Fermer", onClick = vm::closeSettings)
+            ScreenTitle(tr("Réglages"), null, Modifier.weight(1f))
+            IconCircleButton(Icons.Rounded.Close, contentDescription = tr("Fermer"), onClick = vm::closeSettings)
         }
         UpdateBanner(vm)
 
@@ -110,30 +116,40 @@ fun SettingsScreen(vm: MainViewModel, contentPadding: PaddingValues) {
             AppIcon.apply(context, next)
         }
 
-        GroupTitle("Formats par défaut", 1)
+        val activity = context as? Activity
+        SettingsLanguageSection(remember { LanguageSwitch.chosen(context) }) { language ->
+            when {
+                activity == null -> Unit
+                // The process stops: the downloads would too.
+                vm.downloads.jobs.value.any { it.isActive } -> vm.toast(tr("Un téléchargement est en cours : change de langue quand il sera fini."), success = false)
+                else -> LanguageSwitch.choose(activity, language)
+            }
+        }
+
+        GroupTitle(tr("Formats par défaut"), 1)
         ListCard(1) {
-            ChoiceRow(Icons.Rounded.Movie, "Vidéo", settings.container.subtitle) {
+            ChoiceRow(Icons.Rounded.Movie, tr("Vidéo"), settings.container.subtitle) {
                 ChoiceChips(VideoContainer.entries, settings.container, { it.title }, { c -> vm.prefs.update { it.copy(container = c) } })
             }
             RowDivider()
-            ChoiceRow(Icons.Rounded.MusicNote, "Audio", settings.audioFormat.subtitle) {
+            ChoiceRow(Icons.Rounded.MusicNote, tr("Audio"), settings.audioFormat.subtitle) {
                 ChoiceChips(AudioFormat.entries, settings.audioFormat, { it.title }, { f -> vm.prefs.update { it.copy(audioFormat = f) } })
             }
         }
 
-        GroupTitle("Fichiers téléchargés", 2)
+        GroupTitle(tr("Fichiers téléchargés"), 2)
         ListCard(2) {
-            SwitchRow("Miniature dans le fichier", "Pochette visible dans la Galerie et les lecteurs", settings.embedThumbnail) { v ->
+            SwitchRow(tr("Miniature dans le fichier"), tr("Pochette visible dans la Galerie et les lecteurs"), settings.embedThumbnail) { v ->
                 vm.prefs.update { it.copy(embedThumbnail = v) }
             }
             RowDivider()
-            SwitchRow("Titre, artiste et date", "Lus par les apps de musique et de vidéo", settings.embedMetadata) { v ->
+            SwitchRow(tr("Titre, artiste et date"), tr("Lus par les apps de musique et de vidéo"), settings.embedMetadata) { v ->
                 vm.prefs.update { it.copy(embedMetadata = v) }
             }
             RowDivider()
-            SwitchRow("Chapitres YouTube", null, settings.embedChapters) { v -> vm.prefs.update { it.copy(embedChapters = v) } }
+            SwitchRow(tr("Chapitres YouTube"), null, settings.embedChapters) { v -> vm.prefs.update { it.copy(embedChapters = v) } }
             RowDivider()
-            SwitchRow("Sous-titres intégrés", "Quand la vidéo en propose", settings.subtitles) { v -> vm.prefs.update { it.copy(subtitles = v) } }
+            SwitchRow(tr("Sous-titres intégrés"), tr("Quand la vidéo en propose"), settings.subtitles) { v -> vm.prefs.update { it.copy(subtitles = v) } }
             AnimatedVisibility(
                 visible = settings.subtitles,
                 enter = expandVertically() + fadeIn(),
@@ -147,7 +163,7 @@ fun SettingsScreen(vm: MainViewModel, contentPadding: PaddingValues) {
                         .padding(horizontal = 14.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text("Langues", color = Palette.TextSecondary, fontSize = 14.sp)
+                    Text(tr("Langues"), color = Palette.TextSecondary, fontSize = 14.sp)
                     Spacer(Modifier.width(12.dp))
                     BasicTextField(
                         value = settings.subtitleLangs,
@@ -161,66 +177,66 @@ fun SettingsScreen(vm: MainViewModel, contentPadding: PaddingValues) {
             }
         }
 
-        GroupTitle("Application", 3)
+        GroupTitle(tr("Application"), 3)
         ListCard(3) {
-            SwitchRow("Notification à la fin", null, settings.notify) { v -> vm.prefs.update { it.copy(notify = v) } }
+            SwitchRow(tr("Notification à la fin"), null, settings.notify) { v -> vm.prefs.update { it.copy(notify = v) } }
             RowDivider()
-            SwitchRow("Vibrations", "Petit retour quand vous touchez un bouton", settings.haptics) { v -> vm.prefs.update { it.copy(haptics = v) } }
+            SwitchRow(tr("Vibrations"), tr("Petit retour quand vous touchez un bouton"), settings.haptics) { v -> vm.prefs.update { it.copy(haptics = v) } }
             RowDivider()
-            SwitchRow("Animation au lancement", "Logo Gulp à l'ouverture (touchez l'écran pour la passer)", settings.launchIntro) { v ->
+            SwitchRow(tr("Animation au lancement"), tr("Logo Gulp à l'ouverture (touchez l'écran pour la passer)"), settings.launchIntro) { v ->
                 vm.prefs.update { it.copy(launchIntro = v) }
             }
         }
 
-        GroupTitle("Moteur yt-dlp", 4)
+        GroupTitle(tr("Moteur yt-dlp"), 4)
         ListCard(4) {
-            ValueRow("Version installée", version ?: "…")
+            ValueRow(tr("Version installée"), version ?: "…")
             RowDivider()
-            SwitchRow("Mise à jour automatique", "Toutes les 12 h, fichier vérifié avant l'installation", settings.autoUpdateYtDlp) { v ->
+            SwitchRow(tr("Mise à jour automatique"), tr("Toutes les 12 h, fichier vérifié avant l'installation"), settings.autoUpdateYtDlp) { v ->
                 vm.prefs.update { it.copy(autoUpdateYtDlp = v) }
             }
             RowDivider()
             ActionArea(
-                button = { TonalButton("Mettre à jour yt-dlp", Icons.Rounded.SystemUpdate, Modifier.fillMaxWidth(), loading = updating) { vm.updateYtDlp() } },
+                button = { TonalButton(tr("Mettre à jour yt-dlp"), Icons.Rounded.SystemUpdate, Modifier.fillMaxWidth(), loading = updating) { vm.updateYtDlp() } },
                 message = vm.updateMessage,
-                hint = "En cas d'erreur soudaine (403, « not a bot »…), mettez yt-dlp à jour : les sites changent souvent.",
+                hint = tr("En cas d'erreur soudaine (403, « not a bot »…), mettez yt-dlp à jour : les sites changent souvent."),
             )
         }
 
-        GroupTitle("Mises à jour de l'app", 5)
+        GroupTitle(tr("Mises à jour de l'app"), 5)
         ListCard(5) {
-            ValueRow("Version installée", BuildConfig.VERSION_NAME)
+            ValueRow(tr("Version installée"), BuildConfig.VERSION_NAME)
             RowDivider()
-            SwitchRow("Chercher les nouvelles versions", "Une notification quand une version sort", settings.autoCheckAppUpdates, vm::setAutoCheckAppUpdates)
+            SwitchRow(tr("Chercher les nouvelles versions"), tr("Une notification quand une version sort"), settings.autoCheckAppUpdates, vm::setAutoCheckAppUpdates)
             RowDivider()
             ActionArea(
-                button = { TonalButton("Rechercher une mise à jour", Icons.Rounded.Refresh, Modifier.fillMaxWidth(), loading = checking) { vm.checkAppUpdate() } },
+                button = { TonalButton(tr("Rechercher une mise à jour"), Icons.Rounded.Refresh, Modifier.fillMaxWidth(), loading = checking) { vm.checkAppUpdate() } },
                 message = vm.appUpdateMessage,
-                hint = "Les versions viennent du projet GitHub de l'app ; chaque fichier est vérifié (empreinte et signature) avant l'installation.",
+                hint = tr("Les versions viennent du projet GitHub de l'app ; chaque fichier est vérifié (empreinte et signature) avant l'installation."),
             )
         }
 
-        GroupTitle("Où sont les fichiers", 6)
+        GroupTitle(tr("Où sont les fichiers"), 6)
         ListCard(6) {
-            ValueRow("Vidéos", "Films › ${MediaExporter.FOLDER}", Icons.Rounded.Movie)
+            ValueRow(tr("Vidéos"), tr("Films › {0}", MediaExporter.FOLDER), Icons.Rounded.Movie)
             RowDivider()
-            ValueRow("Musique", "Musique › ${MediaExporter.FOLDER}", Icons.Rounded.MusicNote)
+            ValueRow(tr("Musique"), tr("Musique › {0}", MediaExporter.FOLDER), Icons.Rounded.MusicNote)
             RowDivider()
-            ValueRow("Photos", "Images › ${MediaExporter.FOLDER}", Icons.Rounded.Image)
+            ValueRow(tr("Photos"), tr("Images › {0}", MediaExporter.FOLDER), Icons.Rounded.Image)
             RowDivider()
-            ValueRow("Documents & ZIP", "Téléchargements › ${MediaExporter.FOLDER}", Icons.Rounded.Description)
+            ValueRow("Documents & ZIP", tr("Téléchargements › {0}", MediaExporter.FOLDER), Icons.Rounded.Description)
             RowDivider()
             val cacheLabel = when (val b = vm.cacheBytes) {
                 null -> "…"
-                0L -> "Vide"
+                0L -> tr("Vide")
                 else -> Fmt.bytes(b.toDouble())
             }
-            ValueRow("Cache temporaire", cacheLabel)
+            ValueRow(tr("Cache temporaire"), cacheLabel)
             RowDivider()
             ActionArea(
                 button = {
                     TonalButton(
-                        "Vider le cache temporaire",
+                        tr("Vider le cache temporaire"),
                         Icons.Rounded.DeleteOutline,
                         Modifier.fillMaxWidth(),
                         enabled = (vm.cacheBytes ?: 0L) > 0L,
@@ -228,31 +244,31 @@ fun SettingsScreen(vm: MainViewModel, contentPadding: PaddingValues) {
                     ) { vm.clearCache() }
                 },
                 message = null,
-                hint = "Supprime les fichiers de travail et miniatures temporaires ; le Coffre-fort, vos mémos et vos réglages ne sont jamais touchés.",
+                hint = tr("Supprime les fichiers de travail et miniatures temporaires ; le Coffre-fort, vos mémos et vos réglages ne sont jamais touchés."),
             )
         }
 
-        GroupTitle("Sécurité", 7)
+        GroupTitle(tr("Sécurité"), 7)
         ListCard(7) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 listOf(
-                    "Aucune connexion à un compte (Instagram ou autre) : l'app ne lit que les contenus publics.",
-                    "yt-dlp vient de sa page GitHub officielle et doit correspondre à l'empreinte SHA-256 publiée.",
-                    "Contrôle à chaque lancement : un yt-dlp modifié est supprimé et remplacé par l'original.",
-                    "yt-dlp isolé : aucun fichier de configuration ni plugin externe.",
-                    "Seuls les liens https:// sont acceptés ; rien n'est envoyé ailleurs qu'au site du lien.",
-                    "Une mise à jour de l'app est refusée si son empreinte ou sa signature ne correspond pas.",
+                    tr("Aucune connexion à un compte (Instagram ou autre) : l'app ne lit que les contenus publics."),
+                    tr("yt-dlp vient de sa page GitHub officielle et doit correspondre à l'empreinte SHA-256 publiée."),
+                    tr("Contrôle à chaque lancement : un yt-dlp modifié est supprimé et remplacé par l'original."),
+                    tr("yt-dlp isolé : aucun fichier de configuration ni plugin externe."),
+                    tr("Seuls les liens https:// sont acceptés ; rien n'est envoyé ailleurs qu'au site du lien."),
+                    tr("Une mise à jour de l'app est refusée si son empreinte ou sa signature ne correspond pas."),
                 ).forEach { Bullet(it) }
             }
         }
 
-        GroupTitle("À propos", 8)
+        GroupTitle(tr("À propos"), 8)
         ListCard(8) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Gulp ${BuildConfig.VERSION_NAME} pour Android", color = Palette.TextPrimary, fontSize = 15.sp)
+                Text(tr("Gulp {0} pour Android", BuildConfig.VERSION_NAME), color = Palette.TextPrimary, fontSize = 15.sp)
                 Text(
-                    "Téléchargez uniquement des contenus dont vous détenez les droits ou dont le téléchargement est autorisé, " +
-                        "et respectez les conditions d'utilisation de YouTube, d'Instagram et des autres sites.",
+                    tr("Téléchargez uniquement des contenus dont vous détenez les droits ou dont le téléchargement est autorisé, " +
+                        "et respectez les conditions d'utilisation de YouTube, d'Instagram et des autres sites."),
                     color = Palette.TextTertiary,
                     fontSize = 12.5.sp,
                     lineHeight = 17.sp,
@@ -402,14 +418,25 @@ private fun Bullet(text: String) {
 /** "Interface" group of the settings: the looks, the matching icon and the big buttons (stateless, also used by the screenshot tests). */
 @Composable
 internal fun SettingsInterfaceSection(settings: Settings, onChange: (Settings) -> Unit) {
-    GroupTitle("Interface", 0)
+    GroupTitle(tr("Interface"), 0)
     LookPicker(settings.look) { onChange(settings.copy(look = it)) }
     if (settings.look.hasIcon || settings.matchIcon) {
         ListCard(0) {
-            SwitchRow("Icône assortie", "Sur l'écran d'accueil du téléphone, en quelques secondes. Un raccourci déjà posé peut être à remettre.", settings.matchIcon) { onChange(settings.copy(matchIcon = it)) }
+            SwitchRow(tr("Icône assortie"), tr("Sur l'écran d'accueil du téléphone, en quelques secondes. Un raccourci déjà posé peut être à remettre."), settings.matchIcon) { onChange(settings.copy(matchIcon = it)) }
         }
     }
     if (settings.look == Look.SIMPLE) SimpleSetup(settings, onChange)
+}
+
+/** "Langue": the phone's by default (stateless, also used by the screenshot tests). */
+@Composable
+internal fun SettingsLanguageSection(chosen: Language?, onChoose: (Language?) -> Unit) {
+    GroupTitle(tr("Langue"), 1)
+    ListCard(1) {
+        ChoiceRow(Icons.Rounded.Language, tr("Langue de Gulp"), tr("Gulp redémarre pour changer de langue. Tes fichiers et tes réglages restent là.")) {
+            ChoiceChips(listOf(null) + Language.entries, chosen, { it?.label ?: tr("Celle du téléphone") }, onChoose)
+        }
+    }
 }
 
 /** The looks three by three, each drawn as a miniature of itself. */
@@ -520,7 +547,7 @@ private fun LookPreview(look: Look, playing: Boolean, modifier: Modifier = Modif
             Text(
                 when (look) {
                     Look.TERMINAL -> "YT_"
-                    Look.SIMPLE -> "Oui"
+                    Look.SIMPLE -> tr("Oui")
                     else -> "Aa"
                 },
                 color = tokens.textPrimary,

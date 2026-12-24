@@ -55,6 +55,7 @@ import androidx.compose.ui.unit.sp
 import com.powermaxv2.ytdownloader.core.Skin
 import com.powermaxv2.ytdownloader.core.engine.EnginePack
 import com.powermaxv2.ytdownloader.core.engine.PackState
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.ui.brand.GulpMark
 import com.powermaxv2.ytdownloader.ui.skin.LocalSkin
 import com.powermaxv2.ytdownloader.ui.skin.LocalTokens
@@ -121,31 +122,31 @@ fun EngineCard(state: PackState, onAccept: () -> Unit, onLater: () -> Unit) {
             }
         }
         when (state) {
-            is PackState.Asking -> MainButton("Installer", icon = Icons.Rounded.Download, subtitle = "${megabytes(state.bytes)} Mo, une seule fois", onClick = onAccept)
-            is PackState.Failed -> MainButton("Reprendre", icon = Icons.Rounded.Refresh, onClick = onAccept)
+            is PackState.Asking -> MainButton(tr("Installer"), icon = Icons.Rounded.Download, subtitle = tr("{0} Mo, une seule fois", megabytes(state.bytes)), onClick = onAccept)
+            is PackState.Failed -> MainButton(tr("Reprendre"), icon = Icons.Rounded.Refresh, onClick = onAccept)
             is PackState.Working -> Unit
         }
         if (working?.unpacking != true) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) { MiniAction("Plus tard", Icons.Rounded.Close, onClick = onLater) }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) { MiniAction(tr("Plus tard"), Icons.Rounded.Close, onClick = onLater) }
         }
     }
 }
 
 internal fun engineTitle(state: PackState): String = when (state) {
-    is PackState.Asking -> "Il me manque un moteur"
-    is PackState.Working -> if (state.unpacking) "Je digère…" else "J'avale le moteur"
-    is PackState.Failed -> "Je n'ai pas tout avalé"
+    is PackState.Asking -> tr("Il me manque un moteur")
+    is PackState.Working -> if (state.unpacking) tr("Je digère…") else tr("J'avale le moteur")
+    is PackState.Failed -> tr("Je n'ai pas tout avalé")
 }
 
 internal fun engineDetail(state: PackState): String = when (state) {
-    is PackState.Asking -> "Cet outil a besoin du ${names(state.packs)}. Tu es en données mobiles : tu peux aussi attendre le Wi-Fi."
+    is PackState.Asking -> tr("Cet outil a besoin du {0}. Tu es en données mobiles : tu peux aussi attendre le Wi-Fi.", names(state.packs))
     is PackState.Working ->
-        if (state.unpacking) "Encore quelques secondes, puis l'outil démarre tout seul."
-        else "${megabytes(state.done)} Mo sur ${megabytes(state.total)}. Une seule fois, ensuite tout marche sans réseau."
+        if (state.unpacking) tr("Encore quelques secondes, puis l'outil démarre tout seul.")
+        else tr("{0} Mo sur {1}. Une seule fois, ensuite tout marche sans réseau.", megabytes(state.done), megabytes(state.total))
     is PackState.Failed -> state.message
 }
 
-private fun names(packs: List<EnginePack>) = packs.joinToString(" et du ") { it.title }
+private fun names(packs: List<EnginePack>) = packs.joinToString(tr(" et du ")) { it.title }
 
 private fun megabytes(bytes: Long): Long = (bytes + 500_000) / 1_000_000
 

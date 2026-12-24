@@ -2,6 +2,7 @@ package com.powermaxv2.ytdownloader.core.preview
 
 // The contents of a ZIP archive as the Aperçu lists them: never extracted, names checked for tricks. Pure.
 
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import java.io.File
 import java.io.IOException
 import java.io.RandomAccessFile
@@ -66,13 +67,13 @@ object ZipNames {
      * tools follow), control characters, absurd length or depth.
      */
     fun warning(name: String): String? {
-        if (name.length > MAX_NAME_CHARS) return "Nom anormalement long (${name.length} caractères)"
-        if (name.count { it == '/' } > MAX_DEPTH) return "Dossiers imbriqués anormalement profond"
-        if (name.any { it.code < 0x20 || it.code == 0x7F }) return "Caractères de contrôle dans le nom"
-        if (name.startsWith("/") || name.startsWith("\\")) return "Chemin absolu"
-        if (name.length >= 2 && name[0].isLetter() && name[1] == ':') return "Chemin absolu (lecteur Windows)"
-        if (name.split('/', '\\').any { it == ".." }) return "Remonte hors du dossier (..)"
-        if ('\\' in name) return "Séparateurs Windows (\\)"
+        if (name.length > MAX_NAME_CHARS) return tr("Nom anormalement long ({0} caractères)", name.length)
+        if (name.count { it == '/' } > MAX_DEPTH) return tr("Dossiers imbriqués anormalement profond")
+        if (name.any { it.code < 0x20 || it.code == 0x7F }) return tr("Caractères de contrôle dans le nom")
+        if (name.startsWith("/") || name.startsWith("\\")) return tr("Chemin absolu")
+        if (name.length >= 2 && name[0].isLetter() && name[1] == ':') return tr("Chemin absolu (lecteur Windows)")
+        if (name.split('/', '\\').any { it == ".." }) return tr("Remonte hors du dossier (..)")
+        if ('\\' in name) return tr("Séparateurs Windows (\\)")
         return null
     }
 

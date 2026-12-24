@@ -25,6 +25,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.ui.bounceClick
 
 /**
@@ -48,7 +49,7 @@ fun HomeLink(onHome: (() -> Unit)?, tint: Color, modifier: Modifier = Modifier, 
     Row(
         modifier
             .semantics(mergeDescendants = true) {
-                contentDescription = "Retour à l'accueil"
+                contentDescription = tr("Retour à l'accueil")
                 role = Role.Button
             }
             .bounceClick(pressedScale = 0.94f, onClick = onHome),

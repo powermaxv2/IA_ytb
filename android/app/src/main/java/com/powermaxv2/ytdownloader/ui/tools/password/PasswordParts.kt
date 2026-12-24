@@ -60,6 +60,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.powermaxv2.ytdownloader.core.Skin
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.password.Passwords
 import com.powermaxv2.ytdownloader.core.password.Strength
 import com.powermaxv2.ytdownloader.ui.LocalAccent
@@ -138,7 +139,7 @@ internal fun ScrambledPassword(text: String, generation: Int, modifier: Modifier
         textAlign = TextAlign.Center,
         modifier = modifier
             .fillMaxWidth()
-            .semantics { contentDescription = "Mot de passe : $text" },
+            .semantics { contentDescription = tr("Mot de passe : {0}", text) },
     )
 }
 
@@ -242,7 +243,7 @@ internal fun StrengthBlock(bits: Double?, modifier: Modifier = Modifier) {
                 modifier = Modifier.weight(1f),
             ) { s ->
                 Text(
-                    skinText(s?.label ?: "Rien à mesurer"),
+                    skinText(s?.label ?: tr("Rien à mesurer")),
                     color = s?.let(::strengthColor) ?: Palette.TextTertiary,
                     fontSize = 20.sp,
                     fontWeight = FontWeight.ExtraBold,
@@ -264,7 +265,7 @@ internal fun StrengthBlock(bits: Double?, modifier: Modifier = Modifier) {
         if (bits != null) {
             val time = Passwords.crackTime(bits)
             Text(
-                if (LocalSkin.current == Skin.TERMINAL) "# TROUVÉ PAR UN ORDINATEUR EN : ${time.uppercase()}" else "Un ordinateur le trouverait en : $time",
+                if (LocalSkin.current == Skin.TERMINAL) tr("# TROUVÉ PAR UN ORDINATEUR EN : {0}", time.uppercase()) else tr("Un ordinateur le trouverait en : {0}", time),
                 color = Palette.TextSecondary,
                 fontSize = 13.sp,
                 lineHeight = 18.sp,
@@ -287,7 +288,7 @@ internal fun DiceButton(generation: Int, modifier: Modifier = Modifier, onClick:
         .size(64.dp)
         .semantics(mergeDescendants = true) {
             role = Role.Button
-            contentDescription = "Nouveau mot de passe"
+            contentDescription = tr("Nouveau mot de passe")
         }
         .bounceClick(pressedScale = 0.88f, onClick = onClick)
     val shape = RoundedCornerShape(if (skin == Skin.TERMINAL) tokens.cardRadius else 20.dp)
@@ -337,7 +338,7 @@ internal fun HistoryRow(text: String, index: Int, onCopy: () -> Unit) {
             modifier = Modifier.weight(1f),
         )
         Spacer(Modifier.width(8.dp))
-        Icon(Icons.Rounded.ContentCopy, contentDescription = "Copier", tint = Palette.TextTertiary, modifier = Modifier.size(18.dp))
+        Icon(Icons.Rounded.ContentCopy, contentDescription = tr("Copier"), tint = Palette.TextTertiary, modifier = Modifier.size(18.dp))
     }
 }
 

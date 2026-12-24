@@ -1,6 +1,7 @@
 package com.powermaxv2.ytdownloader.core.preview
 
 import com.powermaxv2.ytdownloader.core.files.SafeNames
+import com.powermaxv2.ytdownloader.core.i18n.tr
 
 // A small syntax highlighter for the Aperçu: one forward pass over the text, no regular expressions, no
 // recursion (a hostile file cannot overflow the stack), a bounded number of tokens. It colours keywords, strings,
@@ -18,7 +19,7 @@ enum class CodeLang(val label: String) {
     CSS("CSS"),
     JSON("JSON"),
     YAML("YAML"),
-    PLAIN("Texte"),
+    PLAIN(tr("Texte")),
     ;
 
     companion object {

@@ -62,6 +62,7 @@ import com.powermaxv2.ytdownloader.core.direct.Countries
 import com.powermaxv2.ytdownloader.core.direct.Country
 import com.powermaxv2.ytdownloader.core.direct.DirectNumber
 import com.powermaxv2.ytdownloader.core.direct.DirectNumbers
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.ui.LocalAccent
 import com.powermaxv2.ytdownloader.ui.Palette
 import com.powermaxv2.ytdownloader.ui.bounceClick
@@ -107,7 +108,7 @@ internal fun CountryButton(country: Country, open: Boolean, onClick: () -> Unit)
         }
         Icon(
             Icons.Rounded.ExpandMore,
-            contentDescription = "Pays",
+            contentDescription = tr("Pays"),
             tint = LocalAccent.current.start,
             modifier = Modifier
                 .size(18.dp)
@@ -162,7 +163,7 @@ internal fun NumberVerdict(parsed: DirectNumber) {
             DirectNumber.Empty -> VerdictLine(
                 Icons.Rounded.Info,
                 Palette.TextTertiary,
-                "Écris ou colle le numéro, avec ou sans +33 : espaces et points ne gênent pas.",
+                tr("Écris ou colle le numéro, avec ou sans +33 : espaces et points ne gênent pas."),
             )
             is DirectNumber.Bad -> VerdictLine(Icons.Rounded.ErrorOutline, Palette.Danger, p.reason)
             is DirectNumber.Ok -> Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -173,7 +174,7 @@ internal fun NumberVerdict(parsed: DirectNumber) {
                     bold = true,
                 )
                 if (p.maybeLandline) {
-                    VerdictLine(Icons.Rounded.Info, Palette.TextTertiary, "On dirait un fixe : il n'a peut-être pas WhatsApp.")
+                    VerdictLine(Icons.Rounded.Info, Palette.TextTertiary, tr("On dirait un fixe : il n'a peut-être pas WhatsApp."))
                 }
             }
         }
@@ -264,14 +265,14 @@ internal fun ChatPreview(ready: DirectNumber.Ok?, message: String, modifier: Mod
             }
             Column(Modifier.weight(1f)) {
                 AnimatedContent(
-                    targetState = ready?.pretty ?: "Numéro inconnu",
+                    targetState = ready?.pretty ?: tr("Numéro inconnu"),
                     transitionSpec = { (slideInVertically { it / 2 } + fadeIn()) togetherWith (slideOutVertically { -it / 2 } + fadeOut()) },
                     label = "previewName",
                 ) { name ->
                     Text(name, color = Palette.TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
                 }
                 Text(
-                    skinText(if (ready != null) "Pas dans tes contacts" else "En attente d'un numéro"),
+                    skinText(if (ready != null) tr("Pas dans tes contacts") else tr("En attente d'un numéro")),
                     color = Palette.TextTertiary,
                     fontSize = 12.sp,
                     maxLines = 1,
@@ -356,7 +357,7 @@ internal fun RecentRow(digits: String, index: Int, onPick: () -> Unit, onForget:
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(DirectNumbers.pretty(digits), color = Palette.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-            Text(skinText(country?.name ?: "Autre pays"), color = Palette.TextTertiary, fontSize = 12.sp, maxLines = 1)
+            Text(skinText(country?.name ?: tr("Autre pays")), color = Palette.TextTertiary, fontSize = 12.sp, maxLines = 1)
         }
         Box(
             Modifier
@@ -364,7 +365,7 @@ internal fun RecentRow(digits: String, index: Int, onPick: () -> Unit, onForget:
                 .bounceClick(pressedScale = 0.85f, onClick = onForget),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(Icons.Rounded.Close, contentDescription = "Oublier ce numéro", tint = Palette.TextTertiary, modifier = Modifier.size(18.dp))
+            Icon(Icons.Rounded.Close, contentDescription = tr("Oublier ce numéro"), tint = Palette.TextTertiary, modifier = Modifier.size(18.dp))
         }
     }
 }

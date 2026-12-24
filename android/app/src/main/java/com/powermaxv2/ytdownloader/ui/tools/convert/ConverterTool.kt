@@ -79,6 +79,7 @@ import com.powermaxv2.ytdownloader.core.convert.Formats
 import com.powermaxv2.ytdownloader.core.convert.Quality
 import com.powermaxv2.ytdownloader.core.convert.Resolution
 import com.powermaxv2.ytdownloader.core.convert.Target
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.ui.AnimatedCheck
 import com.powermaxv2.ytdownloader.ui.LocalAccent
 import com.powermaxv2.ytdownloader.ui.MainViewModel
@@ -96,9 +97,9 @@ import com.powermaxv2.ytdownloader.ui.tools.FileDropZone
 import com.powermaxv2.ytdownloader.ui.tools.SendTo
 import com.powermaxv2.ytdownloader.ui.tools.ToolScaffold
 
-const val CONVERTER_TITLE = "Convertisseur"
+val CONVERTER_TITLE = tr("Convertisseur")
 const val CONVERTER_COMMAND = "convert"
-const val CONVERTER_SUBTITLE = "Change le format d'une vidéo, d'un son, d'une photo ou d'un document."
+val CONVERTER_SUBTITLE = tr("Change le format d'une vidéo, d'un son, d'une photo ou d'un document.")
 
 /** What the screen can ask for; every callback defaults to nothing (screenshot tests). */
 data class ConverterActions(
@@ -127,18 +128,18 @@ fun ConverterTool(vm: MainViewModel) {
     // A file can arrive while the tool is already open (Partager → Gulp): keyed on the URI.
     LaunchedEffect(vm.pendingFile) {
         val uri = vm.consumePendingFile(ToolRegistry.CONVERTER) ?: return@LaunchedEffect
-        if (!controller.pick(listOf(uri))) vm.toast("Une conversion est en cours : attendez-la ou annulez-la.", success = false)
+        if (!controller.pick(listOf(uri))) vm.toast(tr("Une conversion est en cours : attendez-la ou annulez-la."), success = false)
     }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
-        if (uris.isNotEmpty() && !controller.pick(uris)) vm.toast("Une conversion est en cours.", success = false)
+        if (uris.isNotEmpty() && !controller.pick(uris)) vm.toast(tr("Une conversion est en cours."), success = false)
     }
     // Android 9 and older: saving to Movies / Music / Download needs the storage permission.
     val storage = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) {
             controller.convert()
         } else {
-            vm.toast("Gulp a besoin de l'accès au stockage pour enregistrer le fichier converti.", success = false)
+            vm.toast(tr("Gulp a besoin de l'accès au stockage pour enregistrer le fichier converti."), success = false)
         }
     }
 
@@ -148,7 +149,7 @@ fun ConverterTool(vm: MainViewModel) {
                 try {
                     picker.launch(arrayOf("*/*"))
                 } catch (e: ActivityNotFoundException) {
-                    vm.toast("Aucun sélecteur de fichiers sur ce téléphone.", success = false)
+                    vm.toast(tr("Aucun sélecteur de fichiers sur ce téléphone."), success = false)
                 }
             },
             onTarget = controller::selectTarget,
@@ -208,8 +209,8 @@ fun ColumnScope.ConverterContent(state: ConverterUiState, actions: ConverterActi
 @Composable
 private fun IdleStep(actions: ConverterActions) {
     FileDropZone(
-        title = "Choisir un fichier",
-        hint = "Vidéo, son, photo, PDF, Markdown, CSV ou JSON — ou plusieurs photos pour en faire un PDF",
+        title = tr("Choisir un fichier"),
+        hint = tr("Vidéo, son, photo, PDF, Markdown, CSV ou JSON — ou plusieurs photos pour en faire un PDF"),
         icon = Icons.Rounded.UploadFile,
         onClick = actions.onChooseFile,
     )
@@ -242,14 +243,14 @@ private fun ReadingStep() {
                     .clip(RoundedCornerShape(7.dp))
                     .background(Palette.TextPrimary.copy(alpha = 0.08f)),
             )
-            Text("Lecture du fichier…", color = Palette.TextSecondary, fontSize = 13.sp)
+            Text(tr("Lecture du fichier…"), color = Palette.TextSecondary, fontSize = 13.sp)
         }
     }
 }
 
 @Composable
 private fun UnsupportedStep(phase: ConvertPhase.Unsupported, actions: ConverterActions) {
-    FileCard(name = phase.name, meta = "Non convertible", icon = kindIcon(null), onChange = actions.onChooseFile)
+    FileCard(name = phase.name, meta = tr("Non convertible"), icon = kindIcon(null), onChange = actions.onChooseFile)
     Row(
         Modifier
             .fillMaxWidth()
@@ -264,9 +265,9 @@ private fun UnsupportedStep(phase: ConvertPhase.Unsupported, actions: ConverterA
         Text(phase.message, color = Palette.TextPrimary, fontSize = 14.sp, lineHeight = 20.sp)
     }
     phase.uri?.let { uri ->
-        MainButton("Voir dans Aperçu", icon = Icons.Rounded.Preview) { actions.onPreview(uri) }
+        MainButton(tr("Voir dans Aperçu"), icon = Icons.Rounded.Preview) { actions.onPreview(uri) }
     }
-    SideButton("Choisir un autre fichier", Icons.Rounded.UploadFile, Modifier.fillMaxWidth(), onClick = actions.onChooseFile)
+    SideButton(tr("Choisir un autre fichier"), Icons.Rounded.UploadFile, Modifier.fillMaxWidth(), onClick = actions.onChooseFile)
     LimitsCard(initiallyOpen = true, index = 2)
 }
 
@@ -278,7 +279,7 @@ private fun ReadyStep(state: ConverterUiState, actions: ConverterActions) {
     TargetPicker(state, actions)
     OptionsCard(input, target, state.options, actions.onOptions)
     MainButton(
-        "Convertir en ${target.label}",
+        tr("Convertir en {0}", target.label),
         subtitle = Formats.summary(input.category, target, state.options),
         icon = Icons.Rounded.SwapHoriz,
         modifier = Modifier.staggeredEntrance(4, baseDelay = 120),
@@ -323,7 +324,7 @@ private fun ConvertingStep(state: ConverterUiState, phase: ConvertPhase.Converti
         }
     }
     Text(
-        "Vous pouvez revenir à l'accueil : la conversion continue tant que Gulp reste ouvert.",
+        tr("Vous pouvez revenir à l'accueil : la conversion continue tant que Gulp reste ouvert."),
         color = Palette.TextTertiary,
         fontSize = 12.5.sp,
         lineHeight = 17.sp,
@@ -332,7 +333,7 @@ private fun ConvertingStep(state: ConverterUiState, phase: ConvertPhase.Converti
             .fillMaxWidth()
             .padding(horizontal = 8.dp),
     )
-    SideButton("Annuler", null, Modifier.fillMaxWidth(), onClick = actions.onCancel)
+    SideButton(tr("Annuler"), null, Modifier.fillMaxWidth(), onClick = actions.onCancel)
 }
 
 @Composable
@@ -353,7 +354,7 @@ private fun DoneStep(state: ConverterUiState, phase: ConvertPhase.Done, actions:
             AnimatedCheck(Modifier.size(68.dp))
         }
         Spacer(Modifier.height(10.dp))
-        val title = "Converti en ${state.target?.label ?: "nouveau format"}"
+        val title = tr("Converti en {0}", state.target?.label ?: tr("nouveau format"))
         Text(
             if (terminal) "OK · ${title.uppercase()}" else "$title !",
             color = Palette.TextPrimary,
@@ -363,9 +364,9 @@ private fun DoneStep(state: ConverterUiState, phase: ConvertPhase.Done, actions:
             textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(4.dp))
-        val where = first?.location?.let { "dans $it" } ?: ""
+        val where = first?.location?.let { tr("dans {0}", it) } ?: ""
         Text(
-            if (saved.size > 1) "${saved.size} fichiers enregistrés $where" else "Enregistré $where",
+            if (saved.size > 1) tr("{0} fichiers enregistrés {1}", saved.size, where) else tr("Enregistré {0}", where),
             color = Palette.TextSecondary,
             fontSize = 13.5.sp,
             textAlign = TextAlign.Center,
@@ -377,7 +378,7 @@ private fun DoneStep(state: ConverterUiState, phase: ConvertPhase.Done, actions:
             }
             if (saved.size > 3) {
                 Text(
-                    "et ${saved.size - 3} autres",
+                    tr("et {0} autres", saved.size - 3),
                     color = Palette.TextTertiary,
                     fontSize = 12.5.sp,
                     modifier = Modifier.padding(start = 4.dp),
@@ -387,15 +388,15 @@ private fun DoneStep(state: ConverterUiState, phase: ConvertPhase.Done, actions:
     }
     SendTo(saved)
     if (first != null) {
-        MainButton("Ouvrir", icon = Icons.Rounded.OpenInNew, modifier = Modifier.staggeredEntrance(1, baseDelay = 200)) { actions.onOpen(first) }
+        MainButton(tr("Ouvrir"), icon = Icons.Rounded.OpenInNew, modifier = Modifier.staggeredEntrance(1, baseDelay = 200)) { actions.onOpen(first) }
         Row(Modifier.fillMaxWidth().staggeredEntrance(2, baseDelay = 200), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            SideButton("Partager", Icons.Rounded.Share, Modifier.weight(1f)) { actions.onShare(saved) }
-            SideButton("Voir dans Aperçu", Icons.Rounded.Preview, Modifier.weight(1f)) { actions.onPreview(first.uri) }
+            SideButton(tr("Partager"), Icons.Rounded.Share, Modifier.weight(1f)) { actions.onShare(saved) }
+            SideButton(tr("Voir dans Aperçu"), Icons.Rounded.Preview, Modifier.weight(1f)) { actions.onPreview(first.uri) }
         }
     }
     Row(Modifier.fillMaxWidth().staggeredEntrance(3, baseDelay = 200), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        SideButton("Autre format", Icons.Rounded.Tune, Modifier.weight(1f), onClick = actions.onBackToFile)
-        SideButton("Autre fichier", Icons.Rounded.UploadFile, Modifier.weight(1f), onClick = actions.onReset)
+        SideButton(tr("Autre format"), Icons.Rounded.Tune, Modifier.weight(1f), onClick = actions.onBackToFile)
+        SideButton(tr("Autre fichier"), Icons.Rounded.UploadFile, Modifier.weight(1f), onClick = actions.onReset)
     }
 }
 
@@ -442,7 +443,7 @@ private fun FailedStep(state: ConverterUiState, phase: ConvertPhase.Failed, acti
             Icon(Icons.Rounded.ErrorOutline, contentDescription = null, tint = Palette.Danger, modifier = Modifier.size(24.dp))
             Spacer(Modifier.width(10.dp))
             Text(
-                if (terminal) "ERREUR" else "La conversion n'a pas abouti",
+                if (terminal) tr("ERREUR") else tr("La conversion n'a pas abouti"),
                 color = Palette.TextPrimary,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Bold,
@@ -457,7 +458,7 @@ private fun FailedStep(state: ConverterUiState, phase: ConvertPhase.Failed, acti
         phase.debug?.takeIf { it.isNotBlank() }?.let { debug ->
             Spacer(Modifier.height(10.dp))
             Text(
-                if (details) "Masquer les détails" else "Détails",
+                if (details) tr("Masquer les détails") else tr("Détails"),
                 color = LocalAccent.current.start,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -481,13 +482,13 @@ private fun FailedStep(state: ConverterUiState, phase: ConvertPhase.Failed, acti
         }
     }
     if (state.input != null) {
-        MainButton("Réessayer", icon = Icons.Rounded.Refresh, onClick = actions.onConvert)
+        MainButton(tr("Réessayer"), icon = Icons.Rounded.Refresh, onClick = actions.onConvert)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            SideButton("Réglages", Icons.Rounded.Tune, Modifier.weight(1f), onClick = actions.onBackToFile)
-            SideButton("Autre fichier", Icons.Rounded.UploadFile, Modifier.weight(1f), onClick = actions.onReset)
+            SideButton(tr("Réglages"), Icons.Rounded.Tune, Modifier.weight(1f), onClick = actions.onBackToFile)
+            SideButton(tr("Autre fichier"), Icons.Rounded.UploadFile, Modifier.weight(1f), onClick = actions.onReset)
         }
     } else {
-        SideButton("Choisir un autre fichier", Icons.Rounded.UploadFile, Modifier.fillMaxWidth(), onClick = actions.onReset)
+        SideButton(tr("Choisir un autre fichier"), Icons.Rounded.UploadFile, Modifier.fillMaxWidth(), onClick = actions.onReset)
     }
 }
 
@@ -497,7 +498,7 @@ private fun FailedStep(state: ConverterUiState, phase: ConvertPhase.Failed, acti
 private fun FileCard(input: ConvertInput, onChange: () -> Unit) {
     val meta = buildList {
         input.size?.let { add(Fmt.bytes(it.toDouble())) }
-        add(if (input.multiple) "Photos" else "${input.category.label} ${input.badge}")
+        add(if (input.multiple) tr("Photos") else "${input.category.label} ${input.badge}")
     }.joinToString(" · ")
     FileCard(input.name, meta, kindIcon(input.kind), onChange)
 }
@@ -539,7 +540,7 @@ private fun FileCard(name: String, meta: String, icon: androidx.compose.ui.graph
         }
         Spacer(Modifier.width(8.dp))
         Text(
-            if (terminal) "[CHANGER]" else "Changer",
+            if (terminal) tr("[CHANGER]") else tr("Changer"),
             color = LocalAccent.current.start,
             fontSize = 13.5.sp,
             fontWeight = FontWeight.Bold,
@@ -562,12 +563,12 @@ private fun TargetPicker(state: ConverterUiState, actions: ConverterActions) {
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        BlockLabel("Convertir en")
+        BlockLabel(tr("Convertir en"))
         var index = 0
         groups.forEach { (family, targets) ->
             if (groups.size > 1) {
                 val title = when {
-                    family == Family.AUDIO && input.category == Category.VIDEO -> "Le son seul"
+                    family == Family.AUDIO && input.category == Category.VIDEO -> tr("Le son seul")
                     else -> family.label
                 }
                 Text(
@@ -614,16 +615,16 @@ private fun OptionsCard(input: ConvertInput, target: Target, options: ConvertOpt
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             if (copy) {
-                BlockLabel("Encodage")
+                BlockLabel(tr("Encodage"))
                 OptionChips(
                     listOf(false, true),
                     options.copyStreams,
-                    { if (it) "Copie rapide" else "Réencoder en H.265" },
+                    { if (it) tr("Copie rapide") else tr("Réencoder en H.265") },
                     { onOptions(options.copy(copyStreams = it)) },
                 )
                 if (options.copyStreams) {
                     Text(
-                        "Les pistes sont copiées telles quelles : rapide et sans perte, mais la taille ne change pas.",
+                        tr("Les pistes sont copiées telles quelles : rapide et sans perte, mais la taille ne change pas."),
                         color = Palette.TextSecondary,
                         fontSize = 12.5.sp,
                         lineHeight = 17.sp,
@@ -631,20 +632,20 @@ private fun OptionsCard(input: ConvertInput, target: Target, options: ConvertOpt
                 }
             }
             if (resolution) {
-                BlockLabel("Définition")
+                BlockLabel(tr("Définition"))
                 OptionChips(Resolution.entries, options.resolution, { it.label }, { onOptions(options.copy(resolution = it)) })
             }
             if (quality) {
-                BlockLabel(if (target == Target.GIF) "Fluidité" else "Qualité")
+                BlockLabel(if (target == Target.GIF) tr("Fluidité") else tr("Qualité"))
                 OptionChips(Quality.entries, options.quality, { it.label }, { onOptions(options.copy(quality = it)) })
             }
             if (bitrate) {
-                BlockLabel("Son")
+                BlockLabel(tr("Son"))
                 OptionChips(AudioBitrate.entries, options.audioBitrate, { it.label }, { onOptions(options.copy(audioBitrate = it)) })
             }
             if (target == Target.GIF) {
                 Text(
-                    "Les ${Formats.GIF_MAX_SECONDS} premières secondes, sans le son : un GIF pèse vite très lourd.",
+                    tr("Les {0} premières secondes, sans le son : un GIF pèse vite très lourd.", Formats.GIF_MAX_SECONDS),
                     color = Palette.TextSecondary,
                     fontSize = 12.5.sp,
                     lineHeight = 17.sp,
@@ -660,8 +661,8 @@ private fun openFile(context: Context, file: SavedFile, vm: MainViewModel) {
     val intent = Intent(Intent.ACTION_VIEW)
         .setDataAndType(file.uri, file.mime)
         .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-    runCatching { context.startActivity(Intent.createChooser(intent, "Ouvrir avec")) }
-        .onFailure { vm.toast("Aucune app ne peut ouvrir ce fichier", success = false) }
+    runCatching { context.startActivity(Intent.createChooser(intent, tr("Ouvrir avec"))) }
+        .onFailure { vm.toast(tr("Aucune app ne peut ouvrir ce fichier"), success = false) }
 }
 
 private fun shareFiles(context: Context, files: List<SavedFile>, vm: MainViewModel) {
@@ -676,6 +677,6 @@ private fun shareFiles(context: Context, files: List<SavedFile>, vm: MainViewMod
             .putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList<Uri>(files.map { it.uri }))
     }
     intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-    runCatching { context.startActivity(Intent.createChooser(intent, "Partager")) }
-        .onFailure { vm.toast("Partage impossible", success = false) }
+    runCatching { context.startActivity(Intent.createChooser(intent, tr("Partager"))) }
+        .onFailure { vm.toast(tr("Partage impossible"), success = false) }
 }

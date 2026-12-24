@@ -11,6 +11,7 @@ import com.powermaxv2.ytdownloader.core.files.FileTooLarge
 import com.powermaxv2.ytdownloader.core.files.SafeNames
 import com.powermaxv2.ytdownloader.core.files.UnsupportedSource
 import com.powermaxv2.ytdownloader.core.files.WorkDir
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.recorder.RecPhase
 import com.powermaxv2.ytdownloader.core.recorder.RecorderController
 import com.powermaxv2.ytdownloader.core.voice.VoiceModelError
@@ -44,9 +45,9 @@ import kotlin.coroutines.coroutineContext
 /** Why a recording waits. */
 enum class CoursePause(val message: String?) {
     USER(null),
-    AWAY("Le micro s'arrête quand tu quittes cet écran. Tout ce qui précède est gardé : touche Reprendre pour continuer."),
-    SILENCED("Le micro a été pris par un appel ou une autre app. Tout ce qui précède est gardé : touche Reprendre pour continuer."),
-    FAILED("Le micro s'est arrêté. Tout ce qui précède est gardé : touche Reprendre pour continuer."),
+    AWAY(tr("Le micro s'arrête quand tu quittes cet écran. Tout ce qui précède est gardé : touche Reprendre pour continuer.")),
+    SILENCED(tr("Le micro a été pris par un appel ou une autre app. Tout ce qui précède est gardé : touche Reprendre pour continuer.")),
+    FAILED(tr("Le micro s'est arrêté. Tout ce qui précède est gardé : touche Reprendre pour continuer.")),
 }
 
 /** The recording under way (its timer and level are in [CourseController.tick], they move 20 times a second). */
@@ -60,12 +61,12 @@ data class CourseRec(
 data class CourseTick(val elapsedMs: Long = 0, val live: List<Float> = emptyList())
 
 enum class CourseStep(val label: String) {
-    IMPORT("Lecture du fichier"),
-    DOWNLOAD("Téléchargement du modèle français"),
-    UNPACK("Installation du modèle"),
-    JOIN("Préparation du son"),
-    LOAD("Réveil du modèle"),
-    LISTEN("Écriture du cours"),
+    IMPORT(tr("Lecture du fichier")),
+    DOWNLOAD(tr("Téléchargement du modèle français")),
+    UNPACK(tr("Installation du modèle")),
+    JOIN(tr("Préparation du son")),
+    LOAD(tr("Réveil du modèle")),
+    LISTEN(tr("Écriture du cours")),
 }
 
 /** The lesson being written (or imported, [id] null). */
@@ -87,7 +88,7 @@ data class CourseFailure(val id: String?, val message: String, val debug: String
 
 data class CourseOpen(val id: String, val moments: List<CourseMoment>? = null, /** Just written: the text arrives with a flourish. */ val fresh: Boolean = false)
 
-enum class CourseFormat(val ext: String, val label: String) { PDF("pdf", "PDF"), TXT("txt", "Texte"), MD("md", "Markdown") }
+enum class CourseFormat(val ext: String, val label: String) { PDF("pdf", "PDF"), TXT("txt", tr("Texte")), MD("md", "Markdown") }
 
 sealed interface CourseExport {
     data class Working(val format: CourseFormat) : CourseExport
@@ -199,7 +200,7 @@ class CourseController(
         try {
             store.save(info)
         } catch (e: IOException) {
-            say("Le téléphone a refusé l'enregistrement : vérifie la place libre.")
+            say(tr("Le téléphone a refusé l'enregistrement : vérifie la place libre."))
         }
     }
 
@@ -218,11 +219,11 @@ class CourseController(
             val info = CourseInfo(CourseStore.newId(), CourseText.defaultTitle(LocalDateTime.now()), System.currentTimeMillis())
             val made = withContext(disk) {
                 if (store.freeBytes < CourseSpace.START_BYTES) {
-                    say("Il reste trop peu de place sur le téléphone pour enregistrer un cours.")
+                    say(tr("Il reste trop peu de place sur le téléphone pour enregistrer un cours."))
                     null
                 } else {
                     runCatching { store.create(info) }.getOrElse {
-                        say("Impossible de créer le cours sur le téléphone.")
+                        say(tr("Impossible de créer le cours sur le téléphone."))
                         null
                     }
                 }
@@ -234,7 +235,7 @@ class CourseController(
             _tick.value = CourseTick()
             if (!mic.open(store.nextRecording(made.id))) {
                 withContext(disk) { store.delete(made.id) }
-                say("Le micro ne s'ouvre pas : une autre app l'utilise peut-être.")
+                say(tr("Le micro ne s'ouvre pas : une autre app l'utilise peut-être."))
                 onResult(false)
                 return@launch
             }
@@ -269,13 +270,13 @@ class CourseController(
                     if (mic.failed()) pause(CoursePause.FAILED)
                     if (ms >= CourseSpace.MAX_MS) {
                         stop()
-                        say("Trois heures : l'enregistrement s'arrête là, il est gardé.")
+                        say(tr("Trois heures : l'enregistrement s'arrête là, il est gardé."))
                     }
                 }
                 if (turns % (ONE_SECOND * 15) == 0) {
                     if (withContext(disk) { store.freeBytes } < CourseSpace.STOP_BYTES) {
                         stop()
-                        say("Plus assez de place libre : l'enregistrement s'arrête là, il est gardé.")
+                        say(tr("Plus assez de place libre : l'enregistrement s'arrête là, il est gardé."))
                     } else {
                         keepRecording()
                     }
@@ -309,7 +310,7 @@ class CourseController(
         val rec = _state.value.rec ?: return false
         if (rec.phase != RecPhase.PAUSED) return false
         if (!mic.open(store.nextRecording(rec.id))) {
-            say("Le micro ne s'ouvre pas : une autre app l'utilise peut-être.")
+            say(tr("Le micro ne s'ouvre pas : une autre app l'utilise peut-être."))
             return false
         }
         _state.update { it.copy(rec = it.rec?.copy(phase = RecPhase.RECORDING, pause = CoursePause.USER)) }
@@ -376,7 +377,7 @@ class CourseController(
             )
         }
         _tick.value = CourseTick()
-        if (short) say("Trop court : rien n'a été gardé.")
+        if (short) say(tr("Trop court : rien n'a été gardé."))
         scope.launch(disk) {
             if (short) {
                 store.delete(rec.id)
@@ -395,7 +396,7 @@ class CourseController(
         if (rec.phase == RecPhase.RECORDING) mic.close()
         _state.update { s -> s.copy(rec = null, courses = s.courses.filterNot { it.id == rec.id }) }
         _tick.value = CourseTick()
-        scope.launch(disk) { if (!store.delete(rec.id)) say("Une partie de l'enregistrement n'a pas pu être effacée.") }
+        scope.launch(disk) { if (!store.delete(rec.id)) say(tr("Une partie de l'enregistrement n'a pas pu être effacée.")) }
     }
 
     /** What the folder weighs now. */
@@ -416,12 +417,12 @@ class CourseController(
             work(null) {
                 try {
                     val file = sound.describe(uri)
-                    val title = CourseText.cleanTitle(SafeNames.baseOf(file.name).replace('_', ' '), "Cours importé")
+                    val title = CourseText.cleanTitle(SafeNames.baseOf(file.name).replace('_', ' '), tr("Cours importé"))
                     val info = CourseInfo(id, title, System.currentTimeMillis(), source = file.name)
                     withContext(disk) { store.create(info) }
                     sound.import(uri, store.audio(id)) { p -> progress { it.copy(progress = p) } }
                     val ms = sound.durationMs(store.audio(id))
-                    if (ms < MIN_IMPORT_MS) throw ConversionError("Ce son est vide ou trop court pour être écrit.")
+                    if (ms < MIN_IMPORT_MS) throw ConversionError(tr("Ce son est vide ou trop court pour être écrit."))
                     val ready = info.copy(durationMs = ms)
                     withContext(disk) { store.save(ready) }
                     put(store.measured(ready))
@@ -448,20 +449,20 @@ class CourseController(
         } catch (e: CancellationException) {
             throw e
         } catch (e: ConversionError) {
-            fail(e.message ?: "Ce son n'a pas pu être lu.", e.debug)
+            fail(e.message ?: tr("Ce son n'a pas pu être lu."), e.debug)
         } catch (e: VoiceModelError) {
-            fail(e.message ?: "Le modèle n'a pas pu être installé.", e.debug)
+            fail(e.message ?: tr("Le modèle n'a pas pu être installé."), e.debug)
         } catch (e: FileTooLarge) {
-            fail(e.message ?: "Fichier trop volumineux.")
+            fail(e.message ?: tr("Fichier trop volumineux."))
         } catch (e: UnsupportedSource) {
-            fail(e.message ?: "Ce fichier ne peut pas être ouvert.")
+            fail(e.message ?: tr("Ce fichier ne peut pas être ouvert."))
         } catch (e: SecurityException) {
-            fail("Android a refusé l'accès : choisis le fichier à nouveau.", e.toString())
+            fail(tr("Android a refusé l'accès : choisis le fichier à nouveau."), e.toString())
         } catch (e: IOException) {
-            fail("Lecture ou écriture impossible : vérifie la place libre et réessaie.", e.toString())
+            fail(tr("Lecture ou écriture impossible : vérifie la place libre et réessaie."), e.toString())
         } catch (e: Throwable) {
             // Native errors of the recogniser (a phone it does not support, a model that will not load).
-            fail("La reconnaissance vocale n'a pas pu démarrer sur ce téléphone.", e.toString())
+            fail(tr("La reconnaissance vocale n'a pas pu démarrer sur ce téléphone."), e.toString())
         } finally {
             if (workJob === mine || workJob == null) _state.update { it.copy(work = null, modelReady = ear.ready) }
         }
@@ -476,7 +477,7 @@ class CourseController(
         val info = _state.value.courses.firstOrNull { it.id == id } ?: return
         if (_state.value.work != null || _state.value.rec != null) return
         if (earBusy()) {
-            say("Vocaux en texte écrit déjà un son : attends qu'il ait fini.")
+            say(tr("Vocaux en texte écrit déjà un son : attends qu'il ait fini."))
             return
         }
         _state.update { it.copy(work = CourseWork(id, CourseStep.LOAD, totalMs = info.durationMs, heardMs = info.heardMs), failure = null) }
@@ -504,7 +505,7 @@ class CourseController(
         var at = pieces.lastOrNull()?.nextMs ?: 0L
         val known = _state.value.courses.firstOrNull { it.id == id }?.durationMs ?: 0
         val total = if (audio.exists()) sound.durationMs(audio).takeIf { it > 0 } ?: known else at
-        if (total <= 0) throw ConversionError("Le son de ce cours est introuvable : il ne peut plus être écrit.")
+        if (total <= 0) throw ConversionError(tr("Le son de ce cours est introuvable : il ne peut plus être écrit."))
         var words = pieces.sumOf { p -> p.spoken.sumOf { it.words } }
         progress { it.copy(step = CourseStep.LOAD, progress = -1f, detail = null, heardMs = at, totalMs = total, words = words) }
         if (at < total - CoursePieces.CRUMB_MS) {
@@ -551,7 +552,7 @@ class CourseController(
             // Heard to the end without a word: nothing to keep from it, the sound stays.
             store.repair(id, emptyList())
             change(id) { it.copy(heardMs = 0) }
-            throw ConversionError("Aucune parole reconnue. Le son est peut-être trop faible, trop bruité, ou dans une autre langue que le français.")
+            throw ConversionError(tr("Aucune parole reconnue. Le son est peut-être trop faible, trop bruité, ou dans une autre langue que le français."))
         }
         store.saveText(id, moments)
         if (!info.keepAudio) store.deleteAudio(id)
@@ -566,7 +567,7 @@ class CourseController(
         put(done)
         measure(id)
         _state.update { s -> if (s.open?.id == id) s.copy(open = CourseOpen(id, moments, fresh = true)) else s }
-        if (_state.value.open?.id != id) say("« ${done.title} » est écrit.")
+        if (_state.value.open?.id != id) say(tr("« {0} » est écrit.", done.title))
     }
 
     /** Stops the import or the writing; the finished pieces stay. */
@@ -593,10 +594,10 @@ class CourseController(
             if (read == null || read.moments.isEmpty()) {
                 // Nothing left to rebuild the text from: it can be written again if the sound is there.
                 change(id) { it.copy(written = false, heardMs = 0, words = 0, moments = 0) }
-                say("Le texte de ce cours était abîmé : il a été mis de côté.")
+                say(tr("Le texte de ce cours était abîmé : il a été mis de côté."))
                 return@launch
             }
-            if (read.damaged) say("Le texte était abîmé : Gulp l'a refait, sans tes corrections.")
+            if (read.damaged) say(tr("Le texte était abîmé : Gulp l'a refait, sans tes corrections."))
             _state.update { s -> if (s.open?.id == id) s.copy(open = CourseOpen(id, read.moments)) else s }
         }
     }
@@ -625,7 +626,7 @@ class CourseController(
             try {
                 store.saveText(open.id, latest)
             } catch (e: IOException) {
-                say("La correction n'a pas pu être enregistrée : vérifie la place libre.")
+                say(tr("La correction n'a pas pu être enregistrée : vérifie la place libre."))
             }
         }
         change(open.id) { it.copy(words = words) }
@@ -636,7 +637,7 @@ class CourseController(
     fun deleteAudio(id: String) {
         if (_state.value.work?.id == id) return
         scope.launch(disk) {
-            if (!store.deleteAudio(id)) say("Le son n'a pas pu être effacé.")
+            if (!store.deleteAudio(id)) say(tr("Le son n'a pas pu être effacé."))
             measure(id)
             change(id) { it.copy(keepAudio = false) }
         }
@@ -652,7 +653,7 @@ class CourseController(
         }
         scope.launch(disk) {
             job?.join()
-            say(if (store.delete(id)) "Cours supprimé du téléphone" else "Une partie du cours n'a pas pu être effacée.")
+            say(if (store.delete(id)) tr("Cours supprimé du téléphone") else tr("Une partie du cours n'a pas pu être effacée."))
         }
     }
 
@@ -669,7 +670,7 @@ class CourseController(
                 dir = WorkDir.create(context)
                 val job = coroutineContext
                 val at = LocalDateTime.ofInstant(Instant.ofEpochMilli(info.createdAt), ZoneId.systemDefault())
-                val file = File(dir, SafeNames.sanitize("${SafeNames.sanitize(info.title, "Cours").take(90).trim()}.${format.ext}"))
+                val file = File(dir, SafeNames.sanitize("${SafeNames.sanitize(info.title, tr("Cours")).take(90).trim()}.${format.ext}"))
                 val pdf = when (format) {
                     CourseFormat.PDF -> CoursePdf.of(context).write(info, moments, at, file) { job.ensureActive() }
                     CourseFormat.TXT -> null.also { file.writeText(CourseFiles.text(info, moments, at)) }
@@ -680,7 +681,7 @@ class CourseController(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                exported(info.id, CourseExport.Failed("Le fichier n'a pas pu être enregistré : vérifie la place libre et réessaie."))
+                exported(info.id, CourseExport.Failed(tr("Le fichier n'a pas pu être enregistré : vérifie la place libre et réessaie.")))
             } finally {
                 withContext(NonCancellable) { dir?.let { WorkDir.delete(context, it) } }
             }

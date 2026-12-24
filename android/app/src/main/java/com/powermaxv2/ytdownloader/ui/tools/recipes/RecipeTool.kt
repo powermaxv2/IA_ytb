@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.powermaxv2.ytdownloader.core.SavedFile
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.recipes.ReadyRecipes
 import com.powermaxv2.ytdownloader.core.recipes.Recipe
 import com.powermaxv2.ytdownloader.core.recipes.RecipeController
@@ -71,9 +72,9 @@ import com.powermaxv2.ytdownloader.ui.tools.dossier.LineField
 import com.powermaxv2.ytdownloader.ui.tools.openSavedFile
 import com.powermaxv2.ytdownloader.ui.tools.shareSavedFiles
 
-const val RECIPES_TITLE = "Recettes"
+val RECIPES_TITLE = tr("Recettes")
 const val RECIPES_COMMAND = "recettes"
-const val RECIPES_SUBTITLE = "Plusieurs outils, un seul geste."
+val RECIPES_SUBTITLE = tr("Plusieurs outils, un seul geste.")
 
 /** What the screen can ask for; every callback defaults to nothing (screenshot tests). */
 data class RecipeActions(
@@ -110,7 +111,7 @@ fun RecipeTool(vm: MainViewModel) {
     val controller = remember { RecipeController.shared }
     val state by controller.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    fun busy() = vm.toast("Une recette est en cours : attends-la ou annule-la.", success = false)
+    fun busy() = vm.toast(tr("Une recette est en cours : attends-la ou annule-la."), success = false)
 
     // Files sent by the home screen or another tool.
     LaunchedEffect(vm.pendingFile) {
@@ -130,7 +131,7 @@ fun RecipeTool(vm: MainViewModel) {
         try {
             picker.launch(recipe.input.mimes.toTypedArray())
         } catch (e: ActivityNotFoundException) {
-            vm.toast("Aucun sélecteur de fichiers sur ce téléphone.", success = false)
+            vm.toast(tr("Aucun sélecteur de fichiers sur ce téléphone."), success = false)
         }
     }
     // Android 9 and older: saving needs the storage permission.
@@ -138,7 +139,7 @@ fun RecipeTool(vm: MainViewModel) {
     val storage = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         val recipe = asked
         asked = null
-        if (!granted) vm.toast("Gulp a besoin de l'accès au stockage pour enregistrer les résultats.", success = false) else if (recipe != null) go(recipe)
+        if (!granted) vm.toast(tr("Gulp a besoin de l'accès au stockage pour enregistrer les résultats."), success = false) else if (recipe != null) go(recipe)
     }
     val actions = RecipeActions(
         onRun = { recipe ->
@@ -220,12 +221,12 @@ private fun BrowseStep(state: RecipesUiState, actions: RecipeActions) {
             RecipeCard(recipe, refusal = if (files.isEmpty()) null else RecipePlan.mismatch(recipe, files), order = i, actions)
         }
     }
-    MainButton(if (state.recipes.isEmpty()) "Écrire ma première recette" else "Nouvelle recette", icon = Icons.Rounded.Add, onClick = actions.onCreate)
+    MainButton(if (state.recipes.isEmpty()) tr("Écrire ma première recette") else tr("Nouvelle recette"), icon = Icons.Rounded.Add, onClick = actions.onCreate)
     if (ReadyRecipes.all.any { ready -> state.recipes.none { it.id == ready.id } } && state.deleted == null) {
-        SideButton("Remettre les recettes de départ", Icons.Rounded.Restore, Modifier.fillMaxWidth(), onClick = actions.onRestoreReady)
+        SideButton(tr("Remettre les recettes de départ"), Icons.Rounded.Restore, Modifier.fillMaxWidth(), onClick = actions.onRestoreReady)
     }
     Hint(
-        "Tout se passe sur le téléphone. Tes fichiers d'origine ne changent pas : Gulp enregistre des copies.",
+        tr("Tout se passe sur le téléphone. Tes fichiers d'origine ne changent pas : Gulp enregistre des copies."),
         modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
     )
 }
@@ -234,11 +235,11 @@ private fun BrowseStep(state: RecipesUiState, actions: RecipeActions) {
 private fun EditStep(draft: RecipeDraft, actions: RecipeActions) {
     if (draft.leaving) LeaveCard(actions)
     Column(Modifier.fillMaxWidth().staggeredEntrance(0).toolCard().padding(16.dp)) {
-        BlockLabel("Son nom")
+        BlockLabel(tr("Son nom"))
         Spacer(Modifier.height(10.dp))
-        LineField(draft.name, "Photos de vente", actions.onName, Modifier.fillMaxWidth())
+        LineField(draft.name, tr("Photos de vente"), actions.onName, Modifier.fillMaxWidth())
         Spacer(Modifier.height(16.dp))
-        BlockLabel("Elle avale")
+        BlockLabel(tr("Elle avale"))
         Spacer(Modifier.height(10.dp))
         OptionChips(Stuff.entries, draft.input, { it.label }, actions.onInput)
     }
@@ -246,47 +247,47 @@ private fun EditStep(draft: RecipeDraft, actions: RecipeActions) {
     val possible = remember(draft.input, draft.steps) { RecipePlan.possible(draft.input, draft.steps, draft.steps.size) }
     if (possible.isNotEmpty()) AddStepCard(possible, first = draft.items.isEmpty()) { actions.onAddStep(it, draft.items.size) }
     val problem = draft.problem
-    MainButton("Enregistrer la recette", icon = Icons.Rounded.Check, enabled = problem == null, onClick = actions.onSave)
+    MainButton(tr("Enregistrer la recette"), icon = Icons.Rounded.Check, enabled = problem == null, onClick = actions.onSave)
     if (problem != null) Hint(problem, modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp))
-    SideButton("Retour aux recettes", null, Modifier.fillMaxWidth()) { actions.onLeave(false) }
+    SideButton(tr("Retour aux recettes"), null, Modifier.fillMaxWidth()) { actions.onLeave(false) }
 }
 
 @Composable
 private fun WorkingStep(phase: RecipePhase.Working, actions: RecipeActions) {
     WorkingCard(phase)
-    Hint("Tu peux revenir à l'accueil : la recette continue tant que Gulp reste ouvert.", modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp))
-    SideButton("Annuler", null, Modifier.fillMaxWidth(), onClick = actions.onCancel)
+    Hint(tr("Tu peux revenir à l'accueil : la recette continue tant que Gulp reste ouvert."), modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp))
+    SideButton(tr("Annuler"), null, Modifier.fillMaxWidth(), onClick = actions.onCancel)
 }
 
 @Composable
 private fun DoneStep(phase: RecipePhase.Done, actions: RecipeActions) {
     val saved = phase.saved
     if (saved.isEmpty()) {
-        ToolErrorCard(phase.failures.firstOrNull()?.reason ?: "Aucun fichier n'est sorti de la recette.", title = "« ${phase.recipe.name} » n'a rien donné")
+        ToolErrorCard(phase.failures.firstOrNull()?.reason ?: tr("Aucun fichier n'est sorti de la recette."), title = tr("« {0} » n'a rien donné", phase.recipe.name))
     } else {
         Column(Modifier.fillMaxWidth().toolCard().padding(horizontal = 16.dp, vertical = 22.dp)) {
             val given = phase.recipe.input.count(phase.given)
             DoneHeader(
-                if (phase.stopped) "Arrêtée en route" else "C'est prêt",
-                if (saved.size > 1) "$given au départ, ${saved.size} fichiers à l'arrivée" else "$given au départ, 1 fichier à l'arrivée",
+                if (phase.stopped) tr("Arrêtée en route") else tr("C'est prêt"),
+                if (saved.size > 1) tr("{0} au départ, {1} fichiers à l'arrivée", given, saved.size) else tr("{0} au départ, 1 fichier à l'arrivée", given),
             )
             Spacer(Modifier.height(14.dp))
             saved.take(SHOWN_RESULTS).forEachIndexed { i, file -> ResultRow(file, i) { actions.onOpen(file) } }
-            if (saved.size > SHOWN_RESULTS) Hint("et ${saved.size - SHOWN_RESULTS} autres, au même endroit.")
+            if (saved.size > SHOWN_RESULTS) Hint(tr("et {0} autres, au même endroit.", saved.size - SHOWN_RESULTS))
         }
     }
     val left = if (saved.isEmpty()) phase.failures.drop(1) else phase.failures
     if (left.isNotEmpty()) FailuresCard(left)
     if (saved.isNotEmpty()) {
         SendTo(saved)
-        MainButton(if (saved.size > 1) "Partager les ${saved.size} fichiers" else "Partager", icon = Icons.Rounded.Share) { actions.onShare(saved) }
+        MainButton(if (saved.size > 1) tr("Partager les {0} fichiers", saved.size) else tr("Partager"), icon = Icons.Rounded.Share) { actions.onShare(saved) }
     }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        SideButton("Rejouer", Icons.Rounded.PlayArrow, Modifier.weight(1f)) {
+        SideButton(tr("Rejouer"), Icons.Rounded.PlayArrow, Modifier.weight(1f)) {
             actions.onBack()
             actions.onRun(phase.recipe)
         }
-        SideButton("Recettes", null, Modifier.weight(1f), onClick = actions.onBack)
+        SideButton(tr("Recettes"), null, Modifier.weight(1f), onClick = actions.onBack)
     }
 }
 

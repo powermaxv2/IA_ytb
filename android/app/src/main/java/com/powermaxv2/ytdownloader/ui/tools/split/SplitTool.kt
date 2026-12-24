@@ -70,6 +70,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.powermaxv2.ytdownloader.App
 import com.powermaxv2.ytdownloader.core.SavedFile
 import com.powermaxv2.ytdownloader.core.Skin
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.split.SplitLength
 import com.powermaxv2.ytdownloader.core.split.SplitPhase
 import com.powermaxv2.ytdownloader.core.split.SplitPlan
@@ -102,9 +103,9 @@ import com.powermaxv2.ytdownloader.ui.tools.convert.toolCard
 import com.powermaxv2.ytdownloader.ui.tools.openSavedFile
 import com.powermaxv2.ytdownloader.ui.tools.shareSavedFiles
 
-const val SPLIT_TITLE = "Découpe statut"
+val SPLIT_TITLE = tr("Découpe statut")
 const val SPLIT_COMMAND = "split"
-const val SPLIT_SUBTITLE = "Coupe une longue vidéo en morceaux d'une minute, prêts à poster à la suite en statut WhatsApp."
+val SPLIT_SUBTITLE = tr("Coupe une longue vidéo en morceaux d'une minute, prêts à poster à la suite en statut WhatsApp.")
 
 /** What the screen can ask for; every callback defaults to nothing (screenshot tests). */
 data class SplitActions(
@@ -130,14 +131,14 @@ fun SplitTool(vm: MainViewModel) {
 
     LaunchedEffect(vm.pendingFile) {
         val uri = vm.consumePendingFile(ToolRegistry.STATUS_SPLIT) ?: return@LaunchedEffect
-        if (!controller.pick(uri)) vm.toast("Une découpe est en cours : attendez-la ou annulez-la.", success = false)
+        if (!controller.pick(uri)) vm.toast(tr("Une découpe est en cours : attendez-la ou annulez-la."), success = false)
     }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
-        if (uri != null && !controller.pick(uri)) vm.toast("Une découpe est en cours.", success = false)
+        if (uri != null && !controller.pick(uri)) vm.toast(tr("Une découpe est en cours."), success = false)
     }
     // Android 9 and older: saving to Movies needs the storage permission.
     val storage = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) controller.start() else vm.toast("Gulp a besoin de l'accès au stockage pour enregistrer les statuts.", success = false)
+        if (granted) controller.start() else vm.toast(tr("Gulp a besoin de l'accès au stockage pour enregistrer les statuts."), success = false)
     }
     val actions = remember(controller) {
         SplitActions(
@@ -145,7 +146,7 @@ fun SplitTool(vm: MainViewModel) {
                 try {
                     picker.launch(arrayOf("video/*"))
                 } catch (e: ActivityNotFoundException) {
-                    vm.toast("Aucun sélecteur de fichiers sur ce téléphone.", success = false)
+                    vm.toast(tr("Aucun sélecteur de fichiers sur ce téléphone."), success = false)
                 }
             },
             onLength = controller::setLength,
@@ -190,24 +191,24 @@ fun ColumnScope.SplitContent(state: SplitUiState, actions: SplitActions) {
                 SplitPhase.Reading -> ReadingStep()
                 is SplitPhase.Unsupported -> {
                     ToolErrorCard(phase.message)
-                    SideButton("Choisir une autre vidéo", Icons.Rounded.UploadFile, Modifier.fillMaxWidth(), onClick = actions.onChoose)
+                    SideButton(tr("Choisir une autre vidéo"), Icons.Rounded.UploadFile, Modifier.fillMaxWidth(), onClick = actions.onChoose)
                 }
                 SplitPhase.Ready -> current.source?.let { EditStep(current, it, actions) }
                 is SplitPhase.Working -> WorkingStep(current, phase, actions)
                 is SplitPhase.Done -> DoneStep(phase, actions)
                 is SplitPhase.Failed -> {
-                    ToolErrorCard(phase.message, phase.debug, title = "La découpe n'a pas abouti")
+                    ToolErrorCard(phase.message, phase.debug, title = tr("La découpe n'a pas abouti"))
                     if (phase.saved.isNotEmpty()) {
                         val n = phase.saved.size
                         Hint(
-                            "$n statut${if (n > 1) "s" else ""} déjà enregistré${if (n > 1) "s" else ""} dans ${phase.saved.first().location}.",
+                            tr("{0} statut{1} déjà enregistré{2} dans {3}.", n, if (n > 1) "s" else "", if (n > 1) "s" else "", phase.saved.first().location),
                             modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
                         )
                     }
-                    MainButton("Réessayer", icon = Icons.Rounded.Refresh, onClick = actions.onCut)
+                    MainButton(tr("Réessayer"), icon = Icons.Rounded.Refresh, onClick = actions.onCut)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        SideButton("Réglages", Icons.Rounded.Tune, Modifier.weight(1f), onClick = actions.onBackToEdit)
-                        SideButton("Autre vidéo", Icons.Rounded.UploadFile, Modifier.weight(1f), onClick = actions.onReset)
+                        SideButton(tr("Réglages"), Icons.Rounded.Tune, Modifier.weight(1f), onClick = actions.onBackToEdit)
+                        SideButton(tr("Autre vidéo"), Icons.Rounded.UploadFile, Modifier.weight(1f), onClick = actions.onReset)
                     }
                 }
             }
@@ -220,8 +221,8 @@ fun ColumnScope.SplitContent(state: SplitUiState, actions: SplitActions) {
 @Composable
 private fun IdleStep(actions: SplitActions) {
     FileDropZone(
-        title = "Choisir une vidéo",
-        hint = "Plus d'une minute : MP4, MOV, MKV, WebM…",
+        title = tr("Choisir une vidéo"),
+        hint = tr("Plus d'une minute : MP4, MOV, MKV, WebM…"),
         icon = Icons.Rounded.DonutLarge,
         onClick = actions.onChoose,
     )
@@ -232,14 +233,14 @@ private fun IdleStep(actions: SplitActions) {
             .toolCard()
             .padding(16.dp),
     ) {
-        BlockLabel("Comment ça marche")
+        BlockLabel(tr("Comment ça marche"))
         Spacer(Modifier.height(8.dp))
-        HowRow(Icons.Rounded.ContentCut, "Gulp coupe la vidéo", "en morceaux d'1 min ou 30 s", 0)
-        HowRow(Icons.Rounded.PhotoLibrary, "Les range dans la Galerie", "album Gulp, dans l'ordre", 1)
-        HowRow(Icons.AutoMirrored.Rounded.Send, "Tu les postes d'un coup", "WhatsApp › Mon statut", 2)
+        HowRow(Icons.Rounded.ContentCut, tr("Gulp coupe la vidéo"), tr("en morceaux d'1 min ou 30 s"), 0)
+        HowRow(Icons.Rounded.PhotoLibrary, tr("Les range dans la Galerie"), tr("album Gulp, dans l'ordre"), 1)
+        HowRow(Icons.AutoMirrored.Rounded.Send, tr("Tu les postes d'un coup"), tr("WhatsApp › Mon statut"), 2)
     }
     Hint(
-        "Tout se passe sur le téléphone, hors ligne. La vidéo d'origine n'est jamais modifiée.",
+        tr("Tout se passe sur le téléphone, hors ligne. La vidéo d'origine n'est jamais modifiée."),
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 8.dp),
@@ -282,7 +283,7 @@ private fun ReadingStep() {
                 .background(Palette.TextPrimary.copy(alpha = 0.08f)),
         )
         Spacer(Modifier.width(14.dp))
-        Text("Lecture de la vidéo…", color = Palette.TextSecondary, fontSize = 13.sp)
+        Text(tr("Lecture de la vidéo…"), color = Palette.TextSecondary, fontSize = 13.sp)
     }
 }
 
@@ -299,17 +300,17 @@ private fun EditStep(state: SplitUiState, source: TrimSource, actions: SplitActi
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        BlockLabel("Un statut dure")
+        BlockLabel(tr("Un statut dure"))
         OptionChips(SplitLength.entries.toList(), state.length, { it.label }, actions.onLength)
         SwitchRow(
-            "Parts égales",
-            "Tous les statuts de la même durée. Sinon, 1 min pile et le reste à la fin.",
+            tr("Parts égales"),
+            tr("Tous les statuts de la même durée. Sinon, 1 min pile et le reste à la fin."),
             state.equal,
             actions.onEqual,
         )
         SwitchRow(
-            "Coupe à la seconde près",
-            "Plus lent : la vidéo est réencodée. Sinon, coupe instantanée sur l'image clé la plus proche.",
+            tr("Coupe à la seconde près"),
+            tr("Plus lent : la vidéo est réencodée. Sinon, coupe instantanée sur l'image clé la plus proche."),
             state.exact,
             actions.onExact,
         )
@@ -322,12 +323,12 @@ private fun EditStep(state: SplitUiState, source: TrimSource, actions: SplitActi
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        BlockLabel("Tes statuts")
+        BlockLabel(tr("Tes statuts"))
         if (refusal != null) {
             Hint(refusal, warning = true)
         } else {
             Box(Modifier.fillMaxWidth().padding(vertical = 6.dp), contentAlignment = Alignment.Center) {
-                SplitRing(parts.size) { RingCenter("${parts.size}", "statuts") }
+                SplitRing(parts.size) { RingCenter("${parts.size}", tr("statuts")) }
             }
             parts.take(PARTS_SHOWN).forEachIndexed { i, part -> PartRow(i, parts.size, part, state.thumb(part)) }
             if (parts.size > PARTS_SHOWN) MoreParts(parts.size - PARTS_SHOWN)
@@ -339,7 +340,7 @@ private fun EditStep(state: SplitUiState, source: TrimSource, actions: SplitActi
         exit = shrinkVertically() + fadeOut(),
     ) {
         MainButton(
-            "Couper en ${parts.size} statuts",
+            tr("Couper en {0} statuts", parts.size),
             subtitle = buttonSubtitle(state),
             icon = Icons.Rounded.ContentCut,
             modifier = Modifier.staggeredEntrance(3, baseDelay = 120),
@@ -350,8 +351,8 @@ private fun EditStep(state: SplitUiState, source: TrimSource, actions: SplitActi
 
 private fun buttonSubtitle(state: SplitUiState): String {
     val parts = state.parts
-    val each = if (state.equal) "${SplitPlan.short(parts.firstOrNull()?.durationMs ?: 0L)} chacun" else "${state.length.label} chacun"
-    return each + if (state.copies) " · sans réencodage" else " · réencodé"
+    val each = if (state.equal) tr("{0} chacun", SplitPlan.short(parts.firstOrNull()?.durationMs ?: 0L)) else tr("{0} chacun", state.length.label)
+    return each + if (state.copies) tr(" · sans réencodage") else tr(" · réencodé")
 }
 
 @Composable
@@ -401,7 +402,7 @@ private fun SourceCard(state: SplitUiState, source: TrimSource, actions: SplitAc
                 Text(if (terminal) "# $meta" else meta, color = Palette.TextSecondary, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Text(
-                if (terminal) "[CHANGER]" else "Changer",
+                if (terminal) tr("[CHANGER]") else tr("Changer"),
                 color = LocalAccent.current.start,
                 fontSize = 13.5.sp,
                 fontWeight = FontWeight.Bold,
@@ -437,7 +438,7 @@ private fun WorkingStep(state: SplitUiState, phase: SplitPhase.Working, actions:
         } else {
             val filled = if (phase.progress < 0f) 0f else phase.progress * phase.count
             SplitRing(phase.count, size = 184.dp, filled = filled, active = true) {
-                RingCenter("${phase.index + 1}/${phase.count}", "en cours")
+                RingCenter("${phase.index + 1}/${phase.count}", tr("en cours"))
             }
         }
         Spacer(Modifier.height(16.dp))
@@ -453,12 +454,12 @@ private fun WorkingStep(state: SplitUiState, phase: SplitPhase.Working, actions:
         )
     }
     Hint(
-        "Chaque statut part dans la Galerie dès qu'il est prêt. Vous pouvez revenir à l'accueil : la découpe continue tant que Gulp reste ouvert.",
+        tr("Chaque statut part dans la Galerie dès qu'il est prêt. Vous pouvez revenir à l'accueil : la découpe continue tant que Gulp reste ouvert."),
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 8.dp),
     )
-    SideButton("Annuler", null, Modifier.fillMaxWidth(), onClick = actions.onCancel)
+    SideButton(tr("Annuler"), null, Modifier.fillMaxWidth(), onClick = actions.onCancel)
 }
 
 @Composable
@@ -472,26 +473,26 @@ private fun DoneStep(phase: SplitPhase.Done, actions: SplitActions) {
             .padding(horizontal = 16.dp, vertical = 22.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        DoneHeader("$n statuts prêts", "Dans ${saved.firstOrNull()?.location ?: "la Galerie"}, dans l'ordre")
+        DoneHeader(tr("{0} statuts prêts", n), tr("Dans {0}, dans l'ordre", saved.firstOrNull()?.location ?: tr("la Galerie")))
         Spacer(Modifier.height(14.dp))
         saved.take(PARTS_SHOWN).forEachIndexed { i, file -> SavedRow(i, n, file) }
         if (n > PARTS_SHOWN) MoreParts(n - PARTS_SHOWN)
     }
     SendTo(saved)
     MainButton(
-        "Poster sur WhatsApp",
-        subtitle = "Choisis « Mon statut » : ils partent dans l'ordre",
+        tr("Poster sur WhatsApp"),
+        subtitle = tr("Choisis « Mon statut » : ils partent dans l'ordre"),
         icon = Icons.AutoMirrored.Rounded.Send,
         modifier = Modifier.staggeredEntrance(1, baseDelay = 200),
     ) { actions.onWhatsApp(saved) }
     Row(Modifier.fillMaxWidth().staggeredEntrance(2, baseDelay = 200), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        SideButton("Partager", Icons.Rounded.Share, Modifier.weight(1f)) { actions.onShare(saved) }
-        SideButton("Voir le 1er", Icons.Rounded.OpenInNew, Modifier.weight(1f)) { saved.firstOrNull()?.let(actions.onOpen) }
+        SideButton(tr("Partager"), Icons.Rounded.Share, Modifier.weight(1f)) { actions.onShare(saved) }
+        SideButton(tr("Voir le 1er"), Icons.Rounded.OpenInNew, Modifier.weight(1f)) { saved.firstOrNull()?.let(actions.onOpen) }
     }
-    SideButton("Autre vidéo", Icons.Rounded.UploadFile, Modifier.fillMaxWidth().staggeredEntrance(3, baseDelay = 200), onClick = actions.onReset)
+    SideButton(tr("Autre vidéo"), Icons.Rounded.UploadFile, Modifier.fillMaxWidth().staggeredEntrance(3, baseDelay = 200), onClick = actions.onReset)
     val note = when {
-        phase.redone > 0 -> "Sans réencodage, sauf ${phase.redone} statut${if (phase.redone > 1) "s" else ""} recoupé${if (phase.redone > 1) "s" else ""} à la seconde près pour tenir dans la durée."
-        phase.copied -> "Sans réencodage : qualité d'origine. Un statut peut reprendre une fraction de seconde de la fin du précédent."
+        phase.redone > 0 -> tr("Sans réencodage, sauf {0} statut{1} recoupé{2} à la seconde près pour tenir dans la durée.", phase.redone, if (phase.redone > 1) "s" else "", if (phase.redone > 1) "s" else "")
+        phase.copied -> tr("Sans réencodage : qualité d'origine. Un statut peut reprendre une fraction de seconde de la fin du précédent.")
         else -> null
     }
     note?.let {

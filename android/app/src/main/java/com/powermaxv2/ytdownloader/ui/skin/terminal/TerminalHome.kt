@@ -42,6 +42,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.ui.LocalAccent
 import com.powermaxv2.ytdownloader.ui.Palette
 import com.powermaxv2.ytdownloader.ui.PlatformGlyph
@@ -59,7 +60,7 @@ import com.powermaxv2.ytdownloader.ui.staggeredEntrance
 // Home screen of the hub in the Terminal skin: `ls ~/outils` in a console, each tool a line of the listing.
 
 private const val HOME_USER = "gulp@android"
-private const val HOME_COMMAND = ":~$ ls outils/"
+private val HOME_COMMAND = tr(":~$ ls outils/")
 
 /** Typed prompt and command, "OUTILS_" in big letters with a glowing cursor, then the count as a log line. */
 @Composable
@@ -68,7 +69,7 @@ fun TerminalHomeHeader(ready: Int, upcoming: Int, onSettings: () -> Unit, doc: D
     val tokens = LocalTokens.current
     val prompt by rememberTyped(HOME_USER + HOME_COMMAND, key = Unit, charMs = 34, delayMs = 150L)
     // With a file the title is typed again: "VIDÉO_".
-    val title = doc?.word?.uppercase() ?: "OUTILS"
+    val title = doc?.word?.uppercase() ?: tr("OUTILS")
     val count by rememberTyped(title, key = title, charMs = 70, delayMs = if (doc == null) 700L else 120L)
     val markStyle = gulpStyle()
     Row(
@@ -120,7 +121,7 @@ fun TerminalHomeHeader(ready: Int, upcoming: Int, onSettings: () -> Unit, doc: D
                 )
             }
             Spacer(Modifier.height(4.dp))
-            TermLabel(if (doc == null) "> $ready PRÊT · $upcoming EN COMPILATION" else "> $ready OUTILS POUR CE FICHIER", color = Palette.TextSecondary)
+            TermLabel(if (doc == null) tr("> {0} PRÊT · {1} EN COMPILATION", ready, upcoming) else tr("> {0} OUTILS POUR CE FICHIER", ready), color = Palette.TextSecondary)
         }
         Spacer(Modifier.width(12.dp))
         Box(
@@ -131,7 +132,7 @@ fun TerminalHomeHeader(ready: Int, upcoming: Int, onSettings: () -> Unit, doc: D
                 .termPanel(),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(Icons.Rounded.Menu, contentDescription = "Réglages", tint = accent, modifier = Modifier.size(24.dp))
+            Icon(Icons.Rounded.Menu, contentDescription = tr("Réglages"), tint = accent, modifier = Modifier.size(24.dp))
         }
     }
 }
@@ -180,7 +181,7 @@ fun TerminalToolCard(tool: GulpTool, index: Int, starred: Boolean = false, onSta
                     .background(accent),
             )
             Spacer(Modifier.width(6.dp))
-            Text("PRÊT", color = accent, fontSize = 12.sp, letterSpacing = 1.5.sp, fontWeight = FontWeight.Bold)
+            Text(tr("PRÊT"), color = accent, fontSize = 12.sp, letterSpacing = 1.5.sp, fontWeight = FontWeight.Bold)
             if (onStar != null) FavoriteStar(starred, tool.name, onStar, size = 26.dp)
         }
         Spacer(Modifier.height(10.dp))
@@ -223,7 +224,7 @@ fun TerminalToolCard(tool: GulpTool, index: Int, starred: Boolean = false, onSta
             }
         }
         Spacer(Modifier.height(16.dp))
-        TermButton("OUVRIR >", Modifier.fillMaxWidth(), big = true, subtitle = "./${slug(tool.name)} --start", onClick = onOpen)
+        TermButton(tr("OUVRIR >"), Modifier.fillMaxWidth(), big = true, subtitle = "./${slug(tool.name)} --start", onClick = onOpen)
     }
 }
 
@@ -232,7 +233,7 @@ fun TerminalToolCard(tool: GulpTool, index: Int, starred: Boolean = false, onSta
 fun TerminalComingSoon(tools: List<GulpTool>, firstNumber: Int) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         TermLabel(
-            "> À VENIR",
+            tr("> À VENIR"),
             modifier = Modifier
                 .padding(top = 8.dp, bottom = 2.dp)
                 .staggeredEntrance(firstNumber, baseDelay = 300),
@@ -244,7 +245,7 @@ fun TerminalComingSoon(tools: List<GulpTool>, firstNumber: Int) {
                 .padding(top = 6.dp)
                 .staggeredEntrance(firstNumber + tools.size, baseDelay = 300),
         ) {
-            Text("# d'autres outils arrivent avec les mises à jour", color = Palette.TextTertiary, fontSize = 12.sp)
+            Text(tr("# d'autres outils arrivent avec les mises à jour"), color = Palette.TextTertiary, fontSize = 12.sp)
         }
     }
 }
@@ -268,7 +269,7 @@ private fun TerminalSoonLine(tool: GulpTool, number: Int) {
             CompileBar(number, accent)
         }
         Spacer(Modifier.width(8.dp))
-        Text("EN COMPIL.", color = Palette.TextTertiary, fontSize = 11.sp, letterSpacing = 1.sp, modifier = Modifier.blinking(1400))
+        Text(tr("EN COMPIL."), color = Palette.TextTertiary, fontSize = 11.sp, letterSpacing = 1.sp, modifier = Modifier.blinking(1400))
     }
 }
 
@@ -371,7 +372,7 @@ fun TerminalToolBubble(
         Spacer(Modifier.height(12.dp))
         Spacer(Modifier.weight(1f))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("> OUVRIR", color = accent, fontSize = 12.sp, letterSpacing = 1.5.sp, fontWeight = FontWeight.Bold)
+            Text(tr("> OUVRIR"), color = accent, fontSize = 12.sp, letterSpacing = 1.5.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.width(3.dp))
             Box(
                 Modifier

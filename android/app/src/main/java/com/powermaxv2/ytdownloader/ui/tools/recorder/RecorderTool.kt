@@ -74,6 +74,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.recorder.MemoInfo
 import com.powermaxv2.ytdownloader.core.recorder.Memos
 import com.powermaxv2.ytdownloader.core.recorder.RecPhase
@@ -93,9 +94,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.time.LocalDateTime
 
-const val REC_TITLE = "Enregistreur vocal"
+val REC_TITLE = tr("Enregistreur vocal")
 const val REC_COMMAND = "rec"
-const val REC_SUBTITLE = "Un toucher pour enregistrer un mémo, un autre pour le garder. Réécoute, renomme, partage."
+val REC_SUBTITLE = tr("Un toucher pour enregistrer un mémo, un autre pour le garder. Réécoute, renomme, partage.")
 
 /** What the screen can ask for; every callback defaults to nothing (screenshot tests). */
 data class RecActions(
@@ -178,17 +179,17 @@ fun RecorderTool(vm: MainViewModel) {
 
     fun begin() {
         releasePlayer()
-        if (!controller.start()) vm.toast("Le micro ne s'ouvre pas : une autre app l'utilise peut-être", success = false)
+        if (!controller.start()) vm.toast(tr("Le micro ne s'ouvre pas : une autre app l'utilise peut-être"), success = false)
     }
 
     fun stopAndKeep(quiet: Boolean = false) {
         val saved = controller.stop()
         if (saved == null) {
-            if (!quiet) vm.toast("Trop court : rien n'a été gardé", success = false)
+            if (!quiet) vm.toast(tr("Trop court : rien n'a été gardé"), success = false)
         } else {
             open = saved
             position = 0
-            if (quiet) vm.toast("Enregistrement gardé")
+            if (quiet) vm.toast(tr("Enregistrement gardé"))
         }
     }
 
@@ -199,7 +200,7 @@ fun RecorderTool(vm: MainViewModel) {
         } else {
             val activity = context.findActivity()
             micDenied = activity != null && !activity.shouldShowRequestPermissionRationale(Manifest.permission.RECORD_AUDIO)
-            vm.toast("Gulp a besoin du micro pour enregistrer", success = false)
+            vm.toast(tr("Gulp a besoin du micro pour enregistrer"), success = false)
         }
     }
 
@@ -248,7 +249,7 @@ fun RecorderTool(vm: MainViewModel) {
             mp
         } catch (e: Exception) {
             runCatching { mp.release() }
-            vm.toast("Ce mémo ne se lit pas", success = false)
+            vm.toast(tr("Ce mémo ne se lit pas"), success = false)
             null
         }
     }
@@ -268,7 +269,7 @@ fun RecorderTool(vm: MainViewModel) {
         onResume = controller::resume,
         onDiscard = {
             controller.discard()
-            vm.toast("Enregistrement jeté")
+            vm.toast(tr("Enregistrement jeté"))
         },
         onOpen = { name ->
             if (open != name) {
@@ -330,7 +331,7 @@ fun RecorderTool(vm: MainViewModel) {
                 if (loadedFor == from) releasePlayer()
                 val to = controller.rename(from, draft)
                 if (to == null) {
-                    vm.toast(if (Memos.cleanTitle(draft) == null) "Donne-lui un nom" else "Un mémo porte déjà ce nom", success = false)
+                    vm.toast(if (Memos.cleanTitle(draft) == null) tr("Donne-lui un nom") else tr("Un mémo porte déjà ce nom"), success = false)
                 } else {
                     if (open == from) open = to
                     renaming = null
@@ -342,7 +343,7 @@ fun RecorderTool(vm: MainViewModel) {
         onExport = { name ->
             scope.launch {
                 val saved = controller.export(name)
-                if (saved == null) vm.toast("Copie impossible", success = false) else vm.toast("Copié dans ${saved.location}")
+                if (saved == null) vm.toast(tr("Copie impossible"), success = false) else vm.toast(tr("Copié dans {0}", saved.location))
             }
         },
         onDelete = { name ->
@@ -354,7 +355,7 @@ fun RecorderTool(vm: MainViewModel) {
                 if (loadedFor == name) releasePlayer()
                 controller.delete(name)
                 if (open == name) open = null
-                vm.toast("Mémo supprimé")
+                vm.toast(tr("Mémo supprimé"))
             }
             confirmDelete = null
         },
@@ -412,15 +413,15 @@ fun ColumnScope.RecContent(state: RecUiState, actions: RecActions) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 androidx.compose.material3.Icon(Icons.Rounded.MicOff, contentDescription = null, tint = Palette.Danger)
                 Spacer(Modifier.width(10.dp))
-                Text(recText("Le micro est refusé à Gulp"), color = Palette.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                Text(recText(tr("Le micro est refusé à Gulp")), color = Palette.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
             }
             Text(
-                "Autorise-le dans les réglages de Gulp (Autorisations → Micro), puis reviens ici.",
+                tr("Autorise-le dans les réglages de Gulp (Autorisations → Micro), puis reviens ici."),
                 color = Palette.TextSecondary,
                 fontSize = 13.sp,
                 lineHeight = 18.sp,
             )
-            MiniAction("Ouvrir les réglages", Icons.Rounded.Mic, onClick = actions.onMicSettings)
+            MiniAction(tr("Ouvrir les réglages"), Icons.Rounded.Mic, onClick = actions.onMicSettings)
         }
     }
 
@@ -431,7 +432,7 @@ fun ColumnScope.RecContent(state: RecUiState, actions: RecActions) {
             .staggeredEntrance(1, baseDelay = 120),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        BlockLabel("Mes mémos", Modifier.weight(1f))
+        BlockLabel(tr("Mes mémos"), Modifier.weight(1f))
         Text(recText(Memos.countText(state.memos)), color = Palette.TextTertiary, fontSize = 12.5.sp)
     }
 
@@ -445,8 +446,8 @@ fun ColumnScope.RecContent(state: RecUiState, actions: RecActions) {
     }
 
     Hint(
-        "Les mémos restent dans Gulp, sur le téléphone. « Musique » en met une copie dans Music/Gulp ; si tu quittes " +
-            "l'écran pendant un enregistrement, il s'arrête et se garde.",
+        tr("Les mémos restent dans Gulp, sur le téléphone. « Musique » en met une copie dans Music/Gulp ; si tu quittes " +
+            "l'écran pendant un enregistrement, il s'arrête et se garde."),
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 8.dp),
@@ -475,9 +476,9 @@ private fun RecDeck(state: RecUiState, actions: RecActions) {
             Text(
                 recText(
                     when (phase) {
-                        RecPhase.IDLE -> "Prêt à enregistrer"
-                        RecPhase.RECORDING -> "J'écoute…"
-                        RecPhase.PAUSED -> "En pause"
+                        RecPhase.IDLE -> tr("Prêt à enregistrer")
+                        RecPhase.RECORDING -> tr("J'écoute…")
+                        RecPhase.PAUSED -> tr("En pause")
                     },
                 ),
                 color = if (phase == RecPhase.RECORDING) LocalAccent.current.start else Palette.TextSecondary,
@@ -494,20 +495,20 @@ private fun RecDeck(state: RecUiState, actions: RecActions) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(Modifier.width(SideSlot), contentAlignment = Alignment.Center) {
-                if (recording) RoundAction(DiscardIcon, "Jeter", actions.onDiscard)
+                if (recording) RoundAction(DiscardIcon, tr("Jeter"), actions.onDiscard)
             }
             RecordButton(state.phase, state.live.lastOrNull() ?: 0f, actions.onRecord)
             Box(Modifier.width(SideSlot), contentAlignment = Alignment.Center) {
                 when (state.phase) {
-                    RecPhase.RECORDING -> RoundAction(Icons.Rounded.Pause, "Pause", actions.onPause)
-                    RecPhase.PAUSED -> RoundAction(Icons.Rounded.PlayArrow, "Reprendre", actions.onResume)
+                    RecPhase.RECORDING -> RoundAction(Icons.Rounded.Pause, tr("Pause"), actions.onPause)
+                    RecPhase.PAUSED -> RoundAction(Icons.Rounded.PlayArrow, tr("Reprendre"), actions.onResume)
                     RecPhase.IDLE -> Unit
                 }
             }
         }
         Spacer(Modifier.height(6.dp))
         Text(
-            recText(if (recording) "Touche le carré pour garder le mémo" else "Touche le micro pour commencer"),
+            recText(if (recording) tr("Touche le carré pour garder le mémo") else tr("Touche le micro pour commencer")),
             color = Palette.TextTertiary,
             fontSize = 12.5.sp,
         )
@@ -585,28 +586,28 @@ private fun MemoCard(memo: MemoInfo, state: RecUiState, actions: RecActions, mod
                 }
                 when {
                     state.renaming == memo.fileName -> {
-                        QrField(label = "Nom du mémo", value = state.draft, onChange = actions.onDraft, placeholder = "Idée de cadeau", maxLength = Memos.MAX_TITLE)
+                        QrField(label = tr("Nom du mémo"), value = state.draft, onChange = actions.onDraft, placeholder = tr("Idée de cadeau"), maxLength = Memos.MAX_TITLE)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            MiniAction("Garder ce nom", Icons.Rounded.Check, onClick = actions.onRenameSave)
-                            MiniAction("Annuler", Icons.Rounded.Close, onClick = actions.onRenameCancel)
+                            MiniAction(tr("Garder ce nom"), Icons.Rounded.Check, onClick = actions.onRenameSave)
+                            MiniAction(tr("Annuler"), Icons.Rounded.Close, onClick = actions.onRenameCancel)
                         }
                     }
                     state.confirmDelete == memo.fileName -> {
-                        Text(recText("Supprimer ce mémo pour de bon ?"), color = Palette.Danger, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                        Text(recText(tr("Supprimer ce mémo pour de bon ?")), color = Palette.Danger, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            MiniAction("Supprimer", Icons.Rounded.DeleteOutline, onClick = actions.onDeleteConfirm)
-                            MiniAction("Garder", Icons.Rounded.Close, onClick = actions.onDeleteCancel)
+                            MiniAction(tr("Supprimer"), Icons.Rounded.DeleteOutline, onClick = actions.onDeleteConfirm)
+                            MiniAction(tr("Garder"), Icons.Rounded.Close, onClick = actions.onDeleteCancel)
                         }
                     }
                     else -> {
                         DrawnRule()
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            MiniAction("Partager", Icons.Rounded.Share, onClick = { actions.onShare(memo.fileName) })
-                            MiniAction("Renommer", Icons.Rounded.Edit, onClick = { actions.onRename(memo.fileName) })
+                            MiniAction(tr("Partager"), Icons.Rounded.Share, onClick = { actions.onShare(memo.fileName) })
+                            MiniAction(tr("Renommer"), Icons.Rounded.Edit, onClick = { actions.onRename(memo.fileName) })
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            MiniAction("Musique", Icons.Rounded.LibraryMusic, onClick = { actions.onExport(memo.fileName) })
-                            MiniAction("Supprimer", Icons.Rounded.DeleteOutline, onClick = { actions.onDelete(memo.fileName) })
+                            MiniAction(tr("Musique"), Icons.Rounded.LibraryMusic, onClick = { actions.onExport(memo.fileName) })
+                            MiniAction(tr("Supprimer"), Icons.Rounded.DeleteOutline, onClick = { actions.onDelete(memo.fileName) })
                         }
                     }
                 }
@@ -628,12 +629,12 @@ private tailrec fun Context.findActivity(): Activity? = when (this) {
 
 /** Shares a copy of the memo, under its name, with the app the user picks (WhatsApp, mail…). */
 private suspend fun share(context: Context, controller: RecorderController, fileName: String, vm: MainViewModel) {
-    val file = controller.shareCopy(fileName) ?: return vm.toast("Partage impossible", success = false)
+    val file = controller.shareCopy(fileName) ?: return vm.toast(tr("Partage impossible"), success = false)
     val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
     val intent = Intent(Intent.ACTION_SEND)
         .setType("audio/mp4")
         .putExtra(Intent.EXTRA_STREAM, uri)
         .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-    runCatching { context.startActivity(Intent.createChooser(intent, "Partager le mémo")) }
-        .onFailure { vm.toast("Partage impossible", success = false) }
+    runCatching { context.startActivity(Intent.createChooser(intent, tr("Partager le mémo"))) }
+        .onFailure { vm.toast(tr("Partage impossible"), success = false) }
 }

@@ -85,6 +85,8 @@ android {
             all {
                 // EnginePackTest reads the libraries themselves.
                 it.jvmArgumentProviders += CommandLineArgumentProvider { listOf("-Dgulp.engines=${engineLibraries.asPath}") }
+                // The tests read French texts; -PtestLang=ENGLISH or SPANISH shows the screens of another language.
+                it.systemProperty("gulp.lang", providers.gradleProperty("testLang").getOrElse("FRENCH"))
                 it.systemProperty("robolectric.dependency.repo.id", "google-maven-central-mirror")
                 it.systemProperty(
                     "robolectric.dependency.repo.url",

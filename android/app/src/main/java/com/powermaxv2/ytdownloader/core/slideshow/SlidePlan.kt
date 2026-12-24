@@ -1,6 +1,8 @@
 package com.powermaxv2.ytdownloader.core.slideshow
 
 import com.powermaxv2.ytdownloader.core.convert.FfmpegArgs
+import com.powermaxv2.ytdownloader.core.i18n.Lang
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -10,22 +12,22 @@ import kotlin.math.roundToInt
 
 /** Shape of the video. Sizes stay under 1280 px so a phone encodes it in seconds, not minutes. */
 enum class SlideFormat(val label: String, val detail: String, val width: Int, val height: Int) {
-    VERTICAL("Vertical", "9:16 · statut, story", 720, 1280),
-    SQUARE("Carré", "1:1 · fil d'actu", 960, 960),
-    LANDSCAPE("Paysage", "16:9 · télé, ordi", 1280, 720),
+    VERTICAL(tr("Vertical"), tr("9:16 · statut, story"), 720, 1280),
+    SQUARE(tr("Carré"), tr("1:1 · fil d'actu"), 960, 960),
+    LANDSCAPE(tr("Paysage"), tr("16:9 · télé, ordi"), 1280, 720),
 }
 
 /** How a photo of another shape fills the picture. */
 enum class SlideFit(val label: String, val detail: String) {
-    FILL("Remplir", "Recadrée au centre, sans bandes"),
-    FIT("Entière", "Toute la photo, sur son reflet flouté"),
+    FILL(tr("Remplir"), tr("Recadrée au centre, sans bandes")),
+    FIT(tr("Entière"), tr("Toute la photo, sur son reflet flouté")),
 }
 
 /** What happens between two photos. [xfade]: FFmpeg's xfade transition, null for a plain cut. */
 enum class SlideTransition(val label: String, val xfade: String?) {
-    CUT("Coupe", null),
-    FADE("Fondu", "fade"),
-    SLIDE("Glisser", "slideleft"),
+    CUT(tr("Coupe"), null),
+    FADE(tr("Fondu"), "fade"),
+    SLIDE(tr("Glisser"), "slideleft"),
     /** Ken Burns: each photo slowly zooms in or out (and pans), with a fade between photos. */
     KEN_BURNS("Ken Burns", "fade"),
 }
@@ -66,7 +68,7 @@ object SlidePlan {
     /** "1,5 s", "3 s". */
     fun seconds(ms: Long): String {
         val tenths = (ms / 100.0).roundToInt()
-        return if (tenths % 10 == 0) "${tenths / 10} s" else "${tenths / 10},${tenths % 10} s"
+        return if (tenths % 10 == 0) "${tenths / 10} s" else "${tenths / 10}${Lang.decimal}${tenths % 10} s"
     }
 
     /** Frames a photo of [ms] lasts (at least 1). */
@@ -95,8 +97,8 @@ object SlidePlan {
 
     /** Why the show cannot be made, or null when it can. */
     fun refusal(count: Int): String? = when {
-        count == 0 -> "Ajoutez au moins une photo."
-        count > MAX_PHOTOS -> "$MAX_PHOTOS photos au plus : retirez-en ${count - MAX_PHOTOS}."
+        count == 0 -> tr("Ajoutez au moins une photo.")
+        count > MAX_PHOTOS -> tr("{0} photos au plus : retirez-en {1}.", MAX_PHOTOS, count - MAX_PHOTOS)
         else -> null
     }
 
@@ -122,7 +124,7 @@ object SlidePlan {
 
     /** "Diaporama 13-10-2026 14h05.mp4". */
     fun outputName(day: Int, month: Int, year: Int, hour: Int, minute: Int): String =
-        String.format(Locale.ROOT, "Diaporama %02d-%02d-%04d %02dh%02d.mp4", day, month, year, hour, minute)
+        String.format(Locale.ROOT, tr("Diaporama %02d-%02d-%04d %02dh%02d.mp4"), day, month, year, hour, minute)
 
     /**
      * FFmpeg arguments turning the [photos] (JPEG files drawn by SlideFrames at [frameSize], one per slide, in

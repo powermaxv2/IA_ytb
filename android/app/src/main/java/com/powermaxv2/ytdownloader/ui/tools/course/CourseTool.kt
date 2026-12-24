@@ -50,6 +50,7 @@ import com.powermaxv2.ytdownloader.core.course.CourseFormat
 import com.powermaxv2.ytdownloader.core.course.CoursePause
 import com.powermaxv2.ytdownloader.core.course.CourseTick
 import com.powermaxv2.ytdownloader.core.course.CourseUiState
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.recorder.RecPhase
 import com.powermaxv2.ytdownloader.ui.MainViewModel
 import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
@@ -58,9 +59,9 @@ import com.powermaxv2.ytdownloader.ui.tools.openSavedFile
 import com.powermaxv2.ytdownloader.ui.tools.shareSavedFiles
 import kotlinx.coroutines.delay
 
-const val COURSE_TITLE = "Mes cours en texte"
+val COURSE_TITLE = tr("Mes cours en texte")
 const val COURSE_COMMAND = "cours"
-const val COURSE_SUBTITLE = "Enregistre le cours, Gulp l'écrit et le découpe. Rien ne quitte le téléphone."
+val COURSE_SUBTITLE = tr("Enregistre le cours, Gulp l'écrit et le découpe. Rien ne quitte le téléphone.")
 
 /** What the screen can ask for; every callback defaults to nothing (screenshot tests). */
 data class CourseActions(
@@ -104,13 +105,13 @@ fun CourseTool(vm: MainViewModel) {
     val state by controller.state.collectAsStateWithLifecycle()
     val tick = controller.tick.collectAsStateWithLifecycle()
     var micDenied by remember { mutableStateOf(false) }
-    val player = remember { CoursePlayer { vm.toast("Ce son ne se lit pas", success = false) } }
+    val player = remember { CoursePlayer { vm.toast(tr("Ce son ne se lit pas"), success = false) } }
 
     LaunchedEffect(controller) { controller.refresh() }
     LaunchedEffect(controller) { controller.messages.collect { vm.toast(it) } }
     LaunchedEffect(vm.pendingFile) {
         val uri = vm.consumePendingFile(ToolRegistry.COURSE) ?: return@LaunchedEffect
-        if (!controller.import(uri)) vm.toast("Un cours est déjà en route : attends qu'il soit fini.", success = false)
+        if (!controller.import(uri)) vm.toast(tr("Un cours est déjà en route : attends qu'il soit fini."), success = false)
     }
 
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -120,11 +121,11 @@ fun CourseTool(vm: MainViewModel) {
         } else {
             val activity = context.findActivity()
             micDenied = activity != null && !activity.shouldShowRequestPermissionRationale(Manifest.permission.RECORD_AUDIO)
-            vm.toast("Gulp a besoin du micro pour enregistrer", success = false)
+            vm.toast(tr("Gulp a besoin du micro pour enregistrer"), success = false)
         }
     }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
-        if (uri != null && !controller.import(uri)) vm.toast("Un cours est déjà en route : attends qu'il soit fini.", success = false)
+        if (uri != null && !controller.import(uri)) vm.toast(tr("Un cours est déjà en route : attends qu'il soit fini."), success = false)
     }
 
     // Android cuts the microphone of an app in the background: the recording waits instead of filling with silence.
@@ -177,7 +178,7 @@ fun CourseTool(vm: MainViewModel) {
                 try {
                     picker.launch(arrayOf("audio/*", "video/*", "application/ogg"))
                 } catch (e: ActivityNotFoundException) {
-                    vm.toast("Aucun sélecteur de fichiers sur ce téléphone.", success = false)
+                    vm.toast(tr("Aucun sélecteur de fichiers sur ce téléphone."), success = false)
                 }
             },
             onOpen = controller::open,

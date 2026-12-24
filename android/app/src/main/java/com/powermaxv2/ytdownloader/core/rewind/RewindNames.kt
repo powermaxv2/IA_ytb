@@ -1,13 +1,14 @@
 package com.powermaxv2.ytdownloader.core.rewind
 
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import java.text.Normalizer
 import java.util.Locale
 
 /** How people are called in the story. */
 enum class NameMode(val label: String) {
-    REAL("Prénoms"),
+    REAL(tr("Prénoms")),
     NUMBERS("Personne 1, 2…"),
-    INITIALS("Initiales"),
+    INITIALS(tr("Initiales")),
 }
 
 /**
@@ -20,7 +21,7 @@ class RewindNames(private val authors: List<String>, private val mode: NameMode)
 
     private val labels: Map<String, String> = when (mode) {
         NameMode.REAL -> authors.associateWith(::shown)
-        NameMode.NUMBERS -> authors.withIndex().associate { (i, a) -> a to "Personne ${i + 1}" }
+        NameMode.NUMBERS -> authors.withIndex().associate { (i, a) -> a to tr("Personne {0}", i + 1) }
         NameMode.INITIALS -> initials()
     }
 
@@ -29,7 +30,7 @@ class RewindNames(private val authors: List<String>, private val mode: NameMode)
         words.filter { words.size == 1 || it !in PARTICLES }
     }.distinct()
 
-    fun of(author: String): String = labels[author] ?: "Quelqu'un"
+    fun of(author: String): String = labels[author] ?: tr("Quelqu'un")
 
     /** The group's name, or a neutral one when it is unknown or would tell who is in it. */
     fun group(name: String): String {
@@ -71,7 +72,7 @@ class RewindNames(private val authors: List<String>, private val mode: NameMode)
         val used = HashMap<String, Int>()
         return authors.withIndex().associate { (i, a) ->
             val letters = WORD.findAll(a).map { it.value.first().uppercaseChar() }.take(2).toList()
-            val base = if (letters.isEmpty()) "Personne ${i + 1}" else letters.joinToString("") { "$it." }
+            val base = if (letters.isEmpty()) tr("Personne {0}", i + 1) else letters.joinToString("") { "$it." }
             val n = (used[base] ?: 0) + 1
             used[base] = n
             a to if (n == 1) base else "$base ($n)"
@@ -79,13 +80,13 @@ class RewindNames(private val authors: List<String>, private val mode: NameMode)
     }
 
     companion object {
-        const val GROUP = "Notre groupe"
-        const val DUO = "Notre duo"
+        val GROUP = tr("Notre groupe")
+        val DUO = tr("Notre duo")
 
         /** Phone numbers of people who are not in the contacts are never shown whole. */
         private fun shown(author: String): String {
             val digits = author.filter { it.isDigit() }
-            return if (manyDigits(author) && author.none { it.isLetter() }) "N° …${digits.takeLast(2)}" else author.trim().ifEmpty { "Quelqu'un" }
+            return if (manyDigits(author) && author.none { it.isLetter() }) "N° …${digits.takeLast(2)}" else author.trim().ifEmpty { tr("Quelqu'un") }
         }
 
         private fun manyDigits(text: String): Boolean = text.count { it.isDigit() } >= 6
@@ -94,7 +95,7 @@ class RewindNames(private val authors: List<String>, private val mode: NameMode)
         private val MARKS = Regex("\\p{M}+")
         private val REPEATED = Regex("(\\p{L})\\1+")
         private val COPY = Regex("\\s*\\(\\d+\\)$")
-        private val UNNAMED = setOf("chat", "discussion", "document", "whatsapp")
+        private val UNNAMED = setOf("chat", tr("discussion"), "document", "whatsapp")
         private val PARTICLES = setOf("de", "du", "des", "la", "le", "les", "el", "al", "van", "von", "da", "di")
 
         /** Without accents, capitals or stretched letters: "Inèèès" → "ines". */

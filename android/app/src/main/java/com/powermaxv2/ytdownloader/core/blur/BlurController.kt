@@ -12,6 +12,7 @@ import com.powermaxv2.ytdownloader.core.files.FileKind
 import com.powermaxv2.ytdownloader.core.files.FileTooLarge
 import com.powermaxv2.ytdownloader.core.files.UnsupportedSource
 import com.powermaxv2.ytdownloader.core.files.WorkDir
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -106,17 +107,17 @@ class BlurController(private val context: Context, private val scope: CoroutineS
             } catch (e: CancellationException) {
                 throw e
             } catch (e: SecurityException) {
-                BlurUiState(BlurPhase.Unsupported("Android a refusé l'accès : choisis la photo à nouveau."))
+                BlurUiState(BlurPhase.Unsupported(tr("Android a refusé l'accès : choisis la photo à nouveau.")))
             } catch (e: FileTooLarge) {
-                BlurUiState(BlurPhase.Unsupported(e.message ?: "Photo trop volumineuse."))
+                BlurUiState(BlurPhase.Unsupported(e.message ?: tr("Photo trop volumineuse.")))
             } catch (e: UnsupportedSource) {
-                BlurUiState(BlurPhase.Unsupported(e.message ?: "Cette photo ne peut pas être ouverte."))
+                BlurUiState(BlurPhase.Unsupported(e.message ?: tr("Cette photo ne peut pas être ouverte.")))
             } catch (e: ConversionError) {
-                BlurUiState(BlurPhase.Unsupported(e.message ?: "Photo illisible."))
+                BlurUiState(BlurPhase.Unsupported(e.message ?: tr("Photo illisible.")))
             } catch (e: OutOfMemoryError) {
-                BlurUiState(BlurPhase.Unsupported("Pas assez de mémoire pour cette photo."))
+                BlurUiState(BlurPhase.Unsupported(tr("Pas assez de mémoire pour cette photo.")))
             } catch (e: Exception) {
-                BlurUiState(BlurPhase.Unsupported(e.message ?: "Impossible de lire cette photo."))
+                BlurUiState(BlurPhase.Unsupported(e.message ?: tr("Impossible de lire cette photo.")))
             }
             _state.update { current -> if (current.phase == BlurPhase.Saving) current else next.copy(options = current.options) }
         }
@@ -127,7 +128,7 @@ class BlurController(private val context: Context, private val scope: CoroutineS
         val info = FileIntake.describe(context, uri)
         val head = runCatching { FileIntake.readHead(context, uri) }.getOrDefault(ByteArray(0))
         if (FileKind.detect(info.name, info.mime, head) != FileKind.IMAGE) {
-            throw ConversionError("« ${info.name} » n'est pas une photo. Choisis un JPG, PNG, WebP ou HEIC.")
+            throw ConversionError(tr("« {0} » n'est pas une photo. Choisis un JPG, PNG, WebP ou HEIC.", info.name))
         }
         val dir = WorkDir.create(context)
         try {
@@ -269,7 +270,7 @@ class BlurController(private val context: Context, private val scope: CoroutineS
                 val hidden = BlurRender.render(photo.bitmap, current.zones, current.options)
                 val file = FileIntake.uniqueFile(dir, BlurPlan.outputName(photo.name))
                 file.outputStream().use { out ->
-                    if (!hidden.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, out)) throw ConversionError("Impossible d'écrire la photo.")
+                    if (!hidden.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, out)) throw ConversionError(tr("Impossible d'écrire la photo."))
                 }
                 hidden.recycle()
                 val saved = MediaExporter.export(context, file, ToolRegistry.PHOTO_BLUR)
@@ -277,13 +278,13 @@ class BlurController(private val context: Context, private val scope: CoroutineS
             } catch (e: CancellationException) {
                 throw e
             } catch (e: SecurityException) {
-                fail("Android a refusé l'enregistrement : autorise le stockage et réessaie.", e.toString())
+                fail(tr("Android a refusé l'enregistrement : autorise le stockage et réessaie."), e.toString())
             } catch (e: IOException) {
-                fail("Écriture impossible : vérifie l'espace libre et réessaie.", e.toString())
+                fail(tr("Écriture impossible : vérifie l'espace libre et réessaie."), e.toString())
             } catch (e: OutOfMemoryError) {
-                fail("Pas assez de mémoire pour cette photo.", e.toString())
+                fail(tr("Pas assez de mémoire pour cette photo."), e.toString())
             } catch (e: Throwable) {
-                fail(e.message ?: "L'enregistrement a échoué.", e.toString())
+                fail(e.message ?: tr("L'enregistrement a échoué."), e.toString())
             } finally {
                 dir?.let { withContext(NonCancellable) { WorkDir.delete(context, it) } }
             }

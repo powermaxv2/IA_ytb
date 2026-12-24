@@ -17,6 +17,7 @@ import com.powermaxv2.ytdownloader.core.files.FileTooLarge
 import com.powermaxv2.ytdownloader.core.files.LocalFile
 import com.powermaxv2.ytdownloader.core.files.UnsupportedSource
 import com.powermaxv2.ytdownloader.core.files.WorkDir
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -96,9 +97,9 @@ class WipeController(private val context: Context, private val scope: CoroutineS
             } catch (e: CancellationException) {
                 throw e
             } catch (e: SecurityException) {
-                WipeUiState(phase = WipePhase.Unsupported("Android a refusé l'accès : choisis les photos à nouveau."))
+                WipeUiState(phase = WipePhase.Unsupported(tr("Android a refusé l'accès : choisis les photos à nouveau.")))
             } catch (e: Exception) {
-                WipeUiState(phase = WipePhase.Unsupported(e.message ?: "Impossible de lire ces photos."))
+                WipeUiState(phase = WipePhase.Unsupported(e.message ?: tr("Impossible de lire ces photos.")))
             }
             _state.update { current -> if (current.phase is WipePhase.Working) current else next.copy(choices = current.choices) }
         }
@@ -109,7 +110,7 @@ class WipeController(private val context: Context, private val scope: CoroutineS
         val known = keep.map { it.file.uri }.toSet()
         val fresh = uris.filter { it !in known }
         if (keep.size + fresh.size > MAX_PHOTOS) {
-            return WipeUiState(phase = WipePhase.Unsupported("$MAX_PHOTOS photos au plus à la fois."), photos = keep)
+            return WipeUiState(phase = WipePhase.Unsupported(tr("{0} photos au plus à la fois.", MAX_PHOTOS)), photos = keep)
         }
         val refused = ArrayList<String>()
         val photos = keep + fresh.mapNotNull { uri ->
@@ -124,8 +125,8 @@ class WipeController(private val context: Context, private val scope: CoroutineS
             }
         }
         if (photos.isEmpty()) {
-            val what = refused.firstOrNull()?.let { "« $it » n'est pas une photo." } ?: "Aucune photo."
-            return WipeUiState(phase = WipePhase.Unsupported("$what La Gomme prend des photos JPG, PNG, WebP ou HEIC."))
+            val what = refused.firstOrNull()?.let { tr("« {0} » n'est pas une photo.", it) } ?: tr("Aucune photo.")
+            return WipeUiState(phase = WipePhase.Unsupported(tr("{0} La Gomme prend des photos JPG, PNG, WebP ou HEIC.", what)))
         }
         return WipeUiState(WipePhase.Ready, photos)
     }
@@ -149,7 +150,7 @@ class WipeController(private val context: Context, private val scope: CoroutineS
                 runCatching { resolver.openInputStream(MediaStore.setRequireOriginal(candidate)) }.getOrNull()?.let { return it }
             }
         }
-        return resolver.openInputStream(uri) ?: throw IOException("Impossible de lire cette photo.")
+        return resolver.openInputStream(uri) ?: throw IOException(tr("Impossible de lire cette photo."))
     }
 
     fun setChoices(choices: WipeChoices) {
@@ -193,7 +194,7 @@ class WipeController(private val context: Context, private val scope: CoroutineS
             val dir = try {
                 WorkDir.create(context)
             } catch (e: IOException) {
-                fail(token, e.message ?: "Impossible de préparer le nettoyage.")
+                fail(token, e.message ?: tr("Impossible de préparer le nettoyage."))
                 return@launch
             }
             try {
@@ -207,21 +208,21 @@ class WipeController(private val context: Context, private val scope: CoroutineS
             } catch (e: CancellationException) {
                 throw e
             } catch (e: NotStrippable) {
-                fail(token, e.message ?: "Photo abîmée.")
+                fail(token, e.message ?: tr("Photo abîmée."))
             } catch (e: ConversionError) {
-                fail(token, e.message ?: "Photo illisible.", e.debug)
+                fail(token, e.message ?: tr("Photo illisible."), e.debug)
             } catch (e: FileTooLarge) {
-                fail(token, e.message ?: "Photo trop volumineuse.")
+                fail(token, e.message ?: tr("Photo trop volumineuse."))
             } catch (e: UnsupportedSource) {
-                fail(token, e.message ?: "Cette photo ne peut pas être ouverte.")
+                fail(token, e.message ?: tr("Cette photo ne peut pas être ouverte."))
             } catch (e: SecurityException) {
-                fail(token, "Android a refusé l'accès : choisis les photos à nouveau, ou autorise le stockage.", e.toString())
+                fail(token, tr("Android a refusé l'accès : choisis les photos à nouveau, ou autorise le stockage."), e.toString())
             } catch (e: IOException) {
-                fail(token, "Lecture ou écriture impossible : vérifie l'espace libre et réessaie.", e.toString())
+                fail(token, tr("Lecture ou écriture impossible : vérifie l'espace libre et réessaie."), e.toString())
             } catch (e: OutOfMemoryError) {
-                fail(token, "Pas assez de mémoire pour cette photo.", e.toString())
+                fail(token, tr("Pas assez de mémoire pour cette photo."), e.toString())
             } catch (e: Throwable) {
-                fail(token, "Le nettoyage a échoué.", e.toString())
+                fail(token, tr("Le nettoyage a échoué."), e.toString())
             } finally {
                 withContext(NonCancellable) { WorkDir.delete(context, dir) }
             }

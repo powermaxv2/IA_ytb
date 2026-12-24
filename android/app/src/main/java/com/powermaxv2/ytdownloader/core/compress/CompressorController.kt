@@ -14,6 +14,7 @@ import com.powermaxv2.ytdownloader.core.files.FileTooLarge
 import com.powermaxv2.ytdownloader.core.files.LocalFile
 import com.powermaxv2.ytdownloader.core.files.UnsupportedSource
 import com.powermaxv2.ytdownloader.core.files.WorkDir
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -97,10 +98,10 @@ data class CompressorUiState(
             val goal = settings.goal
             if (goalAllowed && single != null && goal != null && !CompressPlan.goalReachable(single.media, single.info.durationSec, goal)) {
                 val max = CompressPlan.maxSeconds(single.media, goal)
-                return "Trop long pour ${goal.label} : ${max / 60} min ${max % 60} s au plus dans ${goal.bytes / 1_000_000} Mo."
+                return tr("Trop long pour {0} : {1} min {2} s au plus dans {3} Mo.", goal.label, max / 60, max % 60, goal.bytes / 1_000_000)
             }
             if (mode == Mode.EACH && zipOnly.isNotEmpty()) {
-                return "« ${zipOnly.first().file.name} » ne se compresse pas seul : mettez les fichiers dans un ZIP."
+                return tr("« {0} » ne se compresse pas seul : mettez les fichiers dans un ZIP.", zipOnly.first().file.name)
             }
             return null
         }
@@ -137,7 +138,7 @@ class CompressorController(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                CompressorUiState(phase = CompressPhase.Unsupported(e.message ?: "Impossible de lire ce fichier."))
+                CompressorUiState(phase = CompressPhase.Unsupported(e.message ?: tr("Impossible de lire ce fichier.")))
             }
             _state.update { current ->
                 if (current.phase is CompressPhase.Working) current else next.copy(settings = current.settings)
@@ -151,7 +152,7 @@ class CompressorController(
         val fresh = uris.filter { it !in known }
         if (keep.size + fresh.size > CompressPlan.MAX_FILES) {
             return CompressorUiState(
-                phase = CompressPhase.Unsupported("${CompressPlan.MAX_FILES} fichiers au plus à la fois."),
+                phase = CompressPhase.Unsupported(tr("{0} fichiers au plus à la fois.", CompressPlan.MAX_FILES)),
                 items = keep,
             )
         }
@@ -163,7 +164,7 @@ class CompressorController(
         }
         val total = items.sumOf { it.file.size ?: 0L }
         if (total > CompressPlan.MAX_TOTAL_BYTES) {
-            return CompressorUiState(phase = CompressPhase.Unsupported("2 Go au plus en tout : choisissez moins de fichiers."), items = items)
+            return CompressorUiState(phase = CompressPhase.Unsupported(tr("2 Go au plus en tout : choisissez moins de fichiers.")), items = items)
         }
         // Several files, or a file that only a ZIP can hold: the ZIP is the natural choice.
         val mode = if (items.size > 1 || items.any { it.media == Media.OTHER }) Mode.ZIP else Mode.EACH
@@ -208,14 +209,14 @@ class CompressorController(
         if (current.items.isEmpty() || busy || current.phase is CompressPhase.Reading || current.blocker != null) return
         val token = generation.incrementAndGet()
         val settings = if (current.goalAllowed) current.settings else current.settings.copy(goal = null)
-        _state.update { it.copy(phase = CompressPhase.Working(-1f, "Préparation…")) }
+        _state.update { it.copy(phase = CompressPhase.Working(-1f, tr("Préparation…"))) }
         val previous = workJob
         workJob = scope.launch(Dispatchers.IO) {
             previous?.cancelAndJoin()
             val dir = try {
                 WorkDir.create(context)
             } catch (e: IOException) {
-                fail(token, e.message ?: "Impossible de préparer la compression.")
+                fail(token, e.message ?: tr("Impossible de préparer la compression."))
                 return@launch
             }
             try {
@@ -223,7 +224,7 @@ class CompressorController(
                 val results = if (current.mode == Mode.ZIP) {
                     val zip = worker.zip(current.items, settings)
                     coroutineContext.ensureActive()
-                    progress(token, -1f, "Enregistrement…", zip.length())
+                    progress(token, -1f, tr("Enregistrement…"), zip.length())
                     listOf(CompressResult(zip.name, current.items.sumOf { it.file.size ?: 0L }, zip.length(), MediaExporter.export(context, zip, ToolRegistry.COMPRESSOR)))
                 } else {
                     current.items.mapIndexed { index, item ->
@@ -235,7 +236,7 @@ class CompressorController(
                         if (file == null) {
                             CompressResult(item.file.name, before, before, null)
                         } else {
-                            progress(token, -1f, "${prefix}Enregistrement…", file.length())
+                            progress(token, -1f, tr("{0}Enregistrement…", prefix), file.length())
                             val saved = MediaExporter.export(context, file, ToolRegistry.COMPRESSOR)
                             CompressResult(saved.name, before, saved.size, saved).also { file.delete() }
                         }
@@ -248,15 +249,15 @@ class CompressorController(
             } catch (e: ConversionError) {
                 fail(token, e.message ?: FfmpegErrors.GENERIC, e.debug)
             } catch (e: FileTooLarge) {
-                fail(token, e.message ?: "Fichier trop volumineux.")
+                fail(token, e.message ?: tr("Fichier trop volumineux."))
             } catch (e: UnsupportedSource) {
-                fail(token, e.message ?: "Ce fichier ne peut pas être ouvert.")
+                fail(token, e.message ?: tr("Ce fichier ne peut pas être ouvert."))
             } catch (e: SecurityException) {
-                fail(token, "Android a refusé l'accès : choisissez le fichier à nouveau, ou autorisez le stockage.", e.toString())
+                fail(token, tr("Android a refusé l'accès : choisissez le fichier à nouveau, ou autorisez le stockage."), e.toString())
             } catch (e: IOException) {
-                fail(token, "Lecture ou écriture impossible : vérifiez l'espace libre et réessayez.", e.toString())
+                fail(token, tr("Lecture ou écriture impossible : vérifiez l'espace libre et réessayez."), e.toString())
             } catch (e: OutOfMemoryError) {
-                fail(token, "Pas assez de mémoire pour ce fichier.", e.toString())
+                fail(token, tr("Pas assez de mémoire pour ce fichier."), e.toString())
             } catch (e: Throwable) {
                 // Nothing a file does may take the app (and the running downloads) down with it.
                 fail(token, FfmpegErrors.GENERIC, e.toString())

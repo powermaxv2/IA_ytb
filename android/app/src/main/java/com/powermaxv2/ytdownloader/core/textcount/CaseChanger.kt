@@ -1,20 +1,21 @@
 package com.powermaxv2.ytdownloader.core.textcount
 
-import java.util.Locale
+import com.powermaxv2.ytdownloader.core.i18n.Lang
+import com.powermaxv2.ytdownloader.core.i18n.tr
 
 /** A way to change the case of a text, with its [label] written in that case. */
 enum class CaseKind(val label: String) {
-    UPPER("MAJUSCULES"),
-    LOWER("minuscules"),
-    SENTENCE("Début de phrase"),
-    TITLE("Chaque Mot"),
-    ALTERNATE("aLtErNé"),
-    SWAP("iNVERSÉ"),
+    UPPER(tr("MAJUSCULES")),
+    LOWER(tr("minuscules")),
+    SENTENCE(tr("Début de phrase")),
+    TITLE(tr("Chaque Mot")),
+    ALTERNATE(tr("aLtErNé")),
+    SWAP(tr("iNVERSÉ")),
 }
 
 /** Changes the case of a text; accents, emoji, spaces and line breaks stay where they were. */
 object CaseChanger {
-    private val fr = Locale.FRENCH
+    private val fr = Lang.locale
 
     fun apply(text: String, kind: CaseKind): String = when (kind) {
         CaseKind.UPPER -> text.uppercase(fr)

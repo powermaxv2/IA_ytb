@@ -60,6 +60,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.powermaxv2.ytdownloader.core.Skin
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.quiz.QuizGame
 import com.powermaxv2.ytdownloader.core.quiz.QuizKind
 import com.powermaxv2.ytdownloader.core.quiz.QuizQuestion
@@ -104,7 +105,7 @@ internal fun GameStep(game: QuizGame, timer: QuizTimer, deadline: Long, actions:
         if (timer != QuizTimer.NONE && game.stage == QuizStage.QUESTION && deadline > 0) TimerBar(deadline, timer)
         when (game.stage) {
             QuizStage.PASS -> MainButton(
-                if (game.players.size == 1) "Voir la question" else "C'est moi, montre la carte",
+                if (game.players.size == 1) tr("Voir la question") else tr("C'est moi, montre la carte"),
                 icon = Icons.Rounded.Visibility,
                 modifier = Modifier.staggeredEntrance(2, baseDelay = 200),
                 onClick = actions.onShow,
@@ -120,9 +121,9 @@ internal fun GameStep(game: QuizGame, timer: QuizTimer, deadline: Long, actions:
                 if (verdict != null) {
                     MainButton(
                         when {
-                            game.isLast || game.queue.isEmpty() -> "Voir le classement"
-                            game.players.size == 1 -> "Question suivante"
-                            else -> "Au tour de ${game.nextPlayer.name}"
+                            game.isLast || game.queue.isEmpty() -> tr("Voir le classement")
+                            game.players.size == 1 -> tr("Question suivante")
+                            else -> tr("Au tour de {0}", game.nextPlayer.name)
                         },
                         icon = if (game.isLast) Icons.Rounded.EmojiEvents else Icons.Rounded.SkipNext,
                         modifier = Modifier.staggeredEntrance(4, baseDelay = 300),
@@ -130,7 +131,7 @@ internal fun GameStep(game: QuizGame, timer: QuizTimer, deadline: Long, actions:
                     )
                 } else {
                     SideButton(
-                        "Passer cette question",
+                        tr("Passer cette question"),
                         Icons.Rounded.SkipNext,
                         Modifier
                             .fillMaxWidth()
@@ -157,7 +158,7 @@ private fun StopAction(turn: Int, onStop: () -> Unit) {
     }
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         TextAction(
-            if (sure) "Touche encore pour arrêter" else "Arrêter la partie",
+            if (sure) tr("Touche encore pour arrêter") else tr("Arrêter la partie"),
             onClick = { if (sure) onStop() else sure = true },
             color = if (sure) Palette.Danger else Palette.TextSecondary,
         )
@@ -178,7 +179,7 @@ private fun Scoreboard(game: QuizGame) {
             Column(Modifier.weight(1f)) {
                 Text(player.name, color = Palette.TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
-                    "Question ${game.turn + 1} sur ${game.total}",
+                    tr("Question {0} sur {1}", game.turn + 1, game.total),
                     color = Palette.TextSecondary,
                     fontSize = 12.5.sp,
                 )
@@ -188,7 +189,7 @@ private fun Scoreboard(game: QuizGame) {
                     Row(Modifier.popIn(120), verticalAlignment = Alignment.CenterVertically) {
                         Icon(
                             Icons.Rounded.LocalFireDepartment,
-                            contentDescription = "Série de bonnes réponses",
+                            contentDescription = tr("Série de bonnes réponses"),
                             tint = LocalAccent.current.end,
                             modifier = Modifier.size(22.dp),
                         )
@@ -305,7 +306,7 @@ private fun CardBack(game: QuizGame) {
             Icon(Icons.Rounded.SwapHoriz, contentDescription = null, tint = ink, modifier = Modifier.size(34.dp))
             Spacer(Modifier.height(8.dp))
             Text(
-                if (solo) "À toi de jouer" else "Passe le téléphone à",
+                if (solo) tr("À toi de jouer") else tr("Passe le téléphone à"),
                 color = ink,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -324,7 +325,7 @@ private fun CardBack(game: QuizGame) {
             )
             if (!solo) {
                 Spacer(Modifier.height(6.dp))
-                Text("Les autres ne regardent pas !", color = ink.copy(alpha = 0.85f), fontSize = 13.5.sp, textAlign = TextAlign.Center)
+                Text(tr("Les autres ne regardent pas !"), color = ink.copy(alpha = 0.85f), fontSize = 13.5.sp, textAlign = TextAlign.Center)
             }
         }
     }
@@ -361,7 +362,7 @@ private fun CardFront(question: QuizQuestion, stage: QuizStage) {
                 else -> 18
             }
             Text(
-                "«\u00A0$quote\u00A0»",
+                tr("«\u00A0{0}\u00A0»", quote),
                 color = Palette.TextPrimary,
                 fontSize = size.sp,
                 lineHeight = (size * 1.28f).sp,
@@ -465,7 +466,7 @@ private fun ChoiceRow(text: String, index: Int, question: QuizQuestion, verdict:
             }
             .bounceClick(enabled = verdict == null, onClick = onClick)
             .semantics(mergeDescendants = true) {
-                if (good) stateDescription = "Bonne réponse" else if (bad) stateDescription = "Ta réponse, fausse"
+                if (good) stateDescription = tr("Bonne réponse") else if (bad) stateDescription = tr("Ta réponse, fausse")
             }
             .clip(shape)
             .background(Palette.Surface)
@@ -507,14 +508,14 @@ private fun VerdictCard(game: QuizGame, verdict: QuizVerdict) {
     val shape = RoundedCornerShape(LocalTokens.current.fieldRadius)
     val name = game.player.name
     val title = when {
-        verdict.right -> "Bien vu, $name !"
-        verdict.picked == null -> "Trop tard, $name !"
-        else -> "Raté, $name…"
+        verdict.right -> tr("Bien vu, {0} !", name)
+        verdict.picked == null -> tr("Trop tard, {0} !", name)
+        else -> tr("Raté, {0}…", name)
     }
     val line = when {
-        verdict.points == 2 -> "${game.player.streak} bonnes réponses de suite : 2 points !"
-        verdict.right -> "1 point de plus."
-        else -> "La bonne réponse : ${game.current.choices[game.current.answer]}"
+        verdict.points == 2 -> tr("{0} bonnes réponses de suite : 2 points !", game.player.streak)
+        verdict.right -> tr("1 point de plus.")
+        else -> tr("La bonne réponse : {0}", game.current.choices[game.current.answer])
     }
     Box(contentAlignment = Alignment.CenterStart) {
         Row(

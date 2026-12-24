@@ -55,6 +55,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.powermaxv2.ytdownloader.core.SavedFile
 import com.powermaxv2.ytdownloader.core.Skin
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.split.SplitPlan
 import com.powermaxv2.ytdownloader.core.trim.TrimRange
 import com.powermaxv2.ytdownloader.ui.LocalAccent
@@ -157,7 +158,7 @@ internal fun PartRow(index: Int, count: Int, range: TrimRange, thumb: Bitmap?, m
         }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            val title = "Statut ${SplitPlan.number(index, count)}"
+            val title = tr("Statut {0}", SplitPlan.number(index, count))
             Text(if (terminal) title.uppercase() else title, color = Palette.TextPrimary, fontSize = 14.5.sp, fontWeight = FontWeight.SemiBold)
             Text(
                 "${SplitPlan.short(range.startMs)} → ${SplitPlan.short(range.endMs)}",
@@ -205,7 +206,7 @@ internal const val PARTS_SHOWN = 6
 @Composable
 internal fun MoreParts(hidden: Int) {
     Text(
-        "… et $hidden autre${if (hidden > 1) "s" else ""}",
+        tr("… et {0} autre{1}", hidden, if (hidden > 1) "s" else ""),
         color = Palette.TextTertiary,
         fontSize = 13.sp,
         modifier = Modifier.padding(start = 56.dp, top = 2.dp),

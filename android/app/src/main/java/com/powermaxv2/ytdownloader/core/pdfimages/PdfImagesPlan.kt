@@ -1,5 +1,6 @@
 package com.powermaxv2.ytdownloader.core.pdfimages
 
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -10,10 +11,10 @@ import kotlin.math.sqrt
 /** What comes out of the PDF. */
 enum class ImagesMode(val label: String) {
     /** Each chosen page drawn as one picture, text and all. */
-    PAGES("Pages entières"),
+    PAGES(tr("Pages entières")),
 
     /** The photos and pictures placed inside the chosen pages, at their own resolution. */
-    EMBEDDED("Images contenues"),
+    EMBEDDED(tr("Images contenues")),
 }
 
 /** File type of the pictures made from pages (and of the embedded pictures that are not JPG already). */
@@ -24,9 +25,9 @@ enum class ImagesFormat(val ext: String, val label: String, val mime: String) {
 
 /** How sharp the pages are drawn, in dots per inch of the printed page. */
 enum class Sharpness(val label: String, val dpi: Int, val detail: String) {
-    SCREEN("Écran", 110, "léger, pour lire sur un téléphone"),
-    STANDARD("Standard", 160, "net, pour envoyer"),
-    HIGH("Haute", 300, "pour imprimer ou zoomer"),
+    SCREEN(tr("Écran"), 110, tr("léger, pour lire sur un téléphone")),
+    STANDARD(tr("Standard"), 160, tr("net, pour envoyer")),
+    HIGH(tr("Haute"), 300, tr("pour imprimer ou zoomer")),
 }
 
 /** One page of the opened PDF: its index (from 0) and its size in points (1/72 inch), as shown (turn applied). */
@@ -71,6 +72,7 @@ object PdfImagesPlan {
             .replace('—', '-')
             .replace(" à ", "-")
             .replace(" a ", "-")
+            .replace(" to ", "-")
         val parts = cleaned.split(',', ';').map { it.replace(" ", "") }.filter { it.isNotEmpty() }
         if (parts.isEmpty()) return null
         val pages = sortedSetOf<Int>()
@@ -133,14 +135,14 @@ object PdfImagesPlan {
      * digits as the last page (at least 2), so the gallery and the ZIP keep them in order.
      */
     fun pageName(base: String, page: Int, count: Int, ext: String): String =
-        "${clean(base)} - page ${number(page, count)}.$ext"
+        tr("{0} - page {1}.{2}", clean(base), number(page, count), ext)
 
     /** Name of an embedded picture: "Facture - p02 image 1.jpg" (page and rank on that page). */
     fun embeddedName(base: String, page: Int, count: Int, rank: Int, ext: String): String =
-        "${clean(base)} - p${number(page, count)} image $rank.$ext"
+        tr("{0} - p{1} image {2}.{3}", clean(base), number(page, count), rank, ext)
 
     /** Name of the ZIP holding all the pictures: "Facture - images.zip". */
-    fun zipName(base: String): String = "${clean(base)} - images.zip"
+    fun zipName(base: String): String = tr("{0} - images.zip", clean(base))
 
     private fun number(n: Int, count: Int): String = n.toString().padStart(max(2, count.toString().length), '0')
 
@@ -160,10 +162,10 @@ object PdfImagesPlan {
     const val MANY = 30
 
     /** "1 image", "12 images". */
-    fun imagesText(n: Int): String = if (n > 1) "$n images" else "$n image"
+    fun imagesText(n: Int): String = if (n > 1) tr("{0} images", n) else tr("{0} image", n)
 
     /** "1 page", "12 pages". */
-    fun pagesText(n: Int): String = if (n > 1) "$n pages" else "$n page"
+    fun pagesText(n: Int): String = if (n > 1) tr("{0} pages", n) else tr("{0} page", n)
 
     /**
      * Whether an embedded picture of [width] × [height] pixels is worth keeping: not a hairline, a dot or a tiny

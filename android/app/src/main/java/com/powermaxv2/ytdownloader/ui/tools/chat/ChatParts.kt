@@ -63,6 +63,8 @@ import com.powermaxv2.ytdownloader.core.chat.weight
 import com.powermaxv2.ytdownloader.core.chat.ReplyStats
 import com.powermaxv2.ytdownloader.core.chat.duration
 import com.powermaxv2.ytdownloader.core.chat.percent
+import com.powermaxv2.ytdownloader.core.i18n.Lang
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.ui.LocalAccent
 import com.powermaxv2.ytdownloader.ui.Palette
 import com.powermaxv2.ytdownloader.ui.hub.bob
@@ -76,7 +78,6 @@ import java.text.NumberFormat
 import java.time.LocalDateTime
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
-import java.util.Locale
 import kotlin.math.max
 import kotlin.math.roundToInt
 
@@ -84,11 +85,11 @@ import kotlin.math.roundToInt
 // source bar, the four big numbers, the podium, the race, the volume donut, the delays, the hours, the refrains
 // and the emojis.
 
-private val Numbers: NumberFormat = NumberFormat.getIntegerInstance(Locale.FRANCE)
+private val Numbers: NumberFormat = NumberFormat.getIntegerInstance(Lang.locale)
 
 internal fun count(n: Number?): String = if (n == null) "—" else Numbers.format(n.toDouble().roundToInt())
 
-private val DayFormat = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.FRENCH)
+private val DayFormat = DateTimeFormatter.ofPattern("d MMM yyyy", Lang.locale)
 
 internal fun day(epochSeconds: Long): String = LocalDateTime.ofEpochSecond(epochSeconds, 0, ZoneOffset.UTC).format(DayFormat)
 
@@ -165,12 +166,12 @@ private class DemoLine(
 )
 
 private val DemoScript = listOf(
-    DemoLine("Hugo", personColor(1), "Quelqu'un est dispo ce soir ?", "21:02"),
+    DemoLine("Hugo", personColor(1), tr("Quelqu'un est dispo ce soir ?"), "21:02"),
     DemoLine("", Color.Unspecified, "", "", typing = true),
-    DemoLine("Inès", personColor(0), "Moi !! 🙋‍♀️", "21:02", me = true, chip = "répondu en 18 s"),
-    DemoLine("Camille", personColor(2), "Grave, 21h30 ?", "21:06", chip = "répondu en 4 min"),
+    DemoLine("Inès", personColor(0), tr("Moi !! 🙋‍♀️"), "21:02", me = true, chip = tr("répondu en 18 s")),
+    DemoLine("Camille", personColor(2), tr("Grave, 21h30 ?"), "21:06", chip = tr("répondu en 4 min")),
     DemoLine("", Color.Unspecified, "", "", typing = true),
-    DemoLine("Théo", personColor(3), "Ok", "21:41", chip = "répondu en 35 min"),
+    DemoLine("Théo", personColor(3), "Ok", "21:41", chip = tr("répondu en 35 min")),
 )
 
 private const val DEMO_STEP_MS = 1500
@@ -301,7 +302,7 @@ internal fun SourceCard(stats: ChatStats, name: String, sample: Boolean, options
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            val pill = if (sample) "Exemple" else "Ta discussion"
+            val pill = if (sample) tr("Exemple") else tr("Ta discussion")
             val pillColor = if (sample) Gold else accent
             Text(
                 pill.uppercase(),
@@ -326,14 +327,14 @@ internal fun SourceCard(stats: ChatStats, name: String, sample: Boolean, options
             )
         }
         Text(
-            "${day(stats.first)} → ${day(stats.last)} · ${stats.days} jours" +
-                if (stats.activeDays < stats.days) ", dont ${stats.activeDays} actifs" else "",
+            tr("{0} → {1} · {2} jours", day(stats.first), day(stats.last), stats.days) +
+                if (stats.activeDays < stats.days) tr(", dont {0} actifs", stats.activeDays) else "",
             color = Palette.TextSecondary,
             fontSize = 13.sp,
         )
         if (stats.toTheMinute) {
             Text(
-                "Export à la minute près : une réponse dans la même minute compte pour 20 s (en moyenne), pas 0 s.",
+                tr("Export à la minute près : une réponse dans la même minute compte pour 20 s (en moyenne), pas 0 s."),
                 color = Palette.TextTertiary,
                 fontSize = 12.sp,
                 lineHeight = 16.sp,
@@ -341,18 +342,18 @@ internal fun SourceCard(stats: ChatStats, name: String, sample: Boolean, options
         }
         stats.media?.let { media ->
             Text(
-                "Export avec médias : ${count(media.found)} fichiers lus dans le .zip (${weight(media.totalBytes)})" +
-                    if (media.missing > 0) ", ${count(media.missing)} absents." else ".",
+                tr("Export avec médias : {0} fichiers lus dans le .zip ({1})", count(media.found), weight(media.totalBytes)) +
+                    if (media.missing > 0) tr(", {0} absents.", count(media.missing)) else ".",
                 color = Palette.TextTertiary,
                 fontSize = 12.sp,
                 lineHeight = 16.sp,
             )
         }
-        BlockLabel("Nouvelle conversation après")
+        BlockLabel(tr("Nouvelle conversation après"))
         OptionChips(Gap.entries, options.gap, { it.label }, actions.onGap)
-        BlockLabel("Précision")
-        ToggleRow("Nuits exclues", "Les heures de 0 h à 7 h ne comptent pas dans l'attente (sauf si on discute en pleine nuit).", options.nights, actions.onNights)
-        ToggleRow("Attente réelle", "L'attente part du premier message de l'autre, pas du dernier de sa rafale.", options.realWait, actions.onRealWait)
+        BlockLabel(tr("Précision"))
+        ToggleRow(tr("Nuits exclues"), tr("Les heures de 0 h à 7 h ne comptent pas dans l'attente (sauf si on discute en pleine nuit)."), options.nights, actions.onNights)
+        ToggleRow(tr("Attente réelle"), tr("L'attente part du premier message de l'autre, pas du dernier de sa rafale."), options.realWait, actions.onRealWait)
     }
 }
 
@@ -364,32 +365,32 @@ internal fun KpiGrid(stats: ChatStats, replies: ReplyStats, key: Any?) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Kpi(
-                "Temps de réponse moyen",
+                tr("Temps de réponse moyen"),
                 replies.average,
                 { duration(it) },
-                "médiane ${duration(replies.median)} · sans extrêmes ${duration(replies.trimmed)}",
+                tr("médiane {0} · sans extrêmes {1}", duration(replies.median), duration(replies.trimmed)),
                 index = 0,
                 key = key,
                 highlight = true,
                 modifier = Modifier.weight(1f),
             )
-            Kpi("Messages", stats.messages.size.toDouble(), { count(it) }, "≈ ${count(stats.perDay)} par jour", 1, key, modifier = Modifier.weight(1f))
+            Kpi(tr("Messages"), stats.messages.size.toDouble(), { count(it) }, tr("≈ {0} par jour", count(stats.perDay)), 1, key, modifier = Modifier.weight(1f))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Kpi(
-                "Participants",
+                tr("Participants"),
                 stats.people.size.toDouble(),
                 { count(it) },
-                top?.let { "${it.name} parle le plus" } ?: "—",
+                top?.let { tr("{0} parle le plus", it.name) } ?: "—",
                 2,
                 key,
                 modifier = Modifier.weight(1f),
             )
             Kpi(
-                "Réponses mesurées",
+                tr("Réponses mesurées"),
                 replies.all.size.toDouble(),
                 { count(it) },
-                replies.under5min?.let { "${percent(it)} en moins de 5 min" } ?: "—",
+                replies.under5min?.let { tr("{0} en moins de 5 min", percent(it)) } ?: "—",
                 3,
                 key,
                 modifier = Modifier.weight(1f),
@@ -397,22 +398,22 @@ internal fun KpiGrid(stats: ChatStats, replies: ReplyStats, key: Any?) {
         }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Kpi(
-                "Conversations",
+                tr("Conversations"),
                 replies.conversations.toDouble(),
                 { count(it) },
-                replies.starter?.let { "${it.person.name} en lance le plus" } ?: "—",
+                replies.starter?.let { tr("{0} en lance le plus", it.person.name) } ?: "—",
                 4,
                 key,
                 modifier = Modifier.weight(1f),
             )
             Kpi(
-                "Stickers",
+                tr("Stickers"),
                 if (stats.stickersKnown) stats.stickers.toDouble() else null,
                 { count(it) },
                 if (stats.stickersKnown) {
-                    stats.people.filter { it.stickers > 0 }.maxByOrNull { it.stickers }?.let { "${it.name} en envoie le plus" } ?: "aucun envoyé"
+                    stats.people.filter { it.stickers > 0 }.maxByOrNull { it.stickers }?.let { tr("{0} en envoie le plus", it.name) } ?: tr("aucun envoyé")
                 } else {
-                    "non distingués dans cet export"
+                    tr("non distingués dans cet export")
                 },
                 5,
                 key,
@@ -483,7 +484,7 @@ private val PodiumHeights = listOf(110.dp, 150.dp, 80.dp)
 internal fun Podium(replies: ReplyStats, key: Any?) {
     val top = replies.podium
     if (top.isEmpty()) {
-        Text("Pas assez de réponses pour un podium.", color = Palette.TextSecondary, fontSize = 14.sp)
+        Text(tr("Pas assez de réponses pour un podium."), color = Palette.TextSecondary, fontSize = 14.sp)
         return
     }
     val order = listOf(top.getOrNull(1), top.getOrNull(0), top.getOrNull(2))
@@ -599,13 +600,13 @@ internal fun Race(replies: ReplyStats, key: Any?) {
                     )
                     Column(horizontalAlignment = Alignment.End) {
                         Text(duration(r.average), color = Palette.TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                        Text("médiane ${duration(r.median)}", color = Palette.TextTertiary, fontSize = 11.sp)
+                        Text(tr("médiane {0}", duration(r.median)), color = Palette.TextTertiary, fontSize = 11.sp)
                     }
                 }
                 val fraction = r.average?.let { max(0.02, it / maxAverage).toFloat() } ?: 0f
                 StatBar(fraction, color, Modifier.padding(start = 22.dp), delayMs = 250 + i * 70)
                 Text(
-                    "${count(r.count)} réponses · ${percent(r.under5min)} en < 5 min · plus lente ${duration(r.slowest)}",
+                    tr("{0} réponses · {1} en < 5 min · plus lente {2}", count(r.count), percent(r.under5min), duration(r.slowest)),
                     color = Palette.TextTertiary,
                     fontSize = 11.sp,
                     modifier = Modifier.padding(start = 22.dp),
@@ -615,7 +616,7 @@ internal fun Race(replies: ReplyStats, key: Any?) {
             }
         }
         if (replies.rows.size > 10) {
-            Text("+ ${replies.rows.size - 10} autres personnes", color = Palette.TextTertiary, fontSize = 12.sp)
+            Text(tr("+ {0} autres personnes", replies.rows.size - 10), color = Palette.TextTertiary, fontSize = 12.sp)
         }
     }
 }
@@ -669,7 +670,7 @@ internal fun Volume(stats: ChatStats, key: Any?) {
                     TextStyle(fontSize = 32.sp, fontWeight = FontWeight.ExtraBold, fontFamily = LocalTokens.current.display),
                     Palette.TextPrimary,
                 )
-                Text("messages", color = Palette.TextSecondary, fontSize = 12.sp)
+                Text(tr("messages"), color = Palette.TextSecondary, fontSize = 12.sp)
             }
         }
         val maxMessages = list.firstOrNull()?.messages?.coerceAtLeast(1) ?: 1
@@ -701,7 +702,7 @@ internal fun Volume(stats: ChatStats, key: Any?) {
         }
         if (rest > 0) {
             Text(
-                "+ ${stats.people.size - 12} autres personnes : ${count(rest)} messages",
+                tr("+ {0} autres personnes : {1} messages", stats.people.size - 12, count(rest)),
                 color = Palette.TextTertiary,
                 fontSize = 12.sp,
             )
@@ -811,7 +812,7 @@ internal fun Hours(stats: ChatStats) {
 @Composable
 internal fun Refrains(stats: ChatStats, key: Any?) {
     if (stats.refrains.isEmpty()) {
-        Text("Aucun message n'apparaît plus d'une fois.", color = Palette.TextSecondary, fontSize = 14.sp)
+        Text(tr("Aucun message n'apparaît plus d'une fois."), color = Palette.TextSecondary, fontSize = 14.sp)
         return
     }
     val skin = LocalSkin.current
@@ -864,7 +865,7 @@ internal fun Refrains(stats: ChatStats, key: Any?) {
 @Composable
 internal fun Emojis(stats: ChatStats, key: Any?) {
     if (stats.emojis.isEmpty()) {
-        Text("Aucun emoji dans cette discussion.", color = Palette.TextSecondary, fontSize = 14.sp)
+        Text(tr("Aucun emoji dans cette discussion."), color = Palette.TextSecondary, fontSize = 14.sp)
         return
     }
     val skin = LocalSkin.current

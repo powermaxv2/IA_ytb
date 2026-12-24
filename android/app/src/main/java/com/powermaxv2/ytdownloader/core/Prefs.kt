@@ -1,6 +1,7 @@
 package com.powermaxv2.ytdownloader.core
 
 import android.content.Context
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -10,15 +11,15 @@ enum class Skin { CLASSIC, PAPER, TERMINAL }
 
 /** Selectable look of the whole app (Réglages → Interface): a layout with its own colours, fonts, background and mark. */
 enum class Look(val title: String, val subtitle: String, val skin: Skin, /** Has its own icon on the launcher. */ val hasIcon: Boolean = false) {
-    CLASSIC("Gulp", "Sombre, dégradé rouge orangé", Skin.CLASSIC),
-    PAPER("Papier", "Clair, crème et encre", Skin.PAPER),
-    TERMINAL("Terminal", "Console orange phosphore", Skin.TERMINAL),
-    PIXEL("Pixel", "Console de poche, gros carrés", Skin.TERMINAL, hasIcon = true),
-    NOTEBOOK("Carnet", "Stylo bleu sur papier ligné", Skin.PAPER, hasIcon = true),
-    NEON("Néon", "Enseigne de nuit, rose et bleu", Skin.CLASSIC, hasIcon = true),
+    CLASSIC("Gulp", tr("Sombre, dégradé rouge orangé"), Skin.CLASSIC),
+    PAPER(tr("Papier"), tr("Clair, crème et encre"), Skin.PAPER),
+    TERMINAL(tr("Terminal"), tr("Console orange phosphore"), Skin.TERMINAL),
+    PIXEL("Pixel", tr("Console de poche, gros carrés"), Skin.TERMINAL, hasIcon = true),
+    NOTEBOOK(tr("Carnet"), tr("Stylo bleu sur papier ligné"), Skin.PAPER, hasIcon = true),
+    NEON(tr("Néon"), tr("Enseigne de nuit, rose et bleu"), Skin.CLASSIC, hasIcon = true),
 
     /** Six very big buttons chosen by a relative (`ui/simple`). */
-    SIMPLE("Pour mamie", "Six gros boutons, des phrases claires", Skin.PAPER),
+    SIMPLE(tr("Pour mamie"), tr("Six gros boutons, des phrases claires"), Skin.PAPER),
     ;
 
     companion object {

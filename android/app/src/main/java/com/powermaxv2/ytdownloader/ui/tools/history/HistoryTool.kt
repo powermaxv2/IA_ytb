@@ -69,6 +69,7 @@ import com.powermaxv2.ytdownloader.core.history.HistoryQuery
 import com.powermaxv2.ytdownloader.core.history.HistoryView
 import com.powermaxv2.ytdownloader.core.history.SavingsState
 import com.powermaxv2.ytdownloader.core.history.toSavedFile
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.ui.MainViewModel
 import com.powermaxv2.ytdownloader.ui.Palette
 import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
@@ -94,9 +95,9 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.time.ZoneId
 
-const val HISTORY_TITLE = "Le ventre de Gulp"
+val HISTORY_TITLE = tr("Le ventre de Gulp")
 const val HISTORY_COMMAND = "ventre"
-const val HISTORY_SUBTITLE = "Tout ce que Gulp a avalé et rendu."
+val HISTORY_SUBTITLE = tr("Tout ce que Gulp a avalé et rendu.")
 
 /** How long "Annuler" stays. */
 private const val UNDO_MS = 6_000L
@@ -168,7 +169,7 @@ fun HistoryTool(vm: MainViewModel) {
     // Android 9 and older: saving the card needs the storage permission.
     var pending by remember { mutableStateOf<(() -> Unit)?>(null) }
     val storage = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) pending?.invoke() else vm.toast("Gulp a besoin de l'accès au stockage pour enregistrer la carte.", success = false)
+        if (granted) pending?.invoke() else vm.toast(tr("Gulp a besoin de l'accès au stockage pour enregistrer la carte."), success = false)
         pending = null
     }
 
@@ -186,12 +187,12 @@ fun HistoryTool(vm: MainViewModel) {
                     val file = saveCard(context, level, latest.orEmpty().map { it.kind }.distinct())
                     savings.savedCard = level to file
                     savings.celebrated()
-                    vm.toast("Carte enregistrée dans Images › Gulp")
+                    vm.toast(tr("Carte enregistrée dans Images › Gulp"))
                     shareSavedFiles(context, listOf(file), vm)
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    vm.toast("La carte n'a pas pu être enregistrée.", success = false)
+                    vm.toast(tr("La carte n'a pas pu être enregistrée."), success = false)
                 }
             }
         }
@@ -289,7 +290,7 @@ fun HistoryContent(
                 if (state.view.shown == 0) {
                     item(key = "nothing") {
                         Text(
-                            "Rien de tel dans le ventre.",
+                            tr("Rien de tel dans le ventre."),
                             color = Palette.TextSecondary,
                             fontSize = 14.sp,
                             textAlign = TextAlign.Center,
@@ -337,7 +338,7 @@ fun HistoryContent(
                 .align(Alignment.BottomCenter)
                 .padding(bottom = contentPadding.calculateBottomPadding()),
         ) {
-            UndoBar(if (lastCount == 1) "Ligne oubliée" else "$lastCount lignes oubliées", actions.onUndo)
+            UndoBar(if (lastCount == 1) tr("Ligne oubliée") else tr("{0} lignes oubliées", lastCount), actions.onUndo)
         }
     }
 }
@@ -356,7 +357,7 @@ private fun BellyCard(state: HistoryUiState, belly: BellyState, actions: History
         Spacer(Modifier.height(14.dp))
         if (state.latest?.isEmpty() == true) {
             Text(
-                "Le ventre est vide",
+                tr("Le ventre est vide"),
                 color = Palette.TextPrimary,
                 fontSize = 20.sp,
                 fontWeight = FontWeight.ExtraBold,
@@ -364,7 +365,7 @@ private fun BellyCard(state: HistoryUiState, belly: BellyState, actions: History
             )
             Spacer(Modifier.height(4.dp))
             Text(
-                if (state.remembering) "Le prochain fichier que Gulp enregistre tombera ici." else "Gulp ne se souvient de rien : l'interrupteur est plus bas.",
+                if (state.remembering) tr("Le prochain fichier que Gulp enregistre tombera ici.") else tr("Gulp ne se souvient de rien : l'interrupteur est plus bas."),
                 color = Palette.TextSecondary,
                 fontSize = 13.5.sp,
                 lineHeight = 19.sp,
@@ -391,7 +392,7 @@ private fun Filters(state: HistoryUiState, actions: HistoryActions, modifier: Mo
             OptionChips(
                 options = listOf<HistoryKind?>(null) + state.view.kinds,
                 selected = query.kind,
-                label = { it?.label ?: "Tout" },
+                label = { it?.label ?: tr("Tout") },
                 onSelect = { actions.onQuery(query.copy(kind = it)) },
                 modifier = Modifier.horizontalScroll(rememberScrollState()),
             )
@@ -400,7 +401,7 @@ private fun Filters(state: HistoryUiState, actions: HistoryActions, modifier: Mo
             OptionChips(
                 options = listOf<String?>(null) + state.view.tools,
                 selected = query.tool,
-                label = { it?.let(::toolName) ?: "Tous les outils" },
+                label = { it?.let(::toolName) ?: tr("Tous les outils") },
                 onSelect = { actions.onQuery(query.copy(tool = it)) },
                 modifier = Modifier.horizontalScroll(rememberScrollState()),
             )
@@ -420,14 +421,14 @@ private fun MemoryCard(state: HistoryUiState, actions: HistoryActions, modifier:
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         SwitchRow(
-            "Se souvenir de ce que Gulp produit",
-            "Le nom, la date et l'outil. Ça reste sur ce téléphone.",
+            tr("Se souvenir de ce que Gulp produit"),
+            tr("Le nom, la date et l'outil. Ça reste sur ce téléphone."),
             state.remembering,
             actions.onRemember,
         )
         if (state.view.total > 0) {
-            SideButton("Vider le ventre", Icons.Rounded.DeleteSweep, Modifier.fillMaxWidth(), onClick = actions.onClear)
+            SideButton(tr("Vider le ventre"), Icons.Rounded.DeleteSweep, Modifier.fillMaxWidth(), onClick = actions.onClear)
         }
-        Hint("Vider oublie la liste, pas les fichiers : ils restent dans tes dossiers. Le Coffre-fort et les mots de passe n'y laissent jamais de trace.")
+        Hint(tr("Vider oublie la liste, pas les fichiers : ils restent dans tes dossiers. Le Coffre-fort et les mots de passe n'y laissent jamais de trace."))
     }
 }

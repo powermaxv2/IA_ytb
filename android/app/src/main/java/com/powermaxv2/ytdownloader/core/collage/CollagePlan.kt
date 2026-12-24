@@ -1,6 +1,8 @@
 package com.powermaxv2.ytdownloader.core.collage
 
 import com.powermaxv2.ytdownloader.core.files.SafeNames
+import com.powermaxv2.ytdownloader.core.i18n.tr
+import com.powermaxv2.ytdownloader.core.i18n.trAs
 import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.min
@@ -16,24 +18,24 @@ import kotlin.random.Random
 /** How the photos are laid out. */
 enum class CollageLayout(val label: String) {
     /** Rows of equal height, as even as possible; the whole picture is filled. */
-    GRID("Grille"),
+    GRID(tr("Grille")),
 
     /** The first photo big, the others in a grid beside it (below it on a tall picture). */
-    HERO("Une grande"),
+    HERO(tr("Une grande")),
 
     /** One photo after the other: a column on a tall or square picture, a row on a wide one. */
-    STRIP("Bande"),
+    STRIP(tr("Bande")),
 
     /** Tilted prints with a white border, scattered over the background like on a table. */
-    SCATTER("Pêle-mêle"),
+    SCATTER(tr("Pêle-mêle")),
 }
 
 /** Shape of the picture. */
 enum class CollageFormat(val label: String, val ratioW: Int, val ratioH: Int) {
-    SQUARE("Carré", 1, 1),
+    SQUARE(tr("Carré"), 1, 1),
     PORTRAIT("Portrait 4:5", 4, 5),
     STORY("Story 9:16", 9, 16),
-    LANDSCAPE("Paysage 16:9", 16, 9),
+    LANDSCAPE(tr("Paysage 16:9"), 16, 9),
     ;
 
     val tall: Boolean get() = ratioH >= ratioW
@@ -41,17 +43,17 @@ enum class CollageFormat(val label: String, val ratioW: Int, val ratioH: Int) {
 
 /** Space between the photos and around them, in thousandths of the picture's short side. */
 enum class CollageSpacing(val label: String, val permille: Int) {
-    NONE("Collées", 0),
-    THIN("Fin", 12),
-    WIDE("Large", 30),
+    NONE(tr("Collées"), 0),
+    THIN(trAs("épaisseur", "Fin"), 12),
+    WIDE(tr("Large"), 30),
 }
 
 /** What shows between the photos. */
 enum class CollageBackground(val label: String) {
-    WHITE("Blanc"),
-    BLACK("Noir"),
-    CREAM("Crème"),
-    COLOR("Leurs couleurs"),
+    WHITE(tr("Blanc")),
+    BLACK(tr("Noir")),
+    CREAM(tr("Crème")),
+    COLOR(tr("Leurs couleurs")),
 }
 
 data class CollageOptions(
@@ -292,7 +294,7 @@ object Collage {
     }
 
     /** "collage-4-photos.jpg". */
-    fun outputName(count: Int): String = SafeNames.sanitize("collage-$count-photos.jpg", "collage.jpg")
+    fun outputName(count: Int): String = SafeNames.sanitize(tr("collage-{0}-photos.jpg", count), "collage.jpg")
 
     /** "2048 × 2048" for the button's subtitle. */
     fun sizeLabel(format: CollageFormat): String {

@@ -67,6 +67,7 @@ import coil.decode.VideoFrameDecoder
 import coil.request.ImageRequest
 import coil.request.videoFrameMillis
 import com.powermaxv2.ytdownloader.core.Skin
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.status.StatusItem
 import com.powermaxv2.ytdownloader.core.status.StatusKind
 import com.powermaxv2.ytdownloader.core.status.durationLabel
@@ -91,7 +92,7 @@ import kotlin.math.sin
 
 /** A WhatsApp-like status ring: four arcs around a dot. */
 val StatusIcon: ImageVector by lazy {
-    ImageVector.Builder("Statuts", 24.dp, 24.dp, 24f, 24f).apply {
+    ImageVector.Builder(tr("Statuts"), 24.dp, 24.dp, 24f, 24f).apply {
         val gap = 0.36f // radians left between two arcs
         for (i in 0 until 4) {
             val from = -PI / 2 + i * PI / 2 + gap / 2
@@ -278,7 +279,7 @@ private fun KeepButton(saved: Boolean, saving: Boolean, onKeep: () -> Unit, modi
                         .clip(shape)
                         .background(if (skin == Skin.CLASSIC) accent.brush else SolidColor(accent.start))
                         .border(1.5.dp, Color.White.copy(alpha = 0.9f), shape)
-                        .semantics { contentDescription = "Statut gardé" },
+                        .semantics { contentDescription = tr("Statut gardé") },
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(Icons.Rounded.Check, contentDescription = null, tint = if (skin == Skin.TERMINAL) Color.Black else Color.White, modifier = Modifier.size(17.dp))
@@ -290,7 +291,7 @@ private fun KeepButton(saved: Boolean, saving: Boolean, onKeep: () -> Unit, modi
                         .size(32.dp)
                         .clip(shape)
                         .background(Color.White.copy(alpha = 0.93f))
-                        .semantics { contentDescription = "Garder ce statut" },
+                        .semantics { contentDescription = tr("Garder ce statut") },
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(Icons.Rounded.Download, contentDescription = null, tint = Color(0xFF2A0F0A), modifier = Modifier.size(19.dp))
@@ -397,7 +398,7 @@ internal fun KeptPill(modifier: Modifier = Modifier) {
         pop.animateTo(1f, spring(dampingRatio = 0.45f, stiffness = 380f))
     }
     Text(
-        if (skin == Skin.TERMINAL) "GARDÉ" else "gardé",
+        if (skin == Skin.TERMINAL) tr("GARDÉ") else tr("gardé"),
         color = if (skin == Skin.TERMINAL) Color.Black else Color.White,
         fontSize = 10.5.sp,
         fontWeight = FontWeight.Bold,

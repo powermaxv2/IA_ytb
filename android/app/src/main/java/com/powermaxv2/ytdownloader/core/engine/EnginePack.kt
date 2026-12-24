@@ -1,5 +1,6 @@
 package com.powermaxv2.ytdownloader.core.engine
 
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import java.io.File
 
 /**
@@ -27,7 +28,7 @@ enum class EnginePack(
     val slices: Map<String, PackSlice>,
 ) {
     PYTHON(
-        "moteur de téléchargement", "library", "python", "libpython.zip.so", "pythonLibVersion",
+        tr("moteur de téléchargement"), "library", "python", "libpython.zip.so", "pythonLibVersion",
         mapOf(
             "arm64-v8a" to PackSlice(3_062_405, 14_052_725, 14_305_904, "8952dbc4d321bc672b9579863047d204feb1e9d98304cdc035c4da11d70bf083"),
             "armeabi-v7a" to PackSlice(17_551_241, 12_571_232, 12_822_487, "d7b51d66df797aff18f205d08f1b75d4fbec0635018a2c40140882e72706ff20"),
@@ -36,7 +37,7 @@ enum class EnginePack(
         ),
     ),
     FFMPEG(
-        "moteur vidéo et son", "ffmpeg", "ffmpeg", "libffmpeg.zip.so", "ffmpegLibVersion",
+        tr("moteur vidéo et son"), "ffmpeg", "ffmpeg", "libffmpeg.zip.so", "ffmpegLibVersion",
         mapOf(
             "arm64-v8a" to PackSlice(143_854, 35_438_741, 35_624_931, "c0f9fd588ad801548c777d22a45d5900eb385c3b40950b0ccd0e7ddfaf194a7a"),
             "armeabi-v7a" to PackSlice(35_794_629, 30_317_526, 30_476_956, "6261cda73568df5a4f80d7f9e330b42bb2147c1e79025fe9dc7d501d86fe3499"),

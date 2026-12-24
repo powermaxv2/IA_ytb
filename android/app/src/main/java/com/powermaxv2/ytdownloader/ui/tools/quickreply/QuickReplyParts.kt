@@ -57,6 +57,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.powermaxv2.ytdownloader.core.Skin
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.quickreply.QuickReply
 import com.powermaxv2.ytdownloader.core.quickreply.QuickVars
 import com.powermaxv2.ytdownloader.ui.LocalAccent
@@ -114,7 +115,7 @@ internal fun ReplyCard(reply: QuickReply, state: QuickUiState, index: Int, first
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Rounded.Check, contentDescription = null, tint = Palette.Success, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(4.dp))
-                        Text(skinText("Copié"), color = Palette.Success, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
+                        Text(skinText(tr("Copié")), color = Palette.Success, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
                     }
                 } else {
                     Spacer(Modifier.height(16.dp))
@@ -123,11 +124,11 @@ internal fun ReplyCard(reply: QuickReply, state: QuickUiState, index: Int, first
             AnimatedContent(targetState = state.arranging, label = "cardTools") { arranging ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (arranging) {
-                        RoundIcon(Icons.Rounded.KeyboardArrowUp, "Monter", enabled = !first) { actions.onMove(reply.id, -1) }
-                        RoundIcon(Icons.Rounded.KeyboardArrowDown, "Descendre", enabled = !last) { actions.onMove(reply.id, 1) }
-                        RoundIcon(Icons.Rounded.DeleteOutline, "Supprimer", danger = true) { actions.onDelete(reply.id) }
+                        RoundIcon(Icons.Rounded.KeyboardArrowUp, tr("Monter"), enabled = !first) { actions.onMove(reply.id, -1) }
+                        RoundIcon(Icons.Rounded.KeyboardArrowDown, tr("Descendre"), enabled = !last) { actions.onMove(reply.id, 1) }
+                        RoundIcon(Icons.Rounded.DeleteOutline, tr("Supprimer"), danger = true) { actions.onDelete(reply.id) }
                     } else {
-                        RoundIcon(Icons.Rounded.Edit, "Modifier") { actions.onEdit(reply) }
+                        RoundIcon(Icons.Rounded.Edit, tr("Modifier")) { actions.onEdit(reply) }
                     }
                 }
             }
@@ -155,7 +156,7 @@ internal fun ReplyCard(reply: QuickReply, state: QuickUiState, index: Int, first
 
         AnimatedVisibility(!state.arranging, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                QuickButton(if (copied) "Copié" else "Copier", if (copied) Icons.Rounded.Check else Icons.Rounded.ContentCopy, filled = false, Modifier.weight(1f)) { actions.onCopy(reply) }
+                QuickButton(if (copied) tr("Copié") else tr("Copier"), if (copied) Icons.Rounded.Check else Icons.Rounded.ContentCopy, filled = false, Modifier.weight(1f)) { actions.onCopy(reply) }
                 QuickButton("WhatsApp", Icons.AutoMirrored.Rounded.Send, filled = true, Modifier.weight(1f)) { actions.onShare(reply) }
             }
         }
@@ -177,23 +178,23 @@ internal fun DraftCard(draft: QuickDraft, values: Map<String, String>, now: Loca
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        BlockLabel(if (draft.id == null) "Nouveau message" else "Modifier le message")
+        BlockLabel(if (draft.id == null) tr("Nouveau message") else tr("Modifier le message"))
         QrField(
-            label = "Titre (facultatif)",
+            label = tr("Titre (facultatif)"),
             value = draft.title,
             onChange = { actions.onDraft(draft.copy(title = it)) },
-            placeholder = "En route, Adresse, Merci…",
+            placeholder = tr("En route, Adresse, Merci…"),
             maxLength = 40,
         )
         QrField(
-            label = "Message",
+            label = tr("Message"),
             value = draft.text,
             onChange = { actions.onDraft(draft.copy(text = it)) },
             singleLine = false,
-            placeholder = "J'arrive vers {heure+15} !",
+            placeholder = tr("J'arrive vers {heure+15} !"),
             maxLength = 1_000,
         )
-        BlockLabel("Ajouter")
+        BlockLabel(tr("Ajouter"))
         FlowRow(
             Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -210,15 +211,15 @@ internal fun DraftCard(draft: QuickDraft, values: Map<String, String>, now: Loca
             MessageBubble(highlighted(draft.text, values, now), maxLines = 8)
         }
         PrimaryButton(
-            text = "Enregistrer",
+            text = tr("Enregistrer"),
             icon = Icons.Rounded.Check,
             enabled = draft.text.isNotBlank(),
             modifier = Modifier.fillMaxWidth(),
             onClick = actions.onSave,
         )
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
-            MiniAction("Annuler", Icons.Rounded.Close, onClick = actions.onCancel)
-            if (draft.id != null) MiniAction("Supprimer", Icons.Rounded.DeleteOutline) { actions.onDelete(draft.id) }
+            MiniAction(tr("Annuler"), Icons.Rounded.Close, onClick = actions.onCancel)
+            if (draft.id != null) MiniAction(tr("Supprimer"), Icons.Rounded.DeleteOutline) { actions.onDelete(draft.id) }
         }
     }
 }
@@ -351,7 +352,7 @@ internal fun EmptyNote(text: String) {
 }
 
 private fun placeholderFor(key: String): String = when (key) {
-    "prenom", "nom" -> "Léa"
-    "lieu", "adresse" -> "la gare"
+    "prenom", "nom", "name", "first name", "nombre" -> "Léa"
+    "lieu", "adresse", "place", "address", "lugar", "direccion" -> tr("la gare")
     else -> ""
 }

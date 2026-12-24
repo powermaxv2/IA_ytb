@@ -2,6 +2,7 @@ package com.powermaxv2.ytdownloader.core.voice
 
 import android.content.Context
 import com.powermaxv2.ytdownloader.core.Http
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.isActive
 import java.io.File
@@ -35,7 +36,7 @@ class VoiceModelStore(private val context: Context) {
         root.deleteRecursively()
         root.mkdirs()
         if (root.usableSpace in 1 until VoiceModelFiles.NEEDED_FREE_BYTES) {
-            throw VoiceModelError("Il faut environ ${VoiceModelFiles.NEEDED_FREE_BYTES / 1_000_000} Mo libres pour installer le modèle français. Libère de la place et réessaie.")
+            throw VoiceModelError(tr("Il faut environ {0} Mo libres pour installer le modèle français. Libère de la place et réessaie.", VoiceModelFiles.NEEDED_FREE_BYTES / 1_000_000))
         }
         val zip = File(context.cacheDir, "${VoiceModelFiles.ID}.zip")
         try {
@@ -49,22 +50,22 @@ class VoiceModelStore(private val context: Context) {
                 }
             } catch (e: InterruptedException) {
                 coroutineContext.ensureActive()
-                throw VoiceModelError("Le fichier du modèle n'est pas celui attendu : il n'a pas été installé.")
+                throw VoiceModelError(tr("Le fichier du modèle n'est pas celui attendu : il n'a pas été installé."))
             } catch (e: IOException) {
                 throw VoiceModelError(
-                    "Le modèle français (${VoiceModelFiles.downloadLabel}) n'a pas pu être téléchargé. Il faut Internet la première fois seulement : vérifie la connexion et réessaie.",
+                    tr("Le modèle français ({0}) n'a pas pu être téléchargé. Il faut Internet la première fois seulement : vérifie la connexion et réessaie.", VoiceModelFiles.downloadLabel),
                     e.toString(),
                 )
             }
             if (zip.length() != VoiceModelFiles.ZIP_BYTES || !sha.equals(VoiceModelFiles.ZIP_SHA256, ignoreCase = true)) {
-                throw VoiceModelError("Le fichier du modèle n'est pas celui attendu : il n'a pas été installé.", "size=${zip.length()} sha256=$sha")
+                throw VoiceModelError(tr("Le fichier du modèle n'est pas celui attendu : il n'a pas été installé."), "size=${zip.length()} sha256=$sha")
             }
             report(VoiceStep.UNPACK, -1f, null)
             unpack(zip)
         } finally {
             zip.delete()
         }
-        if (!installed()) throw VoiceModelError("Le modèle français est incomplet. Réessaie.")
+        if (!installed()) throw VoiceModelError(tr("Le modèle français est incomplet. Réessaie."))
         return modelDir
     }
 
@@ -88,7 +89,7 @@ class VoiceModelStore(private val context: Context) {
                         val n = input.read(buffer)
                         if (n < 0) break
                         total += n
-                        if (total > VoiceModelFiles.MAX_ENTRY_BYTES) throw VoiceModelError("Le fichier du modèle n'est pas celui attendu.")
+                        if (total > VoiceModelFiles.MAX_ENTRY_BYTES) throw VoiceModelError(tr("Le fichier du modèle n'est pas celui attendu."))
                         output.write(buffer, 0, n)
                     }
                 }
@@ -97,11 +98,11 @@ class VoiceModelStore(private val context: Context) {
         }
         if (!VoiceModelFiles.complete(written)) {
             temp.deleteRecursively()
-            throw VoiceModelError("Le modèle français est incomplet. Réessaie.", written.sorted().joinToString())
+            throw VoiceModelError(tr("Le modèle français est incomplet. Réessaie."), written.sorted().joinToString())
         }
         if (!temp.renameTo(modelDir)) {
             temp.deleteRecursively()
-            throw VoiceModelError("Le modèle français n'a pas pu être installé.")
+            throw VoiceModelError(tr("Le modèle français n'a pas pu être installé."))
         }
     }
 }

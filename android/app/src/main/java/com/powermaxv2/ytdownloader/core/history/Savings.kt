@@ -3,6 +3,7 @@ package com.powermaxv2.ytdownloader.core.history
 import android.content.Context
 import com.powermaxv2.ytdownloader.core.Fmt
 import com.powermaxv2.ytdownloader.core.SavedFile
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -38,13 +39,13 @@ object SavingsFacts {
     /** "500 Mo", "5 Go". */
     fun milestoneLabel(level: Int): String {
         val size = MILESTONES[(level - 1).coerceIn(MILESTONES.indices)]
-        return if (size >= GO) "${size / GO} Go" else "${size / MO} Mo"
+        return if (size >= GO) tr("{0} Go", size / GO) else tr("{0} Mo", size / MO)
     }
 
     /** What is left before the next milestone. */
     fun nextLabel(total: Long): String = next(total)
-        ?.let { "Encore ${Fmt.bytes((it - total).toDouble())} avant ${milestoneLabel(level(total) + 1)}" }
-        ?: "Tous les paliers sont passés."
+        ?.let { tr("Encore {0} avant {1}", Fmt.bytes((it - total).toDouble()), milestoneLabel(level(total) + 1)) }
+        ?: tr("Tous les paliers sont passés.")
 
     /** [bytes] won by one operation; a loss counts for nothing, so the totals never go down. */
     fun add(state: SavingsState, bytes: Long, freed: Boolean): SavingsState {

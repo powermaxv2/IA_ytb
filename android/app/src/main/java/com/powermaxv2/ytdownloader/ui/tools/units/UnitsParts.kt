@@ -74,6 +74,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.powermaxv2.ytdownloader.core.Skin
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.units.MeasureUnit
 import com.powermaxv2.ytdownloader.core.units.Quantity
 import com.powermaxv2.ytdownloader.core.units.Units
@@ -269,7 +270,7 @@ internal fun SwapButton(swaps: Int, onSwap: () -> Unit) {
             .then(if (skin == Skin.CLASSIC) Modifier.background(accent.brush) else Modifier.background(accent.start)),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(Icons.Rounded.SwapVert, contentDescription = "Inverser les unités", tint = ink, modifier = Modifier.size(24.dp).rotate(turn))
+        Icon(Icons.Rounded.SwapVert, contentDescription = tr("Inverser les unités"), tint = ink, modifier = Modifier.size(24.dp).rotate(turn))
     }
 }
 
@@ -289,7 +290,7 @@ internal fun ResultBlock(state: UnitsUiState, onCopy: (String) -> Unit) {
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Text(skinText("Résultat"), color = accent.start, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+        Text(skinText(tr("Résultat")), color = accent.start, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
         Row(verticalAlignment = Alignment.Bottom) {
             RollingNumber(
                 if (result == null) "—" else Units.format(result),
@@ -383,7 +384,7 @@ private fun CopyPill(copied: Boolean, onClick: () -> Unit) {
             )
         }
         Spacer(Modifier.width(5.dp))
-        Text(skinText(if (copied) "Copié" else "Copier"), color = if (copied) Palette.Success else Palette.TextPrimary, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
+        Text(skinText(if (copied) tr("Copié") else tr("Copier")), color = if (copied) Palette.Success else Palette.TextPrimary, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 
@@ -419,16 +420,16 @@ private fun Thermometer(state: UnitsUiState) {
     val mercury = lerp(cold, hot, level)
     val track = Palette.Stroke
     val landmark = when {
-        celsius <= -18 -> "Congélateur"
-        celsius <= 0 -> "L'eau gèle"
-        celsius < 15 -> "Frais"
-        celsius < 26 -> "Une pièce"
-        celsius < 35 -> "Été"
-        celsius < 42 -> "Corps / fièvre"
-        celsius < 100 -> "Très chaud"
-        else -> "Four ou ébullition"
+        celsius <= -18 -> tr("Congélateur")
+        celsius <= 0 -> tr("L'eau gèle")
+        celsius < 15 -> tr("Frais")
+        celsius < 26 -> tr("Une pièce")
+        celsius < 35 -> tr("Été")
+        celsius < 42 -> tr("Corps / fièvre")
+        celsius < 100 -> tr("Très chaud")
+        else -> tr("Four ou ébullition")
     }
-    Text(skinText("Thermomètre"), color = Palette.TextSecondary, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
+    Text(skinText(tr("Thermomètre")), color = Palette.TextSecondary, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
     Row(verticalAlignment = Alignment.CenterVertically) {
         Canvas(
             Modifier
@@ -472,7 +473,7 @@ private fun Speedometer(state: UnitsUiState) {
     val needle by animateFloatAsState(target, spring(dampingRatio = 0.35f, stiffness = 90f), label = "needle")
     val track = Palette.Stroke
     val ink = Palette.TextPrimary
-    Text(skinText("Compteur"), color = Palette.TextSecondary, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
+    Text(skinText(tr("Compteur")), color = Palette.TextSecondary, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
         Canvas(
             Modifier
@@ -526,13 +527,13 @@ private fun SizeBars(state: UnitsUiState) {
     val ratio = if (oneFromInTo.isFinite() && oneFromInTo > 0) oneFromInTo else 1.0
     // One "from" is ratio "to": the bigger of the two units takes the whole width.
     val (fromShare, toShare) = if (ratio >= 1) 1.0 to share(ratio) else share(1 / ratio) to 1.0
-    Text(skinText("Qui est le plus grand ?"), color = Palette.TextSecondary, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
+    Text(skinText(tr("Qui est le plus grand ?")), color = Palette.TextSecondary, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
     SizeBar("1 ${state.from.symbol}", fromShare.toFloat(), primary = true)
     SizeBar("1 ${state.to.symbol}", toShare.toFloat(), primary = false)
     val bigger = if (ratio >= 1) state.from to state.to else state.to to state.from
     val times = if (ratio >= 1) ratio else 1 / ratio
     Text(
-        if (abs(times - 1) < 1e-9) skinText("Les deux unités sont égales.")
+        if (abs(times - 1) < 1e-9) skinText(tr("Les deux unités sont égales."))
         else skinText("1 ${bigger.first.symbol} = ${Units.format(times)} ${bigger.second.symbol}"),
         color = Palette.TextTertiary,
         fontSize = 12.sp,

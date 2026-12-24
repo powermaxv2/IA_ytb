@@ -1,6 +1,7 @@
 package com.powermaxv2.ytdownloader.ui.tools.warranty
 
 import androidx.compose.ui.platform.LocalDensity
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.ui.FitText
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
@@ -226,7 +227,7 @@ internal fun WarrantyRow(w: Warranty, today: LocalDate, index: Int, onClick: () 
                 lineHeight = 19.sp,
             )
             Text(
-                listOf(w.store, (if (over) "le " else "jusqu'au ") + WarrantyDates.long(w.end)).filter { it.isNotBlank() }.joinToString(" · "),
+                listOf(w.store, (if (over) tr("le ") else tr("jusqu'au ")) + WarrantyDates.long(w.end)).filter { it.isNotBlank() }.joinToString(" · "),
                 color = Palette.TextTertiary,
                 fontSize = 12.5.sp,
                 maxLines = 1,
@@ -264,7 +265,7 @@ internal fun SearchField(query: String, onQuery: (String) -> Unit, modifier: Mod
         Icon(Icons.Rounded.Search, contentDescription = null, tint = Palette.TextTertiary, modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(10.dp))
         Box(Modifier.weight(1f)) {
-            if (query.isEmpty()) Text("Objet, magasin, note…", color = Palette.TextTertiary, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (query.isEmpty()) Text(tr("Objet, magasin, note…"), color = Palette.TextTertiary, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             BasicTextField(
                 value = query,
                 onValueChange = { onQuery(it.take(60)) },
@@ -273,10 +274,10 @@ internal fun SearchField(query: String, onQuery: (String) -> Unit, modifier: Mod
                 cursorBrush = SolidColor(LocalAccent.current.start),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .semantics { contentDescription = "Rechercher une fiche" },
+                    .semantics { contentDescription = tr("Rechercher une fiche") },
             )
         }
-        if (query.isNotEmpty()) IconTouch(Icons.Rounded.Close, "Effacer la recherche") { onQuery("") } else Spacer(Modifier.width(14.dp))
+        if (query.isNotEmpty()) IconTouch(Icons.Rounded.Close, tr("Effacer la recherche")) { onQuery("") } else Spacer(Modifier.width(14.dp))
     }
 }
 
@@ -302,16 +303,16 @@ internal fun DraftBanner(draft: WarrantyDraft, actions: WarrantyActions, modifie
         Icon(Icons.Rounded.Edit, contentDescription = null, tint = LocalAccent.current.start, modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(skinText("Fiche à terminer"), color = Palette.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            Text(skinText(tr("Fiche à terminer")), color = Palette.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
             Text(
-                draft.name.ifBlank { "Sans nom pour l'instant" },
+                draft.name.ifBlank { tr("Sans nom pour l'instant") },
                 color = Palette.TextSecondary,
                 fontSize = 13.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        IconTouch(Icons.Rounded.Close, "Abandonner cette fiche", onClick = actions.onDrop)
+        IconTouch(Icons.Rounded.Close, tr("Abandonner cette fiche"), onClick = actions.onDrop)
     }
 }
 
@@ -330,7 +331,7 @@ internal fun UndoBar(name: String, onUndo: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            "« $name » supprimé",
+            tr("« {0} » supprimé", name),
             color = tokens.toastText,
             fontSize = 14.sp,
             maxLines = 1,
@@ -338,7 +339,7 @@ internal fun UndoBar(name: String, onUndo: () -> Unit) {
             modifier = Modifier.weight(1f),
         )
         Box(Modifier.height(52.dp).bounceClick(pressedScale = 0.92f, onClick = onUndo).padding(horizontal = 18.dp), contentAlignment = Alignment.Center) {
-            Text(skinText("Annuler"), color = Palette.Accent2, fontSize = 14.5.sp, fontWeight = FontWeight.Bold)
+            Text(skinText(tr("Annuler")), color = Palette.Accent2, fontSize = 14.5.sp, fontWeight = FontWeight.Bold)
         }
     }
 }
@@ -530,14 +531,14 @@ internal fun TicketFace(w: Warranty, today: LocalDate) = TicketPaper {
         TimeRing(w, today, size = 78.dp, ink = ink, delayMs = 400)
     }
     Text(
-        if (over) "Garantie $remaining" else remaining.replaceFirstChar { it.uppercase() },
+        if (over) tr("Garantie {0}", remaining) else remaining.replaceFirstChar { it.uppercase() },
         color = ink, fontSize = 15.sp, fontWeight = FontWeight.Bold, fontFamily = ticketFont(),
     )
     Dashes()
-    TicketLine("Acheté le", WarrantyDates.long(w.purchase))
-    TicketLine("Garantie", WarrantyDates.duration(w.months))
-    TicketLine("Jusqu'au", WarrantyDates.long(w.end))
-    w.priceCents?.let { TicketLine("Prix", Price.format(it)) }
+    TicketLine(tr("Acheté le"), WarrantyDates.long(w.purchase))
+    TicketLine(tr("Garantie"), WarrantyDates.duration(w.months))
+    TicketLine(tr("Jusqu'au"), WarrantyDates.long(w.end))
+    w.priceCents?.let { TicketLine(tr("Prix"), Price.format(it)) }
     if (w.note.isNotBlank()) {
         Dashes()
         Text(w.note, color = ink, fontSize = 13.sp, lineHeight = 18.sp, fontFamily = ticketFont())
@@ -552,13 +553,13 @@ internal fun SampleTicket() = TicketPaper {
     val ink = ticketInk()
     Column(Modifier.fillMaxWidth().clearAndSetSemantics { }, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(
-            "Ton prochain achat", color = ink, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold,
+            tr("Ton prochain achat"), color = ink, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold,
             fontFamily = LocalTokens.current.display, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center,
         )
         Dashes()
-        TicketLine("1 photo du ticket", "gardée ici")
-        TicketLine("1 date de fin", "calculée")
-        TicketLine("2 rappels", "30 j et 7 j avant")
+        TicketLine(tr("1 photo du ticket"), tr("gardée ici"))
+        TicketLine(tr("1 date de fin"), tr("calculée"))
+        TicketLine(tr("2 rappels"), tr("30 j et 7 j avant"))
         Dashes()
         Barcode("gulp")
     }
@@ -583,7 +584,7 @@ internal fun PhotoStrip(
                     Modifier
                         .bounceClick(pressedScale = 0.95f) { onView(name) }
                         .semantics {
-                            contentDescription = "Agrandir la photo ${i + 1}"
+                            contentDescription = tr("Agrandir la photo {0}", i + 1)
                             role = Role.Button
                         }
                         .size(width = 96.dp, height = 128.dp)
@@ -598,7 +599,7 @@ internal fun PhotoStrip(
                         contentAlignment = Alignment.Center,
                     ) {
                         Box(Modifier.size(28.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.65f)), contentAlignment = Alignment.Center) {
-                            Icon(Icons.Rounded.Close, contentDescription = "Retirer la photo ${i + 1}", tint = Color.White, modifier = Modifier.size(17.dp))
+                            Icon(Icons.Rounded.Close, contentDescription = tr("Retirer la photo {0}", i + 1), tint = Color.White, modifier = Modifier.size(17.dp))
                         }
                     }
                 }
@@ -619,11 +620,11 @@ internal fun PhotoViewer(name: String, onClose: () -> Unit) {
         Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.94f))) {
             LocalWarrantyPhoto.current(
                 name,
-                Modifier.fillMaxSize().semantics { contentDescription = "Photo du ticket" }.zoomable(zoom, scope),
+                Modifier.fillMaxSize().semantics { contentDescription = tr("Photo du ticket") }.zoomable(zoom, scope),
                 ContentScale.Fit,
             )
             Box(Modifier.align(Alignment.TopEnd).systemBarsPadding().padding(8.dp)) {
-                IconTouch(Icons.Rounded.Close, "Fermer la photo", tint = Color.White, onClick = onClose)
+                IconTouch(Icons.Rounded.Close, tr("Fermer la photo"), tint = Color.White, onClick = onClose)
             }
         }
     }
@@ -666,63 +667,63 @@ internal fun EditorStep(
     var picking by remember { mutableStateOf(false) }
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         CardColumn(Modifier.staggeredEntrance(0).animateContentSize(spring(dampingRatio = 0.85f, stiffness = 400f))) {
-            BlockLabel("Le ticket")
+            BlockLabel(tr("Le ticket"))
             if (draft.photos.isNotEmpty() || importing > 0) PhotoStrip(draft.photos, onView, onRemove = actions.onRemovePhoto, importing = importing)
             if (draft.photos.size < WarrantyController.MAX_PHOTOS) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    InnerButton("Photo", Icons.Rounded.PhotoCamera, Modifier.weight(1f), onClick = actions.onShoot)
-                    InnerButton("Image, PDF", Icons.Rounded.PhotoLibrary, Modifier.weight(1f), onClick = actions.onPick)
+                    InnerButton(tr("Photo"), Icons.Rounded.PhotoCamera, Modifier.weight(1f), onClick = actions.onShoot)
+                    InnerButton(tr("Image, PDF"), Icons.Rounded.PhotoLibrary, Modifier.weight(1f), onClick = actions.onPick)
                 }
             }
-            if (draft.photos.isEmpty()) Hint("Facultatif. Gulp garde une copie de 2000 px au plus, sans le lieu de prise de vue.")
+            if (draft.photos.isEmpty()) Hint(tr("Facultatif. Gulp garde une copie de 2000 px au plus, sans le lieu de prise de vue."))
         }
         CardColumn(Modifier.staggeredEntrance(1)) {
-            BlockLabel("L'achat")
-            QrField("Objet", draft.name, { v -> actions.onDraft { it.copy(name = v) } }, placeholder = "Lave-linge, casque…", maxLength = 80)
-            QrField("Magasin (facultatif)", draft.store, { v -> actions.onDraft { it.copy(store = v) } }, maxLength = 60)
+            BlockLabel(tr("L'achat"))
+            QrField(tr("Objet"), draft.name, { v -> actions.onDraft { it.copy(name = v) } }, placeholder = tr("Lave-linge, casque…"), maxLength = 80)
+            QrField(tr("Magasin (facultatif)"), draft.store, { v -> actions.onDraft { it.copy(store = v) } }, maxLength = 60)
             DateField(draft.purchase) { picking = true }
             QrField(
-                "Prix en euros (facultatif)", draft.price, { v -> actions.onDraft { it.copy(price = v) } },
+                tr("Prix en euros (facultatif)"), draft.price, { v -> actions.onDraft { it.copy(price = v) } },
                 keyboard = KeyboardType.Decimal, placeholder = "49,90", maxLength = 14,
             )
             QrField(
-                "Note (facultatif)", draft.note, { v -> actions.onDraft { it.copy(note = v) } },
-                singleLine = false, placeholder = "Numéro de série, contact…", maxLength = 500,
+                tr("Note (facultatif)"), draft.note, { v -> actions.onDraft { it.copy(note = v) } },
+                singleLine = false, placeholder = tr("Numéro de série, contact…"), maxLength = 500,
             )
         }
         CardColumn(Modifier.staggeredEntrance(2).animateContentSize(spring(dampingRatio = 0.85f, stiffness = 400f))) {
-            BlockLabel("Durée de garantie")
+            BlockLabel(tr("Durée de garantie"))
             OptionChips(
                 WarrantyDates.PRESETS + OTHER,
                 draft.preset ?: OTHER,
-                { if (it == OTHER) "Autre" else WarrantyDates.duration(it) },
+                { if (it == OTHER) tr("Autre") else WarrantyDates.duration(it) },
                 { m -> actions.onDraft { it.copy(preset = m.takeIf { v -> v != OTHER }) } },
             )
             AnimatedVisibility(draft.preset == null, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
                 QrField(
-                    "Durée en mois", draft.otherMonths, { v -> actions.onDraft { it.copy(otherMonths = v.filter(Char::isDigit)) } },
+                    tr("Durée en mois"), draft.otherMonths, { v -> actions.onDraft { it.copy(otherMonths = v.filter(Char::isDigit)) } },
                     keyboard = KeyboardType.Number, placeholder = "18", maxLength = 3,
                 )
             }
             val months = draft.months
             Text(
-                if (months == null) "Fin de garantie : à compléter" else "Fin de garantie : ${WarrantyDates.long(WarrantyDates.end(draft.purchase, months))}",
+                if (months == null) tr("Fin de garantie : à compléter") else tr("Fin de garantie : {0}", WarrantyDates.long(WarrantyDates.end(draft.purchase, months))),
                 color = if (months == null) Palette.TextTertiary else LocalAccent.current.start,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.Bold,
             )
-            Hint("2 ans est un simple repère : mets la durée écrite sur ton ticket ou ton contrat.")
+            Hint(tr("2 ans est un simple repère : mets la durée écrite sur ton ticket ou ton contrat."))
         }
         CardColumn(Modifier.staggeredEntrance(3)) {
-            BlockLabel("Me prévenir")
+            BlockLabel(tr("Me prévenir"))
             OptionChips(ReminderChoice.entries.toList(), draft.reminders, { it.label }, { r -> actions.onDraft { it.copy(reminders = r) } })
-            if (draft.reminders != ReminderChoice.NONE) Hint("Une notification vers 10 h. Android peut la décaler un peu pour économiser la batterie.")
+            if (draft.reminders != ReminderChoice.NONE) Hint(tr("Une notification vers 10 h. Android peut la décaler un peu pour économiser la batterie."))
         }
         val problem = draft.problem
         val ready = problem == null && importing == 0
         MainButton(
-            "Enregistrer",
-            subtitle = if (importing > 0) "Lecture de la photo…" else null,
+            tr("Enregistrer"),
+            subtitle = if (importing > 0) tr("Lecture de la photo…") else null,
             icon = Icons.Rounded.Check,
             enabled = ready,
             modifier = Modifier.staggeredEntrance(4),
@@ -730,7 +731,7 @@ internal fun EditorStep(
         )
         if (problem != null) Hint(problem, modifier = Modifier.padding(horizontal = 8.dp))
         SideButton(
-            if (draft.id == null) "Abandonner cette fiche" else "Abandonner les changements",
+            if (draft.id == null) tr("Abandonner cette fiche") else tr("Abandonner les changements"),
             Icons.Rounded.Close,
             Modifier.fillMaxWidth(),
             onClick = actions.onDrop,
@@ -761,7 +762,7 @@ private fun DateField(date: LocalDate, onClick: () -> Unit) {
     ) {
         Column(Modifier.weight(1f)) {
             Text(
-                if (skin == Skin.TERMINAL) "> DATE D'ACHAT" else "Date d'achat",
+                if (skin == Skin.TERMINAL) tr("> DATE D'ACHAT") else tr("Date d'achat"),
                 color = Palette.TextTertiary,
                 fontSize = 11.5.sp,
                 letterSpacing = if (skin == Skin.TERMINAL) 1.sp else 0.sp,
@@ -769,7 +770,7 @@ private fun DateField(date: LocalDate, onClick: () -> Unit) {
             Spacer(Modifier.height(2.dp))
             Text(WarrantyDates.long(date), color = Palette.TextPrimary, fontSize = 16.sp)
         }
-        Icon(Icons.Rounded.CalendarMonth, contentDescription = "Changer la date", tint = LocalAccent.current.start, modifier = Modifier.size(22.dp))
+        Icon(Icons.Rounded.CalendarMonth, contentDescription = tr("Changer la date"), tint = LocalAccent.current.start, modifier = Modifier.size(22.dp))
     }
 }
 
@@ -799,14 +800,14 @@ private fun PurchaseDatePicker(date: LocalDate, today: LocalDate, onClose: () ->
         onDismissRequest = onClose,
         colors = colors,
         confirmButton = {
-            TextButton(onClick = { state.selectedDateMillis?.let { onPicked(WarrantyDates.fromPicker(it)) } ?: onClose() }) { Text("Choisir") }
+            TextButton(onClick = { state.selectedDateMillis?.let { onPicked(WarrantyDates.fromPicker(it)) } ?: onClose() }) { Text(tr("Choisir")) }
         },
-        dismissButton = { TextButton(onClick = onClose) { Text("Annuler", color = Palette.TextSecondary) } },
+        dismissButton = { TextButton(onClick = onClose) { Text(tr("Annuler"), color = Palette.TextSecondary) } },
     ) {
         DatePicker(
             state,
             colors = colors,
-            title = { Text("Date d'achat", modifier = Modifier.padding(start = 24.dp, end = 12.dp, top = 16.dp)) },
+            title = { Text(tr("Date d'achat"), modifier = Modifier.padding(start = 24.dp, end = 12.dp, top = 16.dp)) },
         )
     }
 }
@@ -820,13 +821,13 @@ internal fun ExportCard(export: WarrantyExportState, title: String, actions: War
             WarrantyExportState.None -> Unit
             WarrantyExportState.Working -> {
                 Box(Modifier.fillMaxWidth().toolCard().shimmer().padding(20.dp), contentAlignment = Alignment.Center) {
-                    Text("Préparation du fichier…", color = Palette.TextSecondary, fontSize = 14.sp)
+                    Text(tr("Préparation du fichier…"), color = Palette.TextSecondary, fontSize = 14.sp)
                 }
-                SideButton("Annuler", null, Modifier.fillMaxWidth(), onClick = actions.onCloseExport)
+                SideButton(tr("Annuler"), null, Modifier.fillMaxWidth(), onClick = actions.onCloseExport)
             }
             is WarrantyExportState.Failed -> {
-                ToolErrorCard(export.message, title = "L'export n'a pas abouti")
-                SideButton("Fermer", Icons.Rounded.Close, Modifier.fillMaxWidth(), onClick = actions.onCloseExport)
+                ToolErrorCard(export.message, title = tr("L'export n'a pas abouti"))
+                SideButton(tr("Fermer"), Icons.Rounded.Close, Modifier.fillMaxWidth(), onClick = actions.onCloseExport)
             }
             is WarrantyExportState.Done -> {
                 Column(Modifier.fillMaxWidth().toolCard().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -836,10 +837,10 @@ internal fun ExportCard(export: WarrantyExportState, title: String, actions: War
                 }
                 SendTo(listOf(export.saved))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    SideButton("Ouvrir", Icons.Rounded.OpenInNew, Modifier.weight(1f)) { actions.onOpenFile(export.saved) }
-                    SideButton("Partager", Icons.Rounded.Share, Modifier.weight(1f)) { actions.onShareFile(export.saved) }
+                    SideButton(tr("Ouvrir"), Icons.Rounded.OpenInNew, Modifier.weight(1f)) { actions.onOpenFile(export.saved) }
+                    SideButton(tr("Partager"), Icons.Rounded.Share, Modifier.weight(1f)) { actions.onShareFile(export.saved) }
                 }
-                SideButton("Fermer", Icons.Rounded.Close, Modifier.fillMaxWidth(), onClick = actions.onCloseExport)
+                SideButton(tr("Fermer"), Icons.Rounded.Close, Modifier.fillMaxWidth(), onClick = actions.onCloseExport)
             }
         }
     }

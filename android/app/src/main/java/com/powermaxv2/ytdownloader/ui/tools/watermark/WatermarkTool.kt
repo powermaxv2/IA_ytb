@@ -50,6 +50,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.powermaxv2.ytdownloader.core.Fmt
 import com.powermaxv2.ytdownloader.core.SavedFile
 import com.powermaxv2.ytdownloader.core.Skin
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.watermark.Watermark
 import com.powermaxv2.ytdownloader.core.watermark.WatermarkController
 import com.powermaxv2.ytdownloader.core.watermark.WatermarkMode
@@ -80,9 +81,9 @@ import com.powermaxv2.ytdownloader.ui.tools.qr.QrField
 import com.powermaxv2.ytdownloader.ui.tools.shareSavedFiles
 import kotlin.math.roundToInt
 
-const val WATERMARK_TITLE = "Filigrane"
+val WATERMARK_TITLE = tr("Filigrane")
 const val WATERMARK_COMMAND = "watermark"
-const val WATERMARK_SUBTITLE = "Écris « Copie pour location » en travers d'une image ou d'un PDF, pour qu'il ne serve qu'à ça."
+val WATERMARK_SUBTITLE = tr("Écris « Copie pour location » en travers d'une image ou d'un PDF, pour qu'il ne serve qu'à ça.")
 
 /** What the screen can ask for; every callback defaults to nothing (screenshot tests). */
 data class WatermarkActions(
@@ -109,14 +110,14 @@ fun WatermarkTool(vm: MainViewModel) {
     // "Envoyer vers" from another tool.
     LaunchedEffect(vm.pendingFile) {
         val uri = vm.consumePendingFile(ToolRegistry.WATERMARK) ?: return@LaunchedEffect
-        if (!controller.pick(uri)) vm.toast("Un filigrane est en cours : attendez-le ou annulez-le.", success = false)
+        if (!controller.pick(uri)) vm.toast(tr("Un filigrane est en cours : attendez-le ou annulez-le."), success = false)
     }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null && !controller.pick(uri)) vm.toast("Un filigrane est en cours.", success = false)
+        if (uri != null && !controller.pick(uri)) vm.toast(tr("Un filigrane est en cours."), success = false)
     }
     // Android 9 and older: saving to Pictures / Download needs the storage permission.
     val storage = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) controller.start() else vm.toast("Gulp a besoin de l'accès au stockage pour enregistrer le fichier.", success = false)
+        if (granted) controller.start() else vm.toast(tr("Gulp a besoin de l'accès au stockage pour enregistrer le fichier."), success = false)
     }
 
     val actions = WatermarkActions(
@@ -124,7 +125,7 @@ fun WatermarkTool(vm: MainViewModel) {
             try {
                 picker.launch(MIME_TYPES)
             } catch (e: ActivityNotFoundException) {
-                vm.toast("Aucun sélecteur de fichiers sur ce téléphone.", success = false)
+                vm.toast(tr("Aucun sélecteur de fichiers sur ce téléphone."), success = false)
             }
         },
         onStyle = controller::setStyle,
@@ -170,17 +171,17 @@ fun ColumnScope.WatermarkContent(state: WatermarkUiState, actions: WatermarkActi
                 WatermarkPhase.Reading -> ReadingStep()
                 is WatermarkPhase.Unsupported -> {
                     ToolErrorCard(phase.message)
-                    SideButton("Choisir un autre fichier", Icons.Rounded.UploadFile, Modifier.fillMaxWidth(), onClick = actions.onChoose)
+                    SideButton(tr("Choisir un autre fichier"), Icons.Rounded.UploadFile, Modifier.fillMaxWidth(), onClick = actions.onChoose)
                 }
                 WatermarkPhase.Ready -> ReadyStep(current, image, actions)
                 is WatermarkPhase.Working -> WorkingStep(current, image, phase, actions)
                 is WatermarkPhase.Done -> DoneStep(current, image, phase, actions)
                 is WatermarkPhase.Failed -> {
-                    ToolErrorCard(phase.message, phase.debug, title = "Le filigrane n'a pas été ajouté")
-                    MainButton("Réessayer", icon = Icons.Rounded.Refresh, onClick = actions.onStart)
+                    ToolErrorCard(phase.message, phase.debug, title = tr("Le filigrane n'a pas été ajouté"))
+                    MainButton(tr("Réessayer"), icon = Icons.Rounded.Refresh, onClick = actions.onStart)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        SideButton("Réglages", Icons.Rounded.Edit, Modifier.weight(1f), onClick = actions.onEdit)
-                        SideButton("Autre fichier", Icons.Rounded.UploadFile, Modifier.weight(1f), onClick = actions.onReset)
+                        SideButton(tr("Réglages"), Icons.Rounded.Edit, Modifier.weight(1f), onClick = actions.onEdit)
+                        SideButton(tr("Autre fichier"), Icons.Rounded.UploadFile, Modifier.weight(1f), onClick = actions.onReset)
                     }
                 }
             }
@@ -193,8 +194,8 @@ fun ColumnScope.WatermarkContent(state: WatermarkUiState, actions: WatermarkActi
 @Composable
 private fun IdleStep(state: WatermarkUiState, actions: WatermarkActions) {
     FileDropZone(
-        title = "Choisir une image ou un PDF",
-        hint = "Pièce d'identité, fiche de paie, avis d'impôt… JPG, PNG, WebP, HEIC ou PDF",
+        title = tr("Choisir une image ou un PDF"),
+        hint = tr("Pièce d'identité, fiche de paie, avis d'impôt… JPG, PNG, WebP, HEIC ou PDF"),
         icon = Icons.Rounded.BrandingWatermark,
         onClick = actions.onChoose,
     )
@@ -205,19 +206,19 @@ private fun IdleStep(state: WatermarkUiState, actions: WatermarkActions) {
             .toolCard()
             .padding(16.dp),
     ) {
-        BlockLabel("Pourquoi un filigrane")
+        BlockLabel(tr("Pourquoi un filigrane"))
         Spacer(Modifier.height(12.dp))
         WatermarkPreview(null, 1.42f, state.style, state.label, loop = true)
         Spacer(Modifier.height(12.dp))
         Text(
-            terminalAware("Une copie barrée « Copie pour location » ne peut pas être réutilisée pour un crédit ou un autre dossier."),
+            terminalAware(tr("Une copie barrée « Copie pour location » ne peut pas être réutilisée pour un crédit ou un autre dossier.")),
             color = Palette.TextSecondary,
             fontSize = 13.5.sp,
             lineHeight = 19.sp,
         )
     }
     Hint(
-        "Tout se passe sur le téléphone, hors ligne. Le fichier d'origine n'est jamais modifié : Gulp enregistre une copie avec le filigrane.",
+        tr("Tout se passe sur le téléphone, hors ligne. Le fichier d'origine n'est jamais modifié : Gulp enregistre une copie avec le filigrane."),
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 8.dp),
@@ -234,7 +235,7 @@ private fun ReadingStep() {
             .padding(16.dp),
     ) {
         Spacer(Modifier.height(180.dp))
-        Text("Ouverture du fichier…", color = Palette.TextSecondary, fontSize = 13.sp)
+        Text(tr("Ouverture du fichier…"), color = Palette.TextSecondary, fontSize = 13.sp)
     }
 }
 
@@ -251,10 +252,10 @@ private fun ReadyStep(state: WatermarkUiState, image: ImageBitmap?, actions: Wat
             .toolCard()
             .padding(16.dp),
     ) {
-        BlockLabel("Texte")
+        BlockLabel(tr("Texte"))
         Spacer(Modifier.height(10.dp))
         QrField(
-            label = "Écrit en travers",
+            label = tr("Écrit en travers"),
             value = style.text,
             onChange = { actions.onStyle(style.copy(text = it)) },
             placeholder = Watermark.DEFAULT_TEXT,
@@ -268,7 +269,7 @@ private fun ReadyStep(state: WatermarkUiState, image: ImageBitmap?, actions: Wat
             onSelect = { actions.onStyle(style.copy(text = it)) },
         )
         Spacer(Modifier.height(6.dp))
-        SwitchRow("Ajouter la date", "« – ${state.date} » à la fin du texte", style.withDate) { actions.onStyle(style.copy(withDate = it)) }
+        SwitchRow(tr("Ajouter la date"), tr("« – {0} » à la fin du texte", state.date), style.withDate) { actions.onStyle(style.copy(withDate = it)) }
     }
     // Look.
     Column(
@@ -278,30 +279,30 @@ private fun ReadyStep(state: WatermarkUiState, image: ImageBitmap?, actions: Wat
             .toolCard()
             .padding(16.dp),
     ) {
-        BlockLabel("Disposition")
+        BlockLabel(tr("Disposition"))
         Spacer(Modifier.height(10.dp))
         OptionChips(WatermarkMode.entries, style.mode, label = { it.label }, onSelect = { actions.onStyle(style.copy(mode = it)) })
         Spacer(Modifier.height(16.dp))
-        BlockLabel("Couleur")
+        BlockLabel(tr("Couleur"))
         Spacer(Modifier.height(6.dp))
         InkSwatches(style.ink, onSelect = { actions.onStyle(style.copy(ink = it)) })
         Spacer(Modifier.height(12.dp))
         SettingSlider(
-            "Opacité",
+            tr("Opacité"),
             "${(style.opacity * 100).roundToInt()} %",
             style.opacity,
             Watermark.MIN_OPACITY..Watermark.MAX_OPACITY,
             onChange = { actions.onStyle(style.copy(opacity = it)) },
         )
         SettingSlider(
-            "Taille",
+            tr("Taille"),
             sizeName(style.size),
             style.size,
             Watermark.MIN_SIZE..Watermark.MAX_SIZE,
             onChange = { actions.onStyle(style.copy(size = it)) },
         )
         SettingSlider(
-            "Angle",
+            tr("Angle"),
             "${-style.angle.roundToInt()}°",
             -style.angle,
             -90f..90f,
@@ -311,13 +312,13 @@ private fun ReadyStep(state: WatermarkUiState, image: ImageBitmap?, actions: Wat
     }
     val where = savedWhere(source?.pdf == true)
     MainButton(
-        "Ajouter le filigrane",
-        subtitle = "Copie enregistrée dans $where",
+        tr("Ajouter le filigrane"),
+        subtitle = tr("Copie enregistrée dans {0}", where),
         icon = Icons.Rounded.BrandingWatermark,
         modifier = Modifier.staggeredEntrance(3, baseDelay = 120),
         onClick = actions.onStart,
     )
-    SideButton("Choisir un autre fichier", Icons.Rounded.UploadFile, Modifier.fillMaxWidth().staggeredEntrance(4, baseDelay = 120), onClick = actions.onReset)
+    SideButton(tr("Choisir un autre fichier"), Icons.Rounded.UploadFile, Modifier.fillMaxWidth().staggeredEntrance(4, baseDelay = 120), onClick = actions.onReset)
 }
 
 /** The preview with the file's name and what it is under it. */
@@ -337,8 +338,8 @@ private fun PreviewCard(state: WatermarkUiState, image: ImageBitmap?, index: Int
             Spacer(Modifier.height(10.dp))
             Text(it.file.name, color = Palette.TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             val size = it.file.size?.let { bytes -> " · " + Fmt.bytes(bytes.toDouble()) }.orEmpty()
-            val what = if (it.pdf) "PDF · ${pagesText(it.pages)}" else "Image"
-            Text(terminalAware(what + size + if (it.pdf && it.pages > 1) " · aperçu de la page 1" else ""), color = Palette.TextTertiary, fontSize = 12.5.sp)
+            val what = if (it.pdf) "PDF · ${pagesText(it.pages)}" else tr("Image")
+            Text(terminalAware(what + size + if (it.pdf && it.pages > 1) tr(" · aperçu de la page 1") else ""), color = Palette.TextTertiary, fontSize = 12.5.sp)
         }
     }
 }
@@ -357,14 +358,14 @@ private fun WorkingStep(state: WatermarkUiState, image: ImageBitmap?, phase: Wat
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         val step = when {
-            state.source?.pdf == true && phase.total > 1 -> "Page ${(phase.done + 1).coerceAtMost(phase.total)}/${phase.total}…"
-            else -> "Filigrane en cours…"
+            state.source?.pdf == true && phase.total > 1 -> tr("Page {0}/{1}…", (phase.done + 1).coerceAtMost(phase.total), phase.total)
+            else -> tr("Filigrane en cours…")
         }
         Text(if (terminal) "> $step" else step, color = Palette.TextPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
         Spacer(Modifier.height(16.dp))
         if (terminal) TerminalProgress(progress) else StampProgress(progress)
     }
-    SideButton("Annuler", null, Modifier.fillMaxWidth(), onClick = actions.onCancel)
+    SideButton(tr("Annuler"), null, Modifier.fillMaxWidth(), onClick = actions.onCancel)
 }
 
 @Composable
@@ -376,21 +377,21 @@ private fun DoneStep(state: WatermarkUiState, image: ImageBitmap?, phase: Waterm
             .toolCard()
             .padding(horizontal = 16.dp, vertical = 20.dp),
     ) {
-        DoneHeader("Filigrane ajouté", "${saved.name}\nenregistré dans ${savedWhere(state.source?.pdf == true)}")
+        DoneHeader(tr("Filigrane ajouté"), tr("{0}\nenregistré dans {1}", saved.name, savedWhere(state.source?.pdf == true)))
         Spacer(Modifier.height(14.dp))
         WatermarkPreview(image, state.source?.let { it.width.toFloat() / it.height.coerceAtLeast(1) } ?: 1.42f, state.style, state.label)
     }
     SendTo(listOf(saved))
     MainButton(
-        if (state.source?.pdf == true) "Partager le PDF" else "Partager l'image",
+        if (state.source?.pdf == true) tr("Partager le PDF") else tr("Partager l'image"),
         icon = Icons.Rounded.Share,
         modifier = Modifier.staggeredEntrance(1, baseDelay = 200),
     ) { actions.onShare(saved) }
     Row(Modifier.fillMaxWidth().staggeredEntrance(2, baseDelay = 200), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        SideButton("Ouvrir", Icons.Rounded.OpenInNew, Modifier.weight(1f)) { actions.onOpen(saved) }
-        SideButton("Modifier", Icons.Rounded.Edit, Modifier.weight(1f), onClick = actions.onEdit)
+        SideButton(tr("Ouvrir"), Icons.Rounded.OpenInNew, Modifier.weight(1f)) { actions.onOpen(saved) }
+        SideButton(tr("Modifier"), Icons.Rounded.Edit, Modifier.weight(1f), onClick = actions.onEdit)
     }
-    SideButton("Autre fichier", Icons.Rounded.UploadFile, Modifier.fillMaxWidth().staggeredEntrance(3, baseDelay = 200), onClick = actions.onReset)
+    SideButton(tr("Autre fichier"), Icons.Rounded.UploadFile, Modifier.fillMaxWidth().staggeredEntrance(3, baseDelay = 200), onClick = actions.onReset)
 }
 
 // MARK: - Words
@@ -398,15 +399,15 @@ private fun DoneStep(state: WatermarkUiState, image: ImageBitmap?, phase: Waterm
 @Composable
 private fun terminalAware(text: String): String = if (LocalSkin.current == Skin.TERMINAL) "# $text" else text
 
-internal fun savedWhere(pdf: Boolean): String = if (pdf) "Téléchargements › Gulp" else "Galerie › Gulp"
+internal fun savedWhere(pdf: Boolean): String = if (pdf) tr("Téléchargements › Gulp") else tr("Galerie › Gulp")
 
-internal fun pagesText(pages: Int): String = if (pages > 1) "$pages pages" else "1 page"
+internal fun pagesText(pages: Int): String = if (pages > 1) tr("{0} pages", pages) else tr("1 page")
 
 internal fun sizeName(size: Float): String = when {
-    size < 0.045f -> "Petit"
-    size < 0.075f -> "Moyen"
-    size < 0.11f -> "Grand"
-    else -> "Très grand"
+    size < 0.045f -> tr("Petit")
+    size < 0.075f -> tr("Moyen")
+    size < 0.11f -> tr("Grand")
+    else -> tr("Très grand")
 }
 
 /** The slider's angle (counter-clockwise, degrees), pulled onto 0, ±30, ±45, ±60 or ±90 within 3°. */

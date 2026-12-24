@@ -14,6 +14,7 @@ import android.provider.Settings
 import androidx.core.content.FileProvider
 import com.powermaxv2.ytdownloader.App
 import com.powermaxv2.ytdownloader.core.MediaExporter
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.warranty.WarrantyDates
 import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
 import java.io.ByteArrayOutputStream
@@ -126,7 +127,7 @@ class VaultController private constructor(private val app: Context) {
     }
 
     private fun create(code: String) {
-        setPhase(VaultPhase.Busy("Création du coffre…"))
+        setPhase(VaultPhase.Busy(tr("Création du coffre…")))
         work = scope.launch {
             val made = runCatching { withContext(Dispatchers.Default) { store.create(code) } }
             made.onSuccess { opened(it) }.onFailure { setPhase(VaultPhase.Setup(CodeStep.CODE)) }
@@ -135,7 +136,7 @@ class VaultController private constructor(private val app: Context) {
 
     private fun changeCode(code: String) {
         val current = key ?: return
-        setPhase(VaultPhase.Busy("Nouveau code…"))
+        setPhase(VaultPhase.Busy(tr("Nouveau code…")))
         work = scope.launch {
             runCatching { withContext(Dispatchers.Default) { store.changeCode(current, code) } }
             setPhase(VaultPhase.Open)
@@ -144,7 +145,7 @@ class VaultController private constructor(private val app: Context) {
     }
 
     private fun unlock(code: String) {
-        setPhase(VaultPhase.Busy("Ouverture du coffre…"))
+        setPhase(VaultPhase.Busy(tr("Ouverture du coffre…")))
         work = scope.launch {
             val result = runCatching { withContext(Dispatchers.Default) { store.unlock(code) } }
             result.onSuccess {
@@ -154,7 +155,7 @@ class VaultController private constructor(private val app: Context) {
                 val failures = prefs.getInt(KEY_FAILURES, 0) + 1
                 val wait = VaultThrottle.waitMillis(failures)
                 prefs.edit().putInt(KEY_FAILURES, failures).putLong(KEY_UNTIL, if (wait > 0) System.currentTimeMillis() + wait else 0L).apply()
-                val message = if (error is WrongCodeException) "Code incorrect" else "Le coffre ne s'ouvre pas : ${error.message}"
+                val message = if (error is WrongCodeException) tr("Code incorrect") else tr("Le coffre ne s'ouvre pas : {0}", error.message)
                 setPhase(locked(error = message, shake = failures))
                 tick()
             }
@@ -171,14 +172,14 @@ class VaultController private constructor(private val app: Context) {
             _state.update { it.copy(fingerprintOn = VaultBiometric.enabled(dir)) }
         }) { raw ->
             expectingReturn = false
-            setPhase(VaultPhase.Busy("Ouverture du coffre…"))
+            setPhase(VaultPhase.Busy(tr("Ouverture du coffre…")))
             work = scope.launch {
                 val result = runCatching { withContext(Dispatchers.Default) { store.unlockRaw(raw) } }
                 raw.fill(0)
                 result.onSuccess { opened(it) }.onFailure {
                     VaultBiometric.disable(dir)
                     _state.update { s -> s.copy(fingerprintOn = false) }
-                    setPhase(locked(error = "L'empreinte ne correspond plus à ce coffre, tape ton code."))
+                    setPhase(locked(error = tr("L'empreinte ne correspond plus à ce coffre, tape ton code.")))
                 }
             }
         }
@@ -195,7 +196,7 @@ class VaultController private constructor(private val app: Context) {
         VaultBiometric.enable(context, dir, current.export()) { ok, message ->
             expectingReturn = false
             _state.update { it.copy(fingerprintOn = ok) }
-            if (ok) toast("Empreinte activée") else if (message != null) toast(message)
+            if (ok) toast(tr("Empreinte activée")) else if (message != null) toast(message)
         }
     }
 
@@ -373,9 +374,9 @@ class VaultController private constructor(private val app: Context) {
             }
             _state.update { it.copy(exporting = null, selected = emptySet()) }
             if (saved == items.size) {
-                toast(if (saved == 1) "Sorti du coffre, dans tes dossiers Gulp" else "$saved fichiers sortis du coffre", true)
+                toast(if (saved == 1) tr("Sorti du coffre, dans tes dossiers Gulp") else tr("{0} fichiers sortis du coffre", saved), true)
             } else {
-                toast("${items.size - saved} fichier(s) n'ont pas pu sortir", false)
+                toast(tr("{0} fichier(s) n'ont pas pu sortir", items.size - saved), false)
             }
         }
     }
@@ -393,7 +394,7 @@ class VaultController private constructor(private val app: Context) {
                     when (item.kind) {
                         VaultKind.PHOTO -> {
                             val bytes = (if (inCapsule(item)) capsuleStore.readAll(current, item, MAX_PICTURE) else store.readAll(current, item, MAX_PICTURE))
-                            _picture.value = decodeSampled(bytes, 2560) ?: error("photo illisible")
+                            _picture.value = decodeSampled(bytes, 2560) ?: error(tr("photo illisible"))
                         }
                         VaultKind.TEXT -> {
                             val bytes = plain(current, item).use { it.readNBytesCompat(MAX_TEXT) }
@@ -404,7 +405,7 @@ class VaultController private constructor(private val app: Context) {
                 }
             }
             result.onFailure { e ->
-                _state.update { it.copy(viewError = if (e is VaultCorruptException && item.size > MAX_PICTURE) "Trop grande pour l'aperçu : ouvre-la avec une app." else "Ce fichier ne s'affiche pas ici.") }
+                _state.update { it.copy(viewError = if (e is VaultCorruptException && item.size > MAX_PICTURE) tr("Trop grande pour l'aperçu : ouvre-la avec une app.") else tr("Ce fichier ne s'affiche pas ici.")) }
             }
         }
     }
@@ -421,13 +422,13 @@ class VaultController private constructor(private val app: Context) {
                     val dir = File(openDir, item.id).apply { mkdirs() }
                     File(dir, item.name).also { out -> plain(current, item).use { input -> out.outputStream().use { input.copyTo(it) } } }
                 }.getOrNull()
-            } ?: return@launch toast("Ce fichier ne s'ouvre pas", false)
+            } ?: return@launch toast(tr("Ce fichier ne s'ouvre pas"), false)
             val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
             val intent = Intent(Intent.ACTION_VIEW).setDataAndType(uri, item.mime).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             expectingReturn = true
-            runCatching { context.startActivity(Intent.createChooser(intent, "Ouvrir avec")) }.onFailure {
+            runCatching { context.startActivity(Intent.createChooser(intent, tr("Ouvrir avec"))) }.onFailure {
                 expectingReturn = false
-                toast("Aucune app ne peut ouvrir ce fichier", false)
+                toast(tr("Aucune app ne peut ouvrir ce fichier"), false)
             }
         }
     }
@@ -535,13 +536,13 @@ class VaultController private constructor(private val app: Context) {
                     )
                 }
                 showCapsules()
-                toast("Capsule fermée jusqu'au ${WarrantyDates.long(date)}", true)
+                toast(tr("Capsule fermée jusqu'au {0}", WarrantyDates.long(date)), true)
             } catch (e: Exception) {
                 // The vault may lock just after the capsule closed: its files are then its own.
                 if (!closed) withContext(NonCancellable + Dispatchers.IO) { capsuleStore.dropFiles(sealed) }
                 if (e is CancellationException) throw e
                 _state.update { s ->
-                    s.copy(importing = null, draft = s.draft?.copy(message = "La capsule ne s'est pas fermée : un fichier est illisible, ou il n'y a plus de place."))
+                    s.copy(importing = null, draft = s.draft?.copy(message = tr("La capsule ne s'est pas fermée : un fichier est illisible, ou il n'y a plus de place.")))
                 }
             }
         }

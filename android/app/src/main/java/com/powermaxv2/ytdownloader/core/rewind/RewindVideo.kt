@@ -3,6 +3,7 @@ package com.powermaxv2.ytdownloader.core.rewind
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import com.powermaxv2.ytdownloader.core.convert.ConversionError
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.ensureActive
@@ -68,7 +69,7 @@ object RewindVideo {
 
     private fun write(bitmap: Bitmap, file: File, format: Bitmap.CompressFormat, quality: Int) {
         val written = FileOutputStream(file).use { bitmap.compress(format, quality, it) }
-        if (!written) throw ConversionError("Impossible d'écrire les images : vérifie l'espace libre.")
+        if (!written) throw ConversionError(tr("Impossible d'écrire les images : vérifie l'espace libre."))
     }
 
     private const val MAX_WORKERS = 3

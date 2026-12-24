@@ -67,6 +67,7 @@ import com.powermaxv2.ytdownloader.core.blur.BlurStrength
 import com.powermaxv2.ytdownloader.core.blur.BlurUiState
 import com.powermaxv2.ytdownloader.core.blur.FaceSearch
 import com.powermaxv2.ytdownloader.core.blur.ZoneShape
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.ui.MainViewModel
 import com.powermaxv2.ytdownloader.ui.Palette
 import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
@@ -87,9 +88,9 @@ import com.powermaxv2.ytdownloader.ui.tools.convert.toolCard
 import com.powermaxv2.ytdownloader.ui.tools.openSavedFile
 import com.powermaxv2.ytdownloader.ui.tools.shareSavedFiles
 
-const val BLUR_TITLE = "Flouter"
+val BLUR_TITLE = tr("Flouter")
 const val BLUR_COMMAND = "blur"
-const val BLUR_SUBTITLE = "Cache un visage, une plaque ou une adresse avant d'envoyer la photo."
+val BLUR_SUBTITLE = tr("Cache un visage, une plaque ou une adresse avant d'envoyer la photo.")
 
 /** What the screen can ask for; every callback defaults to nothing (screenshot tests). */
 data class BlurActions(
@@ -125,14 +126,14 @@ fun BlurTool(vm: MainViewModel) {
     // "Envoyer vers" from another tool.
     LaunchedEffect(vm.pendingFile) {
         val uri = vm.consumePendingFile(ToolRegistry.PHOTO_BLUR) ?: return@LaunchedEffect
-        if (!controller.pick(uri)) vm.toast("Un enregistrement est en cours : attendez-le.", success = false)
+        if (!controller.pick(uri)) vm.toast(tr("Un enregistrement est en cours : attendez-le."), success = false)
     }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null && !controller.pick(uri)) vm.toast("Un enregistrement est en cours.", success = false)
+        if (uri != null && !controller.pick(uri)) vm.toast(tr("Un enregistrement est en cours."), success = false)
     }
     // Android 9 and older: saving to Pictures needs the storage permission.
     val storage = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) controller.save() else vm.toast("Gulp a besoin de l'accès au stockage pour enregistrer la photo.", success = false)
+        if (granted) controller.save() else vm.toast(tr("Gulp a besoin de l'accès au stockage pour enregistrer la photo."), success = false)
     }
 
     val actions = BlurActions(
@@ -140,7 +141,7 @@ fun BlurTool(vm: MainViewModel) {
             try {
                 picker.launch(MIME_TYPES)
             } catch (e: ActivityNotFoundException) {
-                vm.toast("Aucun sélecteur de fichiers sur ce téléphone.", success = false)
+                vm.toast(tr("Aucun sélecteur de fichiers sur ce téléphone."), success = false)
             }
         },
         onDraw = controller::draw,
@@ -194,16 +195,16 @@ fun ColumnScope.BlurContent(state: BlurUiState, actions: BlurActions) {
                 BlurPhase.Reading -> ReadingStep()
                 is BlurPhase.Unsupported -> {
                     ToolErrorCard(phase.message)
-                    SideButton("Choisir une autre photo", Icons.Rounded.Image, Modifier.fillMaxWidth(), onClick = actions.onChoose)
+                    SideButton(tr("Choisir une autre photo"), Icons.Rounded.Image, Modifier.fillMaxWidth(), onClick = actions.onChoose)
                 }
                 BlurPhase.Ready, BlurPhase.Saving -> ReadyStep(current, actions)
                 is BlurPhase.Done -> DoneStep(current, phase, actions)
                 is BlurPhase.Failed -> {
-                    ToolErrorCard(phase.message, phase.debug, title = "La photo n'a pas été enregistrée")
-                    MainButton("Réessayer", icon = Icons.Rounded.Refresh, onClick = actions.onSave)
+                    ToolErrorCard(phase.message, phase.debug, title = tr("La photo n'a pas été enregistrée"))
+                    MainButton(tr("Réessayer"), icon = Icons.Rounded.Refresh, onClick = actions.onSave)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        SideButton("Zones", Icons.Rounded.Tune, Modifier.weight(1f), onClick = actions.onBack)
-                        SideButton("Autre photo", Icons.Rounded.Image, Modifier.weight(1f), onClick = actions.onReset)
+                        SideButton(tr("Zones"), Icons.Rounded.Tune, Modifier.weight(1f), onClick = actions.onBack)
+                        SideButton(tr("Autre photo"), Icons.Rounded.Image, Modifier.weight(1f), onClick = actions.onReset)
                     }
                 }
             }
@@ -216,8 +217,8 @@ fun ColumnScope.BlurContent(state: BlurUiState, actions: BlurActions) {
 @Composable
 private fun IdleStep(actions: BlurActions) {
     FileDropZone(
-        title = "Choisir une photo",
-        hint = "Un visage, une plaque, une adresse : tu caches ce que tu veux",
+        title = tr("Choisir une photo"),
+        hint = tr("Un visage, une plaque, une adresse : tu caches ce que tu veux"),
         icon = Icons.Rounded.BlurOn,
         onClick = actions.onChoose,
     )
@@ -228,19 +229,19 @@ private fun IdleStep(actions: BlurActions) {
             .toolCard()
             .padding(16.dp),
     ) {
-        BlockLabel("Comment ça marche")
+        BlockLabel(tr("Comment ça marche"))
         Spacer(Modifier.height(12.dp))
         BlurDemo()
         Spacer(Modifier.height(10.dp))
         Text(
-            terminalize("Glisse le doigt sur ce qu'il faut cacher, ou laisse Gulp trouver les visages. Flou, pixels ou noir : le détail est effacé pour de bon dans la copie."),
+            terminalize(tr("Glisse le doigt sur ce qu'il faut cacher, ou laisse Gulp trouver les visages. Flou, pixels ou noir : le détail est effacé pour de bon dans la copie.")),
             color = Palette.TextSecondary,
             fontSize = 13.sp,
             lineHeight = 18.sp,
         )
     }
     Hint(
-        "Tout se passe sur le téléphone, hors ligne. La photo d'origine n'est pas modifiée.",
+        tr("Tout se passe sur le téléphone, hors ligne. La photo d'origine n'est pas modifiée."),
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 8.dp),
@@ -266,7 +267,7 @@ private fun ReadingStep() {
                     .background(Palette.TextPrimary.copy(alpha = 0.08f)),
             )
             Spacer(Modifier.height(12.dp))
-            Text(terminalize("Lecture de la photo…"), color = Palette.TextSecondary, fontSize = 13.sp)
+            Text(terminalize(tr("Lecture de la photo…")), color = Palette.TextSecondary, fontSize = 13.sp)
         }
     }
 }
@@ -298,16 +299,16 @@ private fun ReadyStep(state: BlurUiState, actions: BlurActions) {
         Spacer(Modifier.height(10.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             SideButton(
-                if (state.faces == FaceSearch.Searching) "Recherche…" else "Visages",
+                if (state.faces == FaceSearch.Searching) tr("Recherche…") else tr("Visages"),
                 Icons.Rounded.Face,
                 Modifier.weight(1f),
                 onClick = actions.onFaces,
             )
-            SideButton("Annuler", Icons.AutoMirrored.Rounded.Undo, Modifier.weight(1f), onClick = actions.onUndo)
+            SideButton(tr("Annuler"), Icons.AutoMirrored.Rounded.Undo, Modifier.weight(1f), onClick = actions.onUndo)
         }
         AnimatedVisibility(state.selected != null, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
             SideButton(
-                "Retirer cette zone",
+                tr("Retirer cette zone"),
                 Icons.Rounded.Delete,
                 Modifier
                     .fillMaxWidth()
@@ -322,38 +323,38 @@ private fun ReadyStep(state: BlurUiState, actions: BlurActions) {
             .toolCard()
             .padding(16.dp),
     ) {
-        BlockLabel("Cacher avec")
+        BlockLabel(tr("Cacher avec"))
         Spacer(Modifier.height(10.dp))
         EffectTiles(options.effect) { actions.onOptions(options.copy(effect = it)) }
         AnimatedVisibility(options.effect != BlurEffect.BAR, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
             Column {
                 Spacer(Modifier.height(16.dp))
-                BlockLabel("Force")
+                BlockLabel(tr("Force"))
                 Spacer(Modifier.height(8.dp))
                 OptionChips(BlurStrength.entries, options.strength, { it.label }, { actions.onOptions(options.copy(strength = it)) })
             }
         }
         Spacer(Modifier.height(16.dp))
-        BlockLabel(if (state.selected != null) "Forme de la zone" else "Forme des zones")
+        BlockLabel(if (state.selected != null) tr("Forme de la zone") else tr("Forme des zones"))
         Spacer(Modifier.height(8.dp))
         val shape = state.zones.firstOrNull { it.id == state.selected }?.shape ?: options.shape
         OptionChips(ZoneShape.entries, shape, { it.label }, { actions.onOptions(options.copy(shape = it)) })
     }
     MainButton(
         when {
-            saving -> "Enregistrement…"
-            state.zones.isEmpty() -> "Dessine une zone d'abord"
-            else -> "Enregistrer dans la Galerie"
+            saving -> tr("Enregistrement…")
+            state.zones.isEmpty() -> tr("Dessine une zone d'abord")
+            else -> tr("Enregistrer dans la Galerie")
         },
-        subtitle = "JPG, sans le lieu ni les infos de la photo",
+        subtitle = tr("JPG, sans le lieu ni les infos de la photo"),
         icon = Icons.Rounded.Download,
         enabled = !saving && state.zones.isNotEmpty(),
         modifier = Modifier.staggeredEntrance(2, baseDelay = 120),
         onClick = actions.onSave,
     )
     Row(Modifier.fillMaxWidth().staggeredEntrance(3, baseDelay = 120), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        SideButton("Tout effacer", Icons.Rounded.Refresh, Modifier.weight(1f), onClick = actions.onClear)
-        SideButton("Autre photo", Icons.Rounded.Image, Modifier.weight(1f), onClick = actions.onReset)
+        SideButton(tr("Tout effacer"), Icons.Rounded.Refresh, Modifier.weight(1f), onClick = actions.onClear)
+        SideButton(tr("Autre photo"), Icons.Rounded.Image, Modifier.weight(1f), onClick = actions.onReset)
     }
 }
 
@@ -366,14 +367,14 @@ private fun DoneStep(state: BlurUiState, phase: BlurPhase.Done, actions: BlurAct
             .padding(horizontal = 16.dp, vertical = 22.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        DoneHeader("Photo floutée", "Enregistrée dans Galerie › Gulp")
+        DoneHeader(tr("Photo floutée"), tr("Enregistrée dans Galerie › Gulp"))
         Spacer(Modifier.height(16.dp))
         val image = rememberImage(state.preview)
         val photo = state.photo
         if (image != null && photo != null) {
             Image(
                 image,
-                contentDescription = "Photo floutée",
+                contentDescription = tr("Photo floutée"),
                 contentScale = ContentScale.Fit,
                 modifier = Modifier
                     .widthIn(max = 320.dp)
@@ -393,13 +394,13 @@ private fun DoneStep(state: BlurUiState, phase: BlurPhase.Done, actions: BlurAct
     }
     SendTo(listOf(phase.saved))
     MainButton(
-        "Partager la photo",
+        tr("Partager la photo"),
         icon = Icons.Rounded.Share,
         modifier = Modifier.staggeredEntrance(2, baseDelay = 200),
     ) { actions.onShare(phase.saved) }
     Row(Modifier.fillMaxWidth().staggeredEntrance(3, baseDelay = 200), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        SideButton("Retoucher", Icons.Rounded.Tune, Modifier.weight(1f), onClick = actions.onBack)
-        SideButton("Galerie", Icons.Rounded.Image, Modifier.weight(1f)) { actions.onOpen(phase.saved) }
+        SideButton(tr("Retoucher"), Icons.Rounded.Tune, Modifier.weight(1f), onClick = actions.onBack)
+        SideButton(tr("Galerie"), Icons.Rounded.Image, Modifier.weight(1f)) { actions.onOpen(phase.saved) }
     }
 }
 

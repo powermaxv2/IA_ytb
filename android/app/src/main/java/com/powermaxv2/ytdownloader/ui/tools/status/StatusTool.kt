@@ -66,6 +66,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.powermaxv2.ytdownloader.App
 import com.powermaxv2.ytdownloader.core.SavedFile
 import com.powermaxv2.ytdownloader.core.Skin
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.status.StatusApp
 import com.powermaxv2.ytdownloader.core.status.StatusFilter
 import com.powermaxv2.ytdownloader.core.status.StatusItem
@@ -99,9 +100,9 @@ import com.powermaxv2.ytdownloader.ui.tools.convert.toolCard
 import com.powermaxv2.ytdownloader.ui.tools.openSavedFile
 import com.powermaxv2.ytdownloader.ui.tools.shareSavedFiles
 
-const val STATUS_TITLE = "Statuts"
+val STATUS_TITLE = tr("Statuts")
 const val STATUS_COMMAND = "status"
-const val STATUS_SUBTITLE = "Garde les photos et vidéos des statuts WhatsApp avant qu'ils disparaissent."
+val STATUS_SUBTITLE = tr("Garde les photos et vidéos des statuts WhatsApp avant qu'ils disparaissent.")
 
 /** What the screen can ask for; every callback defaults to nothing (screenshot tests). */
 data class StatusActions(
@@ -135,7 +136,7 @@ fun StatusTool(vm: MainViewModel) {
     // Android 9 and older: saving to Pictures / Movies needs the storage permission.
     var pending by remember { mutableStateOf<(() -> Unit)?>(null) }
     val storage = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) pending?.invoke() else vm.toast("Gulp a besoin de l'accès au stockage pour enregistrer les statuts.", success = false)
+        if (granted) pending?.invoke() else vm.toast(tr("Gulp a besoin de l'accès au stockage pour enregistrer les statuts."), success = false)
     }
     fun withStorage(action: () -> Unit) {
         val needsPermission = Build.VERSION.SDK_INT <= Build.VERSION_CODES.P &&
@@ -165,7 +166,7 @@ fun StatusTool(vm: MainViewModel) {
             try {
                 folderPicker.launch(controller.initialUri())
             } catch (e: ActivityNotFoundException) {
-                vm.toast("Ce téléphone n'a pas le sélecteur de dossiers d'Android.", success = false)
+                vm.toast(tr("Ce téléphone n'a pas le sélecteur de dossiers d'Android."), success = false)
             }
         },
         onChangeFolder = controller::changeFolder,
@@ -194,8 +195,8 @@ private fun openStatus(context: Context, item: StatusItem, vm: MainViewModel) {
     val intent = Intent(Intent.ACTION_VIEW)
         .setDataAndType(item.uri, mime)
         .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-    runCatching { context.startActivity(Intent.createChooser(intent, "Voir le statut")) }
-        .onFailure { vm.toast("Aucune app ne peut ouvrir ce statut", success = false) }
+    runCatching { context.startActivity(Intent.createChooser(intent, tr("Voir le statut"))) }
+        .onFailure { vm.toast(tr("Aucune app ne peut ouvrir ce statut"), success = false) }
 }
 
 /** Body of the tool for a [state] (stateless: also drawn by the screenshot tests). */
@@ -240,7 +241,7 @@ private fun SetupStep(state: StatusUiState, actions: StatusActions) {
     ) {
         ContactRings(Modifier.fillMaxWidth())
         Spacer(Modifier.height(16.dp))
-        val title = "Les statuts de tes contacts"
+        val title = tr("Les statuts de tes contacts")
         Text(
             if (terminal) title.uppercase() else title,
             color = Palette.TextPrimary,
@@ -250,7 +251,7 @@ private fun SetupStep(state: StatusUiState, actions: StatusActions) {
             textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(4.dp))
-        Text("photos et vidéos, en qualité d'origine", color = Palette.TextSecondary, fontSize = 13.5.sp, textAlign = TextAlign.Center)
+        Text(tr("photos et vidéos, en qualité d'origine"), color = Palette.TextSecondary, fontSize = 13.5.sp, textAlign = TextAlign.Center)
     }
     Column(
         Modifier
@@ -259,11 +260,11 @@ private fun SetupStep(state: StatusUiState, actions: StatusActions) {
             .toolCard()
             .padding(horizontal = 16.dp, vertical = 14.dp),
     ) {
-        BlockLabel("Comment ça marche")
+        BlockLabel(tr("Comment ça marche"))
         Spacer(Modifier.height(6.dp))
-        StepRow(0, Icons.Rounded.Visibility, "Regarde les statuts dans WhatsApp", "WhatsApp les garde sur le téléphone environ 24 h.")
-        StepRow(1, Icons.Rounded.FolderOpen, "Autorise le dossier des statuts", "Une seule fois : Android ouvre le bon dossier, touche « Utiliser ce dossier » puis « Autoriser ».")
-        StepRow(2, Icons.Rounded.Download, "Garde ceux que tu veux", "Un par un ou tous d'un coup, dans Galerie › Gulp.")
+        StepRow(0, Icons.Rounded.Visibility, tr("Regarde les statuts dans WhatsApp"), tr("WhatsApp les garde sur le téléphone environ 24 h."))
+        StepRow(1, Icons.Rounded.FolderOpen, tr("Autorise le dossier des statuts"), tr("Une seule fois : Android ouvre le bon dossier, touche « Utiliser ce dossier » puis « Autoriser »."))
+        StepRow(2, Icons.Rounded.Download, tr("Garde ceux que tu veux"), tr("Un par un ou tous d'un coup, dans Galerie › Gulp."))
     }
     Column(
         Modifier
@@ -272,18 +273,18 @@ private fun SetupStep(state: StatusUiState, actions: StatusActions) {
             .toolCard()
             .padding(16.dp),
     ) {
-        BlockLabel("Application")
+        BlockLabel(tr("Application"))
         Spacer(Modifier.height(10.dp))
         OptionChips(StatusApp.entries, state.app, { it.title }, actions.onApp)
     }
     MainButton(
-        "Autoriser le dossier",
+        tr("Autoriser le dossier"),
         icon = Icons.Rounded.FolderOpen,
         modifier = Modifier.staggeredEntrance(3, baseDelay = 120),
         onClick = actions.onPickFolder,
     )
     Hint(
-        "Hors ligne, rien n'est envoyé. Gulp ne lit que le dossier des statuts, jamais tes discussions, et ne le modifie pas.",
+        tr("Hors ligne, rien n'est envoyé. Gulp ne lit que le dossier des statuts, jamais tes discussions, et ne le modifie pas."),
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 8.dp),
@@ -332,7 +333,7 @@ private fun LoadingStep() {
         }
     }
     Text(
-        if (LocalSkin.current == Skin.TERMINAL) "> lecture des statuts…" else "Lecture des statuts…",
+        if (LocalSkin.current == Skin.TERMINAL) tr("> lecture des statuts…") else tr("Lecture des statuts…"),
         color = Palette.TextSecondary,
         fontSize = 13.sp,
         textAlign = TextAlign.Center,
@@ -342,9 +343,9 @@ private fun LoadingStep() {
 
 @Composable
 private fun WrongFolderStep(phase: StatusPhase.WrongFolder, actions: StatusActions) {
-    ToolErrorCard(phase.message, title = "Mauvais dossier")
-    MainButton("Choisir le dossier des statuts", icon = Icons.Rounded.FolderOpen, onClick = actions.onPickFolder)
-    SideButton("Retour", null, Modifier.fillMaxWidth(), onClick = actions.onChangeFolder)
+    ToolErrorCard(phase.message, title = tr("Mauvais dossier"))
+    MainButton(tr("Choisir le dossier des statuts"), icon = Icons.Rounded.FolderOpen, onClick = actions.onPickFolder)
+    SideButton(tr("Retour"), null, Modifier.fillMaxWidth(), onClick = actions.onChangeFolder)
 }
 
 @Composable
@@ -445,19 +446,19 @@ private fun GridStep(state: StatusUiState, actions: StatusActions) {
     }
     val left = state.toKeep.size
     MainButton(
-        if (left > 0) "Tout enregistrer · $left" else "Tout est gardé",
+        if (left > 0) tr("Tout enregistrer · {0}", left) else tr("Tout est gardé"),
         icon = Icons.Rounded.Download,
         enabled = left > 0,
         modifier = Modifier.staggeredEntrance(2, baseDelay = 200),
         onClick = actions.onKeepAll,
     )
     Hint(
-        "Un statut disparaît environ 24 h après sa publication : le cercle montre le temps qu'il lui reste. Touche un statut pour le voir en grand.",
+        tr("Un statut disparaît environ 24 h après sa publication : le cercle montre le temps qu'il lui reste. Touche un statut pour le voir en grand."),
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 8.dp),
     )
-    SideButton("Changer de dossier", Icons.Rounded.FolderOpen, Modifier.fillMaxWidth().staggeredEntrance(3, baseDelay = 200), onClick = actions.onChangeFolder)
+    SideButton(tr("Changer de dossier"), Icons.Rounded.FolderOpen, Modifier.fillMaxWidth().staggeredEntrance(3, baseDelay = 200), onClick = actions.onChangeFolder)
 }
 
 @Composable
@@ -473,18 +474,18 @@ private fun EmptyStep(state: StatusUiState, actions: StatusActions) {
     ) {
         ContactRings(Modifier.fillMaxWidth())
         Spacer(Modifier.height(14.dp))
-        Text("Aucun statut pour l'instant", color = Palette.TextPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+        Text(tr("Aucun statut pour l'instant"), color = Palette.TextPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
         Spacer(Modifier.height(4.dp))
         Text(
-            "Ouvre ${state.app.title}, regarde des statuts, puis reviens ici : ils apparaîtront tout seuls.",
+            tr("Ouvre {0}, regarde des statuts, puis reviens ici : ils apparaîtront tout seuls.", state.app.title),
             color = Palette.TextSecondary,
             fontSize = 13.5.sp,
             lineHeight = 19.sp,
             textAlign = TextAlign.Center,
         )
     }
-    MainButton("Actualiser", icon = Icons.Rounded.Refresh, onClick = actions.onRefresh)
-    SideButton("Changer de dossier", Icons.Rounded.FolderOpen, Modifier.fillMaxWidth(), onClick = actions.onChangeFolder)
+    MainButton(tr("Actualiser"), icon = Icons.Rounded.Refresh, onClick = actions.onRefresh)
+    SideButton(tr("Changer de dossier"), Icons.Rounded.FolderOpen, Modifier.fillMaxWidth(), onClick = actions.onChangeFolder)
 }
 
 @Composable
@@ -514,14 +515,14 @@ private fun WorkingStep(state: StatusUiState, phase: StatusPhase.Working, action
             }
         }
         Spacer(Modifier.height(20.dp))
-        val step = if (phase.total > 1) "Copie ${(phase.done + 1).coerceAtMost(phase.total)}/${phase.total}…" else "Copie…"
+        val step = if (phase.total > 1) tr("Copie {0}/{1}…", (phase.done + 1).coerceAtMost(phase.total), phase.total) else tr("Copie…")
         Text(if (terminal) "> $step" else step, color = Palette.TextPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(4.dp))
-        Text("vers Galerie › Gulp", color = Palette.TextSecondary, fontSize = 13.sp)
+        Text(tr("vers Galerie › Gulp"), color = Palette.TextSecondary, fontSize = 13.sp)
         Spacer(Modifier.height(18.dp))
         if (terminal) TerminalProgress(progress) else ProgressBar(progress)
     }
-    SideButton("Annuler", null, Modifier.fillMaxWidth(), onClick = actions.onCancel)
+    SideButton(tr("Annuler"), null, Modifier.fillMaxWidth(), onClick = actions.onCancel)
 }
 
 @Composable
@@ -558,7 +559,7 @@ private fun DoneStep(phase: StatusPhase.Done, actions: StatusActions) {
             .toolCard()
             .padding(horizontal = 16.dp, vertical = 22.dp),
     ) {
-        DoneHeader(keptTitle(kept.size), if (kept.size > 1) "enregistrés dans Galerie › Gulp" else "enregistré dans Galerie › Gulp")
+        DoneHeader(keptTitle(kept.size), if (kept.size > 1) tr("enregistrés dans Galerie › Gulp") else tr("enregistré dans Galerie › Gulp"))
     }
     Column(
         Modifier
@@ -591,19 +592,19 @@ private fun DoneStep(phase: StatusPhase.Done, actions: StatusActions) {
     }
     SendTo(saved)
     MainButton(
-        if (kept.size > 1) "Partager les ${kept.size} statuts" else "Partager le statut",
+        if (kept.size > 1) tr("Partager les {0} statuts", kept.size) else tr("Partager le statut"),
         icon = Icons.Rounded.Share,
         modifier = Modifier.staggeredEntrance(2, baseDelay = 200),
     ) { actions.onShare(saved) }
     Row(Modifier.fillMaxWidth().staggeredEntrance(3, baseDelay = 200), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        SideButton("Galerie", Icons.Rounded.Image, Modifier.weight(1f)) { saved.firstOrNull()?.let(actions.onOpenSaved) }
-        SideButton("Statuts", StatusIcon, Modifier.weight(1f), onClick = actions.onBack)
+        SideButton(tr("Galerie"), Icons.Rounded.Image, Modifier.weight(1f)) { saved.firstOrNull()?.let(actions.onOpenSaved) }
+        SideButton(tr("Statuts"), StatusIcon, Modifier.weight(1f), onClick = actions.onBack)
     }
 }
 
 @Composable
 private fun FailedStep(phase: StatusPhase.Failed, actions: StatusActions) {
-    ToolErrorCard(phase.message, phase.debug, title = "Les statuts n'ont pas pu être gardés")
-    MainButton("Réessayer", icon = Icons.Rounded.Refresh, onClick = actions.onBack)
-    SideButton("Changer de dossier", Icons.Rounded.FolderOpen, Modifier.fillMaxWidth(), onClick = actions.onChangeFolder)
+    ToolErrorCard(phase.message, phase.debug, title = tr("Les statuts n'ont pas pu être gardés"))
+    MainButton(tr("Réessayer"), icon = Icons.Rounded.Refresh, onClick = actions.onBack)
+    SideButton(tr("Changer de dossier"), Icons.Rounded.FolderOpen, Modifier.fillMaxWidth(), onClick = actions.onChangeFolder)
 }

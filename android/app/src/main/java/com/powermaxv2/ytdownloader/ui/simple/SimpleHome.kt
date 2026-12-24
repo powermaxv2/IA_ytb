@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.powermaxv2.ytdownloader.core.Settings
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.ui.LocalAccent
 import com.powermaxv2.ytdownloader.ui.Palette
 import com.powermaxv2.ytdownloader.ui.bounceClick
@@ -79,7 +80,7 @@ fun SimpleHome(settings: Settings, contentPadding: PaddingValues, hour: Int = Lo
             Spacer(Modifier.width(14.dp))
             Column {
                 Text(greeting(settings.simpleName, hour), color = Palette.TextPrimary, fontSize = 28.sp, lineHeight = 32.sp, fontWeight = FontWeight.Bold)
-                Text("Que veux-tu faire ?", color = Palette.TextSecondary, fontSize = 19.sp, lineHeight = 24.sp)
+                Text(tr("Que veux-tu faire ?"), color = Palette.TextSecondary, fontSize = 19.sp, lineHeight = 24.sp)
             }
         }
         banner()
@@ -89,7 +90,7 @@ fun SimpleHome(settings: Settings, contentPadding: PaddingValues, hour: Int = Lo
 }
 
 internal fun greeting(name: String, hour: Int): String {
-    val hello = if (hour in 5..17) "Bonjour" else "Bonsoir"
+    val hello = if (hour in 5..17) tr("Bonjour") else tr("Bonsoir")
     return if (name.isBlank()) hello else "$hello ${name.trim()}"
 }
 
@@ -122,7 +123,7 @@ private fun BigButton(button: SimpleButton, color: Color, order: Int, onClick: (
 private fun RelativeDoor(onSettings: () -> Unit) {
     var asked by remember { mutableStateOf(false) }
     Text(
-        if (asked) "Garde le doigt appuyé pour ouvrir les réglages." else "Réglages, pour un proche",
+        if (asked) tr("Garde le doigt appuyé pour ouvrir les réglages.") else tr("Réglages, pour un proche"),
         color = Palette.TextTertiary,
         fontSize = 15.sp,
         textAlign = TextAlign.Center,
@@ -132,8 +133,8 @@ private fun RelativeDoor(onSettings: () -> Unit) {
             .pointerInput(Unit) { detectTapGestures(onTap = { asked = true }, onLongPress = { onSettings() }) }
             .semantics {
                 role = Role.Button
-                contentDescription = "Réglages, pour un proche : appui long"
-                onLongClick("Ouvrir les réglages") {
+                contentDescription = tr("Réglages, pour un proche : appui long")
+                onLongClick(tr("Ouvrir les réglages")) {
                     onSettings()
                     true
                 }
@@ -164,7 +165,7 @@ fun SimpleToolFrame(bottomInset: PaddingValues, onHome: () -> Unit, tool: @Compo
         ) {
             Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = null, tint = Color.White, modifier = Modifier.size(32.dp))
             Spacer(Modifier.width(12.dp))
-            Text("Revenir aux boutons", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            Text(tr("Revenir aux boutons"), color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
         }
     }
 }
@@ -174,10 +175,10 @@ fun SimpleToolFrame(bottomInset: PaddingValues, onHome: () -> Unit, tool: @Compo
 internal fun SimpleSetup(settings: Settings, onChange: (Settings) -> Unit) {
     val chosen = SimpleButtons.of(settings.simpleTools).map { it.toolId }
     Column(Modifier.fillMaxWidth().staggeredEntrance(0).panel(RoundedCornerShape(LocalTokens.current.cardRadius)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("Préparer Gulp pour un proche", color = Palette.TextPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-        LineField(settings.simpleName, "Son prénom, ou « Mamie »", { onChange(settings.copy(simpleName = it.take(24))) }, Modifier.fillMaxWidth())
+        Text(tr("Préparer Gulp pour un proche"), color = Palette.TextPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+        LineField(settings.simpleName, tr("Son prénom, ou « Mamie »"), { onChange(settings.copy(simpleName = it.take(24))) }, Modifier.fillMaxWidth())
         Text(
-            if (chosen.size < SimpleButtons.COUNT) "Choisis encore ${SimpleButtons.COUNT - chosen.size} bouton${if (chosen.size < SimpleButtons.COUNT - 1) "s" else ""}, dans l'ordre." else "Six boutons choisis. Enlèves-en un pour en mettre un autre.",
+            if (chosen.size < SimpleButtons.COUNT) tr("Choisis encore {0} bouton{1}, dans l'ordre.", SimpleButtons.COUNT - chosen.size, if (chosen.size < SimpleButtons.COUNT - 1) "s" else "") else tr("Six boutons choisis. Enlèves-en un pour en mettre un autre."),
             color = Palette.TextSecondary,
             fontSize = 14.sp,
         )
@@ -191,7 +192,7 @@ internal fun SimpleSetup(settings: Settings, onChange: (Settings) -> Unit) {
                     .bounceClick(enabled = next != null, pressedScale = 0.98f) { next?.let { onChange(settings.copy(simpleTools = it)) } }
                     .semantics(mergeDescendants = true) {
                         role = Role.Checkbox
-                        stateDescription = if (place >= 0) "Bouton ${place + 1}" else "Pas choisi"
+                        stateDescription = if (place >= 0) tr("Bouton {0}", place + 1) else tr("Pas choisi")
                     },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -204,6 +205,6 @@ internal fun SimpleSetup(settings: Settings, onChange: (Settings) -> Unit) {
                 if (place >= 0) Icon(Icons.Rounded.Check, contentDescription = null, tint = LocalAccent.current.start, modifier = Modifier.size(20.dp))
             }
         }
-        Text("Pour revenir ici depuis les gros boutons : appui long sur « Réglages », tout en bas.", color = Palette.TextTertiary, fontSize = 13.sp, lineHeight = 17.sp)
+        Text(tr("Pour revenir ici depuis les gros boutons : appui long sur « Réglages », tout en bas."), color = Palette.TextTertiary, fontSize = 13.sp, lineHeight = 17.sp)
     }
 }

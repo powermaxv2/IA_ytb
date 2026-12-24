@@ -2,13 +2,15 @@ package com.powermaxv2.ytdownloader.core.preview
 
 import com.powermaxv2.ytdownloader.core.files.FileKind
 import com.powermaxv2.ytdownloader.core.files.SafeNames
+import com.powermaxv2.ytdownloader.core.i18n.Lang
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import java.util.Locale
 
 // Small pure helpers of the Aperçu: sizes, hex dump, kind names, extension checks. Unit tested (plain JUnit).
 
 /** Sizes for people: "0 o", "980 o", "1,5 Ko", "12,3 Mo" (powers of 1000, like Android's own file manager). */
 object HumanSize {
-    private val units = listOf("o", "Ko", "Mo", "Go", "To")
+    private val units = listOf("o", tr("Ko"), tr("Mo"), tr("Go"), tr("To"))
 
     fun format(bytes: Long): String {
         if (bytes < 1000) return "${bytes.coerceAtLeast(0)} o"
@@ -23,14 +25,14 @@ object HumanSize {
             v /= 1000
             i++
         }
-        return String.format(Locale.FRANCE, "%.1f %s", v, units[i])
+        return String.format(Lang.locale, "%.1f %s", v, units[i])
     }
 
     /** The exact count, grouped by thousands: "1 234 567 octets". */
     fun exact(bytes: Long): String {
         val digits = bytes.coerceAtLeast(0).toString()
         val grouped = digits.reversed().chunked(3).joinToString(" ").reversed()
-        return if (bytes == 1L) "1 octet" else "$grouped octets"
+        return if (bytes == 1L) tr("1 octet") else tr("{0} octets", grouped)
     }
 }
 
@@ -83,17 +85,17 @@ object HexDump {
 /** French names of the kinds, as the badge and the info sheet show them. */
 object KindNames {
     fun label(kind: FileKind): String = when (kind) {
-        FileKind.IMAGE -> "Image"
-        FileKind.VIDEO -> "Vidéo"
-        FileKind.AUDIO -> "Son"
+        FileKind.IMAGE -> tr("Image")
+        FileKind.VIDEO -> tr("Vidéo")
+        FileKind.AUDIO -> tr("Son")
         FileKind.PDF -> "PDF"
-        FileKind.TEXT -> "Texte"
-        FileKind.CODE -> "Code"
+        FileKind.TEXT -> tr("Texte")
+        FileKind.CODE -> tr("Code")
         FileKind.JSON -> "JSON"
         FileKind.MARKDOWN -> "Markdown"
         FileKind.CSV -> "CSV"
-        FileKind.ZIP -> "Archive ZIP"
-        FileKind.OTHER -> "Autre"
+        FileKind.ZIP -> tr("Archive ZIP")
+        FileKind.OTHER -> tr("Autre")
     }
 }
 

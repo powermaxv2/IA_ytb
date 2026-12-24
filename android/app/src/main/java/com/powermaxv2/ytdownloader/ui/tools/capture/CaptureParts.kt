@@ -68,6 +68,7 @@ import com.powermaxv2.ytdownloader.core.Skin
 import com.powermaxv2.ytdownloader.core.capture.CapturePlan
 import com.powermaxv2.ytdownloader.core.capture.CaptureSource
 import com.powermaxv2.ytdownloader.core.capture.CaptureUiState
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.ui.LocalAccent
 import com.powermaxv2.ytdownloader.ui.Palette
 import com.powermaxv2.ytdownloader.ui.bounceClick
@@ -107,7 +108,7 @@ internal fun Viewfinder(state: CaptureUiState, source: CaptureSource) {
     ) {
         AnimatedContent(state.preview, transitionSpec = { fadeIn(tween(140)) togetherWith fadeOut(tween(140)) }, label = "capturePreview") { bitmap ->
             if (bitmap != null) {
-                Image(bitmap.asImageBitmap(), contentDescription = "Image à ${CapturePlan.timecode(state.positionMs)}", contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
+                Image(bitmap.asImageBitmap(), contentDescription = tr("Image à {0}", CapturePlan.timecode(state.positionMs)), contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
             } else {
                 Box(Modifier.fillMaxSize().background(previewPlaceholder(skin)), contentAlignment = Alignment.Center) {
                     Icon(Icons.Rounded.Movie, contentDescription = null, tint = Color.White.copy(alpha = 0.35f), modifier = Modifier.size(46.dp))
@@ -150,10 +151,10 @@ internal fun Viewfinder(state: CaptureUiState, source: CaptureSource) {
             Modifier.align(Alignment.BottomStart),
         )
         Badge(
-            if (terminal) "FRAME ${state.frameIndex + 1}" else "image ${state.frameIndex + 1}",
+            if (terminal) "FRAME ${state.frameIndex + 1}" else tr("image {0}", state.frameIndex + 1),
             Modifier.align(Alignment.BottomEnd),
         )
-        if (state.hunting) Badge(if (terminal) "> SCAN…" else "Recherche de l'image la plus nette…", Modifier.align(Alignment.TopCenter), accent = true)
+        if (state.hunting) Badge(if (terminal) "> SCAN…" else tr("Recherche de l'image la plus nette…"), Modifier.align(Alignment.TopCenter), accent = true)
     }
 }
 
@@ -270,10 +271,10 @@ internal fun CaptureStrip(state: CaptureUiState, source: CaptureSource, actions:
 @Composable
 internal fun StepRow(actions: CaptureActions) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        StepButton("−1 s", "Une seconde plus tôt", Modifier.weight(1f)) { actions.onJump(-1_000L) }
-        StepButton("◀ 1", "Image précédente", Modifier.weight(1f)) { actions.onStep(-1L) }
-        StepButton("1 ▶", "Image suivante", Modifier.weight(1f)) { actions.onStep(1L) }
-        StepButton("+1 s", "Une seconde plus tard", Modifier.weight(1f)) { actions.onJump(1_000L) }
+        StepButton("−1 s", tr("Une seconde plus tôt"), Modifier.weight(1f)) { actions.onJump(-1_000L) }
+        StepButton("◀ 1", tr("Image précédente"), Modifier.weight(1f)) { actions.onStep(-1L) }
+        StepButton("1 ▶", tr("Image suivante"), Modifier.weight(1f)) { actions.onStep(1L) }
+        StepButton("+1 s", tr("Une seconde plus tard"), Modifier.weight(1f)) { actions.onJump(1_000L) }
     }
 }
 
@@ -308,7 +309,7 @@ internal fun SharpnessGauge(state: CaptureUiState) {
     val fill by animateFloatAsState(level, spring(dampingRatio = 0.62f, stiffness = 140f), label = "sharpFill")
     Column(Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(if (terminal) "NETTETÉ" else "Netteté", color = Palette.TextTertiary, fontSize = 12.sp)
+            Text(if (terminal) tr("NETTETÉ") else tr("Netteté"), color = Palette.TextTertiary, fontSize = 12.sp)
             Spacer(Modifier.weight(1f))
             val word = when {
                 state.hunting -> "…"
@@ -342,9 +343,9 @@ internal fun SharpnessGauge(state: CaptureUiState) {
         state.hunt?.let { hunt ->
             Spacer(Modifier.height(6.dp))
             val line = if (hunt.moved && hunt.gainPercent > 0) {
-                "Image ${if (hunt.toMs > hunt.fromMs) "un peu après" else "un peu avant"} : +${hunt.gainPercent} % de netteté"
+                tr("Image {0} : +{1} % de netteté", if (hunt.toMs > hunt.fromMs) tr("un peu après") else tr("un peu avant"), hunt.gainPercent)
             } else {
-                "C'était déjà l'image la plus nette du moment."
+                tr("C'était déjà l'image la plus nette du moment.")
             }
             Text(
                 if (terminal) "# $line" else line,
@@ -370,7 +371,7 @@ internal fun ShotRow(shots: List<android.graphics.Bitmap>) {
             }
             Image(
                 shot.asImageBitmap(),
-                contentDescription = "Photo ${i + 1}",
+                contentDescription = tr("Photo {0}", i + 1),
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .weight(1f)

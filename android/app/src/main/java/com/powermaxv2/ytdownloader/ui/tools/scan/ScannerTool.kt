@@ -93,6 +93,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.powermaxv2.ytdownloader.App
 import com.powermaxv2.ytdownloader.core.SavedFile
 import com.powermaxv2.ytdownloader.core.Skin
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.scan.PageSize
 import com.powermaxv2.ytdownloader.core.scan.Quad
 import com.powermaxv2.ytdownloader.core.scan.ScanFilter
@@ -128,9 +129,9 @@ import com.powermaxv2.ytdownloader.ui.tools.convert.TerminalProgress
 import com.powermaxv2.ytdownloader.ui.tools.convert.toolCard
 import java.io.File
 
-const val SCANNER_TITLE = "Scanner"
+val SCANNER_TITLE = tr("Scanner")
 const val SCANNER_COMMAND = "scan"
-const val SCANNER_SUBTITLE = "Photographie des pages, redresse-les et range-les dans un seul PDF."
+val SCANNER_SUBTITLE = tr("Photographie des pages, redresse-les et range-les dans un seul PDF.")
 
 /** What the screen can ask for; every callback defaults to nothing (screenshot tests). */
 data class ScannerActions(
@@ -177,13 +178,13 @@ fun ScannerTool(vm: MainViewModel) {
 
     fun shoot() {
         if (state.pages.size >= ScanPlan.MAX_PAGES) {
-            vm.toast("${ScanPlan.MAX_PAGES} pages au plus dans un PDF.", success = false)
+            vm.toast(tr("{0} pages au plus dans un PDF.", ScanPlan.MAX_PAGES), success = false)
             return
         }
         val file = try {
             controller.newShotFile()
         } catch (e: Exception) {
-            vm.toast("Impossible de préparer la photo.", success = false)
+            vm.toast(tr("Impossible de préparer la photo."), success = false)
             return
         }
         val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
@@ -192,17 +193,17 @@ fun ScannerTool(vm: MainViewModel) {
             camera.launch(uri)
         } catch (e: ActivityNotFoundException) {
             shot = null
-            vm.toast("Aucune app photo sur ce téléphone : choisissez des images.", success = false)
+            vm.toast(tr("Aucune app photo sur ce téléphone : choisissez des images."), success = false)
         } catch (e: SecurityException) {
             shot = null
-            vm.toast("Android a refusé l'appareil photo.", success = false)
+            vm.toast(tr("Android a refusé l'appareil photo."), success = false)
         }
     }
 
     // When Gulp declares the camera permission (live QR scanner), Android only lets the camera app be opened
     // once it is granted.
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) shoot() else vm.toast("Gulp a besoin de l'appareil photo pour photographier les pages.", success = false)
+        if (granted) shoot() else vm.toast(tr("Gulp a besoin de l'appareil photo pour photographier les pages."), success = false)
     }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
@@ -210,7 +211,7 @@ fun ScannerTool(vm: MainViewModel) {
     }
     // Android 9 and older: saving to Download needs the storage permission.
     val storage = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) controller.export() else vm.toast("Gulp a besoin de l'accès au stockage pour enregistrer le PDF.", success = false)
+        if (granted) controller.export() else vm.toast(tr("Gulp a besoin de l'accès au stockage pour enregistrer le PDF."), success = false)
     }
 
     val actions = remember(controller) {
@@ -222,7 +223,7 @@ fun ScannerTool(vm: MainViewModel) {
                 try {
                     picker.launch(arrayOf("image/*"))
                 } catch (e: ActivityNotFoundException) {
-                    vm.toast("Aucun sélecteur de fichiers sur ce téléphone.", success = false)
+                    vm.toast(tr("Aucun sélecteur de fichiers sur ce téléphone."), success = false)
                 }
             },
             onEdit = controller::edit,
@@ -353,7 +354,7 @@ private fun IdleStep(state: ScanUiState, actions: ScannerActions) {
         CaptureLens()
         Spacer(Modifier.height(4.dp))
         Text(
-            if (terminal) "PHOTOGRAPHIER UNE PAGE" else "Photographier une page",
+            if (terminal) tr("PHOTOGRAPHIER UNE PAGE") else tr("Photographier une page"),
             color = Palette.TextPrimary,
             fontSize = 22.sp,
             fontWeight = FontWeight.ExtraBold,
@@ -362,13 +363,13 @@ private fun IdleStep(state: ScanUiState, actions: ScannerActions) {
         )
         Spacer(Modifier.height(4.dp))
         Text(
-            if (terminal) "# une photo par page, autant que vous voulez" else "Une photo par page, autant que vous voulez",
+            if (terminal) tr("# une photo par page, autant que vous voulez") else tr("Une photo par page, autant que vous voulez"),
             color = Palette.TextSecondary,
             fontSize = 13.5.sp,
             textAlign = TextAlign.Center,
         )
     }
-    SideButton("Choisir des images", Icons.Rounded.PhotoLibrary, Modifier.fillMaxWidth().staggeredEntrance(1, baseDelay = 60), onClick = actions.onPick)
+    SideButton(tr("Choisir des images"), Icons.Rounded.PhotoLibrary, Modifier.fillMaxWidth().staggeredEntrance(1, baseDelay = 60), onClick = actions.onPick)
     if (state.importing > 0) Importing()
     Column(
         Modifier
@@ -377,18 +378,18 @@ private fun IdleStep(state: ScanUiState, actions: ScannerActions) {
             .toolCard()
             .padding(16.dp),
     ) {
-        BlockLabel("Comment ça marche")
+        BlockLabel(tr("Comment ça marche"))
         Spacer(Modifier.height(12.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            HowStep(0, Icons.Rounded.AddAPhoto, "Photo")
-            HowStep(1, Icons.Rounded.CropFree, "Recadrer")
-            HowStep(2, Icons.Rounded.AutoFixHigh, "Nettoyer")
-            HowStep(3, Icons.Rounded.SwapHoriz, "Ordre")
+            HowStep(0, Icons.Rounded.AddAPhoto, tr("Photo"))
+            HowStep(1, Icons.Rounded.CropFree, tr("Recadrer"))
+            HowStep(2, Icons.Rounded.AutoFixHigh, tr("Nettoyer"))
+            HowStep(3, Icons.Rounded.SwapHoriz, tr("Ordre"))
             HowStep(4, Icons.Rounded.PictureAsPdf, "PDF")
         }
     }
     Hint(
-        "Tout se passe sur le téléphone, hors ligne. Les photos ne vont pas dans la Galerie : seul le PDF est enregistré, dans Download/Gulp.",
+        tr("Tout se passe sur le téléphone, hors ligne. Les photos ne vont pas dans la Galerie : seul le PDF est enregistré, dans Download/Gulp."),
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 8.dp),
@@ -435,7 +436,7 @@ private fun Importing() {
                 .background(Palette.TextPrimary.copy(alpha = 0.08f)),
         )
         Spacer(Modifier.width(14.dp))
-        Text("Lecture de la photo, recherche de la page…", color = Palette.TextSecondary, fontSize = 13.sp)
+        Text(tr("Lecture de la photo, recherche de la page…"), color = Palette.TextSecondary, fontSize = 13.sp)
     }
 }
 
@@ -447,7 +448,7 @@ private fun EditStep(state: ScanUiState, page: ScanPage, actions: ScannerActions
     val accent = LocalAccent.current
     val number = state.pages.indexOfFirst { it.id == page.id } + 1
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        BlockLabel(if (terminal) "page $number / ${state.pages.size}" else "Page $number sur ${state.pages.size}", Modifier.weight(1f))
+        BlockLabel(if (terminal) tr("page {0} / {1}", number, state.pages.size) else tr("Page {0} sur {1}", number, state.pages.size), Modifier.weight(1f))
         if (page.detected != null) {
             Row(
                 Modifier
@@ -457,7 +458,7 @@ private fun EditStep(state: ScanUiState, page: ScanPage, actions: ScannerActions
             ) {
                 Icon(Icons.Rounded.AutoFixHigh, contentDescription = null, tint = accent.start, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(4.dp))
-                Text(if (terminal) "[AUTO]" else "Cadre auto", color = accent.start, fontSize = 13.5.sp, fontWeight = FontWeight.Bold)
+                Text(if (terminal) "[AUTO]" else tr("Cadre auto"), color = accent.start, fontSize = 13.5.sp, fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -470,13 +471,13 @@ private fun EditStep(state: ScanUiState, page: ScanPage, actions: ScannerActions
         modifier = Modifier.staggeredEntrance(0, baseDelay = 40),
     )
     Hint(
-        if (page.detected != null) "Gulp a trouvé la page. Déplacez un coin si le cadre n'est pas juste." else "Placez les quatre coins sur ceux de la feuille.",
+        if (page.detected != null) tr("Gulp a trouvé la page. Déplacez un coin si le cadre n'est pas juste.") else tr("Placez les quatre coins sur ceux de la feuille."),
         modifier = Modifier.padding(horizontal = 6.dp),
     )
     Row(Modifier.fillMaxWidth().staggeredEntrance(1, baseDelay = 80), horizontalArrangement = Arrangement.SpaceEvenly) {
-        RoundTool(Icons.Rounded.Rotate90DegreesCw, "Tourner") { actions.onRotate(page.id) }
-        RoundTool(Icons.Rounded.CropFree, "Toute la photo") { actions.onFull(page.id) }
-        RoundTool(Icons.Rounded.DeleteOutline, "Retirer", danger = true) { actions.onRemove(page.id) }
+        RoundTool(Icons.Rounded.Rotate90DegreesCw, tr("Tourner")) { actions.onRotate(page.id) }
+        RoundTool(Icons.Rounded.CropFree, tr("Toute la photo")) { actions.onFull(page.id) }
+        RoundTool(Icons.Rounded.DeleteOutline, tr("Retirer"), danger = true) { actions.onRemove(page.id) }
     }
     Column(
         Modifier
@@ -485,7 +486,7 @@ private fun EditStep(state: ScanUiState, page: ScanPage, actions: ScannerActions
             .toolCard()
             .padding(16.dp),
     ) {
-        BlockLabel("Nettoyage")
+        BlockLabel(tr("Nettoyage"))
         Spacer(Modifier.height(12.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             ScanFilter.entries.forEachIndexed { index, filter ->
@@ -500,14 +501,14 @@ private fun EditStep(state: ScanUiState, page: ScanPage, actions: ScannerActions
         }
     }
     MainButton(
-        "Valider la page",
-        subtitle = "${if (page.quad == Quad.FULL) "Photo entière" else "Recadrée"} · ${page.filter.label.lowercase()}",
+        tr("Valider la page"),
+        subtitle = "${if (page.quad == Quad.FULL) tr("Photo entière") else tr("Recadrée")} · ${page.filter.label.lowercase()}",
         icon = Icons.Rounded.Check,
         modifier = Modifier.staggeredEntrance(3, baseDelay = 120),
         onClick = actions.onCloseEditor,
     )
     SideButton(
-        "Valider et photographier la suivante",
+        tr("Valider et photographier la suivante"),
         Icons.Rounded.AddAPhoto,
         Modifier.fillMaxWidth().staggeredEntrance(4, baseDelay = 120),
     ) {
@@ -633,9 +634,9 @@ private fun PagesStep(state: ScanUiState, actions: ScannerActions) {
             .toolCard()
             .padding(16.dp),
     ) {
-        BlockLabel(if (count > 1) "$count pages" else "1 page")
+        BlockLabel(if (count > 1) tr("{0} pages", count) else tr("1 page"))
         Spacer(Modifier.height(4.dp))
-        Hint(if (count > 1) "Touchez une page pour la retoucher, ‹ › pour changer l'ordre." else "Touchez la page pour la retoucher.")
+        Hint(if (count > 1) tr("Touchez une page pour la retoucher, ‹ › pour changer l'ordre.") else tr("Touchez la page pour la retoucher."))
         Spacer(Modifier.height(14.dp))
         val cells = state.pages.mapIndexed { i, p -> Cell.Page(p, i + 1) } +
             (if (count < ScanPlan.MAX_PAGES) listOf(Cell.Shoot, Cell.Pick) else emptyList())
@@ -662,8 +663,8 @@ private fun PagesStep(state: ScanUiState, actions: ScannerActions) {
                     )
                     when (cell) {
                         is Cell.Page -> PageCell(cell, state.thumbs[cell.page.id], count, cellW, actions, itemModifier)
-                        Cell.Shoot -> AddCell(Icons.Rounded.AddAPhoto, if (terminal) "PHOTO" else "Photo", cellW, itemModifier, actions.onShoot)
-                        Cell.Pick -> AddCell(Icons.Rounded.PhotoLibrary, if (terminal) "IMAGE" else "Image", cellW, itemModifier, actions.onPick)
+                        Cell.Shoot -> AddCell(Icons.Rounded.AddAPhoto, if (terminal) tr("PHOTO") else tr("Photo"), cellW, itemModifier, actions.onShoot)
+                        Cell.Pick -> AddCell(Icons.Rounded.PhotoLibrary, if (terminal) tr("IMAGE") else tr("Image"), cellW, itemModifier, actions.onPick)
                     }
                 }
             }
@@ -682,9 +683,9 @@ private fun PagesStep(state: ScanUiState, actions: ScannerActions) {
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        BlockLabel("Format des pages")
+        BlockLabel(tr("Format des pages"))
         OptionChips(PageSize.entries, state.pageSize, { it.label }, actions.onPageSize)
-        BlockLabel("Qualité")
+        BlockLabel(tr("Qualité"))
         OptionChips(ScanQuality.entries, state.quality, { it.label }, actions.onQuality)
     }
 
@@ -695,20 +696,20 @@ private fun PagesStep(state: ScanUiState, actions: ScannerActions) {
             .toolCard()
             .padding(16.dp),
     ) {
-        BlockLabel("Nom du fichier")
+        BlockLabel(tr("Nom du fichier"))
         Spacer(Modifier.height(10.dp))
         NameField(state.name, state.defaultName, actions.onName)
     }
 
     MainButton(
-        "Créer le PDF",
-        subtitle = "${if (count > 1) "$count pages" else "1 page"} · ${state.pageSize.label} · ≈ ${bytes(state.estimate)}",
+        tr("Créer le PDF"),
+        subtitle = "${if (count > 1) tr("{0} pages", count) else tr("1 page")} · ${state.pageSize.label} · ≈ ${bytes(state.estimate)}",
         icon = Icons.Rounded.PictureAsPdf,
         enabled = count > 0 && state.importing == 0,
         modifier = Modifier.staggeredEntrance(3, baseDelay = 100),
         onClick = actions.onExport,
     )
-    SideButton("Tout recommencer", Icons.Rounded.Close, Modifier.fillMaxWidth().staggeredEntrance(4, baseDelay = 100), onClick = actions.onReset)
+    SideButton(tr("Tout recommencer"), Icons.Rounded.Close, Modifier.fillMaxWidth().staggeredEntrance(4, baseDelay = 100), onClick = actions.onReset)
 }
 
 @Composable
@@ -817,7 +818,7 @@ private fun WorkingStep(state: ScanUiState, phase: ScanPhase.Working, actions: S
         Spacer(Modifier.height(4.dp))
         Text(state.fileName, color = Palette.TextSecondary, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
-    SideButton("Annuler", null, Modifier.fillMaxWidth(), onClick = actions.onCancel)
+    SideButton(tr("Annuler"), null, Modifier.fillMaxWidth(), onClick = actions.onCancel)
 }
 
 @Composable
@@ -838,7 +839,7 @@ private fun DoneStep(state: ScanUiState, phase: ScanPhase.Done, actions: Scanner
         }
         Spacer(Modifier.height(6.dp))
         Text(
-            if (terminal) "PDF CRÉÉ" else "PDF créé",
+            if (terminal) tr("PDF CRÉÉ") else tr("PDF créé"),
             color = Palette.TextPrimary,
             fontSize = 26.sp,
             fontWeight = FontWeight.ExtraBold,
@@ -846,7 +847,7 @@ private fun DoneStep(state: ScanUiState, phase: ScanPhase.Done, actions: Scanner
         )
         Spacer(Modifier.height(4.dp))
         Text(
-            "${if (phase.pages > 1) "${phase.pages} pages" else "1 page"} · ${bytes(saved.size)} · enregistré dans ${saved.location}",
+            tr("{0} · {1} · enregistré dans {2}", if (phase.pages > 1) tr("{0} pages", phase.pages) else tr("1 page"), bytes(saved.size), saved.location),
             color = Palette.TextSecondary,
             fontSize = 13.5.sp,
             textAlign = TextAlign.Center,
@@ -878,17 +879,17 @@ private fun DoneStep(state: ScanUiState, phase: ScanPhase.Done, actions: Scanner
                 Text(saved.name, color = Palette.TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text("${state.pageSize.label} · ${state.quality.label.lowercase()}", color = Palette.TextSecondary, fontSize = 12.sp)
             }
-            Text(if (terminal) "[OUVRIR]" else "Ouvrir", color = accent.start, fontSize = 13.5.sp, fontWeight = FontWeight.Bold)
+            Text(if (terminal) tr("[OUVRIR]") else tr("Ouvrir"), color = accent.start, fontSize = 13.5.sp, fontWeight = FontWeight.Bold)
         }
     }
     if (text.available) ReadCard(text, state.thumbs, textActions)
     SendTo(listOf(saved))
-    MainButton("Ouvrir le PDF", icon = Icons.Rounded.OpenInNew, modifier = Modifier.staggeredEntrance(1, baseDelay = 200)) { actions.onOpen(saved) }
+    MainButton(tr("Ouvrir le PDF"), icon = Icons.Rounded.OpenInNew, modifier = Modifier.staggeredEntrance(1, baseDelay = 200)) { actions.onOpen(saved) }
     Row(Modifier.fillMaxWidth().staggeredEntrance(2, baseDelay = 200), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        SideButton("Partager", Icons.Rounded.Share, Modifier.weight(1f)) { actions.onShare(saved) }
-        SideButton("Modifier", Icons.Rounded.Edit, Modifier.weight(1f), onClick = actions.onBackToPages)
+        SideButton(tr("Partager"), Icons.Rounded.Share, Modifier.weight(1f)) { actions.onShare(saved) }
+        SideButton(tr("Modifier"), Icons.Rounded.Edit, Modifier.weight(1f), onClick = actions.onBackToPages)
     }
-    SideButton("Nouveau scan", Icons.Rounded.DocumentScanner, Modifier.fillMaxWidth().staggeredEntrance(3, baseDelay = 200), onClick = actions.onReset)
+    SideButton(tr("Nouveau scan"), Icons.Rounded.DocumentScanner, Modifier.fillMaxWidth().staggeredEntrance(3, baseDelay = 200), onClick = actions.onReset)
 }
 
 @Composable
@@ -907,7 +908,7 @@ private fun FailedStep(state: ScanUiState, phase: ScanPhase.Failed, actions: Sca
             Spacer(Modifier.width(10.dp))
             Column {
                 Text(
-                    if (LocalSkin.current == Skin.TERMINAL) "ERREUR" else "Le scan n'a pas abouti",
+                    if (LocalSkin.current == Skin.TERMINAL) tr("ERREUR") else tr("Le scan n'a pas abouti"),
                     color = Palette.TextPrimary,
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
@@ -919,7 +920,7 @@ private fun FailedStep(state: ScanUiState, phase: ScanPhase.Failed, actions: Sca
         phase.debug?.takeIf { it.isNotBlank() }?.let { log ->
             Spacer(Modifier.height(10.dp))
             Text(
-                if (details) "Masquer les détails" else "Détails",
+                if (details) tr("Masquer les détails") else tr("Détails"),
                 color = LocalAccent.current.start,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -931,10 +932,10 @@ private fun FailedStep(state: ScanUiState, phase: ScanPhase.Failed, actions: Sca
         }
     }
     if (state.pages.isNotEmpty()) {
-        MainButton("Réessayer", icon = Icons.Rounded.PictureAsPdf, onClick = actions.onExport)
-        SideButton("Revenir aux pages", Icons.Rounded.Edit, Modifier.fillMaxWidth(), onClick = actions.onBackToPages)
+        MainButton(tr("Réessayer"), icon = Icons.Rounded.PictureAsPdf, onClick = actions.onExport)
+        SideButton(tr("Revenir aux pages"), Icons.Rounded.Edit, Modifier.fillMaxWidth(), onClick = actions.onBackToPages)
     } else {
-        SideButton("Recommencer", Icons.Rounded.DocumentScanner, Modifier.fillMaxWidth(), onClick = actions.onReset)
+        SideButton(tr("Recommencer"), Icons.Rounded.DocumentScanner, Modifier.fillMaxWidth(), onClick = actions.onReset)
     }
 }
 
@@ -946,20 +947,20 @@ private fun openPdf(context: Context, uri: Uri, vm: MainViewModel) {
     val intent = Intent(Intent.ACTION_VIEW)
         .setDataAndType(uri, "application/pdf")
         .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-    runCatching { context.startActivity(Intent.createChooser(intent, "Ouvrir avec")) }
-        .onFailure { vm.toast("Aucune app ne peut ouvrir ce PDF", success = false) }
+    runCatching { context.startActivity(Intent.createChooser(intent, tr("Ouvrir avec"))) }
+        .onFailure { vm.toast(tr("Aucune app ne peut ouvrir ce PDF"), success = false) }
 }
 
 private fun copyText(context: Context, text: String, vm: MainViewModel) {
-    runCatching { context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("Scan", text.take(MAX_SHARED))) }
-        .onSuccess { if (Build.VERSION.SDK_INT < 33) vm.toast("Texte copié") }
-        .onFailure { vm.toast("Copie impossible", success = false) }
+    runCatching { context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText(tr("Scan"), text.take(MAX_SHARED))) }
+        .onSuccess { if (Build.VERSION.SDK_INT < 33) vm.toast(tr("Texte copié")) }
+        .onFailure { vm.toast(tr("Copie impossible"), success = false) }
 }
 
 private fun shareText(context: Context, text: String, vm: MainViewModel) {
     val intent = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text.take(MAX_SHARED))
-    runCatching { context.startActivity(Intent.createChooser(intent, "Partager le texte")) }
-        .onFailure { vm.toast("Partage impossible", success = false) }
+    runCatching { context.startActivity(Intent.createChooser(intent, tr("Partager le texte"))) }
+        .onFailure { vm.toast(tr("Partage impossible"), success = false) }
 }
 
 /** Android refuses to hand over more than about a megabyte. */
@@ -970,6 +971,6 @@ private fun shareFile(context: Context, file: SavedFile, vm: MainViewModel) {
         .setType(file.mime)
         .putExtra(Intent.EXTRA_STREAM, file.uri)
         .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-    runCatching { context.startActivity(Intent.createChooser(intent, "Partager")) }
-        .onFailure { vm.toast("Partage impossible", success = false) }
+    runCatching { context.startActivity(Intent.createChooser(intent, tr("Partager"))) }
+        .onFailure { vm.toast(tr("Partage impossible"), success = false) }
 }

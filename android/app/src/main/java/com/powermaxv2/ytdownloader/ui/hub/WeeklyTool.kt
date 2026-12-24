@@ -1,5 +1,6 @@
 package com.powermaxv2.ytdownloader.ui.hub
 
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 
@@ -10,15 +11,15 @@ object WeeklyTools {
     /** Only tools whose example runs at once: no permission, no account, nothing to look for. */
     internal val all = listOf(
         WeeklyTool(ToolRegistry.PROFILE_FIT, photos = 1),
-        WeeklyTool(ToolRegistry.READ_ALOUD, text = "Bonjour, c'est ton téléphone. Donne-moi un cours, un article ou un livre, et je te le lis pendant que tu fais autre chose."),
+        WeeklyTool(ToolRegistry.READ_ALOUD, text = tr("Bonjour, c'est ton téléphone. Donne-moi un cours, un article ou un livre, et je te le lis pendant que tu fais autre chose.")),
         WeeklyTool(ToolRegistry.COLLAGE, photos = 4),
         WeeklyTool(ToolRegistry.COLOR_PICKER, photos = 1),
         WeeklyTool(ToolRegistry.SLIDESHOW, photos = 4),
-        WeeklyTool(ToolRegistry.QR_CODE, text = "Bravo, tu as scanné le QR code de Gulp !"),
+        WeeklyTool(ToolRegistry.QR_CODE, text = tr("Bravo, tu as scanné le QR code de Gulp !")),
         WeeklyTool(ToolRegistry.PHOTO_BLUR, photos = 1),
-        WeeklyTool(ToolRegistry.TIMER, text = "préviens-moi dans 10 minutes"),
+        WeeklyTool(ToolRegistry.TIMER, text = tr("préviens-moi dans 10 minutes")),
         WeeklyTool(ToolRegistry.WATERMARK, photos = 1),
-        WeeklyTool(ToolRegistry.TEXT_COUNTER, text = "Combien de mots dans ce message ? Combien de caractères ? Colle le tien à la place, le compte suit tout seul."),
+        WeeklyTool(ToolRegistry.TEXT_COUNTER, text = tr("Combien de mots dans ce message ? Combien de caractères ? Colle le tien à la place, le compte suit tout seul.")),
         WeeklyTool(ToolRegistry.IMAGE_RESIZER, photos = 3),
     )
 

@@ -10,6 +10,7 @@ import android.os.Build
 import com.powermaxv2.ytdownloader.core.convert.ConversionError
 import com.powermaxv2.ytdownloader.core.convert.Images
 import com.powermaxv2.ytdownloader.core.files.FileIntake
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.wipe.ExifWriter
 import com.powermaxv2.ytdownloader.core.wipe.KeptExif
 import com.powermaxv2.ytdownloader.core.wipe.MetaStrip
@@ -28,7 +29,7 @@ object ResizeWork {
     /** Writes the resized [copy] (named after [name]) into [outDir]; [dims] = its upright size when already known. */
     suspend fun run(copy: File, name: String, dims: Dims?, settings: ResizeSettings, outDir: File): Resized {
         val job = coroutineContext
-        val source = dims ?: dimsOf(copy) ?: throw ConversionError("Gulp ne peut pas lire la taille de « $name ».")
+        val source = dims ?: dimsOf(copy) ?: throw ConversionError(tr("Gulp ne peut pas lire la taille de « {0} ».", name))
         val target = ResizePlan.target(source, settings)
         val box = ResizePlan.cropBox(source.width, source.height, settings.crop)
         // Decoded just big enough: the crop of the decoded picture must still be at least the target size.
@@ -115,7 +116,7 @@ object ResizeWork {
             OutFormat.WEBP -> webp()
         }
         val out = ByteArrayOutputStream()
-        if (!bitmap.compress(compress, quality.coerceIn(0, 100), out)) throw ConversionError("Impossible d'écrire la photo en ${format.label}.")
+        if (!bitmap.compress(compress, quality.coerceIn(0, 100), out)) throw ConversionError(tr("Impossible d'écrire la photo en {0}.", format.label))
         return out.toByteArray()
     }
 

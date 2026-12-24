@@ -3,6 +3,7 @@ package com.powermaxv2.ytdownloader.core.compress
 import com.powermaxv2.ytdownloader.core.convert.FfmpegArgs
 import com.powermaxv2.ytdownloader.core.files.FileKind
 import com.powermaxv2.ytdownloader.core.files.SafeNames
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToLong
@@ -12,25 +13,25 @@ import kotlin.math.roundToLong
 
 /** How hard Gulp squeezes. */
 enum class Level(val label: String, val detail: String) {
-    LIGHT("Léger", "Presque pareil"),
-    BALANCED("Équilibré", "Bon compromis"),
-    STRONG("Maxi", "Le plus petit"),
+    LIGHT(tr("Léger"), tr("Presque pareil")),
+    BALANCED(tr("Équilibré"), tr("Bon compromis")),
+    STRONG(tr("Maxi"), tr("Le plus petit")),
 }
 
 /** A size the result must fit in (decimal units, like the sizes the screen shows). */
 enum class SizeGoal(val label: String, val bytes: Long) {
     DISCORD("Discord", 10_000_000L),
     WHATSAPP("WhatsApp", 16_000_000L),
-    EMAIL("Email", 25_000_000L),
+    EMAIL(tr("Email"), 25_000_000L),
 }
 
 /** What Gulp can make lighter. [OTHER] files can only go into a ZIP. */
 enum class Media(val label: String) {
-    IMAGE("Photo"),
-    VIDEO("Vidéo"),
-    AUDIO("Son"),
+    IMAGE(tr("Photo")),
+    VIDEO(tr("Vidéo")),
+    AUDIO(tr("Son")),
     PDF("PDF"),
-    OTHER("Fichier"),
+    OTHER(tr("Fichier")),
     ;
 
     companion object {
@@ -246,7 +247,7 @@ object CompressPlan {
     /** Name of the lighter file: "Vacances.mov" → "Vacances (compressé).mp4". */
     fun outputName(inputName: String, ext: String): String {
         val base = SafeNames.baseOf(inputName).ifBlank { "fichier" }
-        return SafeNames.withExtension("$base (compressé).x", ext)
+        return SafeNames.withExtension(tr("{0} (compressé).x", base), ext)
     }
 
     /** Extension of the result: photos become JPG (WebP when they have transparency), videos MP4. */

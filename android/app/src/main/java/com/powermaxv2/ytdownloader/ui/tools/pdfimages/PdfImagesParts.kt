@@ -57,6 +57,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.powermaxv2.ytdownloader.core.Skin
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.pdfimages.ImagesFormat
 import com.powermaxv2.ytdownloader.core.pdfimages.PdfPageInfo
 import com.powermaxv2.ytdownloader.ui.LocalAccent
@@ -298,7 +299,7 @@ private fun PageCell(page: PdfPageInfo, thumb: ImageBitmap?, chosen: Boolean, en
                     .border(if (ring > 0.02f) (2.5f * ring).dp else 1.dp, if (ring > 0.02f) accent.start.copy(alpha = ring) else Palette.Stroke, shape),
             ) {
                 if (thumb != null) {
-                    Image(thumb, contentDescription = "Page $number", contentScale = ContentScale.FillBounds, modifier = Modifier.fillMaxSize())
+                    Image(thumb, contentDescription = tr("Page {0}", number), contentScale = ContentScale.FillBounds, modifier = Modifier.fillMaxSize())
                 } else {
                     LoadingPage(Modifier.fillMaxSize())
                 }

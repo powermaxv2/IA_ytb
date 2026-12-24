@@ -11,6 +11,7 @@ import android.webkit.MimeTypeMap
 import androidx.annotation.RequiresApi
 import com.powermaxv2.ytdownloader.core.files.MimeTypes
 import com.powermaxv2.ytdownloader.core.files.SafeNames
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
@@ -106,11 +107,11 @@ object MediaExporter {
             put(MediaStore.MediaColumns.RELATIVE_PATH, location)
             put(MediaStore.MediaColumns.IS_PENDING, 1)
         }
-        val uri = resolver.insert(collection, values) ?: throw IOException("Impossible de créer le fichier dans $location")
+        val uri = resolver.insert(collection, values) ?: throw IOException(tr("Impossible de créer le fichier dans {0}", location))
         try {
             resolver.openOutputStream(uri)?.use { output ->
                 file.inputStream().use { it.copyTo(output, 256 * 1024) }
-            } ?: throw IOException("Impossible d'écrire dans $location")
+            } ?: throw IOException(tr("Impossible d'écrire dans {0}", location))
             resolver.update(uri, ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }, null, null)
         } catch (e: Exception) {
             runCatching { resolver.delete(uri, null, null) }
@@ -122,7 +123,7 @@ object MediaExporter {
     @Suppress("DEPRECATION")
     private suspend fun exportLegacy(context: Context, file: File, name: String, mime: String, kind: Kind): Uri {
         val dir = File(Environment.getExternalStoragePublicDirectory(kind.directory), FOLDER)
-        if (!dir.exists() && !dir.mkdirs()) throw IOException("Autorisez l'accès au stockage pour enregistrer les fichiers.")
+        if (!dir.exists() && !dir.mkdirs()) throw IOException(tr("Autorisez l'accès au stockage pour enregistrer les fichiers."))
         var target = File(dir, name)
         var n = 1
         while (target.exists()) {

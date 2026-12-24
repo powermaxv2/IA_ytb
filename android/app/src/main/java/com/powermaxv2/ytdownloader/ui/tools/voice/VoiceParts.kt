@@ -57,6 +57,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.powermaxv2.ytdownloader.core.Skin
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.voice.VoiceSentence
 import com.powermaxv2.ytdownloader.ui.LocalAccent
 import com.powermaxv2.ytdownloader.ui.Palette
@@ -139,7 +140,7 @@ private fun WaveBars(bars: List<Float>, modifier: Modifier, shown: () -> Float, 
     }
 }
 
-private val BUBBLE_WORDS = listOf("Salut", "!", "Je", "serai", "là", "vers", "20", "h,", "garde-moi", "une", "place", "🍿")
+private val BUBBLE_WORDS = listOf(tr("Salut"), "!", tr("Je"), tr("serai"), tr("là"), "vers", "20", "h,", "garde-moi", "une", tr("place"), "🍿")
 
 /**
  * The loop of the idle screen: a WhatsApp-like voice bubble plays, its bars fly up and settle as words in a text

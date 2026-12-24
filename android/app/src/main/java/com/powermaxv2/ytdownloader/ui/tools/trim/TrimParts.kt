@@ -54,6 +54,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.powermaxv2.ytdownloader.core.Skin
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.trim.TrimPlan
 import com.powermaxv2.ytdownloader.core.trim.TrimSource
 import com.powermaxv2.ytdownloader.core.trim.TrimUiState
@@ -214,18 +215,18 @@ internal fun TimeReadout(state: TrimUiState, actions: TrimActions) {
     val accent = LocalAccent.current
     val range = state.range
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
-        TimeBlock("Début", TrimPlan.timecode(range.startMs), Alignment.Start, Modifier.weight(1f)) {
-            Nudge(Icons.Rounded.Remove, "Début plus tôt") { actions.onStart(range.startMs - NUDGE_MS); actions.onSettle() }
-            Nudge(Icons.Rounded.Add, "Début plus tard") { actions.onStart(range.startMs + NUDGE_MS); actions.onSettle() }
+        TimeBlock(tr("Début"), TrimPlan.timecode(range.startMs), Alignment.Start, Modifier.weight(1f)) {
+            Nudge(Icons.Rounded.Remove, tr("Début plus tôt")) { actions.onStart(range.startMs - NUDGE_MS); actions.onSettle() }
+            Nudge(Icons.Rounded.Add, tr("Début plus tard")) { actions.onStart(range.startMs + NUDGE_MS); actions.onSettle() }
         }
         Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-            Label("Durée")
+            Label(tr("Durée"))
             Text(TrimPlan.timecode(range.durationMs), color = accent.start, fontSize = 20.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace, maxLines = 1)
             Spacer(Modifier.height(30.dp))
         }
-        TimeBlock("Fin", TrimPlan.timecode(range.endMs), Alignment.End, Modifier.weight(1f)) {
-            Nudge(Icons.Rounded.Remove, "Fin plus tôt") { actions.onEnd(range.endMs - NUDGE_MS) }
-            Nudge(Icons.Rounded.Add, "Fin plus tard") { actions.onEnd(range.endMs + NUDGE_MS) }
+        TimeBlock(tr("Fin"), TrimPlan.timecode(range.endMs), Alignment.End, Modifier.weight(1f)) {
+            Nudge(Icons.Rounded.Remove, tr("Fin plus tôt")) { actions.onEnd(range.endMs - NUDGE_MS) }
+            Nudge(Icons.Rounded.Add, tr("Fin plus tard")) { actions.onEnd(range.endMs + NUDGE_MS) }
         }
     }
 }

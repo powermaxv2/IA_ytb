@@ -62,6 +62,7 @@ import com.powermaxv2.ytdownloader.core.cleaner.CleanerPhase
 import com.powermaxv2.ytdownloader.core.cleaner.CleanerTab
 import com.powermaxv2.ytdownloader.core.cleaner.CleanerUiState
 import com.powermaxv2.ytdownloader.core.cleaner.MediaFile
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.ui.AnimatedCheck
 import com.powermaxv2.ytdownloader.ui.LocalAccent
 import com.powermaxv2.ytdownloader.ui.MainViewModel
@@ -85,9 +86,9 @@ import com.powermaxv2.ytdownloader.ui.tools.convert.TerminalProgress
 import com.powermaxv2.ytdownloader.ui.tools.convert.toolCard
 
 // The top bar has room for one word: "Nettoyeur WhatsApp" would be cut ("Nettoyeur WhatsA…").
-const val CLEANER_TITLE = "Nettoyeur"
+val CLEANER_TITLE = tr("Nettoyeur")
 const val CLEANER_COMMAND = "clean"
-const val CLEANER_SUBTITLE = "Trouve les doublons et les gros médias de WhatsApp, et libère de la place."
+val CLEANER_SUBTITLE = tr("Trouve les doublons et les gros médias de WhatsApp, et libère de la place.")
 
 /** What the screen can ask for; every callback defaults to nothing (screenshot tests). */
 data class CleanerActions(
@@ -125,7 +126,7 @@ fun CleanerTool(vm: MainViewModel) {
             try {
                 picker.launch(controller.initialUri())
             } catch (e: ActivityNotFoundException) {
-                vm.toast("Aucun sélecteur de dossier sur ce téléphone.", success = false)
+                vm.toast(tr("Aucun sélecteur de dossier sur ce téléphone."), success = false)
             }
         },
         onScan = controller::scan,
@@ -182,13 +183,13 @@ private fun IdleStep(state: CleanerUiState, actions: CleanerActions) {
     val folder = state.folder
     if (folder == null) {
         FileDropZone(
-            title = "Choisir le dossier WhatsApp",
-            hint = "Une seule fois : Gulp s'en souvient",
+            title = tr("Choisir le dossier WhatsApp"),
+            hint = tr("Une seule fois : Gulp s'en souvient"),
             icon = BroomIcon,
             onClick = actions.onChooseFolder,
         )
         Hint(
-            "Dans le sélecteur, ouvre Android › media › com.whatsapp › WhatsApp › Media, puis touche « Utiliser ce dossier » et autorise.",
+            tr("Dans le sélecteur, ouvre Android › media › com.whatsapp › WhatsApp › Media, puis touche « Utiliser ce dossier » et autorise."),
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 8.dp)
@@ -202,7 +203,7 @@ private fun IdleStep(state: CleanerUiState, actions: CleanerActions) {
                 .toolCard()
                 .padding(16.dp),
         ) {
-            BlockLabel("Dossier choisi")
+            BlockLabel(tr("Dossier choisi"))
             Spacer(Modifier.height(10.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 ScanRadar(found = 0, size = 64.dp)
@@ -210,16 +211,16 @@ private fun IdleStep(state: CleanerUiState, actions: CleanerActions) {
                 Column(Modifier.weight(1f)) {
                     Text(folder, color = Palette.TextPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 2)
                     Spacer(Modifier.height(2.dp))
-                    Text("Prêt à analyser", color = Palette.TextSecondary, fontSize = 13.sp)
+                    Text(tr("Prêt à analyser"), color = Palette.TextSecondary, fontSize = 13.sp)
                 }
             }
             if (state.folderOdd) {
                 Spacer(Modifier.height(10.dp))
-                Hint("Ce dossier ne ressemble pas à celui de WhatsApp. Choisis plutôt WhatsApp › Media.", warning = true)
+                Hint(tr("Ce dossier ne ressemble pas à celui de WhatsApp. Choisis plutôt WhatsApp › Media."), warning = true)
             }
         }
-        MainButton("Analyser le dossier", icon = BroomIcon, modifier = Modifier.staggeredEntrance(1, baseDelay = 80), onClick = actions.onScan)
-        SideButton("Changer de dossier", Icons.Rounded.FolderOpen, Modifier.fillMaxWidth().staggeredEntrance(2, baseDelay = 80), onClick = actions.onChooseFolder)
+        MainButton(tr("Analyser le dossier"), icon = BroomIcon, modifier = Modifier.staggeredEntrance(1, baseDelay = 80), onClick = actions.onScan)
+        SideButton(tr("Changer de dossier"), Icons.Rounded.FolderOpen, Modifier.fillMaxWidth().staggeredEntrance(2, baseDelay = 80), onClick = actions.onChooseFolder)
     }
     Column(
         Modifier
@@ -228,14 +229,14 @@ private fun IdleStep(state: CleanerUiState, actions: CleanerActions) {
             .toolCard()
             .padding(horizontal = 16.dp, vertical = 14.dp),
     ) {
-        BlockLabel("Ce que le Nettoyeur repère")
+        BlockLabel(tr("Ce que le Nettoyeur repère"))
         Spacer(Modifier.height(6.dp))
-        InfoRow(Icons.Rounded.ContentCopy, "Les doublons", "Le même mème reçu dans 5 groupes, comparé octet par octet", 0)
-        InfoRow(Icons.Rounded.Straighten, "Les gros fichiers", "Les vidéos qui pèsent le plus, en tête", 1)
-        InfoRow(Icons.Rounded.PieChart, "Ce qui prend la place", "Vidéos, photos, vocaux, stickers, statuts…", 2)
+        InfoRow(Icons.Rounded.ContentCopy, tr("Les doublons"), tr("Le même mème reçu dans 5 groupes, comparé octet par octet"), 0)
+        InfoRow(Icons.Rounded.Straighten, tr("Les gros fichiers"), tr("Les vidéos qui pèsent le plus, en tête"), 1)
+        InfoRow(Icons.Rounded.PieChart, tr("Ce qui prend la place"), tr("Vidéos, photos, vocaux, stickers, statuts…"), 2)
     }
     Hint(
-        "Tout se passe sur le téléphone, hors ligne. Rien n'est supprimé sans que tu l'aies coché et confirmé. Les sauvegardes des discussions ne sont jamais touchées.",
+        tr("Tout se passe sur le téléphone, hors ligne. Rien n'est supprimé sans que tu l'aies coché et confirmé. Les sauvegardes des discussions ne sont jamais touchées."),
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 8.dp),
@@ -283,7 +284,7 @@ private fun ScanningStep(phase: CleanerPhase.Scanning, actions: CleanerActions) 
         ScanRadar(phase.files)
         Spacer(Modifier.height(18.dp))
         val comparing = phase.toHash > 0
-        val step = if (comparing) "Recherche des doublons…" else "Inventaire du dossier…"
+        val step = if (comparing) tr("Recherche des doublons…") else tr("Inventaire du dossier…")
         Text(if (terminal) "> $step" else step, color = Palette.TextPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
         Spacer(Modifier.height(4.dp))
         val found = "${CleanerFacts.files(phase.files)} · ${CleanerFacts.bytes(phase.bytes)}"
@@ -293,11 +294,11 @@ private fun ScanningStep(phase: CleanerPhase.Scanning, actions: CleanerActions) 
             val progress = phase.hashed.toFloat() / phase.toHash
             if (terminal) TerminalProgress(progress) else ThinBar(progress)
             Spacer(Modifier.height(6.dp))
-            val compared = "${phase.hashed} / ${phase.toHash} fichiers de même taille comparés"
+            val compared = tr("{0} / {1} fichiers de même taille comparés", phase.hashed, phase.toHash)
             Text(if (terminal) "# $compared" else compared, color = Palette.TextTertiary, fontSize = 12.sp, textAlign = TextAlign.Center)
         }
     }
-    SideButton("Annuler", null, Modifier.fillMaxWidth(), onClick = actions.onCancel)
+    SideButton(tr("Annuler"), null, Modifier.fillMaxWidth(), onClick = actions.onCancel)
 }
 
 @Composable
@@ -361,7 +362,7 @@ private fun ReadyStep(state: CleanerUiState, actions: CleanerActions) {
                 Icon(Icons.Rounded.ContentCopy, contentDescription = null, tint = Palette.Danger, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(10.dp))
                 val copies = report.duplicates.sumOf { it.copies.size }
-                val text = "${CleanerFacts.bytes(report.wastedBytes)} de doublons · ${if (copies > 1) "$copies copies" else "1 copie"} en trop"
+                val text = tr("{0} de doublons · {1} en trop", CleanerFacts.bytes(report.wastedBytes), if (copies > 1) tr("{0} copies", copies) else tr("1 copie"))
                 Text(if (terminal) text.lowercase() else text, color = Palette.TextPrimary, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold)
             }
         }
@@ -417,8 +418,8 @@ private fun ReadyStep(state: CleanerUiState, actions: CleanerActions) {
         )
     }
     Row(Modifier.fillMaxWidth().staggeredEntrance(4, baseDelay = 160), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        SideButton("Analyser à nouveau", Icons.Rounded.Refresh, Modifier.weight(1f), onClick = actions.onScan)
-        SideButton("Autre dossier", Icons.Rounded.FolderOpen, Modifier.weight(1f), onClick = actions.onChooseFolder)
+        SideButton(tr("Analyser à nouveau"), Icons.Rounded.Refresh, Modifier.weight(1f), onClick = actions.onScan)
+        SideButton(tr("Autre dossier"), Icons.Rounded.FolderOpen, Modifier.weight(1f), onClick = actions.onChooseFolder)
     }
 }
 
@@ -426,7 +427,7 @@ private fun ReadyStep(state: CleanerUiState, actions: CleanerActions) {
 private fun DuplicatesList(state: CleanerUiState, actions: CleanerActions) {
     val groups = state.report.duplicates
     if (groups.isEmpty()) {
-        EmptyLine("Aucun doublon : chaque fichier n'est là qu'une fois.")
+        EmptyLine(tr("Aucun doublon : chaque fichier n'est là qu'une fois."))
         return
     }
     var shown by rememberSaveable { mutableIntStateOf(GROUPS_STEP) }
@@ -440,12 +441,12 @@ private fun DuplicatesList(state: CleanerUiState, actions: CleanerActions) {
                 checked = file.id in state.selection,
                 index = row++,
                 thumbnail = actions.thumbnail,
-                tag = if (i == 0) "Original" else null,
+                tag = if (i == 0) tr("Original") else null,
             ) { actions.onToggle(file) }
         }
     }
     if (groups.size > shown) {
-        MoreLine("Voir ${minOf(GROUPS_STEP, groups.size - shown)} groupes de plus (${groups.size - shown} restants)") { shown += GROUPS_STEP }
+        MoreLine(tr("Voir {0} groupes de plus ({1} restants)", minOf(GROUPS_STEP, groups.size - shown), groups.size - shown)) { shown += GROUPS_STEP }
     }
 }
 
@@ -453,7 +454,7 @@ private fun DuplicatesList(state: CleanerUiState, actions: CleanerActions) {
 private fun BigList(state: CleanerUiState, actions: CleanerActions) {
     val big = state.report.big
     if (big.isEmpty()) {
-        EmptyLine("Aucun fichier de plus de ${CleanerFacts.bytes(CleanerFacts.BIG_MIN)}.")
+        EmptyLine(tr("Aucun fichier de plus de {0}.", CleanerFacts.bytes(CleanerFacts.BIG_MIN)))
         return
     }
     val biggest = big.first().size.toFloat()
@@ -466,7 +467,7 @@ private fun BigList(state: CleanerUiState, actions: CleanerActions) {
 private fun TypesList(state: CleanerUiState, actions: CleanerActions) {
     val shares = state.report.shares
     if (shares.isEmpty()) {
-        EmptyLine("Le dossier est vide.")
+        EmptyLine(tr("Le dossier est vide."))
         return
     }
     val terminal = LocalSkin.current == Skin.TERMINAL
@@ -520,9 +521,9 @@ private fun TypesList(state: CleanerUiState, actions: CleanerActions) {
             }
             Spacer(Modifier.height(10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                PickChip("Tout (${all.size})", checked = state.selection.containsAll(all.map { it.id })) { actions.onToggleAll(all) }
+                PickChip(tr("Tout ({0})", all.size), checked = state.selection.containsAll(all.map { it.id })) { actions.onToggleAll(all) }
                 if (old.isNotEmpty() && old.size < all.size) {
-                    PickChip("+ de 3 mois (${old.size})", checked = state.selection.containsAll(old.map { it.id })) { actions.onToggleAll(old) }
+                    PickChip(tr("+ de 3 mois ({0})", old.size), checked = state.selection.containsAll(old.map { it.id })) { actions.onToggleAll(old) }
                 }
             }
         }
@@ -567,7 +568,7 @@ private fun ConfirmCard(state: CleanerUiState, actions: CleanerActions) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Rounded.Warning, contentDescription = null, tint = Palette.Danger, modifier = Modifier.size(22.dp))
             Spacer(Modifier.width(10.dp))
-            val title = "Supprimer pour de bon ?"
+            val title = tr("Supprimer pour de bon ?")
             Text(if (terminal) title.uppercase() else title, color = Palette.TextPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold)
         }
         Text(
@@ -576,8 +577,8 @@ private fun ConfirmCard(state: CleanerUiState, actions: CleanerActions) {
             fontSize = 14.sp,
             lineHeight = 20.sp,
         )
-        MainButton("Oui, supprimer ${CleanerFacts.bytes(state.selectedBytes)}", icon = Icons.Rounded.DeleteForever, onClick = actions.onDelete)
-        SideButton("Non, revenir", null, Modifier.fillMaxWidth(), onClick = actions.onDismissConfirm)
+        MainButton(tr("Oui, supprimer {0}", CleanerFacts.bytes(state.selectedBytes)), icon = Icons.Rounded.DeleteForever, onClick = actions.onDelete)
+        SideButton(tr("Non, revenir"), null, Modifier.fillMaxWidth(), onClick = actions.onDismissConfirm)
     }
 }
 
@@ -604,11 +605,11 @@ private fun DeletingStep(phase: CleanerPhase.Deleting) {
             SweepingBroom(size = 40.dp)
         }
         Spacer(Modifier.height(14.dp))
-        val step = "Suppression ${phase.done.coerceAtMost(phase.total)}/${phase.total}…"
+        val step = tr("Suppression {0}/{1}…", phase.done.coerceAtMost(phase.total), phase.total)
         Text(if (terminal) "> $step" else step, color = Palette.TextPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold)
     }
     Hint(
-        "Garde Gulp ouvert le temps de la suppression.",
+        tr("Garde Gulp ouvert le temps de la suppression."),
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 8.dp),
@@ -633,7 +634,7 @@ private fun DoneStep(phase: CleanerPhase.Done, actions: CleanerActions) {
         }
         Spacer(Modifier.height(6.dp))
         CountingBytes(freed, Palette.TextPrimary, 40.sp, durationMillis = 1400)
-        val sub = if (phase.deleted.size > 1) "libérés · ${phase.deleted.size} fichiers supprimés" else "libérés · 1 fichier supprimé"
+        val sub = if (phase.deleted.size > 1) tr("libérés · {0} fichiers supprimés", phase.deleted.size) else tr("libérés · 1 fichier supprimé")
         Text(
             if (terminal) "# $sub" else sub,
             color = Palette.TextSecondary,
@@ -659,15 +660,15 @@ private fun DoneStep(phase: CleanerPhase.Done, actions: CleanerActions) {
             }
         }
     }
-    MainButton("Voir ce qui reste", icon = BroomIcon, modifier = Modifier.staggeredEntrance(2, baseDelay = 200), onClick = actions.onBackToResults)
-    SideButton("Analyser à nouveau", Icons.Rounded.Refresh, Modifier.fillMaxWidth().staggeredEntrance(3, baseDelay = 200), onClick = actions.onScan)
+    MainButton(tr("Voir ce qui reste"), icon = BroomIcon, modifier = Modifier.staggeredEntrance(2, baseDelay = 200), onClick = actions.onBackToResults)
+    SideButton(tr("Analyser à nouveau"), Icons.Rounded.Refresh, Modifier.fillMaxWidth().staggeredEntrance(3, baseDelay = 200), onClick = actions.onScan)
 }
 
 @Composable
 private fun FailedStep(phase: CleanerPhase.Failed, actions: CleanerActions) {
-    ToolErrorCard(phase.message, title = "L'analyse n'a pas abouti")
-    MainButton("Choisir le dossier", icon = Icons.Rounded.FolderOpen, onClick = actions.onChooseFolder)
-    SideButton("Réessayer", Icons.Rounded.Refresh, Modifier.fillMaxWidth(), onClick = actions.onScan)
+    ToolErrorCard(phase.message, title = tr("L'analyse n'a pas abouti"))
+    MainButton(tr("Choisir le dossier"), icon = Icons.Rounded.FolderOpen, onClick = actions.onChooseFolder)
+    SideButton(tr("Réessayer"), Icons.Rounded.Refresh, Modifier.fillMaxWidth(), onClick = actions.onScan)
 }
 
 // MARK: - Small pieces

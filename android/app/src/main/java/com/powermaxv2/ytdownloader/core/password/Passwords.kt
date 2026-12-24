@@ -1,5 +1,6 @@
 package com.powermaxv2.ytdownloader.core.password
 
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import java.security.SecureRandom
 import java.util.Random
 import kotlin.math.abs
@@ -13,10 +14,10 @@ import kotlin.math.pow
 
 /** What the tool makes. */
 enum class PasswordMode(val label: String) {
-    RANDOM("Solide"),
-    PASSPHRASE("Facile à retenir"),
-    PIN("Code PIN"),
-    CHECK("Tester le mien"),
+    RANDOM(tr("Solide")),
+    PASSPHRASE(tr("Facile à retenir")),
+    PIN(tr("Code PIN")),
+    CHECK(tr("Tester le mien")),
 }
 
 /** Between the words of a passphrase. */
@@ -24,7 +25,7 @@ enum class Separator(val label: String, val text: String) {
     DASH("-", "-"),
     DOT(".", "."),
     UNDERSCORE("_", "_"),
-    SPACE("Espace", " "),
+    SPACE(tr("Espace"), " "),
 }
 
 /** Every setting of the three generators (the ones of the other modes are kept when the user switches). */
@@ -60,11 +61,11 @@ data class GeneratedPassword(val text: String, val bits: Double, val mode: Passw
 
 /** The five steps of the gauge. */
 enum class Strength(val label: String, val segments: Int) {
-    VERY_WEAK("Très faible", 1),
-    WEAK("Faible", 2),
-    FAIR("Moyen", 3),
-    STRONG("Fort", 4),
-    VERY_STRONG("Très fort", 5),
+    VERY_WEAK(tr("Très faible"), 1),
+    WEAK(tr("Faible"), 2),
+    FAIR(tr("Moyen"), 3),
+    STRONG(tr("Fort"), 4),
+    VERY_STRONG(tr("Très fort"), 5),
     ;
 
     companion object {
@@ -190,7 +191,7 @@ object Passwords {
         val folded = password.lowercase()
         val tips = mutableListOf<String>()
         if (folded in COMMON || folded.trimEnd { it.isDigit() || it in "!.?" } in COMMON) {
-            return Checked(4.0, listOf("C'est l'un des mots de passe les plus utilisés : il est essayé en premier."), common = true)
+            return Checked(4.0, listOf(tr("C'est l'un des mots de passe les plus utilisés : il est essayé en premier.")), common = true)
         }
         var pool = 0
         if (password.any { it.isLowerCase() }) pool += 26
@@ -217,21 +218,21 @@ object Passwords {
         if (inside.isNotEmpty()) {
             val longest = inside.maxBy { it.length }
             bits -= longest.length * log2(max(pool, 2).toDouble()) - 10
-            tips += "Évite « $longest » : il fait partie des listes que les pirates essaient."
+            tips += tr("Évite « {0} » : il fait partie des listes que les pirates essaient.", longest)
         }
         bits = bits.coerceAtLeast(1.0)
 
-        if (password.length < 12) tips += "Allonge-le : 12 caractères au moins, 16 c'est mieux."
+        if (password.length < 12) tips += tr("Allonge-le : 12 caractères au moins, 16 c'est mieux.")
         val kinds = listOf(password.any { it.isLowerCase() }, password.any { it.isUpperCase() }, password.any { it.isDigit() }, password.any { !it.isLetterOrDigit() }).count { it }
-        if (kinds < 3) tips += "Mélange minuscules, majuscules, chiffres et symboles."
-        if (effective < password.length - 1.5) tips += "Évite les répétitions et les suites (aaa, 1234, abcd)."
-        if (Strength.of(bits) >= Strength.STRONG && tips.isEmpty()) tips += "Bien. Garde-le pour un seul site."
+        if (kinds < 3) tips += tr("Mélange minuscules, majuscules, chiffres et symboles.")
+        if (effective < password.length - 1.5) tips += tr("Évite les répétitions et les suites (aaa, 1234, abcd).")
+        if (Strength.of(bits) >= Strength.STRONG && tips.isEmpty()) tips += tr("Bien. Garde-le pour un seul site.")
         return Checked(bits, tips.distinct())
     }
 
     /** How long a guesser needs on average for [bits] bits of chance, in French ("3 jours", "des siècles"). */
     fun crackTime(bits: Double): String {
-        if (bits <= 0) return "instantané"
+        if (bits <= 0) return tr("instantané")
         // On average half of the tries: 2^(bits − 1).
         val seconds = 2.0.pow(bits - 1) / GUESSES_PER_SECOND
         val minute = 60.0
@@ -239,16 +240,16 @@ object Passwords {
         val day = 24 * hour
         val year = 365.25 * day
         return when {
-            seconds < 1 -> "instantané"
-            seconds < minute -> plural(seconds, "seconde")
-            seconds < hour -> plural(seconds / minute, "minute")
-            seconds < day -> plural(seconds / hour, "heure")
-            seconds < 31 * day -> plural(seconds / day, "jour")
-            seconds < year -> "${(seconds / (30.4 * day)).toInt()} mois"
-            seconds < 1_000 * year -> plural(seconds / year, "an")
-            seconds < 1e6 * year -> "des milliers d'années"
-            seconds < 1e9 * year -> "des millions d'années"
-            else -> "des milliards d'années"
+            seconds < 1 -> tr("instantané")
+            seconds < minute -> plural(seconds, tr("seconde"))
+            seconds < hour -> plural(seconds / minute, tr("minute"))
+            seconds < day -> plural(seconds / hour, tr("heure"))
+            seconds < 31 * day -> plural(seconds / day, tr("jour"))
+            seconds < year -> tr("{0} mois", (seconds / (30.4 * day)).toInt())
+            seconds < 1_000 * year -> plural(seconds / year, tr("an"))
+            seconds < 1e6 * year -> tr("des milliers d'années")
+            seconds < 1e9 * year -> tr("des millions d'années")
+            else -> tr("des milliards d'années")
         }
     }
 

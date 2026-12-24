@@ -74,6 +74,7 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.powermaxv2.ytdownloader.core.Skin
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.ui.LocalAccent
 import com.powermaxv2.ytdownloader.ui.MainViewModel
 import com.powermaxv2.ytdownloader.ui.Palette
@@ -235,7 +236,7 @@ private fun PaperToolTopBar(title: String, subtitle: String?, onHome: (() -> Uni
             )
             Spacer(Modifier.width(10.dp))
             Text(
-                "OUTIL",
+                tr("OUTIL"),
                 color = accent,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.ExtraBold,
@@ -337,7 +338,7 @@ private fun TerminalToolTopBar(title: String, command: String, subtitle: String?
 fun FilePickButton(
     onPicked: (List<Uri>) -> Unit,
     modifier: Modifier = Modifier,
-    title: String = "Choisir un fichier",
+    title: String = tr("Choisir un fichier"),
     hint: String? = null,
     mimeTypes: Array<String> = arrayOf("*/*"),
     multiple: Boolean = false,
@@ -356,7 +357,7 @@ fun FilePickButton(
             if (multiple) many.launch(mimeTypes) else single.launch(mimeTypes)
         } catch (e: ActivityNotFoundException) {
             // No document picker on the phone (very rare, stripped-down Android builds).
-            Toast.makeText(context, "Aucun sélecteur de fichiers sur ce téléphone.", Toast.LENGTH_LONG).show()
+            Toast.makeText(context, tr("Aucun sélecteur de fichiers sur ce téléphone."), Toast.LENGTH_LONG).show()
         }
     }
 }

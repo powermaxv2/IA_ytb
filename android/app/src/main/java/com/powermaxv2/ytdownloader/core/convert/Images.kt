@@ -13,6 +13,7 @@ import android.graphics.pdf.PdfRenderer
 import android.media.ExifInterface
 import android.os.Build
 import android.os.ParcelFileDescriptor
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import kotlinx.coroutines.ensureActive
 import java.io.File
 import kotlin.coroutines.coroutineContext
@@ -54,14 +55,14 @@ object Images {
         val bitmap = try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) decodeModern(file, maxSide) else decodeLegacy(file, maxSide)
         } catch (e: OutOfMemoryError) {
-            throw ConversionError("Photo trop grande pour la mémoire du téléphone.")
+            throw ConversionError(tr("Photo trop grande pour la mémoire du téléphone."))
         } catch (e: ConversionError) {
             throw e
         } catch (e: Exception) {
             null
         }
         return bitmap ?: throw ConversionError(
-            "Gulp ne peut pas lire cette photo : format non pris en charge par ce téléphone, ou fichier abîmé.",
+            tr("Gulp ne peut pas lire cette photo : format non pris en charge par ce téléphone, ou fichier abîmé."),
         )
     }
 
@@ -144,7 +145,7 @@ object Images {
         val source = if (target == Target.JPG && bitmap.hasAlpha()) onWhite(bitmap) else bitmap
         try {
             val ok = out.outputStream().buffered().use { source.compress(format, quality.coerceIn(0, 100), it) }
-            if (!ok) throw ConversionError("Impossible d'écrire l'image ${target.label}.")
+            if (!ok) throw ConversionError(tr("Impossible d'écrire l'image {0}.", target.label))
         } finally {
             if (source !== bitmap) source.recycle()
         }
@@ -221,15 +222,15 @@ object Images {
             PdfRenderer(descriptor)
         } catch (e: SecurityException) {
             descriptor.close()
-            throw ConversionError("Ce PDF est protégé par un mot de passe : Gulp ne peut pas l'ouvrir.")
+            throw ConversionError(tr("Ce PDF est protégé par un mot de passe : Gulp ne peut pas l'ouvrir."))
         } catch (e: Exception) {
             descriptor.close()
-            throw ConversionError("Ce PDF est illisible ou abîmé.")
+            throw ConversionError(tr("Ce PDF est illisible ou abîmé."))
         }
         val outputs = ArrayList<File>()
         try {
             val count = min(renderer.pageCount, MAX_PDF_PAGES)
-            if (count == 0) throw ConversionError("Ce PDF n'a aucune page.")
+            if (count == 0) throw ConversionError(tr("Ce PDF n'a aucune page."))
             val digits = max(3, count.toString().length)
             for (index in 0 until count) {
                 coroutineContext.ensureActive()

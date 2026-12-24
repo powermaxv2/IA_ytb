@@ -5,6 +5,7 @@ import com.powermaxv2.ytdownloader.core.blur.BlurZone
 import com.powermaxv2.ytdownloader.core.compress.CompressPlan
 import com.powermaxv2.ytdownloader.core.compress.PdfPlan
 import com.powermaxv2.ytdownloader.core.files.SafeNames
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.scan.Quad
 import com.powermaxv2.ytdownloader.core.scan.ScanFilter
 import com.powermaxv2.ytdownloader.core.scan.ScanOrder
@@ -19,26 +20,26 @@ import java.util.Locale
 /** The ready-made lists. [purpose] ends "Copie pour …", [title] is the cover's and the file's. */
 enum class DossierKind(val label: String, val purpose: String, val title: String, val pieces: List<String>) {
     HOUSING(
-        "Location", "location", "Dossier de location",
-        listOf(DossierPlan.IDENTITY, "Justificatif de domicile", "Bulletins de salaire", "Avis d'imposition", "Contrat de travail"),
+        tr("Location"), tr("location"), tr("Dossier de location"),
+        listOf(DossierPlan.IDENTITY, tr("Justificatif de domicile"), tr("Bulletins de salaire"), tr("Avis d'imposition"), tr("Contrat de travail")),
     ),
     SCHOOL(
-        "École", "inscription", "Dossier d'inscription",
-        listOf(DossierPlan.IDENTITY, "Justificatif de domicile", "Relevés de notes", "Assurance scolaire", "Photo d'identité"),
+        tr("École"), tr("inscription"), tr("Dossier d'inscription"),
+        listOf(DossierPlan.IDENTITY, tr("Justificatif de domicile"), tr("Relevés de notes"), tr("Assurance scolaire"), tr("Photo d'identité")),
     ),
     JOB(
-        "Emploi", "candidature", "Dossier de candidature",
-        listOf("CV", "Lettre de motivation", DossierPlan.IDENTITY, "Diplômes", "RIB"),
+        tr("Emploi"), tr("candidature"), tr("Dossier de candidature"),
+        listOf("CV", tr("Lettre de motivation"), DossierPlan.IDENTITY, tr("Diplômes"), "RIB"),
     ),
-    OTHER("Autre", "dossier", "Mon dossier", listOf(DossierPlan.IDENTITY, "Justificatif de domicile")),
+    OTHER(tr("Autre"), tr("dossier"), tr("Mon dossier"), listOf(DossierPlan.IDENTITY, tr("Justificatif de domicile"))),
 }
 
 /** Largest weight asked for the PDF. Mo as the app shows them: millions of bytes. */
 enum class WeightLimit(val label: String, val bytes: Long?) {
-    NONE("Sans limite", null),
-    MB10("10 Mo", 10_000_000L),
-    MB5("5 Mo", 5_000_000L),
-    MB2("2 Mo", 2_000_000L),
+    NONE(tr("Sans limite"), null),
+    MB10(tr("10 Mo"), 10_000_000L),
+    MB5(tr("5 Mo"), 5_000_000L),
+    MB2(tr("2 Mo"), 2_000_000L),
 }
 
 /**
@@ -67,10 +68,10 @@ data class DossierPiece(val id: Long, val name: String, val watermark: Boolean =
 }
 
 enum class DossierStep(val label: String) {
-    MODEL("Modèle"),
-    PIECES("Pièces"),
-    PROTECT("Protéger"),
-    MAKE("Envoyer"),
+    MODEL(tr("Modèle")),
+    PIECES(tr("Pièces")),
+    PROTECT(tr("Protéger")),
+    MAKE(tr("Envoyer")),
 }
 
 /** All that is remembered of the file being put together. */
@@ -110,7 +111,7 @@ data class WeightVerdict(val limit: WeightLimit, val size: Long) {
 }
 
 object DossierPlan {
-    const val IDENTITY = "Pièce d'identité"
+    val IDENTITY = tr("Pièce d'identité")
     const val MAX_PIECES = 20
     const val MAX_PAGES = 100
     const val MAX_NAME = 60
@@ -121,16 +122,22 @@ object DossierPlan {
     fun create(kind: DossierKind): DossierDraft =
         DossierDraft(kind, kind.pieces.mapIndexed { i, name -> DossierPiece(i + 1L, name, watermark = isIdentity(name)) })
 
+    /** In the three languages of Gulp, whichever one the file is written in. */
+    private val IDENTITY_WORDS = listOf(
+        "identite", "passeport", "titre de sejour", "identity", "passport", "residence permit", "identidad", "pasaporte", "permiso de residencia",
+    )
+    private val IDENTITY_SHORT = setOf("cni", "id", "dni", "nie")
+
     /** Whether [name] is an identity paper: those get the watermark unless the user says no. */
     fun isIdentity(name: String): Boolean {
         val plain = plain(name)
-        return "photo" !in plain && ("identite" in plain || "passeport" in plain || "titre de sejour" in plain || plain == "cni")
+        return "photo" !in plain && "foto" !in plain && (IDENTITY_WORDS.any { it in plain } || plain.split(' ').any { it in IDENTITY_SHORT })
     }
 
     private fun plain(text: String): String =
         Normalizer.normalize(text.trim().lowercase(Locale.ROOT), Normalizer.Form.NFD).replace(Regex("\\p{Mn}+"), "")
 
-    fun stampText(kind: DossierKind): String = "Copie pour ${kind.purpose}"
+    fun stampText(kind: DossierKind): String = tr("Copie pour {0}", kind.purpose)
 
     /** The line written over the pages: "Copie pour location – 23/12/2026". */
     fun stampLabel(draft: DossierDraft, date: String): String {
@@ -253,10 +260,10 @@ object DossierPlan {
 
     fun pieceName(text: String): String = text.replace(Regex("\\s+"), " ").trim().take(MAX_NAME)
 
-    fun pagesText(count: Int): String = if (count > 1) "$count pages" else "$count page"
+    fun pagesText(count: Int): String = if (count > 1) tr("{0} pages", count) else tr("{0} page", count)
 
     fun progressText(draft: DossierDraft): String {
         val n = draft.ready
-        return "$n ${if (n > 1) "pièces" else "pièce"} sur ${draft.pieces.size}"
+        return tr("{0} {1} sur {2}", n, if (n > 1) tr("pièces") else tr("pièce"), draft.pieces.size)
     }
 }

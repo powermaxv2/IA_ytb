@@ -1,5 +1,6 @@
 package com.powermaxv2.ytdownloader.core.warranty
 
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -26,9 +27,9 @@ data class WarrantyDraft(
     /** What keeps the card from being saved, in French, or null. */
     val problem: String?
         get() = when {
-            name.isBlank() -> "Donne un nom à l'objet pour enregistrer."
-            months == null -> "Indique la durée en mois, de 1 à ${WarrantyDates.MAX_MONTHS}."
-            price.isNotBlank() && Price.parse(price) == null -> "Le prix n'est pas lisible : écris-le comme 49,90."
+            name.isBlank() -> tr("Donne un nom à l'objet pour enregistrer.")
+            months == null -> tr("Indique la durée en mois, de 1 à {0}.", WarrantyDates.MAX_MONTHS)
+            price.isNotBlank() && Price.parse(price) == null -> tr("Le prix n'est pas lisible : écris-le comme 49,90.")
             else -> null
         }
 
@@ -208,7 +209,7 @@ class WarrantyStore(private val dir: File) {
     }
 
     private fun writeAtomic(target: File, text: String) {
-        if (!dir.isDirectory && !dir.mkdirs()) throw IOException("Dossier privé indisponible.")
+        if (!dir.isDirectory && !dir.mkdirs()) throw IOException(tr("Dossier privé indisponible."))
         val tmp = File(dir, "${target.name}.tmp")
         tmp.outputStream().use {
             it.write(text.toByteArray())
@@ -216,7 +217,7 @@ class WarrantyStore(private val dir: File) {
         }
         if (!tmp.renameTo(target)) {
             tmp.delete()
-            throw IOException("Écriture refusée.")
+            throw IOException(tr("Écriture refusée."))
         }
     }
 

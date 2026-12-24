@@ -61,6 +61,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.powermaxv2.ytdownloader.core.Skin
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.qr.QrCodec
 import com.powermaxv2.ytdownloader.core.qr.QrMatrix
 import com.powermaxv2.ytdownloader.core.quickreply.QuickReply
@@ -100,7 +101,7 @@ internal fun ShopFrontDrawing(shop: Shop, at: () -> Float, modifier: Modifier = 
     Box(modifier.toolCard()) {
         Canvas(Modifier.fillMaxWidth().height(172.dp)) { front(color, matrix, lines, at()) }
         Text(
-            name.ifEmpty { "Ta boutique" },
+            name.ifEmpty { tr("Ta boutique") },
             color = if (name.isEmpty()) Color.White.copy(alpha = 0.7f) else Color.White,
             fontSize = if (name.length > 22) 15.sp else 21.sp,
             fontWeight = FontWeight.ExtraBold,
@@ -228,7 +229,7 @@ internal fun MenuField(value: String, onChange: (String) -> Unit) {
             .padding(14.dp),
     ) {
         if (value.isEmpty()) {
-            Text("Boissons\nCafé 1,50\nThé à la menthe 2\n\nPlats\nCouscous 12\nlégumes, pois chiches", color = Palette.TextTertiary, fontSize = 16.sp, lineHeight = 24.sp)
+            Text(tr("Boissons\nCafé 1,50\nThé à la menthe 2\n\nPlats\nCouscous 12\nlégumes, pois chiches"), color = Palette.TextTertiary, fontSize = 16.sp, lineHeight = 24.sp)
         }
         BasicTextField(
             value = value,
@@ -238,7 +239,7 @@ internal fun MenuField(value: String, onChange: (String) -> Unit) {
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 168.dp)
-                .semantics { contentDescription = "Ton menu" },
+                .semantics { contentDescription = tr("Ton menu") },
         )
     }
 }
@@ -263,7 +264,7 @@ internal fun MenuCard(sections: List<MenuSection>, color: ShopColor) {
                         Text(item.name, color = Color(0xFF1B1715), fontSize = 14.5.sp, fontWeight = FontWeight.SemiBold)
                         item.detail?.let { Text(it, color = Color(0xFF6A615C), fontSize = 12.5.sp, lineHeight = 16.sp) }
                     }
-                    Text(item.price ?: "sans prix", color = if (item.price == null) Color(0xFF6A615C) else tint, fontSize = 14.5.sp, fontWeight = FontWeight.Bold)
+                    Text(item.price ?: tr("sans prix"), color = if (item.price == null) Color(0xFF6A615C) else tint, fontSize = 14.5.sp, fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -305,7 +306,7 @@ internal fun PrinterPreview(preview: ShopPreview?) {
             preview?.pages?.forEachIndexed { i, page ->
                 Image(
                     page,
-                    contentDescription = "${preview.doc.label}, page ${i + 1}",
+                    contentDescription = tr("{0}, page {1}", preview.doc.label, i + 1),
                     modifier = Modifier
                         .graphicsLayer { if (i == 0) translationY = (out.value - 1f) * size.height }
                         .fillMaxWidth()
@@ -338,7 +339,7 @@ internal fun ReplyBubbles(replies: List<Pair<QuickReply, String>>, color: ShopCo
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     Text(text, color = Color.White, fontSize = 14.5.sp, lineHeight = 20.sp, maxLines = 8, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                    Icon(Icons.AutoMirrored.Rounded.Send, contentDescription = "Envoyer « ${reply.title} »", tint = Color.White.copy(alpha = 0.85f), modifier = Modifier.size(16.dp))
+                    Icon(Icons.AutoMirrored.Rounded.Send, contentDescription = tr("Envoyer « {0} »", reply.title), tint = Color.White.copy(alpha = 0.85f), modifier = Modifier.size(16.dp))
                 }
             }
         }

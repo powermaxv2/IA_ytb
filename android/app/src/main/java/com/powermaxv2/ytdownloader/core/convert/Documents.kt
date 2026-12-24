@@ -1,5 +1,7 @@
 package com.powermaxv2.ytdownloader.core.convert
 
+import com.powermaxv2.ytdownloader.core.i18n.Lang
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import org.commonmark.parser.Parser
 import org.commonmark.renderer.html.HtmlRenderer
 import org.json.JSONArray
@@ -30,7 +32,7 @@ object MarkdownHtml {
             throw DocumentError(Nesting.MESSAGE)
         }
         return buildString {
-            append("<!DOCTYPE html>\n<html lang=\"fr\">\n<head>\n")
+            append("<!DOCTYPE html>\n<html lang=\"${Lang.locale.language}\">\n<head>\n")
             append("<meta charset=\"utf-8\">\n")
             append("<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n")
             append("<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; img-src data:; style-src 'unsafe-inline'\">\n")
@@ -85,8 +87,8 @@ object CsvJson {
     /** Longest JSON written from a CSV, in characters (every row repeats every column name). */
     const val MAX_JSON_CHARS = 32L * 1024 * 1024
 
-    const val TOO_WIDE = "Ce tableau a trop de colonnes pour être converti (2 000 au plus)."
-    const val TOO_BIG = "Ce tableau est trop grand pour être converti sur le téléphone."
+    val TOO_WIDE = tr("Ce tableau a trop de colonnes pour être converti (2 000 au plus).")
+    val TOO_BIG = tr("Ce tableau est trop grand pour être converti sur le téléphone.")
 
     /** Refuses a table of [rows] × [columns] past [MAX_COLUMNS] or [MAX_CELLS] (before anything is built). */
     fun checkSize(rows: Int, columns: Int) {
@@ -108,7 +110,7 @@ object CsvJson {
      */
     fun csvToJson(text: String): String {
         val table = Csv.parse(text)
-        if (table.rows.isEmpty()) throw DocumentError("Ce CSV est vide.")
+        if (table.rows.isEmpty()) throw DocumentError(tr("Ce CSV est vide."))
         checkSize(table.rows.size - 1, table.columnCount)
         val header = headerNames(table.rows.first(), table.columnCount)
         if (jsonSizeEstimate(table.rows.size - 1, header, text.length) > MAX_JSON_CHARS) throw DocumentError(TOO_BIG)
@@ -125,7 +127,7 @@ object CsvJson {
     fun headerNames(row: List<String>, width: Int): List<String> {
         val used = HashSet<String>()
         return (0 until maxOf(width, row.size)).map { index ->
-            val base = row.getOrNull(index)?.trim().orEmpty().ifEmpty { "colonne ${index + 1}" }
+            val base = row.getOrNull(index)?.trim().orEmpty().ifEmpty { tr("colonne {0}", index + 1) }
             var name = base
             var n = 2
             while (!used.add(name)) name = "$base (${n++})"
@@ -141,9 +143,9 @@ object CsvJson {
      */
     fun jsonToCsv(text: String): String {
         val items = readItems(text.removePrefix("﻿"))
-        if (items.isEmpty()) throw DocumentError("Ce JSON ne contient aucune ligne à mettre en tableau.")
+        if (items.isEmpty()) throw DocumentError(tr("Ce JSON ne contient aucune ligne à mettre en tableau."))
         val columns = LinkedHashSet<String>()
-        val scalarColumn = "valeur"
+        val scalarColumn = tr("valeur")
         items.forEach { item ->
             if (item is JSONObject) {
                 val keys = item.keys()
@@ -173,7 +175,7 @@ object CsvJson {
 
     private fun readItems(text: String): List<Any?> {
         val trimmed = text.trim()
-        if (trimmed.isEmpty()) throw DocumentError("Ce JSON est vide.")
+        if (trimmed.isEmpty()) throw DocumentError(tr("Ce JSON est vide."))
         // org.json parses nested values recursively: refuse absurd nesting before it overflows the stack.
         if (Nesting.jsonDepth(trimmed) > Nesting.MAX_DEPTH) throw DocumentError(Nesting.MESSAGE)
         return try {
@@ -196,7 +198,7 @@ object CsvJson {
             is JSONArray -> (0 until whole.length()).map { whole.opt(it) }
             is JSONObject -> listOf(whole)
             null -> readLines(trimmed)
-            else -> throw DocumentError("Ce JSON ne contient qu'une valeur : rien à mettre en tableau.")
+            else -> throw DocumentError(tr("Ce JSON ne contient qu'une valeur : rien à mettre en tableau."))
         }
     }
 
@@ -208,7 +210,7 @@ object CsvJson {
             try {
                 JSONTokener(line).nextValue()
             } catch (e: JSONException) {
-                throw DocumentError("JSON invalide (ligne ${index + 1}) : vérifiez le fichier.")
+                throw DocumentError(tr("JSON invalide (ligne {0}) : vérifiez le fichier.", index + 1))
             }
         }
         .toList()
@@ -225,7 +227,7 @@ object Nesting {
     /** Deepest nesting accepted (real files stay far below; thousands overflow a thread's stack). */
     const val MAX_DEPTH = 200
 
-    const val MESSAGE = "Ce fichier est imbriqué beaucoup trop profondément : Gulp refuse de le convertir."
+    val MESSAGE = tr("Ce fichier est imbriqué beaucoup trop profondément : Gulp refuse de le convertir.")
 
     /** Deepest [ / { nesting of JSON text, brackets inside strings ignored. */
     fun jsonDepth(text: String): Int {

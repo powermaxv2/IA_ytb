@@ -35,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.powermaxv2.ytdownloader.core.SavedFile
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.reader.ChatPdf
 import com.powermaxv2.ytdownloader.core.reader.ChatReader
 import com.powermaxv2.ytdownloader.core.reader.ReaderChat
@@ -53,9 +54,9 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
-const val READER_TITLE = "Lecteur"
+val READER_TITLE = tr("Lecteur")
 const val READER_COMMAND = "lire"
-const val READER_SUBTITLE = "Relis une discussion WhatsApp exportée comme dans l'appli, cherche dedans et garde-la en PDF."
+val READER_SUBTITLE = tr("Relis une discussion WhatsApp exportée comme dans l'appli, cherche dedans et garde-la en PDF.")
 
 /** Types offered by the file picker: WhatsApp exports are a .txt, or a .zip when shared. */
 private val ExportTypes = arrayOf("text/plain", "application/zip", "application/x-zip-compressed", "application/octet-stream")
@@ -145,7 +146,7 @@ fun ReaderTool(vm: MainViewModel) {
         try {
             picker.launch(ExportTypes)
         } catch (e: ActivityNotFoundException) {
-            vm.toast("Aucun sélecteur de fichiers sur ce téléphone.", success = false)
+            vm.toast(tr("Aucun sélecteur de fichiers sur ce téléphone."), success = false)
         }
     }
 
@@ -190,10 +191,10 @@ fun ReaderTool(vm: MainViewModel) {
                         } catch (e: CancellationException) {
                             throw e
                         } catch (e: Exception) {
-                            vm.toast("PDF impossible : ${e.message ?: "erreur"}", success = false)
+                            vm.toast(tr("PDF impossible : {0}", e.message ?: "erreur"), success = false)
                             PdfState.None
                         }
-                        (pdf as? PdfState.Done)?.let { vm.toast("PDF enregistré dans ${it.file.location}") }
+                        (pdf as? PdfState.Done)?.let { vm.toast(tr("PDF enregistré dans {0}", it.file.location)) }
                     }
                 }
             },
@@ -231,21 +232,21 @@ fun ColumnScope.ReaderStartContent(phase: ReaderPhase, actions: ReaderActions) {
                 is ReaderPhase.Failed -> {
                     ToolErrorCard(p.message)
                     FileDropZone(
-                        title = "Choisir un autre export",
-                        hint = "Le fichier .txt ou .zip d'une discussion WhatsApp",
+                        title = tr("Choisir un autre export"),
+                        hint = tr("Le fichier .txt ou .zip d'une discussion WhatsApp"),
                         icon = Icons.Rounded.UploadFile,
                         onClick = actions.onChooseFile,
                     )
                 }
                 else -> {
                     FileDropZone(
-                        title = "Choisir un export",
-                        hint = "Fichier .txt ou .zip d'une discussion WhatsApp",
+                        title = tr("Choisir un export"),
+                        hint = tr("Fichier .txt ou .zip d'une discussion WhatsApp"),
                         icon = Icons.Rounded.UploadFile,
                         onClick = actions.onChooseFile,
                     )
                     ReaderDemo(Modifier.staggeredEntrance(3, baseDelay = 160))
-                    SideButton("Voir un exemple", Icons.Rounded.AutoAwesome, Modifier.fillMaxWidth().staggeredEntrance(4, baseDelay = 160), onClick = actions.onSample)
+                    SideButton(tr("Voir un exemple"), Icons.Rounded.AutoAwesome, Modifier.fillMaxWidth().staggeredEntrance(4, baseDelay = 160), onClick = actions.onSample)
                     ReaderHowTo(Modifier.staggeredEntrance(5, baseDelay = 160))
                 }
             }

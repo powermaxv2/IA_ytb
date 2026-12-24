@@ -15,6 +15,7 @@ import com.powermaxv2.ytdownloader.core.files.FileIntake
 import com.powermaxv2.ytdownloader.core.files.FileKind
 import com.powermaxv2.ytdownloader.core.files.LocalFile
 import com.powermaxv2.ytdownloader.core.files.WorkDir
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -126,9 +127,9 @@ class CaptureController(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: SecurityException) {
-                CaptureUiState(phase = CapturePhase.Unsupported("Android a refusé l'accès : choisissez la vidéo à nouveau."))
+                CaptureUiState(phase = CapturePhase.Unsupported(tr("Android a refusé l'accès : choisissez la vidéo à nouveau.")))
             } catch (e: Exception) {
-                CaptureUiState(phase = CapturePhase.Unsupported(e.message ?: "Impossible de lire cette vidéo."))
+                CaptureUiState(phase = CapturePhase.Unsupported(e.message ?: tr("Impossible de lire cette vidéo.")))
             }
             _state.update { current -> if (current.phase is CapturePhase.Working) current else next }
             val source = next.source ?: return@launch
@@ -145,13 +146,13 @@ class CaptureController(
         val head = runCatching { FileIntake.readHead(context, uri) }.getOrDefault(ByteArray(0))
         val kind = FileKind.detect(info.name, info.mime, head)
         if (kind != FileKind.VIDEO) {
-            return CaptureUiState(phase = CapturePhase.Unsupported("La Capture d'image prend une vidéo. « ${info.name} » n'en est pas une."))
+            return CaptureUiState(phase = CapturePhase.Unsupported(tr("La Capture d'image prend une vidéo. « {0} » n'en est pas une.", info.name)))
         }
         return withRetriever(uri) { r ->
             val duration = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull()?.takeIf { it > 0 }
-                ?: return@withRetriever CaptureUiState(phase = CapturePhase.Unsupported("Gulp ne trouve pas la durée de cette vidéo : elle est peut-être abîmée."))
+                ?: return@withRetriever CaptureUiState(phase = CapturePhase.Unsupported(tr("Gulp ne trouve pas la durée de cette vidéo : elle est peut-être abîmée.")))
             if (r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_HAS_VIDEO) != "yes") {
-                return@withRetriever CaptureUiState(phase = CapturePhase.Unsupported("Ce fichier n'a pas d'images : c'est un son."))
+                return@withRetriever CaptureUiState(phase = CapturePhase.Unsupported(tr("Ce fichier n'a pas d'images : c'est un son.")))
             }
             var w = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)?.toIntOrNull() ?: 0
             var h = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)?.toIntOrNull() ?: 0
@@ -167,7 +168,7 @@ class CaptureController(
             val source = CaptureSource(info, duration, w.coerceAtLeast(1), h.coerceAtLeast(1), fps)
             val previous = _state.value
             CaptureUiState(CapturePhase.Ready, source, CapturePlan.snap(0, fps, duration), format = previous.format, mode = previous.mode)
-        } ?: CaptureUiState(phase = CapturePhase.Unsupported("Gulp ne sait pas lire cette vidéo sur ce téléphone."))
+        } ?: CaptureUiState(phase = CapturePhase.Unsupported(tr("Gulp ne sait pas lire cette vidéo sur ce téléphone.")))
     }
 
     /** Runs [block] with the decoder of [uri] (opened on first use), or returns null when Android cannot read it. */
@@ -367,7 +368,7 @@ class CaptureController(
             val dir = try {
                 WorkDir.create(context)
             } catch (e: IOException) {
-                fail(token, e.message ?: "Impossible de préparer la capture.")
+                fail(token, e.message ?: tr("Impossible de préparer la capture."))
                 return@launch
             }
             val saved = ArrayList<SavedFile>()
@@ -377,7 +378,7 @@ class CaptureController(
                     coroutineContext.ensureActive()
                     progress(token, i.toFloat() / moments.size, step(i, moments.size))
                     val full = withRetriever(source.file.uri) { frame(it, ms * 1_000L, 0, exact = true, source) }
-                        ?: throw ConversionError("Android n'a pas pu lire l'image à ${CapturePlan.timecode(ms)}.")
+                        ?: throw ConversionError(tr("Android n'a pas pu lire l'image à {0}.", CapturePlan.timecode(ms)))
                     try {
                         val out = FileIntake.uniqueFile(dir, CapturePlan.outputName(source.file.name, ms, format))
                         Images.encode(full, if (format == CaptureFormat.PNG) Target.PNG else Target.JPG, CapturePlan.JPG_QUALITY, out)
@@ -393,22 +394,22 @@ class CaptureController(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: ConversionError) {
-                fail(token, e.message ?: "La capture n'a pas abouti.")
+                fail(token, e.message ?: tr("La capture n'a pas abouti."))
             } catch (e: SecurityException) {
-                fail(token, "Android a refusé l'accès : choisissez la vidéo à nouveau, ou autorisez le stockage.", e.toString())
+                fail(token, tr("Android a refusé l'accès : choisissez la vidéo à nouveau, ou autorisez le stockage."), e.toString())
             } catch (e: IOException) {
-                fail(token, "Écriture impossible : vérifiez l'espace libre et réessayez.", e.toString())
+                fail(token, tr("Écriture impossible : vérifiez l'espace libre et réessayez."), e.toString())
             } catch (e: OutOfMemoryError) {
-                fail(token, "Cette vidéo est trop grande pour ce téléphone : essayez une image à la fois.", e.toString())
+                fail(token, tr("Cette vidéo est trop grande pour ce téléphone : essayez une image à la fois."), e.toString())
             } catch (e: Throwable) {
-                fail(token, "La capture n'a pas abouti.", e.toString())
+                fail(token, tr("La capture n'a pas abouti."), e.toString())
             } finally {
                 withContext(NonCancellable) { WorkDir.delete(context, dir) }
             }
         }
     }
 
-    private fun step(i: Int, total: Int): String = if (total == 1) "Capture en pleine qualité…" else "Image ${i + 1} sur $total…"
+    private fun step(i: Int, total: Int): String = if (total == 1) tr("Capture en pleine qualité…") else tr("Image {0} sur {1}…", i + 1, total)
 
     private inline fun update(token: Int, crossinline change: (CaptureUiState) -> CaptureUiState) {
         _state.update { if (generation.get() == token) change(it) else it }

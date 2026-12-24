@@ -17,6 +17,7 @@ import com.powermaxv2.ytdownloader.core.files.FileKind
 import com.powermaxv2.ytdownloader.core.files.FileTooLarge
 import com.powermaxv2.ytdownloader.core.files.UnsupportedSource
 import com.powermaxv2.ytdownloader.core.files.WorkDir
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -104,7 +105,7 @@ class SlideController(
         val taken = uris.distinct().take(room.coerceAtLeast(0))
         val skipped = uris.distinct().size - taken.size
         if (taken.isEmpty()) {
-            _state.update { it.copy(notice = "${SlidePlan.MAX_PHOTOS} photos au plus.") }
+            _state.update { it.copy(notice = tr("{0} photos au plus.", SlidePlan.MAX_PHOTOS)) }
             return true
         }
         val duration = _state.value.commonDurationMs ?: SlidePlan.DEFAULT_DURATION_MS
@@ -133,8 +134,8 @@ class SlideController(
                 }
             }
             val notice = listOfNotNull(
-                if (refused > 0) "$refused fichier${if (refused > 1) "s" else ""} laissé${if (refused > 1) "s" else ""} de côté : ce ne sont pas des photos." else null,
-                if (skipped > 0) "${SlidePlan.MAX_PHOTOS} photos au plus : $skipped de trop." else null,
+                if (refused > 0) tr("{0} fichier{1} laissé{2} de côté : ce ne sont pas des photos.", refused, if (refused > 1) "s" else "", if (refused > 1) "s" else "") else null,
+                if (skipped > 0) tr("{0} photos au plus : {1} de trop.", SlidePlan.MAX_PHOTOS, skipped) else null,
             ).joinToString(" ").ifBlank { null }
             if (notice != null) _state.update { it.copy(notice = notice) }
         }
@@ -187,14 +188,14 @@ class SlideController(
                 val head = runCatching { FileIntake.readHead(context, uri) }.getOrDefault(ByteArray(0))
                 val kind = FileKind.detect(info.name, info.mime, head)
                 if ((kind != FileKind.AUDIO && kind != FileKind.VIDEO) || FfmpegInput.refusal(head) != null) {
-                    _state.update { it.copy(notice = "« ${info.name} » n'est pas un son : choisissez une musique (MP3, M4A, OGG…).") }
+                    _state.update { it.copy(notice = tr("« {0} » n'est pas un son : choisissez une musique (MP3, M4A, OGG…).", info.name)) }
                     return@launch
                 }
                 SlideMusic(uri, info.name, durationOf(uri))
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _state.update { it.copy(notice = "Gulp ne peut pas lire cette musique.") }
+                _state.update { it.copy(notice = tr("Gulp ne peut pas lire cette musique.")) }
                 return@launch
             }
             _state.update { if (it.phase == SlidePhase.Editing) it.copy(music = music, notice = null) else it }
@@ -244,14 +245,14 @@ class SlideController(
         val transition = current.transition
         val totalMs = current.totalMs
         val token = generation.incrementAndGet()
-        _state.update { it.copy(phase = SlidePhase.Working(0f, "Préparation des photos…"), notice = null) }
+        _state.update { it.copy(phase = SlidePhase.Working(0f, tr("Préparation des photos…")), notice = null) }
         val previous = workJob
         workJob = scope.launch(Dispatchers.IO) {
             previous?.cancelAndJoin()
             val dir = try {
                 WorkDir.create(context)
             } catch (e: IOException) {
-                fail(token, e.message ?: "Impossible de préparer le diaporama.", null)
+                fail(token, e.message ?: tr("Impossible de préparer le diaporama."), null)
                 return@launch
             }
             try {
@@ -259,27 +260,27 @@ class SlideController(
                 val (frameW, frameH) = SlidePlan.frameSize(format, transition)
                 val frames = photos.mapIndexed { i, photo ->
                     job.ensureActive()
-                    working(token, PREPARE_SHARE * i / photos.size, "Photo ${i + 1} sur ${photos.size}…")
+                    working(token, PREPARE_SHARE * i / photos.size, tr("Photo {0} sur {1}…", i + 1, photos.size))
                     val copy = FileIntake.copyToWork(context, photo.uri, PHOTO_MAX_BYTES, dir) { job.ensureActive() }
                     val frame = File(dir, String.format(java.util.Locale.ROOT, "slide%03d.jpg", i + 1))
                     try {
                         SlideFrames.render(copy, frame, frameW, frameH, fit)
                     } catch (e: ConversionError) {
-                        throw ConversionError("Photo ${i + 1} (« ${photo.name} ») : ${e.message}")
+                        throw ConversionError(tr("Photo {0} (« {1} ») : {2}", i + 1, photo.name, e.message))
                     } catch (e: OutOfMemoryError) {
-                        throw ConversionError("Photo ${i + 1} (« ${photo.name} ») trop grande pour la mémoire du téléphone.")
+                        throw ConversionError(tr("Photo {0} (« {1} ») trop grande pour la mémoire du téléphone.", i + 1, photo.name))
                     } finally {
                         copy.delete()
                     }
                     frame
                 }
                 val musicFile = music?.let { m ->
-                    working(token, PREPARE_SHARE, "Préparation de la musique…")
+                    working(token, PREPARE_SHARE, tr("Préparation de la musique…"))
                     val copy = FileIntake.copyToWork(context, m.uri, FileIntake.MEDIA_MAX_BYTES, dir) { job.ensureActive() }
                     val head = copy.inputStream().use { input -> ByteArray(FileKind.HEAD_SIZE).let { b -> b.copyOf(max(0, input.read(b))) } }
                     FfmpegInput.refusal(head)?.let { throw ConversionError(it) }
                     val named = File(dir, "music.${FfmpegInput.workExt(head, m.name)}")
-                    if (!copy.renameTo(named)) throw ConversionError("Impossible de préparer la musique.")
+                    if (!copy.renameTo(named)) throw ConversionError(tr("Impossible de préparer la musique."))
                     named
                 }
                 job.ensureActive()
@@ -292,7 +293,7 @@ class SlideController(
                 val work = File(out, "slideshow.mp4")
                 val root = WorkDir.root(context).absolutePath
                 val args = SlidePlan.args(root, frames.map { it.absolutePath }, slides, musicFile?.absolutePath, work.absolutePath, format, transition)
-                val step = "Montage de la vidéo…"
+                val step = tr("Montage de la vidéo…")
                 working(token, PREPARE_SHARE, step)
                 FfmpegRunner(context, engine).run(args, work, Target.MP4, totalMs / 1000.0) { fraction ->
                     working(token, PREPARE_SHARE + (1f - PREPARE_SHARE) * fraction.coerceIn(0f, 1f), step)
@@ -300,7 +301,7 @@ class SlideController(
                 job.ensureActive()
                 frames.forEach(File::delete)
                 val named = File(out, name)
-                if (!work.renameTo(named)) throw ConversionError("Impossible d'enregistrer la vidéo.")
+                if (!work.renameTo(named)) throw ConversionError(tr("Impossible d'enregistrer la vidéo."))
                 val saved = MediaExporter.export(context, named, ToolRegistry.SLIDESHOW)
                 named.delete()
                 update(token) { it.copy(phase = SlidePhase.Done(saved, totalMs)) }
@@ -309,13 +310,13 @@ class SlideController(
             } catch (e: ConversionError) {
                 fail(token, e.message ?: FfmpegErrors.GENERIC, e.debug)
             } catch (e: FileTooLarge) {
-                fail(token, e.message ?: "Fichier trop volumineux.", null)
+                fail(token, e.message ?: tr("Fichier trop volumineux."), null)
             } catch (e: UnsupportedSource) {
-                fail(token, e.message ?: "Une photo ne peut pas être ouverte.", null)
+                fail(token, e.message ?: tr("Une photo ne peut pas être ouverte."), null)
             } catch (e: SecurityException) {
-                fail(token, "Android a refusé l'accès à une photo : ajoutez-la à nouveau.", e.toString())
+                fail(token, tr("Android a refusé l'accès à une photo : ajoutez-la à nouveau."), e.toString())
             } catch (e: IOException) {
-                fail(token, "Lecture ou écriture impossible : vérifiez l'espace libre et réessayez.", e.toString())
+                fail(token, tr("Lecture ou écriture impossible : vérifiez l'espace libre et réessayez."), e.toString())
             } catch (e: Throwable) {
                 fail(token, FfmpegErrors.GENERIC, e.toString())
             } finally {

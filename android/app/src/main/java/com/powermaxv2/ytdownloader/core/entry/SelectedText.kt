@@ -1,5 +1,6 @@
 package com.powermaxv2.ytdownloader.core.entry
 
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.qr.QrCodec
 import com.powermaxv2.ytdownloader.core.qr.QrDraft
 import com.powermaxv2.ytdownloader.core.qr.QrKind
@@ -57,7 +58,7 @@ object SelectedText {
     }
 
     /** The line a tool shows when it could only keep the first [kept] characters. */
-    fun cutNote(kept: Int, why: String): String = "Texte coupé : $why Seuls les ${grouped(kept)} premiers caractères sont là."
+    fun cutNote(kept: Int, why: String): String = tr("Texte coupé : {0} Seuls les {1} premiers caractères sont là.", why, grouped(kept))
 
     /** 20000 → "20 000". */
     fun grouped(n: Int): String = n.toString().reversed().chunked(3).joinToString("\u00A0").reversed()

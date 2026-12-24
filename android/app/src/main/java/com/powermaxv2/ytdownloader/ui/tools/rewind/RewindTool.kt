@@ -74,6 +74,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.powermaxv2.ytdownloader.core.SavedFile
 import com.powermaxv2.ytdownloader.core.Skin
 import com.powermaxv2.ytdownloader.core.chat.ChatSample
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.rewind.NameMode
 import com.powermaxv2.ytdownloader.core.rewind.RewindApp
 import com.powermaxv2.ytdownloader.core.rewind.RewindController
@@ -114,12 +115,12 @@ import kotlinx.coroutines.withContext
 
 const val REWIND_TITLE = "Gulp Rewind"
 const val REWIND_COMMAND = "rewind"
-const val REWIND_SUBTITLE = "Ton année, en stories."
+val REWIND_SUBTITLE = tr("Ton année, en stories.")
 
 /** A .txt for WhatsApp, JSON files or .zip archives for all of them. */
 private val ExportTypes = arrayOf("text/plain", "application/json", "application/zip", "application/x-zip-compressed", "application/octet-stream")
 
-private const val BUSY = "Une vidéo est en cours : attends-la ou annule-la."
+private val BUSY = tr("Une vidéo est en cours : attends-la ou annule-la.")
 
 /** What the screen can ask for; every callback defaults to nothing (screenshot tests). */
 data class RewindActions(
@@ -153,7 +154,7 @@ fun RewindTool(vm: MainViewModel) {
     // Android 9 and older: saving needs the storage permission; what was asked goes on once it is given.
     var waiting by remember { mutableStateOf<(() -> Unit)?>(null) }
     val storage = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) waiting?.invoke() else vm.toast("Gulp a besoin de l'accès au stockage pour enregistrer.", success = false)
+        if (granted) waiting?.invoke() else vm.toast(tr("Gulp a besoin de l'accès au stockage pour enregistrer."), success = false)
         waiting = null
     }
     val actions = remember(controller) {
@@ -172,7 +173,7 @@ fun RewindTool(vm: MainViewModel) {
                 try {
                     picker.launch(ExportTypes)
                 } catch (e: ActivityNotFoundException) {
-                    vm.toast("Aucun sélecteur de fichiers sur ce téléphone.", success = false)
+                    vm.toast(tr("Aucun sélecteur de fichiers sur ce téléphone."), success = false)
                 }
             },
             onSample = { controller.openSample(it) },
@@ -222,12 +223,12 @@ fun ColumnScope.RewindContent(state: RewindUiState, actions: RewindActions) {
                     AppChoice(app) { app = it }
                     AppFan(app, painter)
                     FileDropZone(
-                        title = if (app == RewindApp.WHATSAPP) "Choisir une discussion" else "Choisir mon fichier ${app.label}",
-                        hint = if (app == RewindApp.WHATSAPP) "L'export .txt ou .zip d'une discussion" else "Le .zip de tes données, sans le dézipper",
+                        title = if (app == RewindApp.WHATSAPP) tr("Choisir une discussion") else tr("Choisir mon fichier {0}", app.label),
+                        hint = if (app == RewindApp.WHATSAPP) tr("L'export .txt ou .zip d'une discussion") else tr("Le .zip de tes données, sans le dézipper"),
                         icon = Icons.Rounded.UploadFile,
                         onClick = actions.onChoose,
                     )
-                    SideButton("Voir un exemple ${app.label}", Icons.Rounded.AutoAwesome, Modifier.fillMaxWidth()) { actions.onSample(app) }
+                    SideButton(tr("Voir un exemple {0}", app.label), Icons.Rounded.AutoAwesome, Modifier.fillMaxWidth()) { actions.onSample(app) }
                     HowToCard(app)
                 }
                 is RewindPhase.Loading -> LoadingStep(phase, painter)
@@ -235,22 +236,22 @@ fun ColumnScope.RewindContent(state: RewindUiState, actions: RewindActions) {
                 is RewindPhase.Working -> {
                     WorkingCard(current, phase, painter)
                     Hint(
-                        "Tu peux revenir à l'accueil : la vidéo continue tant que Gulp reste ouvert.",
+                        tr("Tu peux revenir à l'accueil : la vidéo continue tant que Gulp reste ouvert."),
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
                     )
-                    SideButton("Annuler", null, Modifier.fillMaxWidth(), onClick = actions.onCancel)
+                    SideButton(tr("Annuler"), null, Modifier.fillMaxWidth(), onClick = actions.onCancel)
                 }
                 is RewindPhase.Done -> DoneStep(current, phase, painter, actions)
                 is RewindPhase.Unreadable -> {
-                    ToolErrorCard(phase.message, title = "Je n'ai pas pu l'avaler")
-                    MainButton("Choisir un autre fichier", icon = Icons.Rounded.UploadFile, onClick = actions.onChoose)
+                    ToolErrorCard(phase.message, title = tr("Je n'ai pas pu l'avaler"))
+                    MainButton(tr("Choisir un autre fichier"), icon = Icons.Rounded.UploadFile, onClick = actions.onChoose)
                     AppChoice(app) { app = it }
                     HowToCard(app)
                 }
                 is RewindPhase.Failed -> {
-                    ToolErrorCard(phase.message, phase.debug, title = "La vidéo n'a pas abouti")
-                    MainButton("Réessayer", icon = Icons.Rounded.Refresh, onClick = actions.onMake)
-                    SideButton("Revenir à la story", Icons.Rounded.Replay, Modifier.fillMaxWidth(), onClick = actions.onBack)
+                    ToolErrorCard(phase.message, phase.debug, title = tr("La vidéo n'a pas abouti"))
+                    MainButton(tr("Réessayer"), icon = Icons.Rounded.Refresh, onClick = actions.onMake)
+                    SideButton(tr("Revenir à la story"), Icons.Rounded.Replay, Modifier.fillMaxWidth(), onClick = actions.onBack)
                 }
             }
         }
@@ -329,7 +330,7 @@ private fun HowToCard(app: RewindApp) {
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        BlockLabel("Récupérer le fichier ${app.label}")
+        BlockLabel(tr("Récupérer le fichier {0}", app.label))
         app.steps.forEachIndexed { i, step ->
             Row {
                 Text(
@@ -342,9 +343,9 @@ private fun HowToCard(app: RewindApp) {
                 Text(step, color = Palette.TextPrimary, fontSize = 13.5.sp, lineHeight = 19.sp, modifier = Modifier.weight(1f))
             }
         }
-        Text("Attente : ${app.wait.replaceFirstChar { it.lowercase() }}.", color = Palette.TextPrimary, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold)
+        Text(tr("Attente : {0}.", app.wait.replaceFirstChar { it.lowercase() }), color = Palette.TextPrimary, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold)
         Text(app.limit, color = Palette.TextSecondary, fontSize = 12.5.sp, lineHeight = 17.sp)
-        Hint("Tout reste sur ton téléphone : Gulp n'envoie rien et ne garde pas ton fichier.")
+        Hint(tr("Tout reste sur ton téléphone : Gulp n'envoie rien et ne garde pas ton fichier."))
     }
 }
 
@@ -352,10 +353,10 @@ private fun HowToCard(app: RewindApp) {
 private fun LoadingStep(phase: RewindPhase.Loading, painter: RewindPainter) {
     Column(Modifier.fillMaxWidth().padding(vertical = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Swallowing(painter, Modifier.fillMaxWidth(0.8f).widthIn(max = 320.dp).aspectRatio(1f))
-        Text("Gulp avale ton fichier", color = Palette.TextPrimary, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+        Text(tr("Gulp avale ton fichier"), color = Palette.TextPrimary, fontSize = 20.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(6.dp))
         Text(
-            if (phase.lines > 0) "${number(phase.lines)} lignes lues" else "Il reste sur ton téléphone",
+            if (phase.lines > 0) tr("{0} lignes lues", number(phase.lines)) else tr("Il reste sur ton téléphone"),
             color = Palette.TextSecondary,
             fontSize = 14.sp,
         )
@@ -367,8 +368,8 @@ private fun ReadyStep(state: RewindUiState, painter: RewindPainter, actions: Rew
     val story = remember(state.scenes) { state.scenes.takeIf { it.isNotEmpty() }?.let(::StoryState) }
     if (story == null) {
         ToolErrorCard(
-            if (state.app == RewindApp.WHATSAPP) RewindPlan.TOO_SHORT else "Ce fichier ${state.app.label} ne contient presque rien pour cette période.",
-            title = "Pas encore de quoi rembobiner",
+            if (state.app == RewindApp.WHATSAPP) RewindPlan.TOO_SHORT else tr("Ce fichier {0} ne contient presque rien pour cette période.", state.app.label),
+            title = tr("Pas encore de quoi rembobiner"),
         )
     } else {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -378,7 +379,7 @@ private fun ReadyStep(state: RewindUiState, painter: RewindPainter, actions: Rew
         }
         SendCard(state, story, painter, actions)
         state.image?.let { ImageCard(it, actions) }
-        SideButton("Créer la vidéo (${(state.durationMs + 500) / 1_000} s, sans son)", Icons.Rounded.Movie, Modifier.fillMaxWidth()) {
+        SideButton(tr("Créer la vidéo ({0} s, sans son)", (state.durationMs + 500) / 1_000), Icons.Rounded.Movie, Modifier.fillMaxWidth()) {
             if (!state.building) actions.onMake()
         }
     }
@@ -386,19 +387,19 @@ private fun ReadyStep(state: RewindUiState, painter: RewindPainter, actions: Rew
     if (state.sample) {
         Hint(
             if (state.app == RewindApp.WHATSAPP) {
-                "Ceci est un exemple inventé. Le tien se fait avec l'export de ta discussion."
+                tr("Ceci est un exemple inventé. Le tien se fait avec l'export de ta discussion.")
             } else {
-                "Ceci est un exemple inventé. Le tien se fait avec le fichier que ${state.app.label} te donne."
+                tr("Ceci est un exemple inventé. Le tien se fait avec le fichier que {0} te donne.", state.app.label)
             },
             modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
         )
     }
-    SideButton(if (state.sample) "Faire le mien" else "Un autre Rewind", Icons.Rounded.UploadFile, Modifier.fillMaxWidth(), onClick = actions.onReset)
+    SideButton(if (state.sample) tr("Faire le mien") else tr("Un autre Rewind"), Icons.Rounded.UploadFile, Modifier.fillMaxWidth(), onClick = actions.onReset)
 }
 
-private enum class SendWhat(val label: String) { STORY("Cette story"), RECAP("Fiche récap") }
+private enum class SendWhat(val label: String) { STORY(tr("Cette story")), RECAP(tr("Fiche récap")) }
 
-private enum class SendShape(val label: String) { UPRIGHT("Format story"), SQUARE("Carré") }
+private enum class SendShape(val label: String) { UPRIGHT(tr("Format story")), SQUARE(tr("Carré")) }
 
 /** What goes to the friends: this story or the ticket, upright or square, seen before it leaves. */
 @Composable
@@ -416,7 +417,7 @@ private fun SendCard(state: RewindUiState, story: StoryState, painter: RewindPai
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        BlockLabel("Envoyer à tes potes")
+        BlockLabel(tr("Envoyer à tes potes"))
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.width(96.dp).height(170.dp), contentAlignment = Alignment.Center) {
                 AnimatedContent(
@@ -433,11 +434,11 @@ private fun SendCard(state: RewindUiState, story: StoryState, painter: RewindPai
             }
         }
         MainButton(
-            if (state.savingImage) "Gulp dessine…" else "Envoyer",
+            if (state.savingImage) tr("Gulp dessine…") else tr("Envoyer"),
             icon = Icons.Rounded.Share,
             enabled = !state.building && !state.savingImage,
         ) { actions.onImage(index, square, true) }
-        SideButton("Enregistrer l'image", Icons.Rounded.Image, Modifier.fillMaxWidth()) { if (!state.savingImage) actions.onImage(index, square, false) }
+        SideButton(tr("Enregistrer l'image"), Icons.Rounded.Image, Modifier.fillMaxWidth()) { if (!state.savingImage) actions.onImage(index, square, false) }
         state.imageError?.let { Hint(it, warning = true) }
     }
 }
@@ -452,9 +453,9 @@ private fun ImageCard(image: SavedFile, actions: RewindActions) {
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text("Image enregistrée", color = Palette.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-        Text("${image.name} · dans ${image.location}", color = Palette.TextSecondary, fontSize = 12.5.sp, lineHeight = 17.sp)
-        SideButton("Partager l'image", Icons.Rounded.Share, Modifier.fillMaxWidth()) { actions.onShare(image) }
+        Text(tr("Image enregistrée"), color = Palette.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+        Text(tr("{0} · dans {1}", image.name, image.location), color = Palette.TextSecondary, fontSize = 12.5.sp, lineHeight = 17.sp)
+        SideButton(tr("Partager l'image"), Icons.Rounded.Share, Modifier.fillMaxWidth()) { actions.onShare(image) }
         SendTo(listOf(image))
     }
 }
@@ -470,24 +471,24 @@ private fun OptionsCard(state: RewindUiState, actions: RewindActions) {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (state.periods.size > 1) {
-            BlockLabel("Période")
+            BlockLabel(tr("Période"))
             OptionChips(state.periods, state.period, { it.label }, actions.onPeriod)
         }
-        BlockLabel("Noms affichés")
+        BlockLabel(tr("Noms affichés"))
         OptionChips(NameMode.entries.toList(), state.names, { it.label }, actions.onNames)
         Text(
             if (state.names == NameMode.REAL) {
-                if (state.app == RewindApp.WHATSAPP) "Tu partages hors du groupe ? Masque les prénoms." else "Tu publies ton Rewind ? Masque les prénoms et les comptes."
+                if (state.app == RewindApp.WHATSAPP) tr("Tu partages hors du groupe ? Masque les prénoms.") else tr("Tu publies ton Rewind ? Masque les prénoms et les comptes.")
             } else {
-                "Prénoms et comptes masqués partout, dans la vidéo comme dans l'image. " +
-                    "Regarde quand même la story avant de partager."
+                tr("Prénoms et comptes masqués partout, dans la vidéo comme dans l'image. " +
+                    "Regarde quand même la story avant de partager.")
             },
             color = Palette.TextSecondary,
             fontSize = 12.5.sp,
             lineHeight = 17.sp,
         )
-        Text("${number(state.messages)} ${unit(state.app)} pour cette période", color = Palette.TextSecondary, fontSize = 12.5.sp)
-        if (state.truncated) Hint("Ce fichier est énorme : Gulp a gardé son premier million de lignes.", warning = true)
+        Text(tr("{0} {1} pour cette période", number(state.messages), unit(state.app)), color = Palette.TextSecondary, fontSize = 12.5.sp)
+        if (state.truncated) Hint(tr("Ce fichier est énorme : Gulp a gardé son premier million de lignes."), warning = true)
     }
 }
 
@@ -524,28 +525,28 @@ private fun DoneStep(state: RewindUiState, phase: RewindPhase.Done, painter: Rew
             .padding(horizontal = 16.dp, vertical = 22.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        DoneHeader("Rewind prêt", "${(phase.durationMs + 500) / 1_000} s · dans ${phase.saved.location}")
+        DoneHeader(tr("Rewind prêt"), tr("{0} s · dans {1}", (phase.durationMs + 500) / 1_000, phase.saved.location))
         Spacer(Modifier.height(18.dp))
         FilmStrip(state.scenes, 1f, painter)
     }
-    MainButton("Partager la vidéo", subtitle = "Le groupe attend ça", icon = Icons.Rounded.Share) { actions.onShare(phase.saved) }
+    MainButton(tr("Partager la vidéo"), subtitle = tr("Le groupe attend ça"), icon = Icons.Rounded.Share) { actions.onShare(phase.saved) }
     SendTo(listOf(phase.saved))
     Row(Modifier.fillMaxWidth().staggeredEntrance(2, baseDelay = 200), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        SideButton("Regarder", Icons.Rounded.PlayArrow, Modifier.weight(1f)) { actions.onOpen(phase.saved) }
-        SideButton("La story", Icons.Rounded.Replay, Modifier.weight(1f), onClick = actions.onBack)
+        SideButton(tr("Regarder"), Icons.Rounded.PlayArrow, Modifier.weight(1f)) { actions.onOpen(phase.saved) }
+        SideButton(tr("La story"), Icons.Rounded.Replay, Modifier.weight(1f), onClick = actions.onBack)
     }
-    SideButton("Un autre Rewind", Icons.Rounded.UploadFile, Modifier.fillMaxWidth().staggeredEntrance(3, baseDelay = 200), onClick = actions.onReset)
+    SideButton(tr("Un autre Rewind"), Icons.Rounded.UploadFile, Modifier.fillMaxWidth().staggeredEntrance(3, baseDelay = 200), onClick = actions.onReset)
 }
 
 /** Width of the story in the page: its buttons stay in view under it. */
 private const val STORY_SHARE = 0.8f
 
 private fun unit(app: RewindApp): String = when (app) {
-    RewindApp.WHATSAPP, RewindApp.DISCORD -> "messages"
-    RewindApp.TIKTOK, RewindApp.YOUTUBE -> "vidéos"
-    RewindApp.INSTAGRAM -> "likes ou messages"
-    RewindApp.SPOTIFY -> "écoutes"
-    RewindApp.SNAPCHAT -> "snaps ou messages"
+    RewindApp.WHATSAPP, RewindApp.DISCORD -> tr("messages")
+    RewindApp.TIKTOK, RewindApp.YOUTUBE -> tr("vidéos")
+    RewindApp.INSTAGRAM -> tr("likes ou messages")
+    RewindApp.SPOTIFY -> tr("écoutes")
+    RewindApp.SNAPCHAT -> tr("snaps ou messages")
 }
 
 /** Three stories of the made-up example of [app], shown before a file is chosen. */

@@ -20,6 +20,7 @@ import com.powermaxv2.ytdownloader.core.files.FileTooLarge
 import com.powermaxv2.ytdownloader.core.files.LocalFile
 import com.powermaxv2.ytdownloader.core.files.UnsupportedSource
 import com.powermaxv2.ytdownloader.core.files.WorkDir
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -113,9 +114,9 @@ class SpeedController(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: SecurityException) {
-                SpeedUiState(phase = SpeedPhase.Unsupported("Android a refusé l'accès : choisissez la vidéo à nouveau."))
+                SpeedUiState(phase = SpeedPhase.Unsupported(tr("Android a refusé l'accès : choisissez la vidéo à nouveau.")))
             } catch (e: Exception) {
-                SpeedUiState(phase = SpeedPhase.Unsupported(e.message ?: "Impossible de lire cette vidéo."))
+                SpeedUiState(phase = SpeedPhase.Unsupported(e.message ?: tr("Impossible de lire cette vidéo.")))
             }
             _state.update { current -> if (current.phase is SpeedPhase.Working) current else next.copy(speed = current.speed, sound = current.sound) }
             if (next.source == null) return@launch
@@ -131,16 +132,16 @@ class SpeedController(
         val head = runCatching { FileIntake.readHead(context, uri) }.getOrDefault(ByteArray(0))
         val kind = FileKind.detect(info.name, info.mime, head)
         if (kind != FileKind.VIDEO) {
-            return SpeedUiState(phase = SpeedPhase.Unsupported("La Vitesse vidéo prend une vidéo. « ${info.name} » n'en est pas une."))
+            return SpeedUiState(phase = SpeedPhase.Unsupported(tr("La Vitesse vidéo prend une vidéo. « {0} » n'en est pas une.", info.name)))
         }
         FfmpegInput.refusal(head)?.let { return SpeedUiState(phase = SpeedPhase.Unsupported(it)) }
         val retriever = MediaMetadataRetriever()
         try {
             retriever.setDataSource(context, uri)
             val duration = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull()?.takeIf { it > 0 }
-                ?: return SpeedUiState(phase = SpeedPhase.Unsupported("Gulp ne trouve pas la durée de cette vidéo : elle est peut-être abîmée."))
+                ?: return SpeedUiState(phase = SpeedPhase.Unsupported(tr("Gulp ne trouve pas la durée de cette vidéo : elle est peut-être abîmée.")))
             if (retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_HAS_VIDEO) != "yes") {
-                return SpeedUiState(phase = SpeedPhase.Unsupported("Ce fichier n'a pas d'image : pour un son, essayez le Découpeur."))
+                return SpeedUiState(phase = SpeedPhase.Unsupported(tr("Ce fichier n'a pas d'image : pour un son, essayez le Découpeur.")))
             }
             val hasAudio = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_HAS_AUDIO) == "yes"
             var w = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)?.toIntOrNull()
@@ -150,7 +151,7 @@ class SpeedController(
             val (fps, rate) = SpeedProbe.tracks(context, uri)
             return SpeedUiState(SpeedPhase.Ready, SpeedSource(info, duration, hasAudio, w, h, fps, rate))
         } catch (e: RuntimeException) {
-            return SpeedUiState(phase = SpeedPhase.Unsupported("Gulp ne sait pas lire cette vidéo sur ce téléphone."))
+            return SpeedUiState(phase = SpeedPhase.Unsupported(tr("Gulp ne sait pas lire cette vidéo sur ce téléphone.")))
         } finally {
             runCatching { retriever.release() }
         }
@@ -221,14 +222,14 @@ class SpeedController(
         val speed = current.speed
         val sound = current.sound
         val outMs = SpeedPlan.outputMs(source.durationMs, speed)
-        _state.update { it.copy(phase = SpeedPhase.Working(-1f, "Copie de la vidéo…")) }
+        _state.update { it.copy(phase = SpeedPhase.Working(-1f, tr("Copie de la vidéo…"))) }
         val previous = workJob
         workJob = scope.launch(Dispatchers.IO) {
             previous?.cancelAndJoin()
             val dir = try {
                 WorkDir.create(context)
             } catch (e: IOException) {
-                fail(token, e.message ?: "Impossible de préparer la vidéo.")
+                fail(token, e.message ?: tr("Impossible de préparer la vidéo."))
                 return@launch
             }
             try {
@@ -237,21 +238,21 @@ class SpeedController(
                 val head = copy.inputStream().use { input -> ByteArray(FileKind.HEAD_SIZE).let { b -> b.copyOf(max(0, input.read(b))) } }
                 FfmpegInput.refusal(head)?.let { throw ConversionError(it) }
                 val input = File(dir, "input.${FfmpegInput.workExt(head, source.file.name)}")
-                if (!copy.renameTo(input)) throw ConversionError("Impossible de préparer la vidéo.")
+                if (!copy.renameTo(input)) throw ConversionError(tr("Impossible de préparer la vidéo."))
                 val work = File(dir, "output.mp4")
                 val args = SpeedPlan.args(
                     WorkDir.root(context).absolutePath, input.absolutePath, work.absolutePath,
                     speed, sound, source.hasAudio, source.fps, source.sampleRate,
                 )
-                val step = if (SpeedPlan.isSlow(speed)) "Ralenti ${SpeedPlan.label(speed)}…" else "Accéléré ${SpeedPlan.label(speed)}…"
+                val step = if (SpeedPlan.isSlow(speed)) tr("Ralenti {0}…", SpeedPlan.label(speed)) else tr("Accéléré {0}…", SpeedPlan.label(speed))
                 progress(token, 0f, step)
                 FfmpegRunner(context, engine).run(args, work, Target.MP4, outMs / 1000.0) { progress(token, it, step) }
                 input.delete()
                 coroutineContext.ensureActive()
-                progress(token, -1f, "Enregistrement…")
+                progress(token, -1f, tr("Enregistrement…"))
                 val named = FileIntake.uniqueFile(File(dir, "out").apply { mkdirs() }, SpeedPlan.outputName(source.file.name, speed))
                 named.delete()
-                if (!work.renameTo(named)) throw ConversionError("Impossible d'enregistrer la vidéo.")
+                if (!work.renameTo(named)) throw ConversionError(tr("Impossible d'enregistrer la vidéo."))
                 val saved = MediaExporter.export(context, named, ToolRegistry.VIDEO_SPEED)
                 update(token) { it.copy(phase = SpeedPhase.Done(saved, speed, if (source.hasAudio) sound else SpeedSound.MUTE, outMs)) }
             } catch (e: CancellationException) {
@@ -259,13 +260,13 @@ class SpeedController(
             } catch (e: ConversionError) {
                 fail(token, e.message ?: FfmpegErrors.GENERIC, e.debug)
             } catch (e: FileTooLarge) {
-                fail(token, e.message ?: "Vidéo trop volumineuse.")
+                fail(token, e.message ?: tr("Vidéo trop volumineuse."))
             } catch (e: UnsupportedSource) {
-                fail(token, e.message ?: "Cette vidéo ne peut pas être ouverte.")
+                fail(token, e.message ?: tr("Cette vidéo ne peut pas être ouverte."))
             } catch (e: SecurityException) {
-                fail(token, "Android a refusé l'accès : choisissez la vidéo à nouveau, ou autorisez le stockage.", e.toString())
+                fail(token, tr("Android a refusé l'accès : choisissez la vidéo à nouveau, ou autorisez le stockage."), e.toString())
             } catch (e: IOException) {
-                fail(token, "Lecture ou écriture impossible : vérifiez l'espace libre et réessayez.", e.toString())
+                fail(token, tr("Lecture ou écriture impossible : vérifiez l'espace libre et réessayez."), e.toString())
             } catch (e: Throwable) {
                 fail(token, FfmpegErrors.GENERIC, e.toString())
             } finally {

@@ -71,6 +71,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.powermaxv2.ytdownloader.core.Skin
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.ui.LocalAccent
 import com.powermaxv2.ytdownloader.ui.Palette
 import com.powermaxv2.ytdownloader.ui.bounceClick
@@ -143,7 +144,7 @@ private fun barLevel(i: Int, t: Float, energy: Float): Float {
 internal fun PlayButton(playing: Boolean, enabled: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val skin = LocalSkin.current
     val accent = LocalAccent.current
-    val label = if (playing) "Pause" else "Écouter"
+    val label = if (playing) tr("Pause") else tr("Écouter")
     val base = modifier
         .semantics(mergeDescendants = true) {
             role = Role.Button
@@ -162,7 +163,7 @@ internal fun PlayButton(playing: Boolean, enabled: Boolean, onClick: () -> Unit,
             contentAlignment = Alignment.Center,
         ) {
             Text(
-                if (playing) "[ ❚❚ PAUSE ]" else "[ ▶ LIRE ]",
+                if (playing) "[ ❚❚ PAUSE ]" else tr("[ ▶ LIRE ]"),
                 color = if (playing) Palette.Background else accent.start,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Bold,

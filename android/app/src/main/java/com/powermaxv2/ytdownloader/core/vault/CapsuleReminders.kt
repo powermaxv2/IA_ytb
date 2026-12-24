@@ -17,6 +17,7 @@ import androidx.core.content.ContextCompat
 import com.powermaxv2.ytdownloader.App
 import com.powermaxv2.ytdownloader.GulpActivity
 import com.powermaxv2.ytdownloader.R
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
@@ -96,8 +97,8 @@ object CapsuleReminders {
     private fun show(context: Context): Boolean {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             context.getSystemService(NotificationManager::class.java)?.createNotificationChannel(
-                NotificationChannel(CHANNEL, "Rendez-vous", NotificationManager.IMPORTANCE_DEFAULT)
-                    .apply { description = "Les rappels que tu as demandés à Gulp." },
+                NotificationChannel(CHANNEL, tr("Rendez-vous"), NotificationManager.IMPORTANCE_DEFAULT)
+                    .apply { description = tr("Les rappels que tu as demandés à Gulp.") },
             )
         }
         val open = PendingIntent.getActivity(
@@ -119,8 +120,8 @@ object CapsuleReminders {
         return runCatching { NotificationManagerCompat.from(context).notify(NOTIFICATION, n) }.isSuccess
     }
 
-    internal const val TITLE = "C'est le grand jour"
-    internal const val TEXT = "Quelque chose t'attend dans Gulp."
+    internal val TITLE = tr("C'est le grand jour")
+    internal val TEXT = tr("Quelque chose t'attend dans Gulp.")
 }
 
 /** The reminder alarm, and the system events after which Android forgot it or its time is no longer right. */

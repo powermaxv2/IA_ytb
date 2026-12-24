@@ -5,15 +5,16 @@ import com.powermaxv2.ytdownloader.core.files.DocType
 import com.powermaxv2.ytdownloader.core.files.FileKind
 import com.powermaxv2.ytdownloader.core.files.ImportedFile
 import com.powermaxv2.ytdownloader.core.files.SafeNames
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.readaloud.SpeechText
 
 /**
  * Name on the document card ("Vidéo"), word of the home title ("Outils vidéo") and colour of the document; [one] and
  * [plural] count them ("1 vidéo", "3 vidéos").
  */
-class DocLook(val label: String, val word: String, val color: Color, val one: String = word, val plural: String = "${one}s", val what: String = "ce fichier") {
+class DocLook(val label: String, val word: String, val color: Color, val one: String = word, val plural: String = "${one}s", val what: String = tr("ce fichier")) {
     /** For several files. */
-    val together: DocLook get() = DocLook(label, if (word == "fichier") "fichiers" else word, color, one, plural, "ces fichiers")
+    val together: DocLook get() = DocLook(label, if (word == "fichier") tr("fichiers") else word, color, one, plural, tr("ces fichiers"))
 }
 
 /** The look of the whole import: that of its files, or a neutral one when they differ. */
@@ -21,16 +22,16 @@ val ImportedFile.look: DocLook get() = (commonType ?: DocType.OTHER).look.let { 
 
 val DocType.look: DocLook
     get() = when (this) {
-        DocType.VIDEO -> DocLook("Vidéo", "vidéo", Color(0xFFFF3B30))
-        DocType.GIF -> DocLook("GIF animé", "GIF", Color(0xFFE0308A), "GIF", "GIF")
-        DocType.WHATSAPP -> DocLook("Discussion WhatsApp", "WhatsApp", Color(0xFF1FA855), "discussion", "discussions")
-        DocType.SOCIAL -> DocLook("Données d'une appli", "Rewind", Color(0xFFE8487A), "export", "exports")
-        DocType.PDF -> DocLook("Document PDF", "PDF", Color(0xFFE2321F), "PDF", "PDF")
-        DocType.PHOTO -> DocLook("Photo", "photo", Color(0xFFF08A12))
-        DocType.AUDIO -> DocLook("Son", "audio", Color(0xFF8A4FE8), "son", "sons")
-        DocType.ZIP -> DocLook("Archive ZIP", "ZIP", Color(0xFFA9713A), "ZIP", "ZIP")
-        DocType.TEXT -> DocLook("Texte", "texte", Color(0xFF3B82E0))
-        DocType.OTHER -> DocLook("Fichier", "fichier", Color(0xFF8A6A5E))
+        DocType.VIDEO -> DocLook(tr("Vidéo"), tr("vidéo"), Color(0xFFFF3B30))
+        DocType.GIF -> DocLook(tr("GIF animé"), "GIF", Color(0xFFE0308A), "GIF", "GIF")
+        DocType.WHATSAPP -> DocLook(tr("Discussion WhatsApp"), "WhatsApp", Color(0xFF1FA855), tr("discussion"), tr("discussions"))
+        DocType.SOCIAL -> DocLook(tr("Données d'une appli"), "Rewind", Color(0xFFE8487A), tr("export"), tr("exports"))
+        DocType.PDF -> DocLook(tr("Document PDF"), "PDF", Color(0xFFE2321F), "PDF", "PDF")
+        DocType.PHOTO -> DocLook(tr("Photo"), "photo", Color(0xFFF08A12))
+        DocType.AUDIO -> DocLook(tr("Son"), "audio", Color(0xFF8A4FE8), tr("son"), tr("sons"))
+        DocType.ZIP -> DocLook(tr("Archive ZIP"), "ZIP", Color(0xFFA9713A), "ZIP", "ZIP")
+        DocType.TEXT -> DocLook(tr("Texte"), tr("texte"), Color(0xFF3B82E0))
+        DocType.OTHER -> DocLook(tr("Fichier"), "fichier", Color(0xFF8A6A5E))
     }
 
 /**
@@ -112,7 +113,7 @@ object FileTools {
     /** "3 photos", "2 vidéos et 1 PDF", "12 fichiers". */
     fun describe(docs: List<ImportedFile>): String {
         val types = docs.groupingBy { it.type }.eachCount().toList().sortedByDescending { it.second }
-        if (types.size > 2) return "${docs.size} fichiers"
-        return types.joinToString(" et ") { (type, n) -> "$n ${if (n > 1) type.look.plural else type.look.one}" }
+        if (types.size > 2) return tr("{0} fichiers", docs.size)
+        return types.joinToString(tr(" et ")) { (type, n) -> "$n ${if (n > 1) type.look.plural else type.look.one}" }
     }
 }

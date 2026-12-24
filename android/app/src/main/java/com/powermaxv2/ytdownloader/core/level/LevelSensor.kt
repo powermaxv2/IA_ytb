@@ -5,6 +5,7 @@ import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
+import com.powermaxv2.ytdownloader.core.i18n.tr
 
 /**
  * The phone's tilt sensor for the Niveau à bulle: the gravity sensor when there is one (already filtered by Android
@@ -20,7 +21,7 @@ class LevelSensor(context: Context) {
     val available: Boolean get() = sensor != null
 
     /** "gravité" or "accéléromètre", for the small line under the vial. */
-    val kind: String get() = if (sensor?.type == Sensor.TYPE_GRAVITY) "capteur de gravité" else "accéléromètre"
+    val kind: String get() = if (sensor?.type == Sensor.TYPE_GRAVITY) tr("capteur de gravité") else tr("accéléromètre")
 
     /** Starts sending [onGravity] (main thread, about 30 times a second); false when there is no sensor. */
     fun start(onGravity: (Gravity) -> Unit): Boolean {

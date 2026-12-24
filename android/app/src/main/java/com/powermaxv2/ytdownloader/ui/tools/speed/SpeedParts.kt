@@ -64,6 +64,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.powermaxv2.ytdownloader.core.Skin
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.speed.SpeedPlan
 import com.powermaxv2.ytdownloader.ui.LocalAccent
 import com.powermaxv2.ytdownloader.ui.Palette
@@ -396,8 +397,8 @@ internal fun DurationBars(beforeMs: Long, afterMs: Long, modifier: Modifier = Mo
     val after by animateFloatAsState(afterMs / longest, spring(dampingRatio = 0.6f, stiffness = 160f), label = "afterBar")
     val before by animateFloatAsState(beforeMs / longest, spring(dampingRatio = 0.8f, stiffness = 200f), label = "beforeBar")
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        BarRow("Avant", SpeedPlan.clock(beforeMs), before, Palette.TextPrimary.copy(alpha = if (skin == Skin.PAPER) 0.22f else 0.16f), null)
-        BarRow("Après", SpeedPlan.clock(afterMs), after, accent.start, if (skin == Skin.CLASSIC) accent.horizontal() else null)
+        BarRow(tr("Avant"), SpeedPlan.clock(beforeMs), before, Palette.TextPrimary.copy(alpha = if (skin == Skin.PAPER) 0.22f else 0.16f), null)
+        BarRow(tr("Après"), SpeedPlan.clock(afterMs), after, accent.start, if (skin == Skin.CLASSIC) accent.horizontal() else null)
     }
 }
 

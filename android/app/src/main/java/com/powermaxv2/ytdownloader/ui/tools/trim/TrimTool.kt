@@ -70,6 +70,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.powermaxv2.ytdownloader.App
 import com.powermaxv2.ytdownloader.core.SavedFile
 import com.powermaxv2.ytdownloader.core.Skin
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.trim.TrimOutput
 import com.powermaxv2.ytdownloader.core.trim.TrimPhase
 import com.powermaxv2.ytdownloader.core.trim.TrimPlan
@@ -104,9 +105,9 @@ import com.powermaxv2.ytdownloader.ui.tools.convert.toolCard
 import com.powermaxv2.ytdownloader.ui.tools.openSavedFile
 import com.powermaxv2.ytdownloader.ui.tools.shareSavedFiles
 
-const val TRIM_TITLE = "Découpeur"
+val TRIM_TITLE = tr("Découpeur")
 const val TRIM_COMMAND = "cut"
-const val TRIM_SUBTITLE = "Garde juste le bon moment d'une vidéo ou d'un son, ou tires-en le son, une sonnerie ou un GIF."
+val TRIM_SUBTITLE = tr("Garde juste le bon moment d'une vidéo ou d'un son, ou tires-en le son, une sonnerie ou un GIF.")
 
 /** What the screen can ask for; every callback defaults to nothing (screenshot tests). */
 data class TrimActions(
@@ -134,14 +135,14 @@ fun TrimTool(vm: MainViewModel) {
 
     LaunchedEffect(vm.pendingFile) {
         val uri = vm.consumePendingFile(ToolRegistry.TRIMMER) ?: return@LaunchedEffect
-        if (!controller.pick(uri)) vm.toast("Une coupe est en cours : attendez-la ou annulez-la.", success = false)
+        if (!controller.pick(uri)) vm.toast(tr("Une coupe est en cours : attendez-la ou annulez-la."), success = false)
     }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
-        if (uri != null && !controller.pick(uri)) vm.toast("Une coupe est en cours.", success = false)
+        if (uri != null && !controller.pick(uri)) vm.toast(tr("Une coupe est en cours."), success = false)
     }
     // Android 9 and older: saving to Movies / Music needs the storage permission.
     val storage = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) controller.start() else vm.toast("Gulp a besoin de l'accès au stockage pour enregistrer le passage.", success = false)
+        if (granted) controller.start() else vm.toast(tr("Gulp a besoin de l'accès au stockage pour enregistrer le passage."), success = false)
     }
     val actions = remember(controller) {
         TrimActions(
@@ -149,7 +150,7 @@ fun TrimTool(vm: MainViewModel) {
                 try {
                     picker.launch(arrayOf("video/*", "audio/*"))
                 } catch (e: ActivityNotFoundException) {
-                    vm.toast("Aucun sélecteur de fichiers sur ce téléphone.", success = false)
+                    vm.toast(tr("Aucun sélecteur de fichiers sur ce téléphone."), success = false)
                 }
             },
             onStart = controller::setStart,
@@ -196,17 +197,17 @@ fun ColumnScope.TrimContent(state: TrimUiState, actions: TrimActions) {
                 TrimPhase.Reading -> ReadingStep()
                 is TrimPhase.Unsupported -> {
                     ToolErrorCard(phase.message)
-                    SideButton("Choisir un autre fichier", Icons.Rounded.UploadFile, Modifier.fillMaxWidth(), onClick = actions.onChoose)
+                    SideButton(tr("Choisir un autre fichier"), Icons.Rounded.UploadFile, Modifier.fillMaxWidth(), onClick = actions.onChoose)
                 }
                 TrimPhase.Ready -> current.source?.let { EditStep(current, it, actions) }
                 is TrimPhase.Working -> WorkingStep(current, phase, actions)
                 is TrimPhase.Done -> DoneStep(current, phase, actions)
                 is TrimPhase.Failed -> {
-                    ToolErrorCard(phase.message, phase.debug, title = "La coupe n'a pas abouti")
-                    MainButton("Réessayer", icon = Icons.Rounded.Refresh, onClick = actions.onCut)
+                    ToolErrorCard(phase.message, phase.debug, title = tr("La coupe n'a pas abouti"))
+                    MainButton(tr("Réessayer"), icon = Icons.Rounded.Refresh, onClick = actions.onCut)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        SideButton("Réglages", Icons.Rounded.Tune, Modifier.weight(1f), onClick = actions.onBackToEdit)
-                        SideButton("Autre fichier", Icons.Rounded.UploadFile, Modifier.weight(1f), onClick = actions.onReset)
+                        SideButton(tr("Réglages"), Icons.Rounded.Tune, Modifier.weight(1f), onClick = actions.onBackToEdit)
+                        SideButton(tr("Autre fichier"), Icons.Rounded.UploadFile, Modifier.weight(1f), onClick = actions.onReset)
                     }
                 }
             }
@@ -219,7 +220,7 @@ fun ColumnScope.TrimContent(state: TrimUiState, actions: TrimActions) {
 @Composable
 private fun IdleStep(actions: TrimActions) {
     FileDropZone(
-        title = "Choisir une vidéo ou un son",
+        title = tr("Choisir une vidéo ou un son"),
         hint = "MP4, MOV, MKV, WebM, MP3, M4A, WAV…",
         icon = Icons.Rounded.ContentCut,
         onClick = actions.onChoose,
@@ -231,15 +232,15 @@ private fun IdleStep(actions: TrimActions) {
             .toolCard()
             .padding(16.dp),
     ) {
-        BlockLabel("Ce qui peut en sortir")
+        BlockLabel(tr("Ce qui peut en sortir"))
         Spacer(Modifier.height(8.dp))
-        OutputRow(Icons.Rounded.Movie, "Vidéo", "instantané, même qualité", 0)
-        OutputRow(Icons.Rounded.MusicNote, "Son seul", "M4A, ou le format d'origine", 1)
-        OutputRow(Icons.Rounded.NotificationsActive, "Sonnerie", "MP3 · 40 s", 2)
-        OutputRow(Icons.Rounded.Gif, "GIF", "muet · 30 s", 3)
+        OutputRow(Icons.Rounded.Movie, tr("Vidéo"), tr("instantané, même qualité"), 0)
+        OutputRow(Icons.Rounded.MusicNote, tr("Son seul"), tr("M4A, ou le format d'origine"), 1)
+        OutputRow(Icons.Rounded.NotificationsActive, tr("Sonnerie"), "MP3 · 40 s", 2)
+        OutputRow(Icons.Rounded.Gif, "GIF", tr("muet · 30 s"), 3)
     }
     Hint(
-        "Tout se passe sur le téléphone, hors ligne. L'original n'est jamais modifié : Gulp enregistre le passage à part.",
+        tr("Tout se passe sur le téléphone, hors ligne. L'original n'est jamais modifié : Gulp enregistre le passage à part."),
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 8.dp),
@@ -281,7 +282,7 @@ private fun ReadingStep() {
                 .background(Palette.TextPrimary.copy(alpha = 0.08f)),
         )
         Spacer(Modifier.width(14.dp))
-        Text("Lecture du fichier…", color = Palette.TextSecondary, fontSize = 13.sp)
+        Text(tr("Lecture du fichier…"), color = Palette.TextSecondary, fontSize = 13.sp)
     }
 }
 
@@ -296,7 +297,7 @@ private fun EditStep(state: TrimUiState, source: TrimSource, actions: TrimAction
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        BlockLabel("Garde le passage que tu veux")
+        BlockLabel(tr("Garde le passage que tu veux"))
         TrimTimeline(state, source, actions)
         TimeReadout(state, actions)
     }
@@ -308,7 +309,7 @@ private fun EditStep(state: TrimUiState, source: TrimSource, actions: TrimAction
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        BlockLabel("Je veux")
+        BlockLabel(tr("Je veux"))
         OptionChips(TrimPlan.outputs(source.hasVideo), state.output, { it.label }, actions.onOutput)
         AnimatedVisibility(
             visible = state.output == TrimOutput.VIDEO,
@@ -316,8 +317,8 @@ private fun EditStep(state: TrimUiState, source: TrimSource, actions: TrimAction
             exit = shrinkVertically() + fadeOut(),
         ) {
             SwitchRow(
-                "Coupe à l'image près",
-                "Plus lent : la vidéo est réencodée. Sinon, coupe instantanée sur l'image clé la plus proche.",
+                tr("Coupe à l'image près"),
+                tr("Plus lent : la vidéo est réencodée. Sinon, coupe instantanée sur l'image clé la plus proche."),
                 state.exact,
                 actions.onExact,
             )
@@ -325,8 +326,8 @@ private fun EditStep(state: TrimUiState, source: TrimSource, actions: TrimAction
         Hint(outputHint(state))
     }
     MainButton(
-        "Couper le passage",
-        subtitle = "${TrimPlan.timecode(state.range.durationMs)} · ${state.output.label.lowercase()}" + if (state.copies) " · sans réencodage" else "",
+        tr("Couper le passage"),
+        subtitle = "${TrimPlan.timecode(state.range.durationMs)} · ${state.output.label.lowercase()}" + if (state.copies) tr(" · sans réencodage") else "",
         icon = Icons.Rounded.ContentCut,
         modifier = Modifier.staggeredEntrance(3, baseDelay = 120),
         onClick = actions.onCut,
@@ -334,10 +335,10 @@ private fun EditStep(state: TrimUiState, source: TrimSource, actions: TrimAction
 }
 
 private fun outputHint(state: TrimUiState): String = when (state.output) {
-    TrimOutput.VIDEO -> if (state.copies) "Instantané et sans perte : la coupe peut commencer un peu plus tôt, sur l'image clé." else "La vidéo est réencodée en MP4 (H.264) : plus lent, coupe exacte."
-    TrimOutput.AUDIO -> if (state.copies) "Le son garde son format d'origine, sans perte." else "Le son est enregistré en M4A (AAC 192 kb/s)."
-    TrimOutput.RINGTONE -> "40 s au plus, avec un fondu au début et à la fin. Enregistrée dans Musique › Gulp : choisissez-la ensuite dans Réglages › Son."
-    TrimOutput.GIF -> "30 s au plus, muet, 480 px. Pour envoyer une réaction ou une boucle."
+    TrimOutput.VIDEO -> if (state.copies) tr("Instantané et sans perte : la coupe peut commencer un peu plus tôt, sur l'image clé.") else tr("La vidéo est réencodée en MP4 (H.264) : plus lent, coupe exacte.")
+    TrimOutput.AUDIO -> if (state.copies) tr("Le son garde son format d'origine, sans perte.") else tr("Le son est enregistré en M4A (AAC 192 kb/s).")
+    TrimOutput.RINGTONE -> tr("40 s au plus, avec un fondu au début et à la fin. Enregistrée dans Musique › Gulp : choisissez-la ensuite dans Réglages › Son.")
+    TrimOutput.GIF -> tr("30 s au plus, muet, 480 px. Pour envoyer une réaction ou une boucle.")
 }
 
 @Composable
@@ -397,7 +398,7 @@ private fun SourceCard(state: TrimUiState, source: TrimSource, actions: TrimActi
                 Text(if (terminal) "# $meta" else meta, color = Palette.TextSecondary, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Text(
-                if (terminal) "[CHANGER]" else "Changer",
+                if (terminal) tr("[CHANGER]") else tr("Changer"),
                 color = LocalAccent.current.start,
                 fontSize = 13.5.sp,
                 fontWeight = FontWeight.Bold,
@@ -417,7 +418,7 @@ private fun meta(source: TrimSource): String = buildList {
         val h = source.height
         if (w != null && h != null) add("${minOf(w, h)}p")
     } else {
-        add("son")
+        add(tr("son"))
     }
     source.file.size?.let { add(bytes(it)) }
 }.joinToString(" · ")
@@ -446,21 +447,21 @@ private fun WorkingStep(state: TrimUiState, phase: TrimPhase.Working, actions: T
         )
     }
     Hint(
-        "Vous pouvez revenir à l'accueil : la coupe continue tant que Gulp reste ouvert.",
+        tr("Vous pouvez revenir à l'accueil : la coupe continue tant que Gulp reste ouvert."),
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 8.dp),
     )
-    SideButton("Annuler", null, Modifier.fillMaxWidth(), onClick = actions.onCancel)
+    SideButton(tr("Annuler"), null, Modifier.fillMaxWidth(), onClick = actions.onCancel)
 }
 
 @Composable
 private fun DoneStep(state: TrimUiState, phase: TrimPhase.Done, actions: TrimActions) {
     val what = when (phase.output) {
-        TrimOutput.VIDEO -> "Passage découpé"
-        TrimOutput.AUDIO -> "Son extrait"
-        TrimOutput.RINGTONE -> "Sonnerie prête"
-        TrimOutput.GIF -> "GIF prêt"
+        TrimOutput.VIDEO -> tr("Passage découpé")
+        TrimOutput.AUDIO -> tr("Son extrait")
+        TrimOutput.RINGTONE -> tr("Sonnerie prête")
+        TrimOutput.GIF -> tr("GIF prêt")
     }
     Column(
         Modifier
@@ -469,7 +470,7 @@ private fun DoneStep(state: TrimUiState, phase: TrimPhase.Done, actions: TrimAct
             .padding(horizontal = 16.dp, vertical = 22.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        DoneHeader(what, if (phase.copied) "Sans réencodage, qualité d'origine" else "Enregistré dans ${phase.saved.location}")
+        DoneHeader(what, if (phase.copied) tr("Sans réencodage, qualité d'origine") else tr("Enregistré dans {0}", phase.saved.location))
         Spacer(Modifier.height(18.dp))
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             KindTile(
@@ -498,14 +499,14 @@ private fun DoneStep(state: TrimUiState, phase: TrimPhase.Done, actions: TrimAct
         }
     }
     SendTo(listOf(phase.saved))
-    MainButton("Ouvrir", icon = Icons.Rounded.OpenInNew, modifier = Modifier.staggeredEntrance(1, baseDelay = 200)) { actions.onOpen(phase.saved) }
+    MainButton(tr("Ouvrir"), icon = Icons.Rounded.OpenInNew, modifier = Modifier.staggeredEntrance(1, baseDelay = 200)) { actions.onOpen(phase.saved) }
     Row(Modifier.fillMaxWidth().staggeredEntrance(2, baseDelay = 200), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        SideButton("Partager", Icons.Rounded.Share, Modifier.weight(1f)) { actions.onShare(phase.saved) }
+        SideButton(tr("Partager"), Icons.Rounded.Share, Modifier.weight(1f)) { actions.onShare(phase.saved) }
         if (phase.output == TrimOutput.VIDEO && state.source?.hasVideo == true) {
-            SideButton("Garder le son", Icons.Rounded.MusicNote, Modifier.weight(1f)) { actions.onAgain(TrimOutput.AUDIO) }
+            SideButton(tr("Garder le son"), Icons.Rounded.MusicNote, Modifier.weight(1f)) { actions.onAgain(TrimOutput.AUDIO) }
         } else {
-            SideButton("Autre fichier", Icons.Rounded.UploadFile, Modifier.weight(1f), onClick = actions.onReset)
+            SideButton(tr("Autre fichier"), Icons.Rounded.UploadFile, Modifier.weight(1f), onClick = actions.onReset)
         }
     }
-    SideButton("Couper un autre passage", Icons.Rounded.ContentCut, Modifier.fillMaxWidth().staggeredEntrance(3, baseDelay = 200), onClick = actions.onBackToEdit)
+    SideButton(tr("Couper un autre passage"), Icons.Rounded.ContentCut, Modifier.fillMaxWidth().staggeredEntrance(3, baseDelay = 200), onClick = actions.onBackToEdit)
 }

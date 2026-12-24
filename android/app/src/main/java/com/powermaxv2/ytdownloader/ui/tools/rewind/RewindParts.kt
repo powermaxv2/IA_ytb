@@ -93,6 +93,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.powermaxv2.ytdownloader.core.Skin
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.rewind.RewindPainter
 import com.powermaxv2.ytdownloader.core.rewind.RewindScene
 import com.powermaxv2.ytdownloader.core.rewind.SceneData
@@ -332,13 +333,13 @@ internal fun StoryView(state: StoryState, painter: RewindPainter, modifier: Modi
                 }
             }
             .semantics {
-                contentDescription = "Scène ${index + 1} sur ${state.scenes.size}. ${scene.description}"
+                contentDescription = tr("Scène {0} sur {1}. {2}", index + 1, state.scenes.size, scene.description)
                 customActions = buildList {
                     (scene.data as? SceneData.Quiz)?.answers?.forEachIndexed { i, answer ->
-                        add(CustomAccessibilityAction("Répondre $answer") { state.answer(i) })
+                        add(CustomAccessibilityAction(tr("Répondre {0}", answer)) { state.answer(i) })
                     }
-                    add(CustomAccessibilityAction("Scène suivante") { state.next(); true })
-                    add(CustomAccessibilityAction("Scène précédente") { state.previous(); true })
+                    add(CustomAccessibilityAction(tr("Scène suivante")) { state.next(); true })
+                    add(CustomAccessibilityAction(tr("Scène précédente")) { state.previous(); true })
                 }
             },
     ) {
@@ -383,11 +384,11 @@ private fun Calculation(calc: String, state: StoryState, modifier: Modifier) {
                     .fillMaxWidth()
                     .clip(shape)
                     .background(Color(RewindScene.INK))
-                    .clickable(onClickLabel = "Fermer") { state.calcOpen = false }
+                    .clickable(onClickLabel = tr("Fermer")) { state.calcOpen = false }
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                Text("Le calcul", color = Color(0xFFFFD84A), fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                Text(tr("Le calcul"), color = Color(0xFFFFD84A), fontSize = 14.sp, fontWeight = FontWeight.Bold)
                 Text(calc, color = Color(0xFFFFF4EA), fontSize = 13.5.sp, lineHeight = 19.sp)
             }
         }
@@ -404,7 +405,7 @@ private fun Calculation(calc: String, state: StoryState, modifier: Modifier) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(Icons.Rounded.Calculate, contentDescription = null, tint = Color(0xFFFFF4EA), modifier = Modifier.size(17.dp))
-                Text("Voir le calcul", color = Color(0xFFFFF4EA), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                Text(tr("Voir le calcul"), color = Color(0xFFFFF4EA), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
             }
         }
     }
@@ -459,15 +460,15 @@ internal fun StoryPlayer(state: StoryState, painter: RewindPainter, dimmed: Bool
 @Composable
 internal fun StoryControls(state: StoryState, onDark: Boolean = false, onFullscreen: (() -> Unit)? = null) {
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-        RoundButton(Icons.Rounded.SkipPrevious, "Scène précédente", onDark, onClick = state::previous)
+        RoundButton(Icons.Rounded.SkipPrevious, tr("Scène précédente"), onDark, onClick = state::previous)
         when {
-            state.finished -> RoundButton(Icons.Rounded.Replay, "Revoir depuis le début", onDark, onClick = state::restart)
+            state.finished -> RoundButton(Icons.Rounded.Replay, tr("Revoir depuis le début"), onDark, onClick = state::restart)
             !state.animated -> Unit
-            state.paused -> RoundButton(Icons.Rounded.PlayArrow, "Lecture", onDark) { state.paused = false }
-            else -> RoundButton(Icons.Rounded.Pause, "Pause", onDark) { state.paused = true }
+            state.paused -> RoundButton(Icons.Rounded.PlayArrow, tr("Lecture"), onDark) { state.paused = false }
+            else -> RoundButton(Icons.Rounded.Pause, tr("Pause"), onDark) { state.paused = true }
         }
-        RoundButton(Icons.Rounded.SkipNext, "Scène suivante", onDark, onClick = state::next)
-        onFullscreen?.let { RoundButton(Icons.Rounded.Fullscreen, "Plein écran", onDark, onClick = it) }
+        RoundButton(Icons.Rounded.SkipNext, tr("Scène suivante"), onDark, onClick = state::next)
+        onFullscreen?.let { RoundButton(Icons.Rounded.Fullscreen, tr("Plein écran"), onDark, onClick = it) }
     }
 }
 
@@ -507,7 +508,7 @@ private fun FullscreenStory(state: StoryState, painter: RewindPainter) {
             StoryView(state, painter, Modifier.align(Alignment.Center), corner = 0.dp)
             Box(Modifier.align(Alignment.TopEnd).padding(top = 22.dp, end = 10.dp)) {
                 Box(Modifier.clip(CircleShape).background(Color.Black.copy(alpha = 0.45f))) {
-                    RoundButton(Icons.Rounded.Close, "Fermer le plein écran", onDark = true, onClick = close)
+                    RoundButton(Icons.Rounded.Close, tr("Fermer le plein écran"), onDark = true, onClick = close)
                 }
             }
         }

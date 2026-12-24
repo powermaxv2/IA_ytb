@@ -53,6 +53,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.ui.skin.BricolageFamily
 import com.powermaxv2.ytdownloader.ui.skin.LocalLook
 import com.powermaxv2.ytdownloader.ui.skin.LocalTokens
@@ -278,7 +279,7 @@ fun GulpIntro(background: Color, textColor: Color, onFinished: () -> Unit, modif
             .graphicsLayer { alpha = 1f - exit.value }
             .background(background)
             .semantics {
-                contentDescription = "Passer l'animation de lancement"
+                contentDescription = tr("Passer l'animation de lancement")
                 role = Role.Button
             }
             .clickable(

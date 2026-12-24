@@ -88,6 +88,7 @@ import com.powermaxv2.ytdownloader.core.course.CourseText
 import com.powermaxv2.ytdownloader.core.course.CourseTick
 import com.powermaxv2.ytdownloader.core.course.CourseUiState
 import com.powermaxv2.ytdownloader.core.course.CourseWork
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.recorder.Memos
 import com.powermaxv2.ytdownloader.core.recorder.RecPhase
 import com.powermaxv2.ytdownloader.core.recorder.RecorderController
@@ -151,14 +152,14 @@ private fun TwiceButton(text: String, again: String, onClick: () -> Unit) {
 
 @Composable
 internal fun LibraryView(state: CourseUiState, micDenied: Boolean, actions: CourseActions) {
-    if (state.damaged > 0) ToolErrorCard(if (state.damaged > 1) "${state.damaged} cours étaient abîmés : Gulp a sauvé ce qui se lisait encore." else "Un cours était abîmé : Gulp a sauvé ce qui se lisait encore.")
+    if (state.damaged > 0) ToolErrorCard(if (state.damaged > 1) tr("{0} cours étaient abîmés : Gulp a sauvé ce qui se lisait encore.", state.damaged) else tr("Un cours était abîmé : Gulp a sauvé ce qui se lisait encore."))
     state.failure?.takeIf { it.id == null }?.let {
         ToolErrorCard(it.message, it.debug)
-        SideButton("Fermer", Icons.Rounded.Close, Modifier.fillMaxWidth(), onClick = actions.onCloseFailure)
+        SideButton(tr("Fermer"), Icons.Rounded.Close, Modifier.fillMaxWidth(), onClick = actions.onCloseFailure)
     }
     if (micDenied) {
-        ToolErrorCard("Le micro est refusé à Gulp. Autorise-le dans ses réglages (Autorisations, puis Micro) et reviens ici.")
-        SideButton("Ouvrir les réglages", Icons.Rounded.Mic, Modifier.fillMaxWidth(), onClick = actions.onMicSettings)
+        ToolErrorCard(tr("Le micro est refusé à Gulp. Autorise-le dans ses réglages (Autorisations, puis Micro) et reviens ici."))
+        SideButton(tr("Ouvrir les réglages"), Icons.Rounded.Mic, Modifier.fillMaxWidth(), onClick = actions.onMicSettings)
     }
     val work = state.work
     if (work != null && work.id == null) {
@@ -170,27 +171,27 @@ internal fun LibraryView(state: CourseUiState, micDenied: Boolean, actions: Cour
         Column(Modifier.fillMaxWidth().staggeredEntrance(0).toolCard().padding(18.dp)) {
             LessonLoop(Modifier.fillMaxWidth().height(150.dp))
             Spacer(Modifier.height(14.dp))
-            Text("Écoute. Gulp prend les notes.", color = Palette.TextPrimary, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold, fontFamily = LocalTokens.current.display)
+            Text(tr("Écoute. Gulp prend les notes."), color = Palette.TextPrimary, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold, fontFamily = LocalTokens.current.display)
             Spacer(Modifier.height(4.dp))
             Text(
-                "Pose le téléphone près du prof et touche le drapeau quand ça devient important. À la fin, le cours est écrit, découpé en moments, et tu y cherches un mot.",
+                tr("Pose le téléphone près du prof et touche le drapeau quand ça devient important. À la fin, le cours est écrit, découpé en moments, et tu y cherches un mot."),
                 color = Palette.TextSecondary,
                 fontSize = 13.5.sp,
                 lineHeight = 19.sp,
             )
         }
     }
-    val room = if (state.recordableMs < CourseSpace.MAX_MS) "Il reste de la place pour ${CourseText.length(state.recordableMs)}" else "Jusqu'à trois heures"
-    MainButton("Enregistrer un cours", Modifier.staggeredEntrance(1), subtitle = room, icon = Icons.Rounded.Mic, enabled = state.work == null, onClick = actions.onRecord)
-    SideButton("J'ai déjà l'enregistrement", Icons.Rounded.AudioFile, Modifier.fillMaxWidth().staggeredEntrance(2), onClick = actions.onImport)
+    val room = if (state.recordableMs < CourseSpace.MAX_MS) tr("Il reste de la place pour {0}", CourseText.length(state.recordableMs)) else tr("Jusqu'à trois heures")
+    MainButton(tr("Enregistrer un cours"), Modifier.staggeredEntrance(1), subtitle = room, icon = Icons.Rounded.Mic, enabled = state.work == null, onClick = actions.onRecord)
+    SideButton(tr("J'ai déjà l'enregistrement"), Icons.Rounded.AudioFile, Modifier.fillMaxWidth().staggeredEntrance(2), onClick = actions.onImport)
     if (state.courses.isNotEmpty()) {
-        BlockLabel(if (state.courses.size > 1) "Mes ${state.courses.size} cours" else "Mon cours", Modifier.padding(horizontal = 4.dp))
+        BlockLabel(if (state.courses.size > 1) tr("Mes {0} cours", state.courses.size) else tr("Mon cours"), Modifier.padding(horizontal = 4.dp))
         state.courses.forEachIndexed { i, info ->
             key(info.id) { CourseRow(info, state.work?.takeIf { it.id == info.id }, i, actions.onOpen) }
         }
     }
-    if (!state.modelReady) Hint("La première fois, Gulp télécharge son modèle français (${VoiceModelFiles.downloadLabel}). Ensuite tout marche sans réseau.", modifier = Modifier.padding(horizontal = 8.dp))
-    Hint("Demande l'accord du prof avant de l'enregistrer.", modifier = Modifier.padding(horizontal = 8.dp))
+    if (!state.modelReady) Hint(tr("La première fois, Gulp télécharge son modèle français ({0}). Ensuite tout marche sans réseau.", VoiceModelFiles.downloadLabel), modifier = Modifier.padding(horizontal = 8.dp))
+    Hint(tr("Demande l'accord du prof avant de l'enregistrer."), modifier = Modifier.padding(horizontal = 8.dp))
 }
 
 @Composable
@@ -213,10 +214,10 @@ private fun CourseRow(info: CourseInfo, work: CourseWork?, order: Int, onOpen: (
             VoiceWave(Memos.downsample(info.wave, 56), progress = if (info.written) 1f else work?.progress?.coerceAtLeast(0f) ?: info.progress, live = work != null, height = 26f)
         }
         val status = when {
-            work != null -> "En train de s'écrire"
+            work != null -> tr("En train de s'écrire")
             info.written -> null
-            info.heardMs > 0 -> "Écrit à ${(info.progress * 100).toInt()} %, à reprendre"
-            else -> "À écrire"
+            info.heardMs > 0 -> tr("Écrit à {0} %, à reprendre", (info.progress * 100).toInt())
+            else -> tr("À écrire")
         }
         if (status != null) {
             Spacer(Modifier.height(8.dp))
@@ -296,14 +297,14 @@ internal fun RecordingView(rec: CourseRec, tick: State<CourseTick>, actions: Cou
             Text(it, color = Palette.TextSecondary, fontSize = 13.5.sp, lineHeight = 19.sp, textAlign = TextAlign.Center)
         }
     }
-    MainButton("Marquer ce moment", subtitle = "Le cours sera découpé ici", icon = Icons.Rounded.Flag, enabled = rec.phase == RecPhase.RECORDING, onClick = actions.onMark)
+    MainButton(tr("Marquer ce moment"), subtitle = tr("Le cours sera découpé ici"), icon = Icons.Rounded.Flag, enabled = rec.phase == RecPhase.RECORDING, onClick = actions.onMark)
     if (rec.marks.isEmpty()) {
-        Hint("Sans repère, Gulp découpe tout seul aux silences, toutes les cinq à huit minutes.", modifier = Modifier.padding(horizontal = 8.dp))
+        Hint(tr("Sans repère, Gulp découpe tout seul aux silences, toutes les cinq à huit minutes."), modifier = Modifier.padding(horizontal = 8.dp))
     } else {
         // The newest first: it is the one to name.
         rec.marks.indices.reversed().forEach { i -> key(rec.marks[i].atMs) { MarkRow(rec.marks[i], i, actions) } }
     }
-    TwiceButton("Jeter l'enregistrement", "Toucher encore pour tout jeter", actions.onDiscard)
+    TwiceButton(tr("Jeter l'enregistrement"), tr("Toucher encore pour tout jeter"), actions.onDiscard)
 }
 
 /** The only part that follows the clock. */
@@ -319,11 +320,11 @@ private fun Deck(phase: RecPhase, tick: State<CourseTick>, actions: CourseAction
         if (LocalSkin.current != Skin.TERMINAL) Spacer(Modifier.width(76.dp))
         RecordButton(phase, now.live.lastOrNull() ?: 0f, actions.onStop)
         Box(Modifier.width(76.dp), contentAlignment = Alignment.Center) {
-            if (phase == RecPhase.PAUSED) RoundAction(Icons.Rounded.PlayArrow, "Reprendre", actions.onResume) else RoundAction(Icons.Rounded.Pause, "Pause", actions.onPause)
+            if (phase == RecPhase.PAUSED) RoundAction(Icons.Rounded.PlayArrow, tr("Reprendre"), actions.onResume) else RoundAction(Icons.Rounded.Pause, tr("Pause"), actions.onPause)
         }
     }
     Spacer(Modifier.height(6.dp))
-    Text("Touche le carré quand le cours est fini", color = Palette.TextTertiary, fontSize = 12.5.sp)
+    Text(tr("Touche le carré quand le cours est fini"), color = Palette.TextTertiary, fontSize = 12.5.sp)
 }
 
 @Composable
@@ -332,8 +333,8 @@ private fun MarkRow(mark: CourseMark, index: Int, actions: CourseActions) {
         Icon(Icons.Rounded.Flag, contentDescription = null, tint = LocalAccent.current.start, modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(8.dp))
         Text(VoiceText.clock(mark.atMs), color = Palette.TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(56.dp))
-        LineField(mark.title, "Un titre, si tu veux", { actions.onNameMark(index, it) }, Modifier.weight(1f))
-        SquareButton(Icons.Rounded.Close, "Enlever le repère à ${VoiceText.clock(mark.atMs)}", bare = true) { actions.onDropMark(index) }
+        LineField(mark.title, tr("Un titre, si tu veux"), { actions.onNameMark(index, it) }, Modifier.weight(1f))
+        SquareButton(Icons.Rounded.Close, tr("Enlever le repère à {0}", VoiceText.clock(mark.atMs)), bare = true) { actions.onDropMark(index) }
     }
 }
 
@@ -354,7 +355,7 @@ private fun WorkCard(work: CourseWork, onCancel: () -> Unit) {
         )
         val detail = if (listening) {
             listOfNotNull(
-                "${VoiceText.clock(work.heardMs)} sur ${VoiceText.clock(work.totalMs)}",
+                tr("{0} sur {1}", VoiceText.clock(work.heardMs), VoiceText.clock(work.totalMs)),
                 VoiceText.words(work.words).takeIf { work.words > 0 },
                 work.remainingMs?.let(CoursePieces::remainingText),
             ).joinToString(" · ")
@@ -367,12 +368,12 @@ private fun WorkCard(work: CourseWork, onCancel: () -> Unit) {
         }
         if (work.tail.isNotBlank()) {
             Spacer(Modifier.height(12.dp))
-            Text("« ${work.tail.takeLast(TAIL_CHARS).let { if (work.tail.length > TAIL_CHARS) "…" + it.substringAfter(' ') else it }} »", color = LocalAccent.current.start, fontSize = 15.sp, lineHeight = 21.sp, minLines = 2, maxLines = 3, textAlign = TextAlign.Center)
+            Text(tr("« {0} »", work.tail.takeLast(TAIL_CHARS).let { if (work.tail.length > TAIL_CHARS) "…" + it.substringAfter(' ') else it }), color = LocalAccent.current.start, fontSize = 15.sp, lineHeight = 21.sp, minLines = 2, maxLines = 3, textAlign = TextAlign.Center)
         }
         Spacer(Modifier.height(14.dp))
-        SideButton(if (work.id == null) "Annuler" else "Faire une pause", if (work.id == null) null else Icons.Rounded.Pause, Modifier.fillMaxWidth(), onClick = onCancel)
+        SideButton(if (work.id == null) tr("Annuler") else tr("Faire une pause"), if (work.id == null) null else Icons.Rounded.Pause, Modifier.fillMaxWidth(), onClick = onCancel)
     }
-    if (work.id != null) Hint("Garde Gulp à l'écran. S'il est interrompu, il reprendra où il en était.", modifier = Modifier.padding(horizontal = 8.dp))
+    if (work.id != null) Hint(tr("Garde Gulp à l'écran. S'il est interrompu, il reprendra où il en était."), modifier = Modifier.padding(horizontal = 8.dp))
 }
 
 // MARK: - A lesson
@@ -389,8 +390,8 @@ internal fun LessonView(state: CourseUiState, open: CourseOpen, info: CourseInfo
         moments != null -> Written(info, moments, open.fresh, state.export, playback, actions)
     }
     if (work?.id != info.id) {
-        if (info.written && info.hasAudio) TwiceButton("Effacer le son, garder le texte", "Toucher encore pour effacer le son") { actions.onDeleteAudio(info.id) }
-        TwiceButton("Supprimer ce cours", "Toucher encore pour tout supprimer") { actions.onDelete(info.id) }
+        if (info.written && info.hasAudio) TwiceButton(tr("Effacer le son, garder le texte"), tr("Toucher encore pour effacer le son")) { actions.onDeleteAudio(info.id) }
+        TwiceButton(tr("Supprimer ce cours"), tr("Toucher encore pour tout supprimer")) { actions.onDelete(info.id) }
     }
 }
 
@@ -400,19 +401,19 @@ private fun LessonTitle(info: CourseInfo, actions: CourseActions) {
     var draft by remember { mutableStateOf("") }
     Column(Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            SquareButton(Icons.AutoMirrored.Rounded.ArrowBack, "Tous mes cours", onClick = actions.onClose)
+            SquareButton(Icons.AutoMirrored.Rounded.ArrowBack, tr("Tous mes cours"), onClick = actions.onClose)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(info.title, color = Palette.TextPrimary, fontSize = 18.sp, lineHeight = 23.sp, fontWeight = FontWeight.ExtraBold, maxLines = 3, overflow = TextOverflow.Ellipsis)
                 Text(facts(info, moments = false), color = Palette.TextTertiary, fontSize = 12.5.sp)
             }
-            SquareButton(Icons.Rounded.Edit, "Changer le titre", bare = true) {
+            SquareButton(Icons.Rounded.Edit, tr("Changer le titre"), bare = true) {
                 draft = info.title
                 editing = !editing
             }
         }
         AnimatedVisibility(editing) {
-            Editor("Titre du cours", draft, { draft = it }, single = true, onCancel = { editing = false }) {
+            Editor(tr("Titre du cours"), draft, { draft = it }, single = true, onCancel = { editing = false }) {
                 actions.onTitle(info.id, draft)
                 editing = false
             }
@@ -425,8 +426,8 @@ private fun Editor(label: String, value: String, onChange: (String) -> Unit, sin
     Column(Modifier.padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         QrField(label, value, onChange, singleLine = single, maxLength = if (single) CourseText.MAX_TITLE else 6_000)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            MiniAction("Garder", Icons.Rounded.Check, onClick = onSave)
-            MiniAction("Annuler", Icons.Rounded.Close, onClick = onCancel)
+            MiniAction(tr("Garder"), Icons.Rounded.Check, onClick = onSave)
+            MiniAction(tr("Annuler"), Icons.Rounded.Close, onClick = onCancel)
         }
     }
 }
@@ -442,23 +443,23 @@ private fun ToWrite(info: CourseInfo, state: CourseUiState, actions: CourseActio
         val marks = info.marks.size
         Text(
             when {
-                info.heardMs > 0 -> "Écrit jusqu'à ${VoiceText.clock(info.heardMs)}. La suite repart de là."
-                marks > 1 -> "$marks repères posés : le cours sera découpé là."
-                marks == 1 -> "Un repère posé : le cours sera découpé là."
-                else -> "Gulp découpera le cours aux silences."
+                info.heardMs > 0 -> tr("Écrit jusqu'à {0}. La suite repart de là.", VoiceText.clock(info.heardMs))
+                marks > 1 -> tr("{0} repères posés : le cours sera découpé là.", marks)
+                marks == 1 -> tr("Un repère posé : le cours sera découpé là.")
+                else -> tr("Gulp découpera le cours aux silences.")
             },
             color = Palette.TextSecondary,
             fontSize = 13.5.sp,
             lineHeight = 19.sp,
         )
         Spacer(Modifier.height(12.dp))
-        SwitchRow("Garder le son", "Pour réécouter une phrase en la touchant", info.keepAudio) { actions.onKeepAudio(info.id, it) }
+        SwitchRow(tr("Garder le son"), tr("Pour réécouter une phrase en la touchant"), info.keepAudio) { actions.onKeepAudio(info.id, it) }
     }
     if (info.hasAudio || info.heardMs > 0) {
-        MainButton(if (info.heardMs > 0) "Reprendre l'écriture" else "Écrire le cours", icon = Icons.Rounded.EditNote, enabled = state.work == null) { actions.onWrite(info.id) }
-        if (!state.modelReady) Hint("La première fois, Gulp télécharge son modèle français (${VoiceModelFiles.downloadLabel}).", modifier = Modifier.padding(horizontal = 8.dp))
+        MainButton(if (info.heardMs > 0) tr("Reprendre l'écriture") else tr("Écrire le cours"), icon = Icons.Rounded.EditNote, enabled = state.work == null) { actions.onWrite(info.id) }
+        if (!state.modelReady) Hint(tr("La première fois, Gulp télécharge son modèle français ({0}).", VoiceModelFiles.downloadLabel), modifier = Modifier.padding(horizontal = 8.dp))
     } else {
-        ToolErrorCard("Le son de ce cours est introuvable : il ne peut plus être écrit.")
+        ToolErrorCard(tr("Le son de ce cours est introuvable : il ne peut plus être écrit."))
     }
 }
 
@@ -475,13 +476,13 @@ private fun Flags(places: List<Float>) {
 private fun Written(info: CourseInfo, moments: List<CourseMoment>, fresh: Boolean, export: CourseExport?, playback: CoursePlayback, actions: CourseActions) {
     var query by remember { mutableStateOf("") }
     var unfolded by remember { mutableStateOf<Int?>(0) }
-    if (fresh) DoneHeader("Cours écrit", "Relis-le : des mots peuvent être faux")
+    if (fresh) DoneHeader(tr("Cours écrit"), tr("Relis-le : des mots peuvent être faux"))
     if (info.hasAudio) Listen(info, playback, actions)
-    LineField(query, "Chercher un mot du cours", { query = it }, Modifier.fillMaxWidth())
+    LineField(query, tr("Chercher un mot du cours"), { query = it }, Modifier.fillMaxWidth())
     val hits = remember(moments, query) { if (query.isBlank()) null else CourseSearch.find(moments, query).groupBy { it.moment } }
     if (hits != null) {
         val n = hits.values.sumOf { all -> all.sumOf { it.ranges.size } }
-        Hint(if (n == 0) "« ${query.trim()} » n'est pas dans ce cours." else if (n > 1) "Trouvé $n fois" else "Trouvé une fois", modifier = Modifier.padding(horizontal = 8.dp))
+        Hint(if (n == 0) tr("« {0} » n'est pas dans ce cours.", query.trim()) else if (n > 1) tr("Trouvé {0} fois", n) else tr("Trouvé une fois"), modifier = Modifier.padding(horizontal = 8.dp))
     }
     val position = playback.positionMs
     val latest by rememberUpdatedState(moments)
@@ -550,7 +551,7 @@ private fun MomentCard(
         ) {
             Text(VoiceText.clock(moment.startMs), color = accent, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(54.dp))
             Text(lit(moment.title, query), color = Palette.TextPrimary, fontSize = 16.sp, lineHeight = 21.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-            Icon(Icons.Rounded.ExpandMore, contentDescription = if (open) "Replier" else "Déplier", tint = Palette.TextTertiary, modifier = Modifier.size(24.dp).graphicsLayer { rotationZ = turn.value })
+            Icon(Icons.Rounded.ExpandMore, contentDescription = if (open) tr("Replier") else tr("Déplier"), tint = Palette.TextTertiary, modifier = Modifier.size(24.dp).graphicsLayer { rotationZ = turn.value })
         }
         if (open) {
             moment.paragraphs.forEachIndexed { p, paragraph ->
@@ -559,13 +560,13 @@ private fun MomentCard(
                 }
             }
             if (naming) {
-                Editor("Titre du moment", name, { name = it }, single = true, onCancel = { naming = false }) {
+                Editor(tr("Titre du moment"), name, { name = it }, single = true, onCancel = { naming = false }) {
                     actions.onRenameMoment(index, name)
                     naming = false
                 }
             } else {
                 Row(Modifier.padding(top = 6.dp)) {
-                    MiniAction("Renommer ce moment", Icons.Rounded.Edit) {
+                    MiniAction(tr("Renommer ce moment"), Icons.Rounded.Edit) {
                         name = moment.title
                         naming = true
                     }
@@ -581,7 +582,7 @@ private fun ParagraphView(m: Int, p: Int, text: String, startMs: Long, query: St
     var draft by remember { mutableStateOf("") }
     val accent = LocalAccent.current.start
     if (editing) {
-        Editor("Paragraphe à ${VoiceText.clock(startMs)}", draft, { draft = it }, single = false, onCancel = { editing = false }) {
+        Editor(tr("Paragraphe à {0}", VoiceText.clock(startMs)), draft, { draft = it }, single = false, onCancel = { editing = false }) {
             actions.onEdit(m, p, draft)
             editing = false
         }
@@ -602,7 +603,7 @@ private fun ParagraphView(m: Int, p: Int, text: String, startMs: Long, query: St
             lineHeight = 23.sp,
             modifier = Modifier.weight(1f).then(if (playable) Modifier.bounceClick(pressedScale = 0.99f) { actions.onPlay(startMs) } else Modifier).padding(start = 6.dp, top = 6.dp, bottom = 6.dp),
         )
-        SquareButton(Icons.Rounded.Edit, "Corriger le paragraphe à ${VoiceText.clock(startMs)}", bare = true) {
+        SquareButton(Icons.Rounded.Edit, tr("Corriger le paragraphe à {0}", VoiceText.clock(startMs)), bare = true) {
             draft = text
             editing = true
         }
@@ -625,14 +626,14 @@ private fun ExportCard(export: CourseExport?, actions: CourseActions) {
         is CourseExport.Done -> Column(Modifier.fillMaxWidth().staggeredEntrance(0, key = export.file.uri).toolCard().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(export.file.name, color = Palette.TextPrimary, fontSize = 15.5.sp, fontWeight = FontWeight.Bold)
             Text(
-                listOfNotNull(export.pages?.let { if (it > 1) "$it pages" else "1 page" }, export.file.location).joinToString(" · "),
+                listOfNotNull(export.pages?.let { if (it > 1) tr("{0} pages", it) else tr("1 page") }, export.file.location).joinToString(" · "),
                 color = Palette.TextSecondary,
                 fontSize = 13.sp,
             )
-            if (export.missing > 0) Hint("Des emojis ou caractères rares n'ont pas pu être écrits dans le PDF.")
+            if (export.missing > 0) Hint(tr("Des emojis ou caractères rares n'ont pas pu être écrits dans le PDF."))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                SideButton("Ouvrir", Icons.Rounded.OpenInNew, Modifier.weight(1f)) { actions.onOpenFile(export.file) }
-                SideButton("Partager", Icons.Rounded.Share, Modifier.weight(1f)) { actions.onShareFile(export.file) }
+                SideButton(tr("Ouvrir"), Icons.Rounded.OpenInNew, Modifier.weight(1f)) { actions.onOpenFile(export.file) }
+                SideButton(tr("Partager"), Icons.Rounded.Share, Modifier.weight(1f)) { actions.onShareFile(export.file) }
             }
             SendTo(listOf(export.file))
         }
@@ -640,7 +641,7 @@ private fun ExportCard(export: CourseExport?, actions: CourseActions) {
         else -> Unit
     }
     val working = export is CourseExport.Working
-    MainButton(if (working) "Création du fichier…" else "En faire un PDF", subtitle = "Avec un sommaire et l'heure de chaque passage", icon = Icons.Rounded.PictureAsPdf, enabled = !working) { actions.onExport(CourseFormat.PDF) }
+    MainButton(if (working) tr("Création du fichier…") else tr("En faire un PDF"), subtitle = tr("Avec un sommaire et l'heure de chaque passage"), icon = Icons.Rounded.PictureAsPdf, enabled = !working) { actions.onExport(CourseFormat.PDF) }
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         listOf(CourseFormat.TXT, CourseFormat.MD).forEach { f ->
             SideButton(f.label, null, Modifier.weight(1f)) { if (!working) actions.onExport(f) }

@@ -13,6 +13,7 @@ import com.powermaxv2.ytdownloader.core.files.LocalFile
 import com.powermaxv2.ytdownloader.core.files.SafeNames
 import com.powermaxv2.ytdownloader.core.files.UnsupportedSource
 import com.powermaxv2.ytdownloader.core.files.WorkDir
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -35,13 +36,13 @@ import kotlin.coroutines.coroutineContext
 /** The file(s) given to the converter: one file, or several photos. */
 data class ConvertInput(val files: List<LocalFile>, val kind: FileKind, val category: Category) {
     val multiple: Boolean get() = files.size > 1
-    val name: String get() = if (multiple) "${files.size} photos" else files.first().name
+    val name: String get() = if (multiple) tr("{0} photos", files.size) else files.first().name
 
     /** Total size when every provider told it. */
     val size: Long? get() = files.map { it.size }.takeIf { sizes -> sizes.all { it != null } }?.sumOf { it ?: 0L }
 
     /** Extension shown on the "MKV → MP4" badge. */
-    val badge: String get() = if (multiple) "PHOTOS" else SafeNames.extensionOf(files.first().name).uppercase().ifEmpty { category.label.uppercase() }
+    val badge: String get() = if (multiple) tr("PHOTOS") else SafeNames.extensionOf(files.first().name).uppercase().ifEmpty { category.label.uppercase() }
 }
 
 sealed interface ConvertPhase {
@@ -107,7 +108,7 @@ class ConverterController(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                ConverterUiState(phase = ConvertPhase.Unsupported("Fichier", e.message ?: "Impossible de lire ce fichier.", null))
+                ConverterUiState(phase = ConvertPhase.Unsupported(tr("Fichier"), e.message ?: tr("Impossible de lire ce fichier."), null))
             }
             _state.update { current -> if (current.phase is ConvertPhase.Converting) current else next.copy(options = current.options) }
         }
@@ -117,7 +118,7 @@ class ConverterController(
     private fun describe(uris: List<Uri>): ConverterUiState {
         if (uris.size > Formats.MAX_IMAGES) {
             return ConverterUiState(
-                phase = ConvertPhase.Unsupported("${uris.size} fichiers", "${Formats.MAX_IMAGES} photos au plus à la fois.", null),
+                phase = ConvertPhase.Unsupported(tr("{0} fichiers", uris.size), tr("{0} photos au plus à la fois.", Formats.MAX_IMAGES), null),
             )
         }
         val files = uris.map { uri ->
@@ -130,8 +131,8 @@ class ConverterController(
             if (notPhoto != null) {
                 return ConverterUiState(
                     phase = ConvertPhase.Unsupported(
-                        "${files.size} fichiers",
-                        "Plusieurs fichiers à la fois : seulement des photos (pour en faire un PDF ou les convertir ensemble). « ${notPhoto.first.name} » n'en est pas une.",
+                        tr("{0} fichiers", files.size),
+                        tr("Plusieurs fichiers à la fois : seulement des photos (pour en faire un PDF ou les convertir ensemble). « {0} » n'en est pas une.", notPhoto.first.name),
                         null,
                     ),
                 )
@@ -146,7 +147,7 @@ class ConverterController(
         val category = Category.of(kind)
         if (refusal != null || category == null) {
             return ConverterUiState(
-                phase = ConvertPhase.Unsupported(info.name, refusal ?: "Gulp ne sait pas convertir ce type de fichier.", info.uri),
+                phase = ConvertPhase.Unsupported(info.name, refusal ?: tr("Gulp ne sait pas convertir ce type de fichier."), info.uri),
             )
         }
         val input = ConvertInput(listOf(info), kind, category)
@@ -191,12 +192,12 @@ class ConverterController(
         val target = current.target ?: return
         if (busy || current.phase is ConvertPhase.Reading) return
         if (input.multiple && target == Target.PDF && input.files.size > Formats.MAX_PDF_PHOTOS) {
-            _state.update { it.copy(phase = ConvertPhase.Failed("Un PDF réunit ${Formats.MAX_PDF_PHOTOS} photos au plus : choisissez-en moins, ou un autre format.")) }
+            _state.update { it.copy(phase = ConvertPhase.Failed(tr("Un PDF réunit {0} photos au plus : choisissez-en moins, ou un autre format.", Formats.MAX_PDF_PHOTOS))) }
             return
         }
         val options = current.options
         val token = generation.incrementAndGet()
-        _state.update { it.copy(phase = ConvertPhase.Converting(-1f, "Préparation…")) }
+        _state.update { it.copy(phase = ConvertPhase.Converting(-1f, tr("Préparation…"))) }
         val previous = convertJob
         convertJob = scope.launch(Dispatchers.IO) {
             // A cancelled conversion may still be leaving a blocking step: let it finish before starting.
@@ -204,7 +205,7 @@ class ConverterController(
             val dir = try {
                 WorkDir.create(context)
             } catch (e: IOException) {
-                fail(token, e.message ?: "Impossible de préparer la conversion.")
+                fail(token, e.message ?: tr("Impossible de préparer la conversion."))
                 return@launch
             }
             try {
@@ -212,7 +213,7 @@ class ConverterController(
                 val saved = ArrayList<SavedFile>(outputs.size)
                 outputs.forEachIndexed { index, file ->
                     coroutineContext.ensureActive()
-                    progress(token, -1f, if (outputs.size > 1) "Enregistrement ${index + 1} sur ${outputs.size}…" else "Enregistrement…")
+                    progress(token, -1f, if (outputs.size > 1) tr("Enregistrement {0} sur {1}…", index + 1, outputs.size) else tr("Enregistrement…"))
                     saved.add(MediaExporter.export(context, file, ToolRegistry.CONVERTER))
                 }
                 update(token) { it.copy(phase = ConvertPhase.Done(saved)) }
@@ -223,15 +224,15 @@ class ConverterController(
             } catch (e: DocumentError) {
                 fail(token, e.message ?: FfmpegErrors.GENERIC)
             } catch (e: FileTooLarge) {
-                fail(token, e.message ?: "Fichier trop volumineux.")
+                fail(token, e.message ?: tr("Fichier trop volumineux."))
             } catch (e: UnsupportedSource) {
-                fail(token, e.message ?: "Ce fichier ne peut pas être ouvert.")
+                fail(token, e.message ?: tr("Ce fichier ne peut pas être ouvert."))
             } catch (e: SecurityException) {
-                fail(token, "Android a refusé l'accès : choisissez le fichier à nouveau, ou autorisez le stockage.", e.toString())
+                fail(token, tr("Android a refusé l'accès : choisissez le fichier à nouveau, ou autorisez le stockage."), e.toString())
             } catch (e: IOException) {
-                fail(token, "Lecture ou écriture impossible : vérifiez l'espace libre et réessayez.", e.toString())
+                fail(token, tr("Lecture ou écriture impossible : vérifiez l'espace libre et réessayez."), e.toString())
             } catch (e: OutOfMemoryError) {
-                fail(token, "Pas assez de mémoire pour ce fichier.", e.toString())
+                fail(token, tr("Pas assez de mémoire pour ce fichier."), e.toString())
             } catch (e: StackOverflowError) {
                 fail(token, Nesting.MESSAGE, e.toString())
             } catch (e: Throwable) {
@@ -273,7 +274,7 @@ private class Conversion(
         val checkpoint: () -> Unit = { job.ensureActive() }
         return when (Formats.method(category, target)) {
             Method.FFMPEG -> {
-                progress(-1f, "Copie du fichier…")
+                progress(-1f, tr("Copie du fichier…"))
                 val copy = FileIntake.copyToWork(context, single.uri, FileIntake.MEDIA_MAX_BYTES, dir, checkpoint)
                 // The bytes decide, not the type or the name: a playlist (.m3u8 sent as audio/x-mpegurl) or any
                 // other text never reaches FFmpeg, whose playlist demuxers would open the files it lists.
@@ -282,19 +283,19 @@ private class Conversion(
                 // FFmpeg only ever sees fixed names ("input.mkv" → "output.mp4"), never the user's.
                 val source = rename(copy, "input.${FfmpegInput.workExt(head, single.name)}")
                 val work = File(dir, "output.${target.ext}")
-                progress(0f, "Conversion…")
+                progress(0f, tr("Conversion…"))
                 FfmpegRunner(context, engine).run(
                     FfmpegArgs.build(root, source.absolutePath, work.absolutePath, target, options),
                     work,
                     target,
                     mediaDuration(source),
-                ) { progress(it, "Conversion…") }
+                ) { progress(it, tr("Conversion…")) }
                 source.delete()
                 listOf(publish(work, Formats.outputName(single.name, target)))
             }
             Method.BITMAP, Method.BITMAP_FFMPEG -> input.files.mapIndexed { index, file ->
                 coroutineContext.ensureActive()
-                val step = if (input.multiple) "Photo ${index + 1} sur ${input.files.size}" else "Conversion…"
+                val step = if (input.multiple) tr("Photo {0} sur {1}", index + 1, input.files.size) else tr("Conversion…")
                 progress(index.toFloat() / input.files.size, step)
                 val source = FileIntake.copyToWork(context, file.uri, IMAGE_MAX_BYTES, dir, checkpoint)
                 val name = Formats.outputName(file.name, target)
@@ -327,26 +328,26 @@ private class Conversion(
                 val count = input.files.size
                 val copies = input.files.mapIndexed { index, file ->
                     coroutineContext.ensureActive()
-                    progress(-1f, if (count > 1) "Copie des photos ${index + 1} sur $count…" else "Copie de la photo…")
+                    progress(-1f, if (count > 1) tr("Copie des photos {0} sur {1}…", index + 1, count) else tr("Copie de la photo…"))
                     FileIntake.copyToWork(context, file.uri, IMAGE_MAX_BYTES, dir, checkpoint)
                 }
                 val out = FileIntake.uniqueFile(outDir, Formats.outputName(single.name, Target.PDF))
-                progress(0f, "Mise en page…")
-                Images.imagesToPdf(copies, out) { done -> progress(done.toFloat() / count, "Page $done sur $count") }
+                progress(0f, tr("Mise en page…"))
+                Images.imagesToPdf(copies, out) { done -> progress(done.toFloat() / count, tr("Page {0} sur {1}", done, count)) }
                 listOf(out)
             }
             Method.PDF_TO_IMAGES -> {
-                progress(-1f, "Copie du PDF…")
+                progress(-1f, tr("Copie du PDF…"))
                 val source = FileIntake.copyToWork(context, single.uri, PDF_MAX_BYTES, dir, checkpoint)
                 Images.pdfToImages(source, target, options.quality.imageQuality, outDir, SafeNames.baseOf(single.name)) { done, total ->
-                    progress(done.toFloat() / total, "Page $done sur $total")
+                    progress(done.toFloat() / total, tr("Page {0} sur {1}", done, total))
                 }
             }
             Method.MARKDOWN_TO_HTML, Method.CSV_TO_JSON, Method.JSON_TO_CSV -> {
-                progress(-1f, "Lecture…")
+                progress(-1f, tr("Lecture…"))
                 val source = FileIntake.copyToWork(context, single.uri, CsvJson.MAX_BYTES.toLong(), dir, checkpoint)
                 val text = TextDecode.decode(source.readBytes())
-                progress(-1f, "Conversion…")
+                progress(-1f, tr("Conversion…"))
                 val result = when (target) {
                     Target.HTML -> MarkdownHtml.render(text, SafeNames.baseOf(single.name))
                     Target.JSON -> CsvJson.csvToJson(text)
@@ -378,7 +379,7 @@ private class Conversion(
         val target = File(file.parentFile, name)
         if (file.absolutePath == target.absolutePath) return file
         target.delete()
-        if (!file.renameTo(target)) throw ConversionError("Impossible de préparer le fichier pour la conversion.")
+        if (!file.renameTo(target)) throw ConversionError(tr("Impossible de préparer le fichier pour la conversion."))
         return target
     }
 
@@ -387,7 +388,7 @@ private class Conversion(
         val dest = FileIntake.uniqueFile(outDir, name)
         if (!work.renameTo(dest)) {
             dest.delete()
-            throw ConversionError("Impossible d'enregistrer le fichier converti.")
+            throw ConversionError(tr("Impossible d'enregistrer le fichier converti."))
         }
         return dest
     }

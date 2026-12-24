@@ -77,6 +77,7 @@ import com.powermaxv2.ytdownloader.core.gif.GifPhoto
 import com.powermaxv2.ytdownloader.core.gif.GifPlan
 import com.powermaxv2.ytdownloader.core.gif.GifSource
 import com.powermaxv2.ytdownloader.core.gif.GifUiState
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.ui.LocalAccent
 import com.powermaxv2.ytdownloader.ui.Palette
 import com.powermaxv2.ytdownloader.ui.bounceClick
@@ -325,7 +326,7 @@ internal fun WeightGauge(bytesValue: Long, frames: Int, durationMs: Long, modifi
     Column(modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
             Column(Modifier.weight(1f)) {
-                Text(if (skin == Skin.TERMINAL) "POIDS ESTIMÉ" else "Poids estimé", color = Palette.TextTertiary, fontSize = 12.sp)
+                Text(if (skin == Skin.TERMINAL) tr("POIDS ESTIMÉ") else tr("Poids estimé"), color = Palette.TextTertiary, fontSize = 12.sp)
                 Text(
                     "≈ ${bytes(shown.toLong())}",
                     color = Palette.TextPrimary,
@@ -335,7 +336,7 @@ internal fun WeightGauge(bytesValue: Long, frames: Int, durationMs: Long, modifi
                 )
             }
             Text(
-                "$frames images · ${GifPlan.shortDuration(durationMs)}",
+                tr("{0} images · {1}", frames, GifPlan.shortDuration(durationMs)),
                 color = Palette.TextSecondary,
                 fontSize = 12.5.sp,
                 textAlign = TextAlign.End,
@@ -395,12 +396,12 @@ internal fun PhotoStrip(photos: List<GifPhoto>, onMove: (Long, Int) -> Unit, onR
                             .background(Color.Black.copy(alpha = 0.55f))
                             .padding(horizontal = 6.dp, vertical = 1.dp),
                     )
-                    SmallRound(Icons.Rounded.Close, "Retirer", Modifier.align(Alignment.TopEnd).padding(4.dp)) { onRemove(photo.id) }
+                    SmallRound(Icons.Rounded.Close, tr("Retirer"), Modifier.align(Alignment.TopEnd).padding(4.dp)) { onRemove(photo.id) }
                 }
                 Spacer(Modifier.height(4.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    SmallRound(Icons.AutoMirrored.Rounded.ArrowBack, "Avant", enabled = i > 0) { onMove(photo.id, -1) }
-                    SmallRound(Icons.AutoMirrored.Rounded.ArrowForward, "Après", enabled = i < photos.size - 1) { onMove(photo.id, 1) }
+                    SmallRound(Icons.AutoMirrored.Rounded.ArrowBack, tr("Avant"), enabled = i > 0) { onMove(photo.id, -1) }
+                    SmallRound(Icons.AutoMirrored.Rounded.ArrowForward, tr("Après"), enabled = i < photos.size - 1) { onMove(photo.id, 1) }
                 }
             }
         }
@@ -413,7 +414,7 @@ internal fun PhotoStrip(photos: List<GifPhoto>, onMove: (Long, Int) -> Unit, onR
                     .bounceClick(pressedScale = 0.9f, onClick = onAdd),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(Icons.Rounded.Add, contentDescription = "Ajouter des photos", tint = LocalAccent.current.start, modifier = Modifier.size(30.dp))
+                Icon(Icons.Rounded.Add, contentDescription = tr("Ajouter des photos"), tint = LocalAccent.current.start, modifier = Modifier.size(30.dp))
             }
         }
     }

@@ -80,6 +80,7 @@ import com.powermaxv2.ytdownloader.core.QualityOption
 import com.powermaxv2.ytdownloader.core.Settings
 import com.powermaxv2.ytdownloader.core.VideoContainer
 import com.powermaxv2.ytdownloader.core.VideoInfo
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.ui.LocalAccent
 import com.powermaxv2.ytdownloader.ui.LocalDownloadGate
 import com.powermaxv2.ytdownloader.ui.LocalHaptics
@@ -342,9 +343,9 @@ private fun PaperSectionTitle(title: String, note: String?) {
 
 /** The current container in a few words, next to "Qualité". */
 private fun containerNote(container: VideoContainer) = when (container) {
-    VideoContainer.MP4 -> "MP4 · fusion audio auto"
-    VideoContainer.COMPAT -> "H.264 · lisible partout"
-    VideoContainer.MKV -> "MKV · conteneur flexible"
+    VideoContainer.MP4 -> tr("MP4 · fusion audio auto")
+    VideoContainer.COMPAT -> tr("H.264 · lisible partout")
+    VideoContainer.MKV -> tr("MKV · conteneur flexible")
 }
 
 // MARK: - Single video
@@ -410,7 +411,7 @@ fun PaperVideoCard(
         ) { current ->
             Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 if (current == MediaMode.VIDEO) {
-                    PaperSectionTitle("Qualité", containerNote(container))
+                    PaperSectionTitle(tr("Qualité"), containerNote(container))
                     TileGrid(qualities, columns = 3) { index, option, cell ->
                         PaperTile(
                             title = option.label,
@@ -422,10 +423,10 @@ fun PaperVideoCard(
                             badgeKey = info.id,
                         )
                     }
-                    PaperSectionTitle("Format", null)
+                    PaperSectionTitle(tr("Format"), null)
                     PaperChips(VideoContainer.entries, container, { it.title }, { container = it })
                 } else {
-                    PaperSectionTitle("Format audio", info.audioEstimatedSize?.let { "~" + Fmt.bytes(it) })
+                    PaperSectionTitle(tr("Format audio"), info.audioEstimatedSize?.let { "~" + Fmt.bytes(it) })
                     TileGrid(AudioFormat.entries, columns = 2) { index, format, cell ->
                         PaperTile(
                             title = format.title,
@@ -439,12 +440,12 @@ fun PaperVideoCard(
             }
         }
         PaperButton(
-            "Télécharger",
+            tr("Télécharger"),
             Modifier
                 .fillMaxWidth()
                 .staggeredEntrance(2, key = info.id, baseDelay = 120),
             icon = Icons.Rounded.Download,
-            subtitle = if (mode == MediaMode.VIDEO) "${quality?.label ?: "Max"} · ${container.title}" else "Audio · ${audioFormat.title}",
+            subtitle = if (mode == MediaMode.VIDEO) "${quality?.label ?: tr("Max")} · ${container.title}" else "Audio · ${audioFormat.title}",
         ) {
             gate { onDownload(mode, quality, container, audioFormat) }
         }

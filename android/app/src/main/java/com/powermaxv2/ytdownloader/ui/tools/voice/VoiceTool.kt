@@ -65,6 +65,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.powermaxv2.ytdownloader.App
 import com.powermaxv2.ytdownloader.core.SavedFile
 import com.powermaxv2.ytdownloader.core.Skin
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.voice.VoiceModelFiles
 import com.powermaxv2.ytdownloader.core.voice.VoiceModelStatus
 import com.powermaxv2.ytdownloader.core.voice.VoicePhase
@@ -92,9 +93,9 @@ import com.powermaxv2.ytdownloader.ui.tools.convert.TerminalProgress
 import com.powermaxv2.ytdownloader.ui.tools.convert.toolCard
 import com.powermaxv2.ytdownloader.ui.tools.openSavedFile
 
-const val VOICE_TITLE = "Vocaux en texte"
+val VOICE_TITLE = tr("Vocaux en texte")
 const val VOICE_COMMAND = "voice"
-const val VOICE_SUBTITLE = "Lis un vocal au lieu de l'écouter : Gulp l'écrit sur le téléphone, sans rien envoyer."
+val VOICE_SUBTITLE = tr("Lis un vocal au lieu de l'écouter : Gulp l'écrit sur le téléphone, sans rien envoyer.")
 
 /** What the screen can ask for; every callback defaults to nothing (screenshot tests). */
 data class VoiceActions(
@@ -118,10 +119,10 @@ fun VoiceTool(vm: MainViewModel) {
 
     LaunchedEffect(vm.pendingFile) {
         val uri = vm.consumePendingFile(ToolRegistry.VOICE_TEXT) ?: return@LaunchedEffect
-        if (!controller.pick(uri)) vm.toast("Une transcription est en cours : attends-la ou annule-la.", success = false)
+        if (!controller.pick(uri)) vm.toast(tr("Une transcription est en cours : attends-la ou annule-la."), success = false)
     }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
-        if (uri != null && !controller.pick(uri)) vm.toast("Une transcription est en cours.", success = false)
+        if (uri != null && !controller.pick(uri)) vm.toast(tr("Une transcription est en cours."), success = false)
     }
     val actions = remember(controller) {
         VoiceActions(
@@ -129,7 +130,7 @@ fun VoiceTool(vm: MainViewModel) {
                 try {
                     picker.launch(arrayOf("audio/*", "video/*", "application/ogg"))
                 } catch (e: ActivityNotFoundException) {
-                    vm.toast("Aucun sélecteur de fichiers sur ce téléphone.", success = false)
+                    vm.toast(tr("Aucun sélecteur de fichiers sur ce téléphone."), success = false)
                 }
             },
             onStart = controller::start,
@@ -137,14 +138,14 @@ fun VoiceTool(vm: MainViewModel) {
             onReset = controller::reset,
             onCopy = { text ->
                 copy(context, text)
-                vm.toast("Texte copié")
+                vm.toast(tr("Texte copié"))
             },
             onShareText = { text -> shareText(context, text, vm) },
             onSave = controller::saveText,
             onOpen = { openSavedFile(context, it, vm) },
             onDeleteModel = {
                 controller.deleteModel()
-                vm.toast("Modèle supprimé : 68 Mo libérés")
+                vm.toast(tr("Modèle supprimé : 68 Mo libérés"))
             },
         )
     }
@@ -158,13 +159,13 @@ fun VoiceTool(vm: MainViewModel) {
 
 private fun copy(context: Context, text: String) {
     val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return
-    clipboard.setPrimaryClip(ClipData.newPlainText("Vocal", text))
+    clipboard.setPrimaryClip(ClipData.newPlainText(tr("Vocal"), text))
 }
 
 private fun shareText(context: Context, text: String, vm: MainViewModel) {
     val intent = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
-    runCatching { context.startActivity(Intent.createChooser(intent, "Partager le texte")) }
-        .onFailure { vm.toast("Partage impossible", success = false) }
+    runCatching { context.startActivity(Intent.createChooser(intent, tr("Partager le texte"))) }
+        .onFailure { vm.toast(tr("Partage impossible"), success = false) }
 }
 
 /** Body of the tool for a [state] (stateless: also drawn by the screenshot tests). */
@@ -186,7 +187,7 @@ fun ColumnScope.VoiceContent(state: VoiceUiState, actions: VoiceActions) {
                 VoicePhase.Reading -> ReadingStep()
                 is VoicePhase.Unsupported -> {
                     ToolErrorCard(phase.message)
-                    SideButton("Choisir un autre fichier", Icons.Rounded.AudioFile, Modifier.fillMaxWidth(), onClick = actions.onChoose)
+                    SideButton(tr("Choisir un autre fichier"), Icons.Rounded.AudioFile, Modifier.fillMaxWidth(), onClick = actions.onChoose)
                 }
                 VoicePhase.Ready -> ReadyStep(current, actions)
                 is VoicePhase.Preparing -> PreparingStep(current, phase, actions)
@@ -203,8 +204,8 @@ fun ColumnScope.VoiceContent(state: VoiceUiState, actions: VoiceActions) {
 @Composable
 private fun IdleStep(state: VoiceUiState, actions: VoiceActions) {
     FileDropZone(
-        title = "Choisir un vocal",
-        hint = "Vocal WhatsApp (.opus), mémo (.m4a), MP3, WAV… ou le son d'une vidéo",
+        title = tr("Choisir un vocal"),
+        hint = tr("Vocal WhatsApp (.opus), mémo (.m4a), MP3, WAV… ou le son d'une vidéo"),
         icon = Icons.Rounded.RecordVoiceOver,
         onClick = actions.onChoose,
     )
@@ -215,7 +216,7 @@ private fun IdleStep(state: VoiceUiState, actions: VoiceActions) {
             .toolCard()
             .padding(16.dp),
     ) {
-        BlockLabel("Plus besoin d'écouter")
+        BlockLabel(tr("Plus besoin d'écouter"))
         Spacer(Modifier.height(12.dp))
         BubbleToText()
     }
@@ -227,10 +228,10 @@ private fun IdleStep(state: VoiceUiState, actions: VoiceActions) {
             .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        BlockLabel("Depuis WhatsApp")
-        HowRow(1, "Appui long sur le vocal")
-        HowRow(2, "Partager (la flèche en haut)")
-        HowRow(3, "Gulp, puis Vocaux en texte")
+        BlockLabel(tr("Depuis WhatsApp"))
+        HowRow(1, tr("Appui long sur le vocal"))
+        HowRow(2, tr("Partager (la flèche en haut)"))
+        HowRow(3, tr("Gulp, puis Vocaux en texte"))
     }
     ModelCard(state.model, actions, Modifier.staggeredEntrance(3, baseDelay = 200))
 }
@@ -274,13 +275,13 @@ private fun ModelCard(model: VoiceModelStatus, actions: VoiceActions, modifier: 
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(
-                if (model == VoiceModelStatus.READY) "Modèle français installé" else "Modèle français : ${VoiceModelFiles.downloadLabel}, une seule fois",
+                if (model == VoiceModelStatus.READY) tr("Modèle français installé") else tr("Modèle français : {0}, une seule fois", VoiceModelFiles.downloadLabel),
                 color = Palette.TextPrimary,
                 fontSize = 14.5.sp,
                 fontWeight = FontWeight.SemiBold,
             )
             Text(
-                if (model == VoiceModelStatus.READY) "Tout se fait hors ligne. Aucun son ni texte ne quitte le téléphone." else "Téléchargé à la première transcription, puis tout se fait hors ligne. Aucun son ni texte ne quitte le téléphone.",
+                if (model == VoiceModelStatus.READY) tr("Tout se fait hors ligne. Aucun son ni texte ne quitte le téléphone.") else tr("Téléchargé à la première transcription, puis tout se fait hors ligne. Aucun son ni texte ne quitte le téléphone."),
                 color = Palette.TextSecondary,
                 fontSize = 12.5.sp,
                 lineHeight = 17.sp,
@@ -290,7 +291,7 @@ private fun ModelCard(model: VoiceModelStatus, actions: VoiceActions, modifier: 
             Spacer(Modifier.width(8.dp))
             Icon(
                 Icons.Rounded.DeleteOutline,
-                contentDescription = "Supprimer le modèle",
+                contentDescription = tr("Supprimer le modèle"),
                 tint = Palette.TextTertiary,
                 modifier = Modifier
                     .size(36.dp)
@@ -319,7 +320,7 @@ private fun ReadingStep() {
                 .background(Palette.TextPrimary.copy(alpha = 0.08f)),
         )
         Spacer(Modifier.width(14.dp))
-        Text("Lecture du vocal…", color = Palette.TextSecondary, fontSize = 13.sp)
+        Text(tr("Lecture du vocal…"), color = Palette.TextSecondary, fontSize = 13.sp)
     }
 }
 
@@ -349,7 +350,7 @@ private fun SourceCard(source: VoiceSource, wave: List<Float>, modifier: Modifie
                 val details = listOfNotNull(
                     source.durationMs?.let { VoiceText.clock(it) },
                     source.file.size?.let { com.powermaxv2.ytdownloader.core.Fmt.bytes(it.toDouble()) },
-                    if (source.video) "son de la vidéo" else null,
+                    if (source.video) tr("son de la vidéo") else null,
                 ).joinToString(" · ")
                 if (details.isNotEmpty()) Text(details, color = Palette.TextSecondary, fontSize = 12.5.sp)
             }
@@ -364,15 +365,15 @@ private fun ReadyStep(state: VoiceUiState, actions: VoiceActions) {
     val source = state.source ?: return
     SourceCard(source, state.wave, Modifier.staggeredEntrance(0, baseDelay = 40), progress = 0f)
     MainButton(
-        "Transcrire en texte",
+        tr("Transcrire en texte"),
         icon = Icons.Rounded.ShortText,
-        subtitle = if (state.model == VoiceModelStatus.MISSING) "Télécharge d'abord le modèle français (${VoiceModelFiles.downloadLabel})" else "Hors ligne, en français",
+        subtitle = if (state.model == VoiceModelStatus.MISSING) tr("Télécharge d'abord le modèle français ({0})", VoiceModelFiles.downloadLabel) else tr("Hors ligne, en français"),
         modifier = Modifier.staggeredEntrance(1, baseDelay = 80),
         onClick = actions.onStart,
     )
-    SideButton("Choisir un autre vocal", Icons.Rounded.AudioFile, Modifier.fillMaxWidth().staggeredEntrance(2, baseDelay = 80), onClick = actions.onChoose)
+    SideButton(tr("Choisir un autre vocal"), Icons.Rounded.AudioFile, Modifier.fillMaxWidth().staggeredEntrance(2, baseDelay = 80), onClick = actions.onChoose)
     Hint(
-        "Le vocal reste sur le téléphone : Gulp l'écoute avec un modèle de reconnaissance vocale installé dans l'app. Plus le son est clair, meilleur est le texte.",
+        tr("Le vocal reste sur le téléphone : Gulp l'écoute avec un modèle de reconnaissance vocale installé dans l'app. Plus le son est clair, meilleur est le texte."),
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 8.dp)
@@ -400,10 +401,10 @@ private fun PreparingStep(state: VoiceUiState, phase: VoicePhase.Preparing, acti
             textAlign = TextAlign.Center,
         )
         val detail = phase.detail ?: when (phase.step) {
-            VoiceStep.DOWNLOAD -> "Une seule fois, ensuite plus besoin d'Internet"
-            VoiceStep.UNPACK -> "68 Mo dans les fichiers de Gulp"
+            VoiceStep.DOWNLOAD -> tr("Une seule fois, ensuite plus besoin d'Internet")
+            VoiceStep.UNPACK -> tr("68 Mo dans les fichiers de Gulp")
             VoiceStep.DECODE -> state.source?.file?.name
-            VoiceStep.LOAD -> "Le modèle se met à l'écoute"
+            VoiceStep.LOAD -> tr("Le modèle se met à l'écoute")
         }
         detail?.let {
             Spacer(Modifier.height(4.dp))
@@ -414,7 +415,7 @@ private fun PreparingStep(state: VoiceUiState, phase: VoicePhase.Preparing, acti
             if (terminal) TerminalProgress(phase.progress) else Bar(phase.progress)
         }
     }
-    SideButton("Annuler", null, Modifier.fillMaxWidth(), onClick = actions.onCancel)
+    SideButton(tr("Annuler"), null, Modifier.fillMaxWidth(), onClick = actions.onCancel)
 }
 
 @Composable
@@ -431,7 +432,7 @@ private fun ListeningStep(state: VoiceUiState, phase: VoicePhase.Listening, acti
             ListeningRing(phase.progress, size = 40)
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
-                Text(if (terminal) "> ÉCOUTE…" else "J'écoute…", color = Palette.TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                Text(if (terminal) tr("> ÉCOUTE…") else tr("J'écoute…"), color = Palette.TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                 Text(
                     "${VoiceText.clock(phase.heardMs)} / ${VoiceText.clock(phase.totalMs)}",
                     color = Palette.TextSecondary,
@@ -444,21 +445,21 @@ private fun ListeningStep(state: VoiceUiState, phase: VoicePhase.Listening, acti
         Spacer(Modifier.height(14.dp))
         TranscriptText(phase.sentences, phase.partial, writing = true)
     }
-    SideButton("Annuler", null, Modifier.fillMaxWidth(), onClick = actions.onCancel)
+    SideButton(tr("Annuler"), null, Modifier.fillMaxWidth(), onClick = actions.onCancel)
 }
 
 @Composable
 private fun DoneStep(state: VoiceUiState, phase: VoicePhase.Done, actions: VoiceActions) {
     if (phase.empty) {
         ToolErrorCard(
-            "Aucune parole reconnue dans ce son. Le vocal est peut-être silencieux, trop bruité, ou dans une autre langue que le français.",
-            title = "Rien à écrire",
+            tr("Aucune parole reconnue dans ce son. Le vocal est peut-être silencieux, trop bruité, ou dans une autre langue que le français."),
+            title = tr("Rien à écrire"),
         )
-        SideButton("Choisir un autre vocal", Icons.Rounded.AudioFile, Modifier.fillMaxWidth(), onClick = actions.onReset)
+        SideButton(tr("Choisir un autre vocal"), Icons.Rounded.AudioFile, Modifier.fillMaxWidth(), onClick = actions.onReset)
         return
     }
     val text = phase.text
-    DoneHeader("Vocal transcrit", state.source?.file?.name)
+    DoneHeader(tr("Vocal transcrit"), state.source?.file?.name)
     Row(
         Modifier
             .fillMaxWidth()
@@ -484,33 +485,33 @@ private fun DoneStep(state: VoiceUiState, phase: VoicePhase.Done, actions: Voice
         if (VoiceText.unsureShare(phase.sentences) > 0f) {
             Spacer(Modifier.height(12.dp))
             Text(
-                if (LocalSkin.current == Skin.TERMINAL) "# mots grisés = le modèle hésite, relis-les" else "Les mots grisés sont ceux dont le modèle n'est pas sûr : relis-les.",
+                if (LocalSkin.current == Skin.TERMINAL) tr("# mots grisés = le modèle hésite, relis-les") else tr("Les mots grisés sont ceux dont le modèle n'est pas sûr : relis-les."),
                 color = Palette.TextTertiary,
                 fontSize = 12.sp,
             )
         }
     }
-    MainButton("Copier le texte", icon = Icons.Rounded.ContentCopy, modifier = Modifier.staggeredEntrance(2, baseDelay = 260)) { actions.onCopy(text) }
+    MainButton(tr("Copier le texte"), icon = Icons.Rounded.ContentCopy, modifier = Modifier.staggeredEntrance(2, baseDelay = 260)) { actions.onCopy(text) }
     Row(Modifier.fillMaxWidth().staggeredEntrance(3, baseDelay = 280), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        SideButton("Partager", Icons.Rounded.Share, Modifier.weight(1f)) { actions.onShareText(text) }
+        SideButton(tr("Partager"), Icons.Rounded.Share, Modifier.weight(1f)) { actions.onShareText(text) }
         val saved = phase.saved
         if (saved == null) {
-            SideButton("En .txt", Icons.Rounded.Download, Modifier.weight(1f), onClick = actions.onSave)
+            SideButton(tr("En .txt"), Icons.Rounded.Download, Modifier.weight(1f), onClick = actions.onSave)
         } else {
-            SideButton("Ouvrir le .txt", Icons.Rounded.FolderOpen, Modifier.weight(1f)) { actions.onOpen(saved) }
+            SideButton(tr("Ouvrir le .txt"), Icons.Rounded.FolderOpen, Modifier.weight(1f)) { actions.onOpen(saved) }
         }
     }
-    phase.saved?.let { Hint("Enregistré dans ${it.location} : « ${it.name} »", modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp)) }
-    SideButton("Un autre vocal", Icons.Rounded.RecordVoiceOver, Modifier.fillMaxWidth().staggeredEntrance(4, baseDelay = 300), onClick = actions.onReset)
+    phase.saved?.let { Hint(tr("Enregistré dans {0} : « {1} »", it.location, it.name), modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp)) }
+    SideButton(tr("Un autre vocal"), Icons.Rounded.RecordVoiceOver, Modifier.fillMaxWidth().staggeredEntrance(4, baseDelay = 300), onClick = actions.onReset)
 }
 
 @Composable
 private fun FailedStep(state: VoiceUiState, phase: VoicePhase.Failed, actions: VoiceActions) {
-    ToolErrorCard(phase.message, phase.debug, title = "La transcription n'a pas abouti")
+    ToolErrorCard(phase.message, phase.debug, title = tr("La transcription n'a pas abouti"))
     if (state.source != null) {
-        MainButton("Réessayer", icon = Icons.Rounded.Refresh, onClick = actions.onStart)
+        MainButton(tr("Réessayer"), icon = Icons.Rounded.Refresh, onClick = actions.onStart)
     }
-    SideButton("Choisir un autre vocal", Icons.Rounded.AudioFile, Modifier.fillMaxWidth(), onClick = actions.onReset)
+    SideButton(tr("Choisir un autre vocal"), Icons.Rounded.AudioFile, Modifier.fillMaxWidth(), onClick = actions.onReset)
 }
 
 @Composable

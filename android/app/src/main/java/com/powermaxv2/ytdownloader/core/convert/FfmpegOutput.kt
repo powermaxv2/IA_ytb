@@ -1,5 +1,7 @@
 package com.powermaxv2.ytdownloader.core.convert
 
+import com.powermaxv2.ytdownloader.core.i18n.tr
+
 // Reading what FFmpeg prints: its progress (stdout, `-progress pipe:1`) and its log (stderr). Pure, unit tested.
 
 object FfmpegProgress {
@@ -36,27 +38,27 @@ object FfmpegProgress {
 
 /** Short French messages for FFmpeg failures, from the last lines of its log. */
 object FfmpegErrors {
-    const val GENERIC = "La conversion a échoué."
+    val GENERIC = tr("La conversion a échoué.")
 
     fun message(log: List<String>, target: Target?): String {
         val text = log.joinToString("\n").lowercase()
         return when {
-            "no space left" in text -> "Plus assez d'espace libre sur le téléphone."
+            "no space left" in text -> tr("Plus assez d'espace libre sur le téléphone.")
             ("matches no streams" in text || "does not contain any stream" in text) && target?.family == Family.AUDIO ->
-                "Ce fichier n'a pas de son à extraire."
+                tr("Ce fichier n'a pas de son à extraire.")
             "matches no streams" in text || "does not contain any stream" in text ->
-                "Aucune image ni aucun son utilisable dans ce fichier."
+                tr("Aucune image ni aucun son utilisable dans ce fichier.")
             "invalid data found when processing input" in text || "moov atom not found" in text ->
-                "Ce fichier est illisible ou abîmé."
+                tr("Ce fichier est illisible ou abîmé.")
             "decoder" in text && ("not found" in text || "unknown" in text) || "unsupported codec" in text ->
-                "Ce fichier utilise un codec que Gulp ne sait pas lire."
+                tr("Ce fichier utilise un codec que Gulp ne sait pas lire.")
             "could not find tag for codec" in text || "not supported in container" in text || "codec not currently supported" in text ->
-                "Ce format ne peut pas contenir ces pistes : essayez MP4 ou MKV."
-            "permission denied" in text -> "Gulp n'a pas pu lire ou écrire le fichier."
+                tr("Ce format ne peut pas contenir ces pistes : essayez MP4 ou MKV.")
+            "permission denied" in text -> tr("Gulp n'a pas pu lire ou écrire le fichier.")
             "cannot allocate memory" in text || "out of memory" in text ->
-                "Pas assez de mémoire : essayez une résolution plus basse."
+                tr("Pas assez de mémoire : essayez une résolution plus basse.")
             "error while opening encoder" in text || "error initializing output stream" in text ->
-                "Ces réglages ne conviennent pas à ce fichier : essayez une autre qualité ou résolution."
+                tr("Ces réglages ne conviennent pas à ce fichier : essayez une autre qualité ou résolution.")
             else -> GENERIC
         }
     }

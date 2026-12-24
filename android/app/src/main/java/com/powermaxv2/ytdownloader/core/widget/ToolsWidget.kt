@@ -13,6 +13,7 @@ import android.widget.RemoteViews
 import com.powermaxv2.ytdownloader.R
 import com.powermaxv2.ytdownloader.core.entry.QuickTool
 import com.powermaxv2.ytdownloader.core.entry.ToolEntry
+import com.powermaxv2.ytdownloader.core.i18n.Lang
 
 /** Widget "Outils Gulp": the logo and up to four tools, each opened by a touch. Chosen in WidgetConfigActivity. */
 class ToolsWidget : AppWidgetProvider() {
@@ -48,6 +49,12 @@ class ToolsWidget : AppWidgetProvider() {
             manager.updateAppWidget(id, views(context, tools(context, id), manager.getAppWidgetOptions(id) ?: Bundle.EMPTY))
         }
 
+        /** Every widget drawn again, after a change of language. */
+        fun updateAll(context: Context) {
+            val manager = AppWidgetManager.getInstance(context) ?: return
+            manager.getAppWidgetIds(ComponentName(context, ToolsWidget::class.java)).forEach { update(context, manager, it) }
+        }
+
         /** The widget at the size(s) the launcher gives it: exact ones on Android 12+, the portrait one before. */
         internal fun views(context: Context, tools: List<QuickTool>, options: Bundle): RemoteViews {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -68,11 +75,12 @@ class ToolsWidget : AppWidgetProvider() {
             val views = RemoteViews(context.packageName, if (plan.grid) R.layout.widget_tools_grid else R.layout.widget_tools)
             views.setViewVisibility(R.id.widget_logo, if (plan.logo) View.VISIBLE else View.GONE)
             if (live) homeIntent(context)?.let { views.setOnClickPendingIntent(R.id.widget_logo, it) }
+            val translated = Lang.wrap(context)
             buttons.forEachIndexed { i, button ->
                 val tool = plan.tools.getOrNull(i)
                 views.setViewVisibility(button, if (tool != null) View.VISIBLE else View.GONE)
                 if (tool == null) return@forEachIndexed
-                val name = context.getString(tool.label)
+                val name = translated.getString(tool.label)
                 views.setImageViewResource(icons[i], tool.icon)
                 views.setTextViewText(texts[i], name)
                 views.setViewVisibility(texts[i], if (plan.labels) View.VISIBLE else View.GONE)

@@ -5,6 +5,7 @@ import com.powermaxv2.ytdownloader.core.DownloadError
 import com.powermaxv2.ytdownloader.core.Engine
 import com.powermaxv2.ytdownloader.core.Errors
 import com.powermaxv2.ytdownloader.core.commonArguments
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.yausername.youtubedl_android.YoutubeDLException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -89,7 +90,7 @@ class YouTubePlayerController(
                 _state.update {
                     it.copy(
                         phase = WatchPhase.ERROR,
-                        error = "Ce lecteur lit uniquement les vidéos YouTube. Pour les autres sites, utilise le Téléchargeur vidéo.",
+                        error = tr("Ce lecteur lit uniquement les vidéos YouTube. Pour les autres sites, utilise le Téléchargeur vidéo."),
                     )
                 }
             }
@@ -126,7 +127,7 @@ class YouTubePlayerController(
                         it.copy(
                             phase = WatchPhase.ERROR,
                             results = emptyList(),
-                            error = "Aucune vidéo trouvée pour « $clean ».",
+                            error = tr("Aucune vidéo trouvée pour « {0} ».", clean),
                         )
                     }
                 } else {
@@ -144,7 +145,7 @@ class YouTubePlayerController(
                 _state.update {
                     it.copy(
                         phase = WatchPhase.ERROR,
-                        error = e.message?.takeIf { msg -> msg.isNotBlank() } ?: "Recherche YouTube impossible.",
+                        error = e.message?.takeIf { msg -> msg.isNotBlank() } ?: tr("Recherche YouTube impossible."),
                     )
                 }
             }
@@ -206,7 +207,7 @@ class YouTubePlayerController(
                     it.copy(
                         phase = WatchPhase.ERROR,
                         loadingTitle = null,
-                        error = e.message?.takeIf { msg -> msg.isNotBlank() } ?: "Impossible de charger cette vidéo.",
+                        error = e.message?.takeIf { msg -> msg.isNotBlank() } ?: tr("Impossible de charger cette vidéo."),
                     )
                 }
             }
@@ -286,7 +287,7 @@ class YouTubePlayerController(
         runCatching { JSONObject(response.out.trim()) }.getOrElse {
             val reason = response.err.lines().map { it.trim().take(300) }.filter { it.isNotEmpty() }
             throw DownloadError(
-                if (reason.isEmpty()) "Réponse YouTube illisible : mets à jour yt-dlp dans les réglages."
+                if (reason.isEmpty()) tr("Réponse YouTube illisible : mets à jour yt-dlp dans les réglages.")
                 else Errors.friendly(reason.takeLast(5)),
             )
         }

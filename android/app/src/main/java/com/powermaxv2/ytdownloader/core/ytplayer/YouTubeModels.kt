@@ -2,6 +2,8 @@ package com.powermaxv2.ytdownloader.core.ytplayer
 
 import com.powermaxv2.ytdownloader.core.DownloadError
 import com.powermaxv2.ytdownloader.core.forEachObject
+import com.powermaxv2.ytdownloader.core.i18n.Lang
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.num
 import com.powermaxv2.ytdownloader.core.str
 import org.json.JSONObject
@@ -179,8 +181,8 @@ data class WatchableVideo(
         val month = raw.substring(4, 6).toIntOrNull() ?: return null
         val day = raw.substring(6, 8).toIntOrNull() ?: return null
         val months = arrayOf(
-            "janv.", "févr.", "mars", "avr.", "mai", "juin",
-            "juil.", "août", "sept.", "oct.", "nov.", "déc.",
+            tr("janv."), tr("févr."), tr("mars"), tr("avr."), tr("mai"), tr("juin"),
+            tr("juil."), tr("août"), tr("sept."), tr("oct."), tr("nov."), tr("déc."),
         )
         if (month !in 1..12 || day !in 1..31) return null
         return "$day ${months[month - 1]} $year"
@@ -212,7 +214,7 @@ object YouTubeStreams {
         1.25f -> "1,25×"
         1.5f -> "1,5×"
         2f -> "2×"
-        else -> String.format(Locale.FRANCE, "%.2g×", speed)
+        else -> String.format(Lang.locale, "%.2g×", speed)
     }
 
     private data class RawFormat(
@@ -255,9 +257,9 @@ object YouTubeStreams {
 
         if (rawFormats.isEmpty()) {
             if (sawDrm) {
-                throw DownloadError("Cette vidéo est protégée (DRM) : elle ne peut pas être lue ici.")
+                throw DownloadError(tr("Cette vidéo est protégée (DRM) : elle ne peut pas être lue ici."))
             }
-            throw DownloadError("Aucun flux vidéo lisible trouvé pour cette vidéo YouTube.")
+            throw DownloadError(tr("Aucun flux vidéo lisible trouvé pour cette vidéo YouTube."))
         }
 
         // Best HTTPS audio-only stream: prefer AAC/M4A (hardware decoded everywhere), then Opus/WebM.
@@ -343,8 +345,8 @@ object YouTubeStreams {
             if (unsized != null) {
                 streams += StreamOption(
                     id = "auto",
-                    label = "Auto",
-                    badge = if (unsized.isHls) "Direct" else null,
+                    label = tr("Auto"),
+                    badge = if (unsized.isHls) tr("Direct") else null,
                     height = null,
                     fps = unsized.fps,
                     videoUrl = unsized.url,
@@ -364,7 +366,7 @@ object YouTubeStreams {
             }
             streams += StreamOption(
                 id = "audio",
-                label = "Audio",
+                label = tr("Audio"),
                 badge = audioBadge,
                 height = null,
                 fps = 0,
@@ -376,7 +378,7 @@ object YouTubeStreams {
         }
 
         if (streams.isEmpty()) {
-            throw DownloadError("Aucun flux compatible trouvé pour cette vidéo.")
+            throw DownloadError(tr("Aucun flux compatible trouvé pour cette vidéo."))
         }
 
         val videoStreams = streams.filterNot { it.isAudioOnly }
@@ -401,7 +403,7 @@ object YouTubeStreams {
 
         return WatchableVideo(
             id = id,
-            title = json.str("title") ?: json.str("fulltitle") ?: "Sans titre",
+            title = json.str("title") ?: json.str("fulltitle") ?: tr("Sans titre"),
             channel = json.str("channel") ?: json.str("uploader"),
             durationSeconds = duration,
             viewCount = json.num("view_count"),
