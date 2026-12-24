@@ -26,6 +26,9 @@ auteurs et leurs licences, comme ces licences le demandent. Les textes complets 
 | Bouncy Castle (`bcprov`, `bcpkix`, `bcutil`, dépendances de PdfBox-Android) | 1.72 | Licence Bouncy Castle (type MIT) | https://www.bouncycastle.org/licence.html |
 | Vosk (`vosk-android`, bibliothèque de reconnaissance vocale basée sur Kaldi), Vocaux en texte | 0.3.75 | Apache-2.0. Copyright Alpha Cephei Inc. Inclut Kaldi (Apache-2.0) et OpenFST (Apache-2.0) | https://github.com/alphacep/vosk-api · https://github.com/kaldi-asr/kaldi |
 | JNA (Java Native Access, dépendance de Vosk) | 5.18.1 | Apache-2.0 (double licence Apache-2.0 / LGPL-2.1, utilisée ici sous Apache-2.0) | https://github.com/java-native-access/jna |
+| Tesseract OCR (bibliothèque native, paquet Bytedeco), Scanner | 5.5.3 | Apache-2.0 | https://github.com/tesseract-ocr/tesseract · https://github.com/bytedeco/javacpp-presets |
+| Leptonica (bibliothèque native, paquet Bytedeco, dépendance de Tesseract) | 1.87.0 | BSD-2-Clause | Copyright (C) 2001-2020 Leptonica · http://www.leptonica.org |
+| Modèle français de Tesseract (`tessdata_fast`, `fra.traineddata`) | | Apache-2.0 | https://github.com/tesseract-ocr/tessdata_fast |
 | Bricolage Grotesque | | SIL OFL 1.1 | Copyright 2022 The Bricolage Grotesque Project Authors (https://github.com/ateliertriay/bricolage) |
 | JetBrains Mono | | SIL OFL 1.1 | Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono) |
 | Archivo Black | | SIL OFL 1.1 | Copyright 2017 The Archivo Black Project Authors (https://github.com/Omnibus-Type/ArchivoBlack) |

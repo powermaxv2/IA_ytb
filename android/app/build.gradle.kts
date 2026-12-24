@@ -91,7 +91,13 @@ android {
 
     packaging {
         // Python, FFmpeg and QuickJS are shipped as native libraries and must be extracted on install.
-        jniLibs { useLegacyPackaging = true }
+        jniLibs {
+            useLegacyPackaging = true
+            // The Java bridges of the Tesseract packages: Gulp calls Tesseract's C interface itself.
+            excludes += listOf("**/libjnitesseract.so", "**/libjnileptonica.so")
+        }
+        // Headers and build files that come with those packages.
+        resources { excludes += listOf("lib/arm64-v8a/**", "lib/x86_64/**", "META-INF/native-image/**", "META-INF/maven/org.bytedeco/**") }
     }
 }
 
@@ -128,6 +134,16 @@ dependencies {
     // Vocaux en texte: offline speech recognition (Vosk / Kaldi, Apache-2.0; pulls JNA 5.18.1, Apache-2.0).
     implementation("com.alphacephei:vosk-android:0.3.75")
 
+    // Scanner: offline text recognition (Tesseract 5 and Leptonica, Apache-2.0 / BSD-2-Clause), only the native libraries,
+    // called through JNA (already here for Vosk). Built for 64-bit processors only, 16 KB pages included: the function is
+    // hidden on the others.
+    val tesseract = "org.bytedeco:tesseract:5.5.3-1.5.14"
+    val leptonica = "org.bytedeco:leptonica:1.87.0-1.5.14"
+    listOf("android-arm64", "android-x86_64").forEach { abi ->
+        implementation("$tesseract:$abi@jar")
+        implementation("$leptonica:$abi@jar")
+    }
+
     // yt-dlp + Python + FFmpeg + QuickJS packaged for Android.
     implementation("io.github.junkfood02.youtubedl-android:library:0.18.1")
     implementation("io.github.junkfood02.youtubedl-android:ffmpeg:0.18.1")
@@ -146,5 +162,9 @@ dependencies {
     testImplementation("io.github.takahirom.roborazzi:roborazzi-junit-rule:1.32.2")
     testImplementation(composeBom)
     testImplementation("androidx.compose.ui:ui-test-junit4")
+    // The same text recognition for the computer running the tests: TesseractReaderTest reads a real page.
+    testImplementation("$tesseract:linux-x86_64@jar")
+    testImplementation("$leptonica:linux-x86_64@jar")
+    testImplementation("net.java.dev.jna:jna:5.18.1@jar")
     debugImplementation("androidx.compose.ui:ui-test-manifest")
 }

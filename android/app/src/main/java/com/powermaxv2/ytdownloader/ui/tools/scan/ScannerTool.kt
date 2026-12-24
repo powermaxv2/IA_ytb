@@ -2,10 +2,14 @@ package com.powermaxv2.ytdownloader.ui.tools.scan
 
 import android.Manifest
 import android.content.ActivityNotFoundException
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
@@ -60,8 +64,8 @@ import androidx.compose.material.icons.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material.icons.rounded.PictureAsPdf
 import androidx.compose.material.icons.rounded.Rotate90DegreesCw
-import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -96,7 +100,9 @@ import com.powermaxv2.ytdownloader.core.scan.ScanPage
 import com.powermaxv2.ytdownloader.core.scan.ScanPhase
 import com.powermaxv2.ytdownloader.core.scan.ScanPlan
 import com.powermaxv2.ytdownloader.core.scan.ScanQuality
+import com.powermaxv2.ytdownloader.core.scan.ScanTextState
 import com.powermaxv2.ytdownloader.core.scan.ScanUiState
+import com.powermaxv2.ytdownloader.core.scan.ScannerTab
 import com.powermaxv2.ytdownloader.ui.AnimatedCheck
 import com.powermaxv2.ytdownloader.ui.LocalAccent
 import com.powermaxv2.ytdownloader.ui.MainViewModel
@@ -159,6 +165,8 @@ data class ScannerActions(
 fun ScannerTool(vm: MainViewModel) {
     val controller = remember { App.instance.scanner }
     val state by controller.state.collectAsStateWithLifecycle()
+    val texts = remember { App.instance.scanText }
+    val text by texts.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var shot by remember { mutableStateOf<File?>(null) }
 
@@ -242,11 +250,33 @@ fun ScannerTool(vm: MainViewModel) {
         )
     }
 
+    val textActions = remember(texts) {
+        ScanTextActions(
+            onTab = texts::showTab,
+            onAuto = texts::setAuto,
+            onRead = texts::read,
+            onStop = texts::cancel,
+            onShowResult = texts::openResult,
+            onOpenScan = texts::openScan,
+            onPage = texts::showPage,
+            onClose = texts::closeText,
+            onQuery = texts::search,
+            onOpenPdf = { openPdf(context, Uri.parse(it.uri), vm) },
+            onForget = texts::forget,
+            onForgetAll = texts::forgetAll,
+            onCopy = { copyText(context, it, vm) },
+            onShareText = { shareText(context, it, vm) },
+        )
+    }
+    BackHandler(text.open != null || text.tab == ScannerTab.LIBRARY) { if (text.open != null) texts.closeText() else texts.showTab(ScannerTab.SCAN) }
+    // A PDF may have been deleted since the last visit.
+    LaunchedEffect(Unit) { if (text.tab == ScannerTab.LIBRARY) texts.refresh() }
+
     val scroll = rememberScrollState()
-    LaunchedEffect(state.phase::class) { scroll.animateScrollTo(0) }
+    LaunchedEffect(state.phase::class, text.tab, text.open?.name) { scroll.animateScrollTo(0) }
 
     ToolScaffold(vm, title = SCANNER_TITLE, command = SCANNER_COMMAND, subtitle = SCANNER_SUBTITLE, scrollState = scroll) {
-        ScannerContent(state, actions)
+        ScannerContent(state, actions, text, textActions)
     }
 }
 
@@ -262,7 +292,20 @@ private fun needsCameraPermission(context: Context): Boolean {
 
 /** Body of the tool for a [state] (stateless: also drawn by the screenshot tests). */
 @Composable
-fun ColumnScope.ScannerContent(state: ScanUiState, actions: ScannerActions) {
+fun ColumnScope.ScannerContent(
+    state: ScanUiState,
+    actions: ScannerActions,
+    text: ScanTextState = ScanTextState(),
+    textActions: ScanTextActions = ScanTextActions(),
+) {
+    val open = text.open
+    val library = text.tab == ScannerTab.LIBRARY
+    if (open != null) return Column(verticalArrangement = Arrangement.spacedBy(16.dp)) { TextView(open, state.thumbs, textActions) }
+    // Not in the middle of a page or of a PDF.
+    if (text.available && (library || state.phase !is ScanPhase.Editing && state.phase !is ScanPhase.Working)) {
+        ScanTabs(text.tab, textActions.onTab)
+    }
+    if (library) return Column(verticalArrangement = Arrangement.spacedBy(16.dp)) { LibraryView(text.library, textActions) }
     AnimatedContent(
         targetState = state,
         contentKey = { s -> s.phase::class to (s.phase as? ScanPhase.Editing)?.pageId },
@@ -284,7 +327,7 @@ fun ColumnScope.ScannerContent(state: ScanUiState, actions: ScannerActions) {
                 ScanPhase.Pages -> PagesStep(current, actions)
                 is ScanPhase.Editing -> current.page(phase.pageId)?.let { EditStep(current, it, actions) } ?: PagesStep(current, actions)
                 is ScanPhase.Working -> WorkingStep(current, phase, actions)
-                is ScanPhase.Done -> DoneStep(current, phase, actions)
+                is ScanPhase.Done -> DoneStep(current, phase, actions, text, textActions)
                 is ScanPhase.Failed -> FailedStep(current, phase, actions)
             }
         }
@@ -778,7 +821,7 @@ private fun WorkingStep(state: ScanUiState, phase: ScanPhase.Working, actions: S
 }
 
 @Composable
-private fun DoneStep(state: ScanUiState, phase: ScanPhase.Done, actions: ScannerActions) {
+private fun DoneStep(state: ScanUiState, phase: ScanPhase.Done, actions: ScannerActions, text: ScanTextState, textActions: ScanTextActions) {
     val accent = LocalAccent.current
     val terminal = LocalSkin.current == Skin.TERMINAL
     val saved = phase.saved
@@ -838,6 +881,7 @@ private fun DoneStep(state: ScanUiState, phase: ScanPhase.Done, actions: Scanner
             Text(if (terminal) "[OUVRIR]" else "Ouvrir", color = accent.start, fontSize = 13.5.sp, fontWeight = FontWeight.Bold)
         }
     }
+    if (text.available) ReadCard(text, state.thumbs, textActions)
     SendTo(listOf(saved))
     MainButton("Ouvrir le PDF", icon = Icons.Rounded.OpenInNew, modifier = Modifier.staggeredEntrance(1, baseDelay = 200)) { actions.onOpen(saved) }
     Row(Modifier.fillMaxWidth().staggeredEntrance(2, baseDelay = 200), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -896,13 +940,30 @@ private fun FailedStep(state: ScanUiState, phase: ScanPhase.Failed, actions: Sca
 
 // MARK: - Intents
 
-private fun openFile(context: Context, file: SavedFile, vm: MainViewModel) {
+private fun openFile(context: Context, file: SavedFile, vm: MainViewModel) = openPdf(context, file.uri, vm)
+
+private fun openPdf(context: Context, uri: Uri, vm: MainViewModel) {
     val intent = Intent(Intent.ACTION_VIEW)
-        .setDataAndType(file.uri, file.mime)
+        .setDataAndType(uri, "application/pdf")
         .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     runCatching { context.startActivity(Intent.createChooser(intent, "Ouvrir avec")) }
         .onFailure { vm.toast("Aucune app ne peut ouvrir ce PDF", success = false) }
 }
+
+private fun copyText(context: Context, text: String, vm: MainViewModel) {
+    runCatching { context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("Scan", text.take(MAX_SHARED))) }
+        .onSuccess { if (Build.VERSION.SDK_INT < 33) vm.toast("Texte copié") }
+        .onFailure { vm.toast("Copie impossible", success = false) }
+}
+
+private fun shareText(context: Context, text: String, vm: MainViewModel) {
+    val intent = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text.take(MAX_SHARED))
+    runCatching { context.startActivity(Intent.createChooser(intent, "Partager le texte")) }
+        .onFailure { vm.toast("Partage impossible", success = false) }
+}
+
+/** Android refuses to hand over more than about a megabyte. */
+private const val MAX_SHARED = 200_000
 
 private fun shareFile(context: Context, file: SavedFile, vm: MainViewModel) {
     val intent = Intent(Intent.ACTION_SEND)

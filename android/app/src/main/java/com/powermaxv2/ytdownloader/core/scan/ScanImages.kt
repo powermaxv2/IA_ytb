@@ -77,6 +77,19 @@ object ScanImages {
         return Bitmap.createScaledBitmap(bitmap, max(1, (bitmap.width * k).roundToInt()), max(1, (bitmap.height * k).roundToInt()), true)
     }
 
+    /** The grey levels of [bitmap], read row by row (no second copy of the picture in memory). */
+    fun gray(bitmap: Bitmap): GrayPage {
+        val w = bitmap.width
+        val h = bitmap.height
+        val row = IntArray(w)
+        val out = ByteArray(w * h)
+        for (y in 0 until h) {
+            bitmap.getPixels(row, 0, w, 0, y, w, 1)
+            for (x in 0 until w) out[y * w + x] = ScanFilters.luma(row[x]).toByte()
+        }
+        return GrayPage(w, h, out)
+    }
+
     fun jpeg(bitmap: Bitmap, quality: Int): ByteArray {
         val out = ByteArrayOutputStream()
         if (!bitmap.compress(Bitmap.CompressFormat.JPEG, quality.coerceIn(1, 100), out)) throw ConversionError("Impossible d'écrire la page.")

@@ -21,6 +21,7 @@ import com.powermaxv2.ytdownloader.core.pdfjoin.JoinController
 import com.powermaxv2.ytdownloader.core.rename.RenameController
 import com.powermaxv2.ytdownloader.core.photodup.PhotoDupController
 import com.powermaxv2.ytdownloader.core.scan.ScanController
+import com.powermaxv2.ytdownloader.core.scan.ScanTextController
 import com.powermaxv2.ytdownloader.core.signpdf.SignController
 import com.powermaxv2.ytdownloader.core.slideshow.SlideController
 import com.powermaxv2.ytdownloader.core.split.SplitController
@@ -57,6 +58,9 @@ class App : Application() {
 
     /** The Scanner's pages, kept the same way (they stay when the user leaves the tool; gone at the next launch). */
     val scanner: ScanController by lazy { ScanController(this, scope) }
+
+    /** The words read in the scans and "Mes scans", kept the same way (a reading survives leaving the screen). */
+    val scanText: ScanTextController by lazy { ScanTextController(this, scope, scanner) }
 
     /** The Découpeur's state, kept the same way (a cut survives leaving its screen). */
     val trimmer: TrimController by lazy { TrimController(this, scope, engine) }

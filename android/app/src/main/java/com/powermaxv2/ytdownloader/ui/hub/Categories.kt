@@ -92,7 +92,7 @@ object ToolCategories {
         ToolRegistry.CHAT_STATS to "whatsapp discussion groupe message reponse statistiques stats",
         ToolRegistry.COMPRESSOR to "compresser reduire alleger poids taille zip",
         ToolRegistry.QR_CODE to "qr code barre barcode wifi scanner lien",
-        ToolRegistry.SCANNER to "scanner document papier photo pdf feuille",
+        ToolRegistry.SCANNER to "scanner document papier photo pdf feuille ocr texte lire copier mot retrouver",
         ToolRegistry.TRIMMER to "couper decouper extrait sonnerie gif passage",
         ToolRegistry.WIPER to "metadonnees exif gps localisation vie privee effacer photo",
         ToolRegistry.PDF_JOIN to "fusionner assembler coller pdf pages separer diviser",

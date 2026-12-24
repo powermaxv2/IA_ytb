@@ -414,6 +414,22 @@ class ScanController(
         }
     }
 
+    /** [page] straightened, in grey and large enough for its words to be read; null when its photo is gone. */
+    suspend fun pageToRead(page: ScanPage): GrayPage? = lock.withLock {
+        if (!page.photo.isFile) return null
+        val photo = Images.decode(page.photo, READ_PHOTO_SIDE)
+        val rendered = try {
+            ScanImages.render(photo, page.quad, page.rotation, ScanFilter.ORIGINAL, READ_SIDE)
+        } finally {
+            photo.recycle()
+        }
+        try {
+            ScanImages.gray(rendered)
+        } finally {
+            rendered.recycle()
+        }
+    }
+
     private fun step(progress: Float, step: String) {
         _state.update { if (it.phase is ScanPhase.Working) it.copy(phase = ScanPhase.Working(progress, step)) else it }
     }
@@ -433,6 +449,10 @@ class ScanController(
 
         /** Longest side of a page's small picture. */
         const val THUMB_SIDE = 480
+
+        /** Photo and page sizes for reading the text: about 220 dots per inch on an A4 sheet. */
+        const val READ_PHOTO_SIDE = 3600
+        const val READ_SIDE = 2600
 
         const val GENERIC = "Le PDF n'a pas pu être créé."
     }

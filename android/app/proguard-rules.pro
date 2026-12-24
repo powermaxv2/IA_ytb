@@ -22,3 +22,7 @@
 -keep class org.vosk.** { *; }
 -dontwarn java.awt.**
 -dontwarn com.sun.jna.**
+
+# Scanner's text recognition: JNA binds Tesseract's C functions by the names of this interface's methods.
+-keep class com.powermaxv2.ytdownloader.core.scan.TesseractApi { *; }
+-keep class com.powermaxv2.ytdownloader.core.scan.TesseractApi$* { *; }
