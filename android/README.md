@@ -84,7 +84,7 @@ bibliothèque réseau n'est utilisée. On y arrive par la page d'accueil, par **
 | CSV / JSON | JSON (liste d'objets) / CSV, dans les deux sens |
 
 La vidéo se règle en résolution (originale, 2160p à 480p) et en qualité (haute, moyenne, légère) ; le son en débit
-(320, 192 ou 128 kbit/s). La conversion vidéo et son passe par FFmpeg, déjà intégré à l'APK. La progression
+(320, 192 ou 128 kbit/s). La conversion vidéo et son passe par FFmpeg, installé au premier outil qui en a besoin. La progression
 s'affiche en direct, **Annuler** arrête la copie du fichier ou la conversion et efface le fichier partiel. Le résultat est enregistré dans la
 Galerie (Films, Musique, Images › Gulp) ou, pour un PDF, un HTML, un JSON ou un CSV, dans
 Téléchargements › Gulp ; on peut ensuite l'ouvrir, le partager ou le voir dans l'Aperçu.
@@ -232,7 +232,10 @@ Limites :
   de la vidéo (jamais un texte ni une liste de lecture) et avec une liste fermée de formats d'entrée
   (`-format_whitelist`), ZIP jamais extrait ; les noms de fichiers sont nettoyés (y compris des caractères qui
   inversent le sens d'affichage).
-- yt-dlp, Python, FFmpeg et QuickJS sont intégrés à l'APK ([youtubedl-android](https://github.com/JunkFood02/youtubedl-android)).
+- yt-dlp et QuickJS sont dans l'APK ([youtubedl-android](https://github.com/JunkFood02/youtubedl-android)). Les bibliothèques de
+  Python et de FFmpeg (49 Mo, contre 21 Mo pour l'APK) sont installées au premier outil qui en a besoin : tout de suite en Wi-Fi,
+  après accord en données mobiles. Seul le morceau utile du paquet publié sur Maven Central est téléchargé, et il est refusé
+  si son empreinte SHA-256 n'est pas celle écrite dans `core/engine/EnginePack.kt`.
 - Mises à jour de yt-dlp depuis sa page GitHub officielle, **vérifiées par SHA-256** (`SHA2-256SUMS`) ;
   empreinte recontrôlée à chaque lancement, un fichier modifié est supprimé.
 - yt-dlp isolé : `--ignore-config`, `--no-plugin-dirs` ; seuls les liens `https://` sont acceptés.

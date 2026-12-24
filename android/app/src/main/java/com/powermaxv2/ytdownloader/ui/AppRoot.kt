@@ -143,6 +143,18 @@ fun AppRoot(vm: MainViewModel) {
                 }
             }
         }
+        // A tool waits for an engine that is not installed yet: the card shows over any screen.
+        val installing by vm.engine.packs.state.collectAsStateWithLifecycle()
+        AppTheme(vm.accentPlatform, settings.look) {
+            EngineCardHost(
+                installing,
+                onAccept = vm.engine.packs::accept,
+                onLater = vm.engine.packs::later,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(start = 14.dp, end = 14.dp, bottom = insets.calculateBottomPadding() + 14.dp),
+            )
+        }
         // Outside the crossfade: a single collector of the one-shot toasts, so none shows twice during a skin switch.
         val toastModifier = Modifier
             .align(Alignment.BottomCenter)

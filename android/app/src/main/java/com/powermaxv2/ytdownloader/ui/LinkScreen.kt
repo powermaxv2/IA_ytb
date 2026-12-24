@@ -41,6 +41,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ContentPaste
+import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.HighQuality
 import androidx.compose.material.icons.rounded.MusicNote
@@ -180,6 +181,11 @@ private fun EngineBanner(state: EngineState) {
                 icon = Icons.Rounded.ErrorOutline,
                 text = "Le moteur n'a pas pu démarrer : ${current.message}",
                 color = Palette.Danger,
+            )
+            EngineState.Absent -> NoticeBanner(
+                icon = Icons.Rounded.Download,
+                text = "Au premier lien, Gulp installera son moteur : environ 50 Mo, une seule fois.",
+                color = LocalAccent.current.start,
             )
             EngineState.Ready -> Spacer(Modifier.height(0.dp))
         }

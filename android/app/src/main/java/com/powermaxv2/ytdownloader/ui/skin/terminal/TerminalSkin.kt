@@ -353,6 +353,7 @@ fun TerminalHeader(platform: Platform, engineState: EngineState, onSettings: () 
         // Short words: the prompt line has to fit next to the menu square on a 360dp screen.
         EngineState.Ready -> accent to "PRÊT"
         EngineState.Starting -> Palette.TextSecondary to "DÉMARRAGE"
+        EngineState.Absent -> Palette.TextSecondary to "EN VEILLE"
         is EngineState.Failed -> Palette.Danger to "ÉCHEC"
     }
     val dot by animateColorAsState(dotColor, label = "termEngineDot")

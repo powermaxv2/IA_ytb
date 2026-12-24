@@ -279,7 +279,7 @@ class YouTubePlayerController(
 
     private suspend fun executeJson(args: List<String>, processId: String): JSONObject = withContext(Dispatchers.IO) {
         val response = try {
-            engine.execute(args, processId = processId)
+            engine.execute(args, processId = processId, needed = Engine.PYTHON)
         } catch (e: YoutubeDLException) {
             throw DownloadError(Errors.friendly((e.message ?: "").lines()))
         }

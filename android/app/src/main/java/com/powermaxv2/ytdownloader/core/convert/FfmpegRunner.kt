@@ -1,6 +1,7 @@
 package com.powermaxv2.ytdownloader.core.convert
 
 import android.content.Context
+import com.powermaxv2.ytdownloader.core.DownloadError
 import com.powermaxv2.ytdownloader.core.Engine
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -12,8 +13,8 @@ import java.util.concurrent.atomic.AtomicReference
 import kotlin.concurrent.thread
 
 /**
- * Runs the FFmpeg bundled by youtubedl-android (`<nativeLibraryDir>/libffmpeg.so`) as a separate process, with
- * the same library path youtubedl-android uses. Arguments go straight to the process (no shell).
+ * Runs youtubedl-android's FFmpeg (`<nativeLibraryDir>/libffmpeg.so`) as a separate process, with the same library
+ * path youtubedl-android uses; its libraries are installed first if needed ([Engine.awaitReady]). Arguments go straight to the process (no shell).
  */
 class FfmpegRunner(private val context: Context, private val engine: Engine) {
 
@@ -27,6 +28,8 @@ class FfmpegRunner(private val context: Context, private val engine: Engine) {
             engine.awaitReady()
         } catch (e: CancellationException) {
             throw e
+        } catch (e: DownloadError) {
+            throw ConversionError(e.message.orEmpty())
         } catch (e: Exception) {
             throw ConversionError("Le moteur de conversion n'a pas pu démarrer. Redémarrez Gulp et réessayez.", e.message)
         }

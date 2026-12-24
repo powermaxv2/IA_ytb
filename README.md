@@ -157,7 +157,7 @@ Données personnelles : [PRIVACY.md](PRIVACY.md). Signaler une faille : [SECURIT
 | | |
 |---|---|
 | App Android | Kotlin, Jetpack Compose, dans [`android/`](android/) |
-| Vidéo et son | yt-dlp, FFmpeg, Python et QuickJS intégrés à l'APK via [youtubedl-android](https://github.com/JunkFood02/youtubedl-android) |
+| Vidéo et son | yt-dlp et QuickJS dans l'APK, Python et FFmpeg installés au premier outil qui en a besoin (49 Mo, une fois), via [youtubedl-android](https://github.com/JunkFood02/youtubedl-android) |
 | PDF | PdfBox-Android (Assembleur), rendu PDF d'Android (Aperçu, Convertisseur) |
 | QR code | ZXing, CameraX |
 | Polices | Bricolage Grotesque, JetBrains Mono, Archivo Black, Pixelify Sans, VT323, Patrick Hand, Righteous, Atkinson Hyperlegible (licence OFL) |

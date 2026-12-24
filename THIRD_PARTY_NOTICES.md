@@ -40,7 +40,8 @@ auteurs et leurs licences, comme ces licences le demandent. Les textes complets 
 
 ### Code source des binaires embarqués
 
-L'APK contient des binaires compilés (Python, FFmpeg, x264, x265, QuickJS) fournis par youtubedl-android.
+L'APK contient des binaires compilés (QuickJS, lanceurs de Python et de FFmpeg) fournis par youtubedl-android. Les
+bibliothèques de Python, FFmpeg, x264 et x265 sont téléchargées par l'app depuis le même paquet, publié sur Maven Central.
 Leur code source correspondant est disponible auprès de leurs projets d'origine, aux adresses ci-dessus, et les
 instructions de compilation sont dans le dépôt youtubedl-android (`BUILD_PYTHON.md`, `BUILD_FFMPEG.md`).
 Si vous ne parvenez pas à obtenir le code source correspondant à une version publiée de Gulp, ouvrez une issue
