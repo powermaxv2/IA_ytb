@@ -82,6 +82,7 @@ object ToolCategories {
         ToolRegistry.WARRANTIES to ToolCategory.HANDY,
         ToolRegistry.HISTORY to ToolCategory.FILES,
         ToolRegistry.RECIPES to ToolCategory.FILES,
+        ToolRegistry.COURSE to ToolCategory.HANDY,
     )
 
     /** Extra words people may type to find a tool (synonyms, formats, sites), on top of its name, tagline and tags. */
@@ -137,6 +138,7 @@ object ToolCategories {
         ToolRegistry.WARRANTIES to "ticket caisse garantie achat facture rappel preuve remboursement magasin",
         ToolRegistry.HISTORY to "historique recent retrouver fichiers produits journal ventre recherche",
         ToolRegistry.RECIPES to "recette enchainement automatique macro chaine lot plusieurs etapes photos vente",
+        ToolRegistry.COURSE to "cours amphi lecon enregistrer texte transcription ecole etudiant reunion resume moments pdf",
     )
 
     internal fun hasCategory(id: String): Boolean = id in byId

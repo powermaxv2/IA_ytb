@@ -12,6 +12,7 @@ import com.powermaxv2.ytdownloader.core.UpdateCheckJob
 import com.powermaxv2.ytdownloader.core.cleaner.CleanerController
 import com.powermaxv2.ytdownloader.core.compress.CompressorController
 import com.powermaxv2.ytdownloader.core.convert.ConverterController
+import com.powermaxv2.ytdownloader.core.course.CourseController
 import com.powermaxv2.ytdownloader.core.files.LaunchSweep
 import com.powermaxv2.ytdownloader.core.dossier.DossierController
 import com.powermaxv2.ytdownloader.core.files.WorkDir
@@ -105,6 +106,9 @@ class App : Application() {
 
     /** Tickets et garanties' cards and the one being written, kept the same way; also read by its reminders. */
     val warranties: WarrantyController by lazy { WarrantyController(this, scope) }
+
+    /** Mes cours en texte's library, recording and writing, kept the same way. */
+    val courses: CourseController by lazy { CourseController(this, scope, engine) { voice.busy } }
 
     /** "Le ventre de Gulp": what every tool saved, fed by [MediaExporter.onExported]. */
     val history: History by lazy { History(this, scope) }

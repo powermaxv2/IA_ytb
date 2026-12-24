@@ -57,8 +57,8 @@ object FileTools {
         ToolRegistry.RECIPES, ToolRegistry.PREVIEW,
     )
     private val audio = listOf(
-        ToolRegistry.RINGTONES, ToolRegistry.TRIMMER, ToolRegistry.VOICE_TEXT, ToolRegistry.CONVERTER, ToolRegistry.COMPRESSOR,
-        ToolRegistry.RECIPES, ToolRegistry.PREVIEW,
+        ToolRegistry.RINGTONES, ToolRegistry.TRIMMER, ToolRegistry.VOICE_TEXT, ToolRegistry.COURSE, ToolRegistry.CONVERTER,
+        ToolRegistry.COMPRESSOR, ToolRegistry.RECIPES, ToolRegistry.PREVIEW,
     )
 
     /** Ids of the tools for a file of [type] and raw [kind] named [name], whether they are out or not. */

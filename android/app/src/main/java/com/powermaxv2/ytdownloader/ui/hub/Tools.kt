@@ -32,6 +32,7 @@ import androidx.compose.material.icons.rounded.QrCodeScanner
 import androidx.compose.material.icons.rounded.Quickreply
 import androidx.compose.material.icons.rounded.RecordVoiceOver
 import androidx.compose.material.icons.rounded.RingVolume
+import androidx.compose.material.icons.rounded.School
 import androidx.compose.material.icons.rounded.Slideshow
 import androidx.compose.material.icons.rounded.SmartDisplay
 import androidx.compose.material.icons.rounded.Speed
@@ -59,6 +60,7 @@ import com.powermaxv2.ytdownloader.ui.tools.collage.CollageTool
 import com.powermaxv2.ytdownloader.ui.tools.colors.ColorPickerTool
 import com.powermaxv2.ytdownloader.ui.tools.compress.CompressorTool
 import com.powermaxv2.ytdownloader.ui.tools.convert.ConverterTool
+import com.powermaxv2.ytdownloader.ui.tools.course.CourseTool
 import com.powermaxv2.ytdownloader.ui.tools.direct.DirectTool
 import com.powermaxv2.ytdownloader.ui.tools.gif.GifTool
 import com.powermaxv2.ytdownloader.ui.tools.level.LevelIcon
@@ -279,6 +281,9 @@ object ToolRegistry {
 
     /** Recettes: Enregistre tes enchaînements d'outils et rejoue-les d'un geste sur tes fichiers. */
     const val RECIPES = "recipes"
+
+    /** Mes cours en texte: Enregistre un cours, lis-le en texte découpé par moments et garde-le en PDF. */
+    const val COURSE = "course-notes"
 
     private fun comingSoon(slot: Int) = GulpTool(
         id = "soon-$slot",
@@ -695,7 +700,15 @@ object ToolRegistry {
             icon = Icons.Rounded.Blender,
             screen = { vm -> RecipeTool(vm) },
         ),
-        comingSoon(52),
+        GulpTool(
+            id = COURSE,
+            name = "Mes cours en texte",
+            tagline = "Enregistre un cours, lis-le en texte découpé par moments et garde-le en PDF.",
+            tags = listOf("Micro ou fichier", "Moments", "PDF"),
+            icon = Icons.Rounded.School,
+            screen = { vm -> CourseTool(vm) },
+        ),
+        comingSoon(53),
     )
 
     val available: List<GulpTool> get() = tools.filter { it.available }

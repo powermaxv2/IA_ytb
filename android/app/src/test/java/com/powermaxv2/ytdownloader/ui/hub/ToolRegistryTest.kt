@@ -71,6 +71,7 @@ class ToolRegistryTest {
         assertEquals("warranties", ToolRegistry.WARRANTIES)
         assertEquals("history", ToolRegistry.HISTORY)
         assertEquals("recipes", ToolRegistry.RECIPES)
+        assertEquals("course-notes", ToolRegistry.COURSE)
         listOf(ToolRegistry.CONVERTER, ToolRegistry.PREVIEW, ToolRegistry.CHAT_STATS, ToolRegistry.COMPRESSOR, ToolRegistry.QR_CODE, ToolRegistry.SCANNER, ToolRegistry.TRIMMER, ToolRegistry.WIPER, ToolRegistry.PDF_JOIN, ToolRegistry.VOICE_TEXT, ToolRegistry.CLEANER, ToolRegistry.STICKERS, ToolRegistry.STYLED_TEXT, ToolRegistry.STATUSES, ToolRegistry.STATUS_SPLIT, ToolRegistry.DIRECT_CHAT, ToolRegistry.CHAT_READER, ToolRegistry.QUICK_REPLIES, ToolRegistry.PROFILE_FIT, ToolRegistry.SIGN_PDF, ToolRegistry.WATERMARK, ToolRegistry.IMAGE_RESIZER, ToolRegistry.PHOTO_DUPLICATES, ToolRegistry.SLIDESHOW, ToolRegistry.MY_LINK, ToolRegistry.RENAMER, ToolRegistry.VAULT, ToolRegistry.VOICE_RECORDER, ToolRegistry.BILL_SPLIT, ToolRegistry.UNIT_CONVERTER, ToolRegistry.LEVEL, ToolRegistry.TEXT_COUNTER, ToolRegistry.PASSWORDS, ToolRegistry.VIDEO_SPEED, ToolRegistry.RINGTONES, ToolRegistry.FRAME_GRAB, ToolRegistry.PHOTO_BLUR, ToolRegistry.COLOR_PICKER, ToolRegistry.GIF_MAKER, ToolRegistry.PDF_IMAGES, ToolRegistry.COLLAGE, ToolRegistry.READ_ALOUD, ToolRegistry.TIMER, ToolRegistry.YT_PLAYER).forEach { id ->
             val tool = ToolRegistry.find(id)
             assertNotNull(id, tool)
@@ -125,8 +126,8 @@ class ToolRegistryTest {
     }
 
     @Test fun oneSlotStaysComingSoon() {
-        assertEquals(listOf("soon-52"), ToolRegistry.upcoming.map { it.id })
-        assertEquals(51, ToolRegistry.available.size)
+        assertEquals(listOf("soon-53"), ToolRegistry.upcoming.map { it.id })
+        assertEquals(52, ToolRegistry.available.size)
     }
 
     @Test fun honestWording() {
