@@ -28,6 +28,15 @@ Version Android (APK) de YT Downloader : télécharge depuis **YouTube**, **Inst
   par onglet), **Papier** (clair, typographie magazine) et **Terminal** (console vert fluo). Polices embarquées sous
   licence libre OFL : Bricolage Grotesque, JetBrains Mono et Archivo Black
 
+## Importer un fichier sur l'accueil
+
+Le bouton **Importer un fichier**, sous le titre, prend n'importe quel document. Gulp regarde ce que c'est
+(`core/files/ImportedFile.kt` : les premiers octets, et l'intérieur d'un ZIP pour y reconnaître une discussion
+WhatsApp), puis l'accueil ne montre que les outils qui l'acceptent (`ui/hub/FileTools.kt`, le plus utile en grand).
+Un outil touché s'ouvre directement sur le fichier. La corbeille, un glissement de la carte ou le bouton retour
+retirent le document (« Annuler » le remet). Un outil ajouté à `FileTools` doit lire `vm.consumePendingFile(s)` :
+`ImportHomeTest` le vérifie.
+
 ## Envoyer vers
 
 Sous le résultat d'un outil, Gulp propose jusqu'à trois outils pour la suite, ouverts d'un toucher avec le fichier
@@ -40,8 +49,8 @@ n'apparaît pas si le téléphone ne donne pas d'adresse `content://` au fichier
 ## Vu, répondu (depuis 1.10.0)
 
 Analyse d'une discussion **WhatsApp** exportée : qui répond le plus vite ? Dans WhatsApp, discussion ›
-**Exporter la discussion › Sans médias**, puis **Partager → Analyser avec Gulp** pour un `.zip`, ou **Télécharger avec
-Gulp** pour un `.txt` (un fichier texte partagé sans lien ouvre Vu, répondu), ou choisir le fichier depuis l'outil. L'outil affiche le temps de réponse moyen et médian, le podium des plus rapides (temps
+**Exporter la discussion › Sans médias**, puis **Partager → Gulp** pour un `.zip`, ou **Télécharger avec
+Gulp** pour un `.txt` (une discussion partagée arrive sur l'accueil, avec les outils WhatsApp), ou choisir le fichier depuis l'outil. L'outil affiche le temps de réponse moyen et médian, le podium des plus rapides (temps
 moyen, 3 réponses au moins), la course des temps de réponse de chacun, une fiche par personne (médiane, réponse la plus
 lente, part en moins d'une minute, mots par message, conversations lancées, derniers mots, rafale, emojis, nuit,
 stickers…), les messages par personne (anneau), les médias et stickers, la répartition des délais, qui lance et qui
@@ -60,8 +69,7 @@ C'est l'app « Vu, répondu » de Maxime, refaite en natif dans Gulp avec les m�
 ## Convertisseur et Aperçu (depuis 1.9.0)
 
 Les deux outils travaillent **hors ligne, sur le téléphone** : aucun fichier n'est envoyé nulle part et aucune
-bibliothèque réseau n'est utilisée. On y arrive par la page d'accueil, par **Partager → Convertir avec Gulp** ou
-**Aperçu avec Gulp**, ou en **ouvrant** un fichier avec Gulp depuis un gestionnaire de fichiers (seuls les liens
+bibliothèque réseau n'est utilisée. On y arrive par la page d'accueil, par **Partager → Gulp**, ou en **ouvrant** un fichier avec Gulp depuis un gestionnaire de fichiers (seuls les liens
 `content://` sont acceptés).
 
 ### Convertisseur
@@ -76,7 +84,7 @@ bibliothèque réseau n'est utilisée. On y arrive par la page d'accueil, par **
 | CSV / JSON | JSON (liste d'objets) / CSV, dans les deux sens |
 
 La vidéo se règle en résolution (originale, 2160p à 480p) et en qualité (haute, moyenne, légère) ; le son en débit
-(320, 192 ou 128 kbit/s). La conversion vidéo et son passe par FFmpeg, déjà intégré à l'APK. La progression
+(320, 192 ou 128 kbit/s). La conversion vidéo et son passe par FFmpeg, installé au premier outil qui en a besoin. La progression
 s'affiche en direct, **Annuler** arrête la copie du fichier ou la conversion et efface le fichier partiel. Le résultat est enregistré dans la
 Galerie (Films, Musique, Images › Gulp) ou, pour un PDF, un HTML, un JSON ou un CSV, dans
 Téléchargements › Gulp ; on peut ensuite l'ouvrir, le partager ou le voir dans l'Aperçu.
@@ -224,7 +232,10 @@ Limites :
   de la vidéo (jamais un texte ni une liste de lecture) et avec une liste fermée de formats d'entrée
   (`-format_whitelist`), ZIP jamais extrait ; les noms de fichiers sont nettoyés (y compris des caractères qui
   inversent le sens d'affichage).
-- yt-dlp, Python, FFmpeg et QuickJS sont intégrés à l'APK ([youtubedl-android](https://github.com/JunkFood02/youtubedl-android)).
+- yt-dlp et QuickJS sont dans l'APK ([youtubedl-android](https://github.com/JunkFood02/youtubedl-android)). Les bibliothèques de
+  Python et de FFmpeg (49 Mo, contre 21 Mo pour l'APK) sont installées au premier outil qui en a besoin : tout de suite en Wi-Fi,
+  après accord en données mobiles. Seul le morceau utile du paquet publié sur Maven Central est téléchargé, et il est refusé
+  si son empreinte SHA-256 n'est pas celle écrite dans `core/engine/EnginePack.kt`.
 - Mises à jour de yt-dlp depuis sa page GitHub officielle, **vérifiées par SHA-256** (`SHA2-256SUMS`) ;
   empreinte recontrôlée à chaque lancement, un fichier modifié est supprimé.
 - yt-dlp isolé : `--ignore-config`, `--no-plugin-dirs` ; seuls les liens `https://` sont acceptés.
@@ -238,7 +249,7 @@ Limites :
 
 ```
 android/app/src/main/java/com/powermaxv2/ytdownloader/
-├── App.kt, MainActivity.kt   démarrage, liens partagés
+├── App.kt, GulpActivity.kt   démarrage, liens partagés
 ├── core/                     moteur yt-dlp, file de téléchargements, Instagram, mises à jour, export Galerie
 │   ├── files/                lecture sûre des fichiers reçus, dossier de travail, détection de type
 │   ├── convert/              Convertisseur (FFmpeg, images, PDF, Markdown, CSV/JSON)

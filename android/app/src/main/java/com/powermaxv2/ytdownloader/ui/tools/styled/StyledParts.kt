@@ -39,7 +39,9 @@ import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -53,6 +55,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.powermaxv2.ytdownloader.core.Skin
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.styled.ShownText
 import com.powermaxv2.ytdownloader.core.styled.StyledText
 import com.powermaxv2.ytdownloader.core.styled.StyledVariant
@@ -96,13 +99,14 @@ internal fun MiniAction(text: String, icon: ImageVector, onClick: () -> Unit) {
 internal fun StyleCycler(source: String) {
     val kinds = StyledText.fontKinds
     val transition = rememberInfiniteTransition(label = "styleCycle")
-    val step by transition.animateFloat(
+    val step = transition.animateFloat(
         0f,
         kinds.size.toFloat(),
         infiniteRepeatable(tween(kinds.size * 1_200, easing = LinearEasing)),
         label = "styleStep",
     )
-    val kind = kinds[step.toInt().coerceIn(0, kinds.size - 1)]
+    val turn by remember(step) { derivedStateOf { step.value.toInt().coerceIn(0, kinds.size - 1) } }
+    val kind = kinds[turn]
     val line = source.lineSequence().first().let { if (it.length > 28) it.take(27) + "…" else it }
     val accent = LocalAccent.current
     val shape = RoundedCornerShape(LocalTokens.current.fieldRadius)
@@ -176,7 +180,7 @@ internal fun VariantCard(variant: StyledVariant, copied: Boolean, index: Int, on
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Rounded.Check, contentDescription = null, tint = Palette.Success, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(4.dp))
-                        Text(skinText("Copié"), color = Palette.Success, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
+                        Text(skinText(tr("Copié")), color = Palette.Success, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
                     }
                 } else {
                     Spacer(Modifier.height(16.dp))
@@ -204,7 +208,7 @@ internal fun VariantCard(variant: StyledVariant, copied: Boolean, index: Int, on
             )
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            CardButton(if (copied) "Copié" else "Copier", if (copied) Icons.Rounded.Check else Icons.Rounded.ContentCopy, filled = false, Modifier.weight(1f), onCopy)
+            CardButton(if (copied) tr("Copié") else tr("Copier"), if (copied) Icons.Rounded.Check else Icons.Rounded.ContentCopy, filled = false, Modifier.weight(1f), onCopy)
             CardButton("WhatsApp", Icons.AutoMirrored.Rounded.Send, filled = true, Modifier.weight(1f), onShare)
         }
     }

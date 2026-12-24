@@ -1,5 +1,8 @@
 package com.powermaxv2.ytdownloader.core.quickreply
 
+import com.powermaxv2.ytdownloader.core.i18n.Lang
+import com.powermaxv2.ytdownloader.core.i18n.tr
+import com.powermaxv2.ytdownloader.core.i18n.trAs
 import java.text.Normalizer
 import java.time.LocalDateTime
 import java.time.format.TextStyle
@@ -24,13 +27,13 @@ data class QuickVar(
 object QuickVars {
     /** "{prénom}", "{heure+15}": a name of 1 to 24 characters, on one line, without braces. */
     private val TOKEN = Regex("\\{([^{}\\n]{1,24})\\}")
-    private val TIME_SHIFT = Regex("heure\\s*([+-])\\s*(\\d{1,3})")
+    private val TIME_SHIFT = Regex("(?:heure|time|hora)\\s*([+-])\\s*(\\d{1,3})")
 
     /** The variables Gulp fills itself, as the chips of the editor offer them. */
-    val autos: List<String> = listOf("heure", "heure+15", "jour", "date", "bonjour")
+    val autos: List<String> = listOf("heure", "heure+15", "jour", "date", "bonjour").map { trAs("variable", it) }
 
     /** Variables the editor offers to ask for, besides the [autos]. */
-    val suggested: List<String> = listOf("prénom", "lieu")
+    val suggested: List<String> = listOf("prénom", "lieu").map { trAs("variable", it) }
 
     /** The variables of [text], each once, in reading order. */
     fun of(text: String): List<QuickVar> = TOKEN.findAll(text)
@@ -76,21 +79,21 @@ object QuickVars {
 
     private fun isAuto(key: String): Boolean = autoValue(key, LocalDateTime.of(2000, 1, 1, 12, 0)) != null
 
-    /** The value of an auto variable at [now], or null when [key] is not one. */
+    /** The value of an auto variable at [now], or null when [key] is not one. Its French, English and Spanish names all work. */
     fun autoValue(key: String, now: LocalDateTime): String? = when (key) {
-        "heure" -> hour(now)
-        "jour" -> now.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.FRENCH)
-        "date" -> "${now.dayOfMonth} ${now.month.getDisplayName(TextStyle.FULL, Locale.FRENCH)}"
-        "bonjour" -> if (now.hour in 5..17) "Bonjour" else "Bonsoir"
-        "demain" -> now.plusDays(1).dayOfWeek.getDisplayName(TextStyle.FULL, Locale.FRENCH)
+        "heure", "time", "hora" -> hour(now)
+        "jour", "day", "dia" -> now.dayOfWeek.getDisplayName(TextStyle.FULL, Lang.locale)
+        "date", "fecha" -> now.dayOfMonth.toString() + Lang.pattern(" ", spanish = " de ") + now.month.getDisplayName(TextStyle.FULL, Lang.locale)
+        "bonjour", "hello", "hola" -> if (now.hour in 5..17) tr("Bonjour") else tr("Bonsoir")
+        "demain", "tomorrow", "manana" -> now.plusDays(1).dayOfWeek.getDisplayName(TextStyle.FULL, Lang.locale)
         else -> TIME_SHIFT.matchEntire(key)?.let { m ->
             val minutes = m.groupValues[2].toLong()
             hour(if (m.groupValues[1] == "+") now.plusMinutes(minutes) else now.minusMinutes(minutes))
         }
     }
 
-    /** 14:05 → "14h05", the way it is written in French messages. */
-    private fun hour(time: LocalDateTime): String = "${time.hour}h" + time.minute.toString().padStart(2, '0')
+    /** 14:05 → "14h05" in French, "14:05" elsewhere. */
+    private fun hour(time: LocalDateTime): String = time.hour.toString() + (if (Lang.isFrench) "h" else ":") + time.minute.toString().padStart(2, '0')
 
     /** "Prénom " → "prenom": no accents, lower case, spaces trimmed. */
     fun fold(text: String): String = Normalizer.normalize(text, Normalizer.Form.NFD)
@@ -106,12 +109,12 @@ object QuickReplies {
 
     /** What the tool holds the first time it opens: a few messages people send every day, to change or delete. */
     val starters: List<QuickReply> = listOf(
-        QuickReply(1, "En route", "J'arrive vers {heure+15} 🚗"),
-        QuickReply(2, "Bien arrivé", "Bien arrivé ✅ ({heure})"),
-        QuickReply(3, "Occupé", "Je ne peux pas répondre pour l'instant, je te rappelle dès que possible."),
-        QuickReply(4, "Salut", "{bonjour} {prénom} ! 👋"),
-        QuickReply(5, "Merci", "Merci beaucoup {prénom}, c'est adorable 🙏"),
-        QuickReply(6, "On se voit ?", "On se retrouve à {lieu} ce {jour} ?"),
+        QuickReply(1, tr("En route"), tr("J'arrive vers {heure+15} 🚗")),
+        QuickReply(2, tr("Bien arrivé"), tr("Bien arrivé ✅ ({heure})")),
+        QuickReply(3, tr("Occupé"), tr("Je ne peux pas répondre pour l'instant, je te rappelle dès que possible.")),
+        QuickReply(4, tr("Salut"), tr("{bonjour} {prénom} ! 👋")),
+        QuickReply(5, tr("Merci"), tr("Merci beaucoup {prénom}, c'est adorable 🙏")),
+        QuickReply(6, tr("On se voit ?"), tr("On se retrouve à {lieu} ce {jour} ?")),
     )
 
     /** The title shown for [text] when the user gave none: its first words. */

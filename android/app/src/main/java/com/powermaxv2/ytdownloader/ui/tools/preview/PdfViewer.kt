@@ -51,6 +51,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.powermaxv2.ytdownloader.core.Skin
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.preview.PdfPages
 import com.powermaxv2.ytdownloader.core.preview.PdfUnreadable
 import com.powermaxv2.ytdownloader.core.preview.PreviewFile
@@ -104,12 +105,12 @@ internal fun PdfViewer(file: PreviewFile, modifier: Modifier = Modifier) {
                 error = e.message
                 null
             } catch (e: Throwable) {
-                error = "Ce PDF est illisible ou abîmé."
+                error = tr("Ce PDF est illisible ou abîmé.")
                 null
             }
         }
         pages = result
-        if (result != null && result.pageCount == 0) error = "Ce PDF n'a aucune page."
+        if (result != null && result.pageCount == 0) error = tr("Ce PDF n'a aucune page.")
     }
     DisposableEffect(file.uri) {
         onDispose {
@@ -208,7 +209,7 @@ private fun PdfPage(doc: PdfPages, index: Int, widthPx: Int) {
             val image = remember(b) { b.asImageBitmap() }
             Image(
                 image,
-                contentDescription = "Page ${index + 1}",
+                contentDescription = tr("Page {0}", index + 1),
                 contentScale = ContentScale.Fit,
                 modifier = Modifier
                     .fillMaxSize()
@@ -249,7 +250,7 @@ private fun PageArrow(left: Boolean, enabled: Boolean, onClick: () -> Unit) {
     ) {
         Icon(
             if (left) Icons.AutoMirrored.Rounded.KeyboardArrowLeft else Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-            contentDescription = if (left) "Page précédente" else "Page suivante",
+            contentDescription = if (left) tr("Page précédente") else tr("Page suivante"),
             tint = if (enabled) Color.White else accent,
             modifier = Modifier.size(24.dp),
         )

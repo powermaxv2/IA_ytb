@@ -10,6 +10,8 @@ import com.powermaxv2.ytdownloader.core.convert.Images
 import com.powermaxv2.ytdownloader.core.files.FileIntake
 import com.powermaxv2.ytdownloader.core.files.FileKind
 import com.powermaxv2.ytdownloader.core.files.WorkDir
+import com.powermaxv2.ytdownloader.core.i18n.tr
+import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -84,7 +86,7 @@ class CollageController(private val context: Context, private val scope: Corouti
         val room = Collage.MAX_PHOTOS - keep.size
         val wanted = uris.take(room.coerceAtLeast(0))
         if (wanted.isEmpty()) {
-            _state.update { it.copy(notice = "${Collage.MAX_PHOTOS} photos au maximum.") }
+            _state.update { it.copy(notice = tr("{0} photos au maximum.", Collage.MAX_PHOTOS)) }
             return true
         }
         _state.update { it.copy(phase = CollagePhase.Reading(wanted.size), selected = null, notice = null) }
@@ -99,23 +101,23 @@ class CollageController(private val context: Context, private val scope: Corouti
                     throw e
                 } catch (e: OutOfMemoryError) {
                     failed++
-                    lastError = "Pas assez de mémoire pour toutes ces photos."
+                    lastError = tr("Pas assez de mémoire pour toutes ces photos.")
                 } catch (e: Exception) {
                     failed++
                     lastError = when (e) {
-                        is SecurityException -> "Android a refusé l'accès : choisis les photos à nouveau."
-                        else -> e.message ?: "Photo illisible."
+                        is SecurityException -> tr("Android a refusé l'accès : choisis les photos à nouveau.")
+                        else -> e.message ?: tr("Photo illisible.")
                     }
                 }
             }
             val photos = keep + read
             val notices = buildList {
-                if (failed > 0) add(if (failed == 1) "1 photo n'a pas pu être lue." else "$failed photos n'ont pas pu être lues.")
-                if (uris.size > wanted.size) add("${Collage.MAX_PHOTOS} photos au maximum : les autres sont ignorées.")
+                if (failed > 0) add(if (failed == 1) tr("1 photo n'a pas pu être lue.") else tr("{0} photos n'ont pas pu être lues.", failed))
+                if (uris.size > wanted.size) add(tr("{0} photos au maximum : les autres sont ignorées.", Collage.MAX_PHOTOS))
             }
             _state.update { current ->
                 when {
-                    photos.isEmpty() -> CollageUiState(CollagePhase.Unsupported(lastError ?: "Aucune photo lisible."), options = current.options)
+                    photos.isEmpty() -> CollageUiState(CollagePhase.Unsupported(lastError ?: tr("Aucune photo lisible.")), options = current.options)
                     else -> current.copy(phase = CollagePhase.Ready, photos = photos, notice = notices.joinToString(" ").ifBlank { null })
                 }
             }
@@ -127,7 +129,7 @@ class CollageController(private val context: Context, private val scope: Corouti
         val info = FileIntake.describe(context, uri)
         val head = runCatching { FileIntake.readHead(context, uri) }.getOrDefault(ByteArray(0))
         if (FileKind.detect(info.name, info.mime, head) != FileKind.IMAGE) {
-            throw ConversionError("« ${info.name} » n'est pas une photo.")
+            throw ConversionError(tr("« {0} » n'est pas une photo.", info.name))
         }
         val dir = WorkDir.create(context)
         try {
@@ -201,21 +203,21 @@ class CollageController(private val context: Context, private val scope: Corouti
                 )
                 val file = FileIntake.uniqueFile(dir, Collage.outputName(current.photos.size))
                 file.outputStream().use { out ->
-                    if (!picture.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, out)) throw ConversionError("Impossible d'écrire le collage.")
+                    if (!picture.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, out)) throw ConversionError(tr("Impossible d'écrire le collage."))
                 }
                 picture.recycle()
-                val saved = MediaExporter.export(context, file)
+                val saved = MediaExporter.export(context, file, ToolRegistry.COLLAGE)
                 _state.update { it.copy(phase = CollagePhase.Done(saved)) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: SecurityException) {
-                fail("Android a refusé l'enregistrement : autorise le stockage et réessaie.", e.toString())
+                fail(tr("Android a refusé l'enregistrement : autorise le stockage et réessaie."), e.toString())
             } catch (e: IOException) {
-                fail("Écriture impossible : vérifie l'espace libre et réessaie.", e.toString())
+                fail(tr("Écriture impossible : vérifie l'espace libre et réessaie."), e.toString())
             } catch (e: OutOfMemoryError) {
-                fail("Pas assez de mémoire pour ce collage.", e.toString())
+                fail(tr("Pas assez de mémoire pour ce collage."), e.toString())
             } catch (e: Throwable) {
-                fail(e.message ?: "L'enregistrement a échoué.", e.toString())
+                fail(e.message ?: tr("L'enregistrement a échoué."), e.toString())
             } finally {
                 dir?.let { withContext(NonCancellable) { WorkDir.delete(context, it) } }
             }

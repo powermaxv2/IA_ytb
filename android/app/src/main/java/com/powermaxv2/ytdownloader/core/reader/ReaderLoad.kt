@@ -9,6 +9,7 @@ import com.powermaxv2.ytdownloader.core.chat.ChatMessage
 import com.powermaxv2.ytdownloader.core.chat.ChatSample
 import com.powermaxv2.ytdownloader.core.chat.WhatsAppChat
 import com.powermaxv2.ytdownloader.core.files.FileIntake
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -54,7 +55,7 @@ object ReaderLoad {
         try {
             val name = runCatching { FileIntake.describe(context, uri).name }.getOrNull()
             val (text, photos) = context.contentResolver.openInputStream(uri)?.use { read(it) }
-                ?: throw IOException("Impossible de lire ce fichier.")
+                ?: throw IOException(tr("Impossible de lire ce fichier."))
             val messages = WhatsAppChat.parse(text)
             if (messages.isNullOrEmpty()) {
                 ReaderPhase.Failed(ChatExport.NOT_WHATSAPP)
@@ -68,7 +69,7 @@ object ReaderLoad {
         } catch (e: OutOfMemoryError) {
             ReaderPhase.Failed(ChatExport.TOO_BIG)
         } catch (e: Exception) {
-            ReaderPhase.Failed(e.message?.takeIf { it.isNotBlank() } ?: "Impossible de lire ce fichier.")
+            ReaderPhase.Failed(e.message?.takeIf { it.isNotBlank() } ?: tr("Impossible de lire ce fichier."))
         }
     }
 

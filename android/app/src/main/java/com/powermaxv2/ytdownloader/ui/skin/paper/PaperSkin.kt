@@ -1,5 +1,9 @@
 package com.powermaxv2.ytdownloader.ui.skin.paper
 
+import com.powermaxv2.ytdownloader.core.i18n.tr
+import com.powermaxv2.ytdownloader.ui.FitText
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.unit.IntOffset
 import com.powermaxv2.ytdownloader.ui.hub.HomeLink
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -207,10 +211,10 @@ internal fun PaperButton(
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         icon?.let { Icon(it, contentDescription = null, tint = onAccent, modifier = Modifier.size(22.dp)) }
-                        Text(text, color = onAccent, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        FitText(text, color = onAccent, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
                     }
                     subtitle?.let {
-                        Text(it, color = onAccent.copy(alpha = 0.85f), fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        FitText(it, color = onAccent.copy(alpha = 0.85f), fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
@@ -236,30 +240,34 @@ fun PaperBackground(modifier: Modifier = Modifier) {
             .fillMaxSize()
             .background(Palette.Background),
     ) {
-        Canvas(Modifier.fillMaxSize()) {
-            val side = size.width * 0.9f
-            val u = side / 512f
-            val left = size.width - side * 0.72f
-            val top = size.height - side * 1.05f
-            // The drop floats a little more than the smile, as if about to be swallowed.
-            translate(left, top + drift * 14.dp.toPx()) {
+        Spacer(
+            Modifier.fillMaxSize().drawWithCache {
+                val side = size.width * 0.9f
+                val u = side / 512f
+                val left = size.width - side * 0.72f
+                val top = size.height - side * 1.05f
                 val drop = Path().apply {
                     moveTo(184f * u, 158f * u)
                     lineTo(328f * u, 158f * u)
                     lineTo(256f * u, 284f * u)
                     close()
                 }
-                drawPath(drop, ink)
-                drawPath(drop, ink, style = Stroke(40f * u, join = StrokeJoin.Round))
-            }
-            translate(left, top - drift * 4.dp.toPx()) {
                 val smile = Path().apply {
                     moveTo(158f * u, 346f * u)
                     quadraticTo(256f * u, 418f * u, 354f * u, 346f * u)
                 }
-                drawPath(smile, ink, style = Stroke(40f * u, cap = StrokeCap.Round))
-            }
-        }
+                val dropEdge = Stroke(40f * u, join = StrokeJoin.Round)
+                val smileStroke = Stroke(40f * u, cap = StrokeCap.Round)
+                onDrawBehind {
+                    // The drop floats a little more than the smile, as if about to be swallowed.
+                    translate(left, top + drift * 14.dp.toPx()) {
+                        drawPath(drop, ink)
+                        drawPath(drop, ink, style = dropEdge)
+                    }
+                    translate(left, top - drift * 4.dp.toPx()) { drawPath(smile, ink, style = smileStroke) }
+                }
+            },
+        )
     }
 }
 
@@ -268,7 +276,7 @@ fun PaperBackground(modifier: Modifier = Modifier) {
 /** Short tab names: the title is set very large. */
 private fun paperTitle(platform: Platform) = when (platform) {
     Platform.INSTAGRAM -> "Instagram"
-    Platform.OTHER -> "Autres"
+    Platform.OTHER -> tr("Autres")
     else -> "YouTube"
 }
 
@@ -355,7 +363,7 @@ fun PaperHeader(platform: Platform, engineState: EngineState, onSettings: () -> 
                 .paperCard(RoundedCornerShape(18.dp)),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(Icons.Rounded.Tune, contentDescription = "Réglages", tint = Palette.TextPrimary, modifier = Modifier.size(24.dp))
+            Icon(Icons.Rounded.Tune, contentDescription = tr("Réglages"), tint = Palette.TextPrimary, modifier = Modifier.size(24.dp))
         }
     }
 }
@@ -365,8 +373,8 @@ fun PaperHeader(platform: Platform, engineState: EngineState, onSettings: () -> 
 private val paperTabs = listOf(
     Tab.YOUTUBE to "YouTube",
     Tab.INSTAGRAM to "Instagram",
-    Tab.OTHER to "Autres",
-    Tab.DOWNLOADS to "Fichiers",
+    Tab.OTHER to tr("Autres"),
+    Tab.DOWNLOADS to tr("Fichiers"),
 )
 
 /** Gulp's drop (a small rounded play triangle pointing down), centred on [center], [side] wide. */
@@ -426,7 +434,7 @@ fun PaperBottomBar(tab: Tab, activeCount: Int, pulse: Int, onSelect: (Tab) -> Un
         }
         Box(
             Modifier
-                .offset(x = offset)
+                .offset { IntOffset(offset.roundToPx(), 0) }
                 .width(segment)
                 .fillMaxHeight()
                 .graphicsLayer {
@@ -597,7 +605,7 @@ fun PaperLinkCard(
                         .background(Palette.Surface),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(Icons.Rounded.Close, contentDescription = "Effacer", tint = Palette.TextPrimary, modifier = Modifier.size(17.dp))
+                    Icon(Icons.Rounded.Close, contentDescription = tr("Effacer"), tint = Palette.TextPrimary, modifier = Modifier.size(17.dp))
                 }
             }
         }
@@ -607,12 +615,12 @@ fun PaperLinkCard(
             label = "paperLinkAction",
         ) { empty ->
             if (empty) {
-                PaperButton("Coller le lien", Modifier.fillMaxWidth(), icon = Icons.Rounded.ContentPaste, enabled = enabled, onClick = paste)
+                PaperButton(tr("Coller le lien"), Modifier.fillMaxWidth(), icon = Icons.Rounded.ContentPaste, enabled = enabled, onClick = paste)
             } else {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    PaperInkButton(Icons.Rounded.ContentPaste, "Coller", onClick = paste)
+                    PaperInkButton(Icons.Rounded.ContentPaste, tr("Coller"), onClick = paste)
                     PaperButton(
-                        "Analyser",
+                        tr("Analyser"),
                         Modifier.weight(1f),
                         icon = Icons.Rounded.Search,
                         enabled = enabled,
@@ -644,7 +652,7 @@ fun PaperGuide(platform: Platform) {
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    "Comment faire",
+                    tr("Comment faire"),
                     color = Palette.TextPrimary,
                     fontSize = 20.sp,
                     fontWeight = FontWeight.ExtraBold,

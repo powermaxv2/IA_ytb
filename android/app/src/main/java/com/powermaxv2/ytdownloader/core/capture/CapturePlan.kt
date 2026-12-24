@@ -1,6 +1,7 @@
 package com.powermaxv2.ytdownloader.core.capture
 
 import com.powermaxv2.ytdownloader.core.files.SafeNames
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import java.util.Locale
 import kotlin.math.ceil
 import kotlin.math.floor
@@ -14,14 +15,14 @@ import kotlin.math.roundToLong
 
 /** How the photo is written. */
 enum class CaptureFormat(val label: String, val ext: String, val detail: String) {
-    JPG("JPG", "jpg", "léger, qualité 95"),
-    PNG("PNG", "png", "sans aucune perte"),
+    JPG("JPG", "jpg", tr("léger, qualité 95")),
+    PNG("PNG", "png", tr("sans aucune perte")),
 }
 
 /** One photo, or a burst of photos around the playhead. */
 enum class CaptureMode(val label: String) {
-    SINGLE("Cette image"),
-    BURST("Rafale ×${CapturePlan.BURST_COUNT}"),
+    SINGLE(tr("Cette image")),
+    BURST(tr("Rafale ×{0}", CapturePlan.BURST_COUNT)),
 }
 
 object CapturePlan {
@@ -104,7 +105,7 @@ object CapturePlan {
      * gives small ones. Only comparable between pictures of the same size (the frames are scored at one size).
      */
     fun sharpness(luma: IntArray, width: Int, height: Int): Double {
-        require(luma.size >= width * height) { "Image trop petite" }
+        require(luma.size >= width * height) { tr("Image trop petite") }
         if (width < 3 || height < 3) return 0.0
         var sum = 0.0
         var squares = 0.0
@@ -125,7 +126,7 @@ object CapturePlan {
 
     /** Index of the sharpest score (the first one on a tie, so the playhead stays when nothing is better). */
     fun best(scores: List<Double>): Int {
-        require(scores.isNotEmpty()) { "Aucune image" }
+        require(scores.isNotEmpty()) { tr("Aucune image") }
         var bestIndex = 0
         scores.forEachIndexed { i, s -> if (s > scores[bestIndex]) bestIndex = i }
         return bestIndex
@@ -152,10 +153,10 @@ object CapturePlan {
 
     /** Word under the gauge. */
     fun verdict(level: Float): String = when {
-        level < 0.25f -> "Floue"
-        level < 0.5f -> "Un peu floue"
-        level < 0.75f -> "Nette"
-        else -> "Très nette"
+        level < 0.25f -> tr("Floue")
+        level < 0.5f -> tr("Un peu floue")
+        level < 0.75f -> tr("Nette")
+        else -> tr("Très nette")
     }
 
     /** "0:12.345", "1:02:03.040" (milliseconds). */

@@ -73,6 +73,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.powermaxv2.ytdownloader.core.Skin
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.vault.VaultCode
 import com.powermaxv2.ytdownloader.core.vault.VaultItem
 import com.powermaxv2.ytdownloader.core.vault.VaultKind
@@ -240,14 +241,14 @@ internal fun VaultKeypad(
         Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
             if (onFingerprint != null) {
                 Key(Modifier.staggeredEntrance(9, baseDelay = 80), enabled, quiet = true, onClick = onFingerprint) {
-                    Icon(Icons.Rounded.Fingerprint, contentDescription = "Empreinte", tint = LocalAccent.current.start, modifier = Modifier.size(30.dp))
+                    Icon(Icons.Rounded.Fingerprint, contentDescription = tr("Empreinte"), tint = LocalAccent.current.start, modifier = Modifier.size(30.dp))
                 }
             } else {
                 Spacer(Modifier.size(KEY))
             }
             Key(Modifier.staggeredEntrance(10, baseDelay = 80), enabled, onClick = { onDigit('0') }) { KeyLabel("0") }
             Key(Modifier.staggeredEntrance(11, baseDelay = 80), enabled, quiet = true, onClick = onErase) {
-                Icon(Icons.AutoMirrored.Rounded.Backspace, contentDescription = "Effacer", tint = Palette.TextSecondary, modifier = Modifier.size(24.dp))
+                Icon(Icons.AutoMirrored.Rounded.Backspace, contentDescription = tr("Effacer"), tint = Palette.TextSecondary, modifier = Modifier.size(24.dp))
             }
         }
     }
@@ -393,7 +394,7 @@ internal fun VaultTile(
                     .background(Color.White),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(Icons.Rounded.CheckCircle, contentDescription = "Choisi", tint = accent.start, modifier = Modifier.size(24.dp))
+                Icon(Icons.Rounded.CheckCircle, contentDescription = tr("Choisi"), tint = accent.start, modifier = Modifier.size(24.dp))
             }
         }
     }

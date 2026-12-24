@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import coil.imageLoader
 import com.powermaxv2.ytdownloader.App
 import com.powermaxv2.ytdownloader.core.AudioFormat
 import com.powermaxv2.ytdownloader.core.DirectItem
@@ -31,20 +32,34 @@ import com.powermaxv2.ytdownloader.core.UpdateResult
 import com.powermaxv2.ytdownloader.core.VideoContainer
 import com.powermaxv2.ytdownloader.core.VideoInfo
 import com.powermaxv2.ytdownloader.core.commonArguments
+import com.powermaxv2.ytdownloader.core.entry.SelectedText
+import com.powermaxv2.ytdownloader.core.files.CacheCleaner
+import com.powermaxv2.ytdownloader.core.files.DocType
+import com.powermaxv2.ytdownloader.core.files.ImportedFile
+import com.powermaxv2.ytdownloader.core.i18n.tr
+import com.powermaxv2.ytdownloader.core.samples.Samples
+import com.powermaxv2.ytdownloader.core.speed.SpeedController
 import com.powermaxv2.ytdownloader.core.str
 import com.powermaxv2.ytdownloader.ui.hub.Favorites
 import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
+import com.powermaxv2.ytdownloader.ui.hub.WeeklyTool
+import com.powermaxv2.ytdownloader.ui.hub.Wish
+import com.powermaxv2.ytdownloader.ui.hub.WishSetup
 import com.yausername.youtubedl_android.YoutubeDLException
+import java.util.Locale
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
-import java.util.Locale
 
 /** Settings is not in the bottom bar: it opens from the gear in each screen header. */
 enum class Tab { YOUTUBE, INSTAGRAM, OTHER, DOWNLOADS, SETTINGS }
@@ -85,7 +100,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     val youtube = LinkPane(Platform.YOUTUBE, Tab.YOUTUBE, "YouTube")
     val insta = LinkPane(Platform.INSTAGRAM, Tab.INSTAGRAM, "Instagram")
-    val other = LinkPane(Platform.OTHER, Tab.OTHER, "Autres")
+    val other = LinkPane(Platform.OTHER, Tab.OTHER, tr("Autres"))
 
     /** Every launch starts on the home screen. */
     var place by mutableStateOf(Place.HOME)
@@ -118,6 +133,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     var queuedPulse by mutableStateOf(0)
         private set
 
+    /** Size in bytes of Gulp's temporary cache; null until measured by SettingsScreen. */
+    var cacheBytes by mutableStateOf<Long?>(null)
+        private set
+
+    var clearingCache by mutableStateOf(false)
+        private set
+
     private val _toasts = MutableSharedFlow<Toast>(extraBufferCapacity = 8)
     val toasts: SharedFlow<Toast> = _toasts.asSharedFlow()
 
@@ -125,8 +147,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             downloads.events.collect { event ->
                 when (event) {
-                    is JobEvent.Finished -> toast("Terminé : ${event.job.title}")
-                    is JobEvent.Failed -> toast("Échec : ${event.job.title}", success = false)
+                    is JobEvent.Finished -> toast(tr("Terminé : {0}", event.job.title))
+                    is JobEvent.Failed -> toast(tr("Échec : {0}", event.job.title), success = false)
                 }
             }
         }
@@ -153,13 +175,38 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /** Opens the tool of [wish], set the way the sentence said. A tool at work keeps its own settings. */
+    fun openWish(wish: Wish) {
+        when (val setup = wish.setup) {
+            is WishSetup.Compress -> App.instance.compressor.let { it.setSettings(it.state.value.settings.copy(level = setup.level, goal = setup.goal)) }
+            is WishSetup.Speed -> SpeedController.shared.setSpeed(setup.speed)
+            is WishSetup.Timer -> return openToolWithText(wish.toolId, tr("{0} secondes", setup.durationMs / 1000))
+            null -> Unit
+        }
+        openTool(wish.toolId)
+    }
+
+    private var exampleJob: Job? = null
+
+    /** Opens the tool of the week on its example, painted on the spot. */
+    fun tryExample(weekly: WeeklyTool) {
+        if (weekly.photos == 0) return openToolWithText(weekly.toolId, weekly.text)
+        if (exampleJob?.isActive == true) return
+        exampleJob = viewModelScope.launch {
+            val photos = withContext(Dispatchers.IO) { runCatching { Samples.photos(getApplication(), weekly.photos) }.getOrDefault(emptyList()) }
+            // Gone elsewhere meanwhile: stay there.
+            if (place != Place.HOME) return@launch
+            if (photos.isEmpty()) toast(tr("L'exemple n'a pas pu être préparé."), success = false) else openToolWithFiles(weekly.toolId, photos)
+        }
+    }
+
     /** Stars or unstars a tool of the home screen. */
     fun toggleFavorite(id: String) {
         val starring = id !in favorites
         favorites = Favorites.toggle(favorites, id)
         prefs.favoriteTools = Favorites.encode(favorites)
         // The tool leaves its category for the top of the screen: say where it went.
-        if (starring) ToolRegistry.find(id)?.let { toast("${it.name} épinglé dans les favoris") }
+        if (starring) ToolRegistry.find(id)?.let { toast(tr("{0} épinglé dans les favoris", it.name)) }
     }
 
     fun goHome() {
@@ -170,7 +217,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private data class PendingFiles(val tool: String, val uris: List<Uri>)
 
     /**
-     * Files handed to a tool from outside (Partager → "Convertir avec Gulp" / "Aperçu avec Gulp", Ouvrir avec) or by
+     * Files handed to a tool from outside (Ouvrir avec), by the home screen, or by
      * another tool ("Envoyer vers"), waiting for that tool's screen to take them with [consumePendingFiles]. They are
      * addressed: the tool being left is still on screen during the transition and must not take them. Never persisted.
      */
@@ -198,6 +245,102 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     /** [consumePendingFiles] for a tool that takes one file at a time. */
     fun consumePendingFile(id: String): Uri? = consumePendingFiles(id).firstOrNull()
+
+    /** A text waiting for the screen of the tool [tool]. */
+    private data class PendingText(val tool: String, val text: String)
+
+    /**
+     * A text selected in another app ("Lire / Compter / QR code avec Gulp"), waiting for its tool like [pending] does
+     * for files: addressed, taken once, at most [SelectedText.MAX_CHARS] characters, never persisted.
+     */
+    private var waitingText by mutableStateOf<PendingText?>(null)
+
+    /** The waiting text: the key of the tools' effects. */
+    val pendingText: String? get() = waitingText?.text
+
+    /** Opens the tool [id] with [text] waiting for it; a blank text only opens the tool. */
+    fun openToolWithText(id: String, text: String?) {
+        if (ToolRegistry.find(id) == null) return
+        waitingText = SelectedText.of(text)?.let { PendingText(id, it) }
+        openTool(id)
+    }
+
+    /** The text waiting for the tool [id], once (see [consumePendingFiles]). */
+    fun consumePendingText(id: String): String? {
+        val waiting = waitingText?.takeIf { it.tool == id } ?: return null
+        waitingText = null
+        return waiting.text
+    }
+
+    /** File imported on the home screen: while there is one, the home screen shows the tools for it. Never persisted. */
+    var imported by mutableStateOf<ImportedFile?>(null)
+        private set
+
+    /** The file being read before it shows. */
+    var importing by mutableStateOf(false)
+        private set
+
+    /** File just removed from the home screen, until "Annuler" goes away. */
+    var removedFile by mutableStateOf<ImportedFile?>(null)
+        private set
+
+    private var importJob: Job? = null
+
+    /** Files shared to Gulp: the home screen shows what can be done with them. */
+    fun receiveFiles(uris: List<Uri>) {
+        goHome()
+        importFiles(uris, shared = true)
+    }
+
+    fun importFile(uri: Uri) = importFiles(listOf(uri))
+
+    /** Looks at [uris] (content:// URIs), then shows their tools on the home screen; they replace the previous files. */
+    fun importFiles(uris: List<Uri>, shared: Boolean = false) {
+        val wanted = uris.distinct()
+        if (wanted.isEmpty()) return
+        importJob?.cancel()
+        importing = true
+        importJob = viewModelScope.launch {
+            val read = readFiles(wanted.take(ImportedFile.MAX_FILES))
+            val lost = read.count { it == null }
+            // WhatsApp may send a chat along with all its photos: it is the chat that is shared.
+            val files = read.filterNotNull().let { all -> all.singleOrNull { it.type == DocType.WHATSAPP }?.takeIf { shared }?.let(::listOf) ?: all }
+            if (files.isNotEmpty()) {
+                imported = files.first().copy(more = files.drop(1))
+                removedFile = null
+            }
+            when {
+                wanted.size == 1 && lost == 1 -> toast(tr("Ce fichier ne peut pas être lu."), success = false)
+                files.isEmpty() -> toast(tr("Ces fichiers ne peuvent pas être lus."), success = false)
+                lost > 0 -> toast(if (lost > 1) tr("{0} fichiers illisibles, laissés de côté.", lost) else tr("1 fichier illisible, laissé de côté."), success = false)
+                wanted.size > ImportedFile.MAX_FILES -> toast(tr("{0} fichiers au plus à la fois.", ImportedFile.MAX_FILES), success = false)
+            }
+            importing = false
+        }
+    }
+
+    /** What each file is, in the same order; null for one that Android refuses or that is gone. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private suspend fun readFiles(uris: List<Uri>): List<ImportedFile?> = coroutineScope {
+        // A few at a time: each one asks its provider, sometimes a slow one.
+        val io = Dispatchers.IO.limitedParallelism(4)
+        uris.map { uri -> async(io) { runCatching { ImportedFile.read(app, uri) }.getOrNull() } }.awaitAll()
+    }
+
+    /** Back to the whole home screen; [undoRemoveFile] brings the file back. */
+    fun removeFile() {
+        removedFile = imported ?: return
+        imported = null
+    }
+
+    fun undoRemoveFile() {
+        imported = removedFile ?: return
+        removedFile = null
+    }
+
+    fun forgetRemovedFile() {
+        removedFile = null
+    }
 
     /** From the home screen: settings over the home screen; inside the downloader: its Réglages tab. */
     fun openSettings() {
@@ -275,7 +418,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun paste(pane: LinkPane, text: String?) {
         if (text.isNullOrBlank()) {
-            toast("Le presse-papiers est vide", success = false)
+            toast(tr("Le presse-papiers est vide"), success = false)
             return
         }
         pane.urlText = Links.extract(text) ?: text.trim()
@@ -293,9 +436,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         if (url == null) {
             pane.phase = Phase.Failed(
                 when (pane.platform) {
-                    Platform.INSTAGRAM -> "Collez un lien Instagram valide (https://www.instagram.com/…)."
-                    Platform.OTHER -> "Collez un lien https:// valide (X, TikTok, Facebook, Snapchat ou un site de vidéos)."
-                    else -> "Collez un lien https:// valide (YouTube…)."
+                    Platform.INSTAGRAM -> tr("Collez un lien Instagram valide (https://www.instagram.com/…).")
+                    Platform.OTHER -> tr("Collez un lien https:// valide (X, TikTok, Facebook, Snapchat ou un site de vidéos).")
+                    else -> tr("Collez un lien https:// valide (YouTube…).")
                 },
             )
             return
@@ -307,8 +450,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             reset(pane)
             target.urlText = url
             show(target)
-            val what = if (platform == Platform.OTHER) "Lien" else "Lien ${platform.label}"
-            toast("$what : ouvert dans l'onglet ${target.name}")
+            val what = if (platform == Platform.OTHER) tr("Lien") else tr("Lien {0}", platform.label)
+            toast(tr("{0} : ouvert dans l'onglet {1}", what, target.name))
             analyze(target)
             return
         }
@@ -325,7 +468,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Throwable) {
-                Phase.Failed(e.message?.takeIf { it.isNotBlank() } ?: "Erreur inconnue.")
+                Phase.Failed(e.message?.takeIf { it.isNotBlank() } ?: tr("Erreur inconnue."))
             }
         }
     }
@@ -407,9 +550,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         audioFormat: AudioFormat,
     ) {
         rememberChoices(container, audioFormat)
-        val req = request(sourceUrl, mode, quality?.height, quality?.label ?: "Max", container, audioFormat)
+        val req = request(sourceUrl, mode, quality?.height, quality?.label ?: tr("Max"), container, audioFormat)
         downloads.enqueue(info.title, info.thumbnail, req.summary, Links.platform(sourceUrl), JobSpec.YtDlp(req))
-        queued("Ajouté aux téléchargements")
+        queued(tr("Ajouté aux téléchargements"))
     }
 
     fun downloadPlaylist(
@@ -438,9 +581,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val n = entries.size
         queued(
             when {
-                mode == MediaMode.AUDIO -> if (n > 1) "$n pistes audio ajoutées" else "1 piste audio ajoutée"
-                n > 1 -> "$n vidéos ajoutées"
-                else -> "1 vidéo ajoutée"
+                mode == MediaMode.AUDIO -> if (n > 1) tr("{0} pistes audio ajoutées", n) else tr("1 piste audio ajoutée")
+                n > 1 -> tr("{0} vidéos ajoutées", n)
+                else -> tr("1 vidéo ajoutée")
             },
         )
     }
@@ -460,11 +603,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val photos = items.count { !it.second.isVideo }
         val videos = items.size - photos
         val summary = listOfNotNull(
-            photos.takeIf { it > 0 }?.let { if (it > 1) "$it photos" else "1 photo" },
-            videos.takeIf { it > 0 }?.let { if (it > 1) "$it vidéos" else "1 vidéo" },
+            photos.takeIf { it > 0 }?.let { if (it > 1) tr("{0} photos", it) else tr("1 photo") },
+            videos.takeIf { it > 0 }?.let { if (it > 1) tr("{0} vidéos", it) else tr("1 vidéo") },
         ).joinToString(" · ")
         downloads.enqueue(post.title, post.items.firstOrNull()?.thumbnail, summary, Platform.INSTAGRAM, JobSpec.Direct(direct))
-        queued("Ajouté aux téléchargements")
+        queued(tr("Ajouté aux téléchargements"))
     }
 
     private fun queued(message: String) {
@@ -496,17 +639,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             appUpdateMessage = try {
                 val release = updater.check(force = true)
                 if (release == null) {
-                    "Gulp est à jour (version ${updater.currentVersion})."
+                    tr("Gulp est à jour (version {0}).", updater.currentVersion)
                 } else {
                     dismissedUpdate = null
-                    "Version ${release.version} disponible : touchez « Mettre à jour » en haut de l'écran."
+                    tr("Version {0} disponible : touchez « Mettre à jour » en haut de l'écran.", release.version)
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Throwable) {
                 when (e.message) {
-                    "HTTP 403", "HTTP 429" -> "GitHub limite les vérifications pour le moment : réessayez dans une heure."
-                    else -> "Vérification impossible : ${e.message?.takeIf { it.isNotBlank() } ?: "pas de réseau"}"
+                    "HTTP 403", "HTTP 429" -> tr("GitHub limite les vérifications pour le moment : réessayez dans une heure.")
+                    else -> tr("Vérification impossible : {0}", e.message?.takeIf { it.isNotBlank() } ?: tr("pas de réseau"))
                 }
             }
         }
@@ -520,26 +663,58 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             updateMessage = try {
                 when (val result = engine.update()) {
-                    is UpdateResult.Updated -> "yt-dlp mis à jour : ${result.version} (empreinte vérifiée)"
-                    is UpdateResult.UpToDate -> "yt-dlp est à jour (${result.version})"
+                    is UpdateResult.Updated -> tr("yt-dlp mis à jour : {0} (empreinte vérifiée)", result.version)
+                    is UpdateResult.UpToDate -> tr("yt-dlp est à jour ({0})", result.version)
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Throwable) {
-                "Échec de la mise à jour : ${e.message ?: e.javaClass.simpleName}"
+                tr("Échec de la mise à jour : {0}", e.message ?: e.javaClass.simpleName)
+            }
+        }
+    }
+
+    // MARK: - Temporary cache
+
+    fun refreshCacheSize() {
+        viewModelScope.launch {
+            cacheBytes = withContext(Dispatchers.IO) { CacheCleaner.measureBytes(app.cacheDir) }
+        }
+    }
+
+    fun clearCache() {
+        if (clearingCache) return
+        clearingCache = true
+        viewModelScope.launch {
+            try {
+                val freed = withContext(Dispatchers.IO) {
+                    val before = CacheCleaner.measureBytes(app.cacheDir)
+                    // The thumbnails' cache is open: emptied through its owner, which would otherwise lose track of its files.
+                    app.imageLoader.diskCache?.clear()
+                    CacheCleaner.clear(app.cacheDir)
+                    (before - CacheCleaner.measureBytes(app.cacheDir)).coerceAtLeast(0L)
+                }
+                cacheBytes = withContext(Dispatchers.IO) { CacheCleaner.measureBytes(app.cacheDir) }
+                if (freed > 0L) {
+                    toast(tr("Cache vidé · {0} libérés", com.powermaxv2.ytdownloader.core.Fmt.bytes(freed.toDouble())))
+                } else {
+                    toast(tr("Le cache temporaire est déjà vide"))
+                }
+            } finally {
+                clearingCache = false
             }
         }
     }
 
     companion object {
-        private const val NO_MEDIA = "Aucune vidéo téléchargeable trouvée à ce lien (les directs en cours ne sont pas pris en charge)."
-        private const val STORY_NO_ACCOUNT =
-            "Les stories Instagram ne se voient qu'avec un compte connecté, et l'app ne se connecte plus à Instagram " +
-                "(pour protéger votre compte) : elles ne peuvent pas être téléchargées."
-        private const val BEREAL_NO_LINKS =
-            "BeReal ne donne aucun lien vers une publication : les BeReal ne se voient que dans l'application, " +
-                "et les liens bere.al ne mènent qu'à un profil. Il n'y a rien à télécharger depuis ce lien."
-        private const val UNREADABLE =
-            "yt-dlp n'a rien pu lire à ce lien. Vérifiez-le et réessayez ; si cela persiste, mettez yt-dlp à jour dans les réglages."
+        private val NO_MEDIA = tr("Aucune vidéo téléchargeable trouvée à ce lien (les directs en cours ne sont pas pris en charge).")
+        private val STORY_NO_ACCOUNT =
+            tr("Les stories Instagram ne se voient qu'avec un compte connecté, et l'app ne se connecte plus à Instagram " +
+                "(pour protéger votre compte) : elles ne peuvent pas être téléchargées.")
+        private val BEREAL_NO_LINKS =
+            tr("BeReal ne donne aucun lien vers une publication : les BeReal ne se voient que dans l'application, " +
+                "et les liens bere.al ne mènent qu'à un profil. Il n'y a rien à télécharger depuis ce lien.")
+        private val UNREADABLE =
+            tr("yt-dlp n'a rien pu lire à ce lien. Vérifiez-le et réessayez ; si cela persiste, mettez yt-dlp à jour dans les réglages.")
     }
 }

@@ -1,5 +1,6 @@
 package com.powermaxv2.ytdownloader.core.readaloud
 
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import java.io.File
 import java.io.IOException
 import java.io.RandomAccessFile
@@ -25,11 +26,11 @@ object WavJoin {
     /** Header of [file]: the "fmt " and "data" chunks found among the others (LIST, fact…), sizes checked. */
     fun read(file: File): WavInfo = RandomAccessFile(file, "r").use { raf ->
         val length = raf.length()
-        if (length < 12) throw IOException("Fichier audio vide")
+        if (length < 12) throw IOException(tr("Fichier audio vide"))
         val riff = ByteArray(12)
         raf.readFully(riff)
         if (String(riff, 0, 4, Charsets.US_ASCII) != "RIFF" || String(riff, 8, 4, Charsets.US_ASCII) != "WAVE") {
-            throw IOException("Ce n'est pas un fichier WAV")
+            throw IOException(tr("Ce n'est pas un fichier WAV"))
         }
         var format: WavFormat? = null
         var pos = 12L
@@ -42,7 +43,7 @@ object WavJoin {
             val body = pos + 8
             when (id) {
                 "fmt " -> {
-                    if (size < 16) throw IOException("En-tête WAV abîmé")
+                    if (size < 16) throw IOException(tr("En-tête WAV abîmé"))
                     val fmt = ByteArray(16)
                     raf.readFully(fmt)
                     val b = ByteBuffer.wrap(fmt).order(ByteOrder.LITTLE_ENDIAN)
@@ -54,7 +55,7 @@ object WavJoin {
                     )
                 }
                 "data" -> {
-                    val f = format ?: throw IOException("En-tête WAV abîmé")
+                    val f = format ?: throw IOException(tr("En-tête WAV abîmé"))
                     // A voice that streams its file may leave the size at 0 or 0xFFFFFFFF: the rest of the file is sound.
                     val available = length - body
                     val data = if (size == 0L || size > available) available else size
@@ -63,12 +64,12 @@ object WavJoin {
             }
             pos = body + size + (size and 1)
         }
-        throw IOException("Fichier WAV sans son")
+        throw IOException(tr("Fichier WAV sans son"))
     }
 
     /** The 44 bytes of a plain PCM WAV header for [dataSize] bytes of [format]. */
     fun header(format: WavFormat, dataSize: Long): ByteArray {
-        require(dataSize in 0..(0xFFFFFFFFL - 36)) { "WAV trop long" }
+        require(dataSize in 0..(0xFFFFFFFFL - 36)) { tr("WAV trop long") }
         val b = ByteBuffer.allocate(44).order(ByteOrder.LITTLE_ENDIAN)
         b.put("RIFF".toByteArray(Charsets.US_ASCII))
         b.putInt((36 + dataSize).toInt())
@@ -94,8 +95,8 @@ object WavJoin {
         require(parts.isNotEmpty()) { "Aucun morceau" }
         val infos = parts.map(::read)
         val format = infos.first().format
-        if (format.encoding != PCM) throw IOException("Format audio de la voix non pris en charge (${format.encoding})")
-        if (infos.any { it.format != format }) throw IOException("La voix a changé de format en cours de route")
+        if (format.encoding != PCM) throw IOException(tr("Format audio de la voix non pris en charge ({0})", format.encoding))
+        if (infos.any { it.format != format }) throw IOException(tr("La voix a changé de format en cours de route"))
         val gap = gapBytes(format, gapMs)
         val total = infos.sumOf { it.dataSize } + gap * (parts.size - 1)
         RandomAccessFile(output, "rw").use { out ->

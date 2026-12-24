@@ -38,6 +38,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -63,6 +64,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.powermaxv2.ytdownloader.core.Skin
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.level.LevelMath
 import com.powermaxv2.ytdownloader.core.level.LevelReading
 import com.powermaxv2.ytdownloader.ui.LocalAccent
@@ -79,7 +81,7 @@ import kotlin.math.sin
 
 /** Home card icon: a level's tube with its bubble in the middle. */
 val LevelIcon: ImageVector by lazy {
-    ImageVector.Builder("Niveau", 24.dp, 24.dp, 24f, 24f).apply {
+    ImageVector.Builder(tr("Niveau"), 24.dp, 24.dp, 24f, 24f).apply {
         // Tube outline (even-odd: an outer and an inner rounded rectangle).
         addPath(
             pathData = androidx.compose.ui.graphics.vector.PathParser().parsePathString(
@@ -109,10 +111,9 @@ private fun vialColor(level: Boolean): Color {
 
 /** Rings that leave the centre while the phone is straight. */
 @Composable
-private fun rememberRipple(): Float {
+private fun rememberRipple(): State<Float> {
     val t = rememberInfiniteTransition(label = "levelRipple")
-    val ripple by t.animateFloat(0f, 1f, infiniteRepeatable(tween(1500, easing = LinearEasing)), label = "ripple")
-    return ripple
+    return t.animateFloat(0f, 1f, infiniteRepeatable(tween(1500, easing = LinearEasing)), label = "ripple")
 }
 
 /**
@@ -129,7 +130,7 @@ internal fun FlatVial(reading: LevelReading.Flat?, modifier: Modifier = Modifier
     val bx by animateFloatAsState(LevelMath.bubbleShare(reading?.tiltX ?: 0f), springy, label = "bubbleX")
     val by by animateFloatAsState(-LevelMath.bubbleShare(reading?.tiltY ?: 0f), springy, label = "bubbleY")
     val glow by animateFloatAsState(if (level) 1f else 0f, tween(400), label = "vialGlow")
-    val ripple = rememberRipple()
+    val ripple by rememberRipple()
     val ink = Palette.TextPrimary
     val surface = Palette.Surface2
     val background = Palette.Background
@@ -213,7 +214,7 @@ internal fun EdgeVial(reading: LevelReading.Edge?, modifier: Modifier = Modifier
     val horizon by animateFloatAsState(reading?.angle ?: 0f, spring(dampingRatio = 0.8f, stiffness = 200f), label = "horizon")
     val turn by animateFloatAsState((reading?.snap ?: 0).toFloat(), spring(dampingRatio = 0.75f, stiffness = 160f), label = "tubeTurn")
     val glow by animateFloatAsState(if (level) 1f else 0f, tween(400), label = "tubeGlow")
-    val ripple = rememberRipple()
+    val ripple by rememberRipple()
     val ink = Palette.TextPrimary
     val surface = Palette.Surface2
     val background = Palette.Background
@@ -341,7 +342,7 @@ internal fun LevelReadout(reading: LevelReading?, frozen: Boolean, modifier: Mod
             }
         }
         Spacer(Modifier.height(8.dp))
-        val advice = reading?.let { LevelMath.advice(it) } ?: "Pose le téléphone"
+        val advice = reading?.let { LevelMath.advice(it) } ?: tr("Pose le téléphone")
         Text(
             if (terminal) "# ${advice.uppercase()}" else advice,
             color = Palette.TextPrimary,
@@ -350,9 +351,9 @@ internal fun LevelReadout(reading: LevelReading?, frozen: Boolean, modifier: Mod
             textAlign = TextAlign.Center,
         )
         val detail = when (reading) {
-            is LevelReading.Flat -> "Gauche-droite ${LevelMath.degrees(reading.tiltX)} · haut-bas ${LevelMath.degrees(reading.tiltY)} · ${LevelMath.mmPerMetre(reading.tilt)} mm par mètre"
-            is LevelReading.Edge -> "Soit ${LevelMath.mmPerMetre(reading.angle)} mm de différence sur 1 mètre"
-            null -> "Le niveau attend la première mesure du capteur."
+            is LevelReading.Flat -> tr("Gauche-droite {0} · haut-bas {1} · {2} mm par mètre", LevelMath.degrees(reading.tiltX), LevelMath.degrees(reading.tiltY), LevelMath.mmPerMetre(reading.tilt))
+            is LevelReading.Edge -> tr("Soit {0} mm de différence sur 1 mètre", LevelMath.mmPerMetre(reading.angle))
+            null -> tr("Le niveau attend la première mesure du capteur.")
         }
         Spacer(Modifier.height(4.dp))
         Text(
@@ -399,7 +400,7 @@ private fun StraightStamp(level: Boolean) {
         Text(
             when (skin) {
                 Skin.TERMINAL -> if (level) "[ OK ]" else "[ .. ]"
-                else -> if (level) "DROIT" else "PAS ENCORE"
+                else -> if (level) tr("DROIT") else tr("PAS ENCORE")
             },
             color = color,
             fontSize = 13.sp,
@@ -426,7 +427,7 @@ private fun FrozenPill() {
     ) {
         Icon(Icons.Rounded.Lock, contentDescription = null, tint = accent, modifier = Modifier.size(14.dp).graphicsLayer { alpha = pulse })
         Spacer(Modifier.width(4.dp))
-        Text(if (terminal) "HOLD" else "FIGÉ", color = accent, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.5.sp)
+        Text(if (terminal) "HOLD" else tr("FIGÉ"), color = accent, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.5.sp)
     }
 }
 

@@ -18,8 +18,9 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
-import com.powermaxv2.ytdownloader.MainActivity
+import com.powermaxv2.ytdownloader.GulpActivity
 import com.powermaxv2.ytdownloader.R
+import com.powermaxv2.ytdownloader.core.i18n.tr
 
 // Minuteur et chrono, the Android part: the timers live in their own preferences (read by the screen and by the
 // receiver alike), each running timer has an alarm in AlarmManager that wakes the phone at its end, and the
@@ -72,11 +73,11 @@ object TimerAlarms {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
         manager.createNotificationChannel(
-            NotificationChannel(CHANNEL_RUNNING, "Minuteurs en cours", NotificationManager.IMPORTANCE_LOW)
+            NotificationChannel(CHANNEL_RUNNING, tr("Minuteurs en cours"), NotificationManager.IMPORTANCE_LOW)
                 .apply { setShowBadge(false) },
         )
         manager.createNotificationChannel(
-            NotificationChannel(CHANNEL_RING, "Minuteur terminé", NotificationManager.IMPORTANCE_HIGH).apply {
+            NotificationChannel(CHANNEL_RING, tr("Minuteur terminé"), NotificationManager.IMPORTANCE_HIGH).apply {
                 val alarm = AudioAttributes.Builder()
                     .setUsage(AudioAttributes.USAGE_ALARM)
                     .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
@@ -183,8 +184,8 @@ object TimerAlarms {
     private fun openIntent(context: Context, code: Int): PendingIntent = PendingIntent.getActivity(
         context,
         10_000 + code,
-        Intent(context, MainActivity::class.java)
-            .setAction(MainActivity.ACTION_OPEN_TIMERS)
+        Intent(context, GulpActivity::class.java)
+            .setAction(GulpActivity.ACTION_OPEN_TIMERS)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
     )
@@ -195,7 +196,7 @@ object TimerAlarms {
         val n = NotificationCompat.Builder(context, CHANNEL_RUNNING)
             .setSmallIcon(R.drawable.ic_stat_download)
             .setContentTitle(timer.name)
-            .setContentText("Minuteur de ${Timers.words(timer.durationMs)}")
+            .setContentText(tr("Minuteur de {0}", Timers.words(timer.durationMs)))
             .setWhen(timer.endsAt!!)
             .setShowWhen(true)
             .setUsesChronometer(true)
@@ -206,7 +207,7 @@ object TimerAlarms {
             .setCategory(NotificationCompat.CATEGORY_STOPWATCH)
             .setContentIntent(openIntent(context, timer.id.toInt()))
             .addAction(0, "+1 min", actionIntent(context, ACTION_PLUS, timer.id, 20_000 + timer.id.toInt()))
-            .addAction(0, "Arrêter", actionIntent(context, ACTION_STOP, timer.id, 30_000 + timer.id.toInt()))
+            .addAction(0, tr("Arrêter"), actionIntent(context, ACTION_STOP, timer.id, 30_000 + timer.id.toInt()))
             .build()
         runCatching { NotificationManagerCompat.from(context).notify(notificationId(timer.id), n) }
     }
@@ -217,8 +218,8 @@ object TimerAlarms {
         createChannels(context)
         val builder = NotificationCompat.Builder(context, CHANNEL_RING)
             .setSmallIcon(R.drawable.ic_stat_download)
-            .setContentTitle("${timer.name} : c'est l'heure !")
-            .setContentText("Minuteur de ${Timers.words(timer.durationMs)} terminé")
+            .setContentTitle(tr("{0} : c'est l'heure !", timer.name))
+            .setContentText(tr("Minuteur de {0} terminé", Timers.words(timer.durationMs)))
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
@@ -228,7 +229,7 @@ object TimerAlarms {
             .setVibrate(VIBRATION)
             .setContentIntent(openIntent(context, timer.id.toInt()))
             .setDeleteIntent(actionIntent(context, ACTION_STOP, timer.id, 40_000 + timer.id.toInt()))
-            .addAction(0, "Arrêter", actionIntent(context, ACTION_STOP, timer.id, 30_000 + timer.id.toInt()))
+            .addAction(0, tr("Arrêter"), actionIntent(context, ACTION_STOP, timer.id, 30_000 + timer.id.toInt()))
             .addAction(0, "+1 min", actionIntent(context, ACTION_PLUS, timer.id, 20_000 + timer.id.toInt()))
             .addExtras(android.os.Bundle().apply { putBoolean(EXTRA_RINGING, true) })
         val n = builder.build().apply { flags = flags or Notification.FLAG_INSISTENT }
@@ -245,8 +246,8 @@ object TimerAlarms {
         createChannels(context)
         val n = NotificationCompat.Builder(context, CHANNEL_RUNNING)
             .setSmallIcon(R.drawable.ic_stat_download)
-            .setContentTitle("Chronomètre")
-            .setContentText(if (watch.laps.isEmpty()) "En marche" else "Tour ${watch.laps.size + 1}")
+            .setContentTitle(tr("Chronomètre"))
+            .setContentText(if (watch.laps.isEmpty()) tr("En marche") else tr("Tour {0}", watch.laps.size + 1))
             .setWhen(now - watch.elapsed(now))
             .setShowWhen(true)
             .setUsesChronometer(true)
@@ -255,7 +256,7 @@ object TimerAlarms {
             .setSilent(true)
             .setCategory(NotificationCompat.CATEGORY_STOPWATCH)
             .setContentIntent(openIntent(context, 0))
-            .addAction(0, "Pause", actionIntent(context, ACTION_PAUSE_WATCH, 0, 50_000))
+            .addAction(0, tr("Pause"), actionIntent(context, ACTION_PAUSE_WATCH, 0, 50_000))
             .build()
         runCatching { notifications.notify(WATCH_NOTIFICATION, n) }
     }

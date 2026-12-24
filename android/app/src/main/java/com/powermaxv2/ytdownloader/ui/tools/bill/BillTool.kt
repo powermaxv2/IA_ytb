@@ -53,6 +53,7 @@ import com.powermaxv2.ytdownloader.core.bill.BillSplitter
 import com.powermaxv2.ytdownloader.core.bill.Diner
 import com.powermaxv2.ytdownloader.core.bill.Split
 import com.powermaxv2.ytdownloader.core.bill.Tip
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.ui.LocalAccent
 import com.powermaxv2.ytdownloader.ui.MainViewModel
 import com.powermaxv2.ytdownloader.ui.Palette
@@ -68,9 +69,9 @@ import com.powermaxv2.ytdownloader.ui.tools.convert.toolCard
 import com.powermaxv2.ytdownloader.ui.tools.qr.QrField
 import com.powermaxv2.ytdownloader.ui.tools.styled.MiniAction
 
-const val BILL_TITLE = "Addition"
-const val BILL_COMMAND = "addition"
-const val BILL_SUBTITLE = "Divise la note du resto entre amis, pourboire compris, au centime près."
+val BILL_TITLE = tr("Addition")
+val BILL_COMMAND = tr("addition")
+val BILL_SUBTITLE = tr("Divise la note du resto entre amis, pourboire compris, au centime près.")
 
 /** One person at the table as typed: [own] is only counted while [ownOpen]. */
 @Immutable
@@ -84,7 +85,7 @@ data class BillUiState(
     /** Chosen tip chip: a percentage (0 = none), or null for "Montant" with [tipAmount]. */
     val tipPercent: Int? = 0,
     val tipAmount: String = "",
-    val diners: List<DinerInput> = listOf(DinerInput(0, "Moi"), DinerInput(1)),
+    val diners: List<DinerInput> = listOf(DinerInput(0, tr("Moi")), DinerInput(1)),
     val roundUp: Boolean = false,
     /** [DinerInput.id] of who paid the whole bill. */
     val payer: Int? = null,
@@ -182,15 +183,15 @@ fun BillTool(vm: MainViewModel) {
             val text = BillSplitter.recap(state.bill, state.split)
             if (text.isNotEmpty()) {
                 val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
-                runCatching { context.startActivity(Intent.createChooser(send, "Envoyer le récap")) }
-                    .onFailure { vm.toast("Partage impossible", success = false) }
+                runCatching { context.startActivity(Intent.createChooser(send, tr("Envoyer le récap"))) }
+                    .onFailure { vm.toast(tr("Partage impossible"), success = false) }
             }
         },
         onCopy = {
             val text = BillSplitter.recap(state.bill, state.split)
             if (text.isNotEmpty()) {
-                context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("Addition", text))
-                if (Build.VERSION.SDK_INT < 33) vm.toast("Récap copié")
+                context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText(tr("Addition"), text))
+                if (Build.VERSION.SDK_INT < 33) vm.toast(tr("Récap copié"))
             }
         },
         onReset = {
@@ -235,14 +236,14 @@ fun ColumnScope.BillContent(state: BillUiState, actions: BillActions) {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            BlockLabel("Pourboire", Modifier.weight(1f))
+            BlockLabel(tr("Pourboire"), Modifier.weight(1f))
             AnimatedContent(
                 targetState = BillSplitter.tipCents(bill.tip, bill.totalCents),
                 transitionSpec = { (scaleIn(spring(dampingRatio = 0.5f), initialScale = 0.7f) + fadeIn()) togetherWith (scaleOut() + fadeOut()) },
                 label = "tipAmount",
             ) { tip ->
                 Text(
-                    if (tip > 0) "+ ${BillSplitter.format(tip, c)}" else skinText("Sans pourboire"),
+                    if (tip > 0) "+ ${BillSplitter.format(tip, c)}" else skinText(tr("Sans pourboire")),
                     color = if (tip > 0) LocalAccent.current.start else Palette.TextTertiary,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
@@ -252,12 +253,12 @@ fun ColumnScope.BillContent(state: BillUiState, actions: BillActions) {
         OptionChips(
             BillSplitter.tipPercents + listOf<Int?>(null),
             state.tipPercent,
-            label = { p -> when (p) { null -> "Montant"; 0 -> "Aucun"; else -> "$p %" } },
+            label = { p -> when (p) { null -> tr("Montant"); 0 -> tr("Aucun"); else -> "$p %" } },
             onSelect = actions.onTipPercent,
         )
         AnimatedVisibility(state.tipPercent == null, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
             QrField(
-                label = "Pourboire (${c.symbol})",
+                label = tr("Pourboire ({0})", c.symbol),
                 value = state.tipAmount,
                 onChange = actions.onTipAmount,
                 keyboard = KeyboardType.Decimal,
@@ -278,14 +279,14 @@ fun ColumnScope.BillContent(state: BillUiState, actions: BillActions) {
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         val n = state.diners.size
-        BlockLabel(if (n == 1) "À table · 1 personne" else "À table · $n personnes")
+        BlockLabel(if (n == 1) tr("À table · 1 personne") else tr("À table · {0} personnes", n))
         state.diners.forEachIndexed { i, d ->
             key(d.id) {
                 DinerRow(d, i, payer = state.payer == d.id, currency = c, canRemove = n > 1, actions = actions)
             }
         }
         if (n < BillSplitter.MAX_DINERS) {
-            MiniAction("Ajouter quelqu'un", Icons.Rounded.PersonAdd, onClick = actions.onAdd)
+            MiniAction(tr("Ajouter quelqu'un"), Icons.Rounded.PersonAdd, onClick = actions.onAdd)
         }
     }
 
@@ -310,22 +311,22 @@ fun ColumnScope.BillContent(state: BillUiState, actions: BillActions) {
 
     Column(Modifier.fillMaxWidth().staggeredEntrance(4, baseDelay = 40), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         PrimaryButton(
-            text = "Envoyer le récap",
+            text = tr("Envoyer le récap"),
             icon = Icons.AutoMirrored.Rounded.Send,
-            subtitle = if (split.ok) "Total ${BillSplitter.format(split.grandCents, c)}" else null,
+            subtitle = if (split.ok) tr("Total {0}", BillSplitter.format(split.grandCents, c)) else null,
             enabled = split.ok,
             modifier = Modifier.fillMaxWidth(),
             onClick = actions.onShare,
         )
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
-            if (split.ok) MiniAction("Copier", Icons.Rounded.ContentCopy, onClick = actions.onCopy)
-            MiniAction("Nouvelle addition", Icons.Rounded.RestartAlt, onClick = actions.onReset)
+            if (split.ok) MiniAction(tr("Copier"), Icons.Rounded.ContentCopy, onClick = actions.onCopy)
+            MiniAction(tr("Nouvelle addition"), Icons.Rounded.RestartAlt, onClick = actions.onReset)
         }
     }
 
     Hint(
-        "Tout se calcule sur le téléphone. Les parts tombent juste au centime : le centime qui reste va à la plus grosse " +
-            "fraction. Seuls les prénoms restent ici pour la prochaine fois.",
+        tr("Tout se calcule sur le téléphone. Les parts tombent juste au centime : le centime qui reste va à la plus grosse " +
+            "fraction. Seuls les prénoms restent ici pour la prochaine fois."),
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 8.dp),
@@ -347,12 +348,12 @@ private fun Receipt(state: BillUiState, split: Split, onRoundUp: (Boolean) -> Un
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                BlockLabel("À payer en tout")
+                BlockLabel(tr("À payer en tout"))
                 RollingAmount(split.grandCents, c, 32.sp, Palette.TextPrimary, weight = FontWeight.ExtraBold, display = true)
                 Text(
                     skinText(
-                        if (split.tipCents > 0) "dont ${BillSplitter.format(split.tipCents, c)} de pourboire"
-                        else "sans pourboire",
+                        if (split.tipCents > 0) tr("dont {0} de pourboire", BillSplitter.format(split.tipCents, c))
+                        else tr("sans pourboire"),
                     ),
                     color = Palette.TextTertiary,
                     fontSize = 12.5.sp,
@@ -361,7 +362,7 @@ private fun Receipt(state: BillUiState, split: Split, onRoundUp: (Boolean) -> Un
             ShareRing(split.shares.map { it.cents.toFloat() / grand }, Modifier.size(96.dp)) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text("${split.shares.size}", color = Palette.TextPrimary, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, fontFamily = LocalTokens.current.display)
-                    Text(skinText("pers."), color = Palette.TextTertiary, fontSize = 10.sp)
+                    Text(skinText(tr("pers.")), color = Palette.TextTertiary, fontSize = 10.sp)
                 }
             }
         }
@@ -369,15 +370,15 @@ private fun Receipt(state: BillUiState, split: Split, onRoundUp: (Boolean) -> Un
         split.shares.forEachIndexed { i, share ->
             val d = bill.diners[i]
             val note = listOfNotNull(
-                BillSplitter.partsText(d.halves).takeIf { d.halves != 2 }?.let { if (d.halves <= 2) "$it part" else "$it parts" },
-                d.ownCents.takeIf { it > 0 }?.let { "dont ${BillSplitter.format(it, c)} perso" },
-                share.tipCents.takeIf { it > 0 }?.let { "pourboire ${BillSplitter.format(it, c)}" },
+                BillSplitter.partsText(d.halves).takeIf { d.halves != 2 }?.let { if (d.halves <= 2) tr("{0} part", it) else tr("{0} parts", it) },
+                d.ownCents.takeIf { it > 0 }?.let { tr("dont {0} perso", BillSplitter.format(it, c)) },
+                share.tipCents.takeIf { it > 0 }?.let { tr("pourboire {0}", BillSplitter.format(it, c)) },
             ).joinToString(" · ").ifEmpty { null }
             ShareLine(share, BillSplitter.displayName(share.name, i), note, i, share.cents.toFloat() / biggest, c)
         }
         SwitchRow(
-            title = "Arrondir chaque part",
-            subtitle = "Chacun paie à l'unité au-dessus (${BillSplitter.format(100, c)}) ; le surplus va au pourboire.",
+            title = tr("Arrondir chaque part"),
+            subtitle = tr("Chacun paie à l'unité au-dessus ({0}) ; le surplus va au pourboire.", BillSplitter.format(100, c)),
             checked = state.roundUp,
             onChange = onRoundUp,
         )
@@ -385,7 +386,7 @@ private fun Receipt(state: BillUiState, split: Split, onRoundUp: (Boolean) -> Un
         AnimatedVisibility(backs.isNotEmpty(), enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Spacer(Modifier.height(2.dp))
-                BlockLabel("Qui rembourse qui")
+                BlockLabel(tr("Qui rembourse qui"))
                 val payerIndex = bill.payer ?: 0
                 backs.forEachIndexed { k, back ->
                     val from = split.shares.indices.filter { it != payerIndex && split.shares[it].cents > 0 }.getOrElse(k) { 0 }

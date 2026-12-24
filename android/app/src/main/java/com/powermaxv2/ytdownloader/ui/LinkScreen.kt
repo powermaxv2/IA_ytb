@@ -41,6 +41,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ContentPaste
+import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.HighQuality
 import androidx.compose.material.icons.rounded.MusicNote
@@ -89,6 +90,7 @@ import com.powermaxv2.ytdownloader.core.EngineState
 import com.powermaxv2.ytdownloader.core.Links
 import com.powermaxv2.ytdownloader.core.MediaInfo
 import com.powermaxv2.ytdownloader.core.Platform
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.ui.skin.SkinGuide
 import com.powermaxv2.ytdownloader.ui.skin.SkinHeader
 import com.powermaxv2.ytdownloader.ui.skin.SkinLinkCard
@@ -138,7 +140,7 @@ fun LinkScreen(vm: MainViewModel, pane: LinkPane, contentPadding: PaddingValues)
                         SkinVideoCard(media.info, media.sourceUrl, vm)
                         if (Links.platform(media.sourceUrl) == Platform.YOUTUBE) {
                             SideButton(
-                                text = "Regarder dans Gulp",
+                                text = tr("Regarder dans Gulp"),
                                 icon = Icons.Rounded.SmartDisplay,
                                 modifier = Modifier.fillMaxWidth(),
                                 onClick = { vm.openInYouTubePlayer(media.sourceUrl, media.info.title) },
@@ -174,12 +176,17 @@ private fun EngineBanner(state: EngineState) {
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 CircularProgressIndicator(Modifier.size(16.dp), color = LocalAccent.current.start, strokeWidth = 2.dp)
-                Text("Préparation du moteur… (quelques secondes au premier lancement)", color = Palette.TextSecondary, fontSize = 13.sp)
+                Text(tr("Préparation du moteur… (quelques secondes au premier lancement)"), color = Palette.TextSecondary, fontSize = 13.sp)
             }
             is EngineState.Failed -> NoticeBanner(
                 icon = Icons.Rounded.ErrorOutline,
-                text = "Le moteur n'a pas pu démarrer : ${current.message}",
+                text = tr("Le moteur n'a pas pu démarrer : {0}", current.message),
                 color = Palette.Danger,
+            )
+            EngineState.Absent -> NoticeBanner(
+                icon = Icons.Rounded.Download,
+                text = tr("Au premier lien, Gulp installera son moteur : environ 50 Mo, une seule fois."),
+                color = LocalAccent.current.start,
             )
             EngineState.Ready -> Spacer(Modifier.height(0.dp))
         }
@@ -221,7 +228,7 @@ private fun LoadingCard(platform: Platform) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             CircularProgressIndicator(Modifier.size(16.dp), color = LocalAccent.current.start, strokeWidth = 2.dp)
             Text(
-                if (platform == Platform.OTHER) "Analyse du lien…" else "Analyse du lien ${platform.label} et des qualités…",
+                if (platform == Platform.OTHER) tr("Analyse du lien…") else tr("Analyse du lien {0} et des qualités…", platform.label),
                 color = Palette.TextSecondary,
                 fontSize = 13.sp,
             )
@@ -251,6 +258,6 @@ private fun ErrorCard(message: String, onRetry: () -> Unit) {
             Icon(Icons.Rounded.ErrorOutline, contentDescription = null, tint = Palette.Danger, modifier = Modifier.size(28.dp))
         }
         Text(message, color = Palette.TextPrimary, fontSize = 14.sp, lineHeight = 20.sp, textAlign = TextAlign.Center)
-        TonalButton("Réessayer", Icons.Rounded.Refresh, onClick = onRetry)
+        TonalButton(tr("Réessayer"), Icons.Rounded.Refresh, onClick = onRetry)
     }
 }

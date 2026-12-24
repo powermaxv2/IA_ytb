@@ -17,6 +17,8 @@ import com.powermaxv2.ytdownloader.core.files.FileTooLarge
 import com.powermaxv2.ytdownloader.core.files.LocalFile
 import com.powermaxv2.ytdownloader.core.files.UnsupportedSource
 import com.powermaxv2.ytdownloader.core.files.WorkDir
+import com.powermaxv2.ytdownloader.core.i18n.tr
+import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import com.tom_roush.pdfbox.io.MemoryUsageSetting
 import com.tom_roush.pdfbox.pdmodel.PDDocument
@@ -102,11 +104,11 @@ data class JoinUiState(
     /** Why the button is off, or null when Gulp can go. */
     val blocker: String?
         get() = when {
-            pages.isEmpty() -> "Ajoutez un PDF ou une photo."
-            tool == JoinTool.REMOVE && marked.isEmpty() -> "Touchez les pages à retirer."
-            tool == JoinTool.REMOVE && pages.all { it.id in marked } -> "Gardez au moins une page."
-            tool == JoinTool.SPLIT && pages.size < 2 -> "Il faut au moins deux pages pour séparer."
-            tool == JoinTool.SPLIT && parts.size < 2 -> "Touchez la page où commence le PDF suivant."
+            pages.isEmpty() -> tr("Ajoutez un PDF ou une photo.")
+            tool == JoinTool.REMOVE && marked.isEmpty() -> tr("Touchez les pages à retirer.")
+            tool == JoinTool.REMOVE && pages.all { it.id in marked } -> tr("Gardez au moins une page.")
+            tool == JoinTool.SPLIT && pages.size < 2 -> tr("Il faut au moins deux pages pour séparer.")
+            tool == JoinTool.SPLIT && parts.size < 2 -> tr("Touchez la page où commence le PDF suivant.")
             else -> null
         }
 }
@@ -162,11 +164,11 @@ class JoinController(private val context: Context, private val scope: CoroutineS
                 for (uri in uris.distinct()) {
                     coroutineContext.ensureActive()
                     if (sourceCount >= JoinPlan.MAX_FILES) {
-                        notes += "${JoinPlan.MAX_FILES} fichiers au plus."
+                        notes += tr("{0} fichiers au plus.", JoinPlan.MAX_FILES)
                         break
                     }
                     if (pageCount >= JoinPlan.MAX_PAGES) {
-                        notes += "${JoinPlan.MAX_PAGES} pages au plus."
+                        notes += tr("{0} pages au plus.", JoinPlan.MAX_PAGES)
                         break
                     }
                     val result = try {
@@ -174,12 +176,12 @@ class JoinController(private val context: Context, private val scope: CoroutineS
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Exception) {
-                        notes += e.message ?: "Un fichier n'a pas pu être lu."
+                        notes += e.message ?: tr("Un fichier n'a pas pu être lu.")
                         null
                     } ?: continue
                     val room = JoinPlan.MAX_PAGES - pageCount
                     val pages = result.second.take(room)
-                    if (pages.size < result.second.size) notes += "${JoinPlan.MAX_PAGES} pages au plus : la fin de « ${result.first.file.name} » n'est pas prise."
+                    if (pages.size < result.second.size) notes += tr("{0} pages au plus : la fin de « {1} » n'est pas prise.", JoinPlan.MAX_PAGES, result.first.file.name)
                     added += result.first to pages
                     sourceCount++
                     pageCount += pages.size
@@ -187,7 +189,7 @@ class JoinController(private val context: Context, private val scope: CoroutineS
             } catch (e: CancellationException) {
                 throw e
             } catch (e: IOException) {
-                notes += e.message ?: "Impossible de préparer les fichiers."
+                notes += e.message ?: tr("Impossible de préparer les fichiers.")
             }
             if (session.get() != mine) {
                 // The user started over meanwhile: these copies belong to nothing.
@@ -224,12 +226,12 @@ class JoinController(private val context: Context, private val scope: CoroutineS
         val info = FileIntake.describe(context, uri)
         val head = runCatching { FileIntake.readHead(context, uri) }.getOrDefault(ByteArray(0))
         val kind = FileKind.detect(info.name, info.mime, head)
-        if (kind != FileKind.PDF && kind != FileKind.IMAGE) throw IOException("« ${info.name} » n'est ni un PDF ni une photo.")
+        if (kind != FileKind.PDF && kind != FileKind.IMAGE) throw IOException(tr("« {0} » n'est ni un PDF ni une photo.", info.name))
         val pdf = kind == FileKind.PDF
         val work = try {
             FileIntake.copyToWork(context, uri, if (pdf) PDF_MAX_BYTES else IMAGE_MAX_BYTES, folder)
         } catch (e: FileTooLarge) {
-            throw IOException("« ${info.name} » est trop gros (${if (pdf) "200 Mo" else "64 Mo"} au plus).")
+            throw IOException(tr("« {0} » est trop gros ({1} au plus).", info.name, if (pdf) tr("200 Mo") else tr("64 Mo")))
         }
         try {
             val pages = if (pdf) pdfPages(work, index, info.name) else listOf(photoPage(work, index, info.name))
@@ -247,13 +249,13 @@ class JoinController(private val context: Context, private val scope: CoroutineS
             PdfRenderer(fd)
         } catch (e: SecurityException) {
             fd.close()
-            throw IOException("« $name » est protégé par un mot de passe.")
+            throw IOException(tr("« {0} » est protégé par un mot de passe.", name))
         } catch (e: Exception) {
             fd.close()
             return pdfBoxPages(file, source, name)
         }
         try {
-            if (renderer.pageCount == 0) throw IOException("« $name » n'a aucune page.")
+            if (renderer.pageCount == 0) throw IOException(tr("« {0} » n'a aucune page.", name))
             return (0 until renderer.pageCount).map { i ->
                 renderer.openPage(i).use { page -> JoinPage(nextId.getAndIncrement(), source, i, page.width.toFloat(), page.height.toFloat()) }
             }
@@ -267,12 +269,12 @@ class JoinController(private val context: Context, private val scope: CoroutineS
         val doc = try {
             PDDocument.load(file, MemoryUsageSetting.setupTempFileOnly())
         } catch (e: InvalidPasswordException) {
-            throw IOException("« $name » est protégé par un mot de passe.")
+            throw IOException(tr("« {0} » est protégé par un mot de passe.", name))
         } catch (e: Exception) {
-            throw IOException("« $name » est illisible ou abîmé.")
+            throw IOException(tr("« {0} » est illisible ou abîmé.", name))
         }
         doc.use {
-            if (it.numberOfPages == 0) throw IOException("« $name » n'a aucune page.")
+            if (it.numberOfPages == 0) throw IOException(tr("« {0} » n'a aucune page.", name))
             return (0 until it.numberOfPages).map { i ->
                 val page = it.getPage(i)
                 val box = page.cropBox
@@ -291,7 +293,7 @@ class JoinController(private val context: Context, private val scope: CoroutineS
         var h = bounds.outHeight
         if (w <= 0 || h <= 0) {
             // HEIC on older phones, or a damaged photo: the full decode says.
-            val bitmap = runCatching { Images.decode(file, 512) }.getOrNull() ?: throw IOException("« $name » est une photo illisible.")
+            val bitmap = runCatching { Images.decode(file, 512) }.getOrNull() ?: throw IOException(tr("« {0} » est une photo illisible.", name))
             w = bitmap.width
             h = bitmap.height
             bitmap.recycle()
@@ -323,7 +325,7 @@ class JoinController(private val context: Context, private val scope: CoroutineS
 
     /** Page [page] (unturned) drawn [width] pixels wide for a thumbnail, or at [JoinPlan.renderSize] when [width] is 0. */
     private suspend fun draw(page: JoinPage, width: Int): Bitmap {
-        val source = _state.value.sources.getOrNull(page.source) ?: throw IOException("Fichier disparu.")
+        val source = _state.value.sources.getOrNull(page.source) ?: throw IOException(tr("Fichier disparu."))
         return if (source.pdf) {
             renderLock.withLock { renderPdf(source.work, page, width) }
         } else {
@@ -338,7 +340,7 @@ class JoinController(private val context: Context, private val scope: CoroutineS
             val renderer = try {
                 PdfRenderer(fd)
             } catch (e: Exception) {
-                throw ConversionError("Android ne sait pas dessiner les pages de ce PDF.")
+                throw ConversionError(tr("Android ne sait pas dessiner les pages de ce PDF."))
             }
             try {
                 renderer.openPage(page.index).use { p ->
@@ -437,7 +439,7 @@ class JoinController(private val context: Context, private val scope: CoroutineS
         val previous = workJob
         workJob = scope.launch(Dispatchers.IO) {
             previous?.cancelAndJoin()
-            val work = dir ?: return@launch fail(token, "Les fichiers ne sont plus là : ajoutez-les à nouveau.")
+            val work = dir ?: return@launch fail(token, tr("Les fichiers ne sont plus là : ajoutez-les à nouveau."))
             val outDir = File(work, "out")
             try {
                 outDir.mkdirs()
@@ -451,7 +453,7 @@ class JoinController(private val context: Context, private val scope: CoroutineS
                         assembler.write(part.pages, out) { n -> progress(token, done + n, total) }
                         done += part.pages.size
                         coroutineContext.ensureActive()
-                        saved += MediaExporter.export(context, out).also { out.delete() }
+                        saved += MediaExporter.export(context, out, ToolRegistry.PDF_JOIN).also { out.delete() }
                     }
                     drawn = assembler.rasterized
                 }
@@ -467,18 +469,18 @@ class JoinController(private val context: Context, private val scope: CoroutineS
             } catch (e: CancellationException) {
                 throw e
             } catch (e: ConversionError) {
-                fail(token, e.message ?: "Le PDF n'a pas pu être créé.", e.debug)
+                fail(token, e.message ?: tr("Le PDF n'a pas pu être créé."), e.debug)
             } catch (e: UnsupportedSource) {
-                fail(token, e.message ?: "Ce fichier ne peut pas être ouvert.")
+                fail(token, e.message ?: tr("Ce fichier ne peut pas être ouvert."))
             } catch (e: SecurityException) {
-                fail(token, "Android a refusé l'accès : ajoutez les fichiers à nouveau, ou autorisez le stockage.", e.toString())
+                fail(token, tr("Android a refusé l'accès : ajoutez les fichiers à nouveau, ou autorisez le stockage."), e.toString())
             } catch (e: IOException) {
-                fail(token, "Lecture ou écriture impossible : vérifiez l'espace libre et réessayez.", e.toString())
+                fail(token, tr("Lecture ou écriture impossible : vérifiez l'espace libre et réessayez."), e.toString())
             } catch (e: OutOfMemoryError) {
-                fail(token, "Pas assez de mémoire pour ces pages.", e.toString())
+                fail(token, tr("Pas assez de mémoire pour ces pages."), e.toString())
             } catch (e: Throwable) {
                 // Nothing a file does may take the app (and the running downloads) down with it.
-                fail(token, "Le PDF n'a pas pu être créé.", e.toString())
+                fail(token, tr("Le PDF n'a pas pu être créé."), e.toString())
             } finally {
                 withContext(NonCancellable) { outDir.deleteRecursively() }
             }
@@ -498,7 +500,7 @@ class JoinController(private val context: Context, private val scope: CoroutineS
         val part = parts.single()
         return JoinPlan.placements(part.pages).map { (source, places) ->
             val file = state.sources[source]
-            val detail = JoinPlan.describePlaces(places) + if (file.pdf) "" else ", mise au format A4"
+            val detail = JoinPlan.describePlaces(places) + if (file.pdf) "" else tr(", mise au format A4")
             JoinLine(file.file.name, file.pdf, detail)
         }
     }

@@ -19,6 +19,8 @@ import com.powermaxv2.ytdownloader.core.files.FileTooLarge
 import com.powermaxv2.ytdownloader.core.files.LocalFile
 import com.powermaxv2.ytdownloader.core.files.UnsupportedSource
 import com.powermaxv2.ytdownloader.core.files.WorkDir
+import com.powermaxv2.ytdownloader.core.i18n.tr
+import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -76,10 +78,10 @@ sealed interface VoicePhase {
 }
 
 enum class VoiceStep(val label: String) {
-    DOWNLOAD("Téléchargement du modèle français"),
-    UNPACK("Installation du modèle"),
-    DECODE("Lecture du vocal"),
-    LOAD("Réveil du modèle"),
+    DOWNLOAD(tr("Téléchargement du modèle français")),
+    UNPACK(tr("Installation du modèle")),
+    DECODE(tr("Lecture du vocal")),
+    LOAD(tr("Réveil du modèle")),
 }
 
 data class VoiceUiState(
@@ -124,9 +126,9 @@ class VoiceController(private val context: Context, private val scope: Coroutine
             } catch (e: CancellationException) {
                 throw e
             } catch (e: SecurityException) {
-                VoiceUiState(phase = VoicePhase.Unsupported("Android a refusé l'accès : choisis le vocal à nouveau."))
+                VoiceUiState(phase = VoicePhase.Unsupported(tr("Android a refusé l'accès : choisis le vocal à nouveau.")))
             } catch (e: Exception) {
-                VoiceUiState(phase = VoicePhase.Unsupported(e.message ?: "Impossible de lire ce fichier."))
+                VoiceUiState(phase = VoicePhase.Unsupported(e.message ?: tr("Impossible de lire ce fichier.")))
             }
             _state.update { current -> if (current.busy) current else next.copy(model = models.status()) }
         }
@@ -139,7 +141,7 @@ class VoiceController(private val context: Context, private val scope: Coroutine
         val kind = FileKind.detect(info.name, info.mime, head)
         if (kind != FileKind.AUDIO && kind != FileKind.VIDEO) {
             return VoiceUiState(
-                phase = VoicePhase.Unsupported("« ${info.name} » n'est pas un son. Vocaux en texte prend les vocaux WhatsApp (.opus), les mémos (.m4a), les MP3, WAV ou OGG, et le son des vidéos."),
+                phase = VoicePhase.Unsupported(tr("« {0} » n'est pas un son. Vocaux en texte prend les vocaux WhatsApp (.opus), les mémos (.m4a), les MP3, WAV ou OGG, et le son des vidéos.", info.name)),
             )
         }
         val duration = runCatching {
@@ -190,7 +192,7 @@ class VoiceController(private val context: Context, private val scope: Coroutine
             val dir = try {
                 WorkDir.create(context)
             } catch (e: IOException) {
-                fail(token, e.message ?: "Impossible de préparer la transcription.")
+                fail(token, e.message ?: tr("Impossible de préparer la transcription."))
                 return@launch
             }
             try {
@@ -204,7 +206,7 @@ class VoiceController(private val context: Context, private val scope: Coroutine
                 update(token) { it.copy(phase = VoicePhase.Preparing(VoiceStep.DECODE, 0f)) }
                 val pcm = decode(token, source, dir)
                 val totalMs = pcm.length() / BYTES_PER_MS
-                if (totalMs < 200) throw ConversionError("Ce son est vide ou trop court pour être transcrit.")
+                if (totalMs < 200) throw ConversionError(tr("Ce son est vide ou trop court pour être transcrit."))
                 val wave = loudness(pcm, VoiceUiState.BARS)
                 update(token) { it.copy(phase = VoicePhase.Preparing(VoiceStep.LOAD), wave = wave) }
 
@@ -219,18 +221,18 @@ class VoiceController(private val context: Context, private val scope: Coroutine
                 fail(token, e.message ?: FfmpegErrors.GENERIC, e.debug)
             } catch (e: VoiceModelError) {
                 update(token) { it.copy(model = models.status()) }
-                fail(token, e.message ?: "Le modèle n'a pas pu être installé.", e.debug)
+                fail(token, e.message ?: tr("Le modèle n'a pas pu être installé."), e.debug)
             } catch (e: FileTooLarge) {
-                fail(token, e.message ?: "Fichier trop volumineux.")
+                fail(token, e.message ?: tr("Fichier trop volumineux."))
             } catch (e: UnsupportedSource) {
-                fail(token, e.message ?: "Ce fichier ne peut pas être ouvert.")
+                fail(token, e.message ?: tr("Ce fichier ne peut pas être ouvert."))
             } catch (e: SecurityException) {
-                fail(token, "Android a refusé l'accès : choisis le vocal à nouveau.", e.toString())
+                fail(token, tr("Android a refusé l'accès : choisis le vocal à nouveau."), e.toString())
             } catch (e: IOException) {
-                fail(token, "Lecture ou écriture impossible : vérifie l'espace libre et réessaie.", e.toString())
+                fail(token, tr("Lecture ou écriture impossible : vérifie l'espace libre et réessaie."), e.toString())
             } catch (e: Throwable) {
                 // Native errors of the recogniser (UnsatisfiedLinkError on an odd phone, a model that will not load).
-                fail(token, "La reconnaissance vocale n'a pas pu démarrer sur ce téléphone.", e.toString())
+                fail(token, tr("La reconnaissance vocale n'a pas pu démarrer sur ce téléphone."), e.toString())
             } finally {
                 withContext(NonCancellable) { WorkDir.delete(context, dir) }
             }
@@ -244,7 +246,7 @@ class VoiceController(private val context: Context, private val scope: Coroutine
         val head = copy.inputStream().use { input -> ByteArray(FileKind.HEAD_SIZE).let { b -> b.copyOf(max(0, input.read(b))) } }
         FfmpegInput.refusal(head)?.let { throw ConversionError(it) }
         val input = File(dir, "input.${FfmpegInput.workExt(head, source.file.name)}")
-        if (!copy.renameTo(input)) throw ConversionError("Impossible de préparer le vocal.")
+        if (!copy.renameTo(input)) throw ConversionError(tr("Impossible de préparer le vocal."))
         val output = File(dir, "voice.pcm")
         val args = VoiceArgs.decode(WorkDir.root(context).absolutePath, input.absolutePath, output.absolutePath)
         FfmpegRunner(context, engine).run(args, output, Target.WAV, source.durationMs?.let { it / 1000.0 }) { p ->
@@ -292,12 +294,12 @@ class VoiceController(private val context: Context, private val scope: Coroutine
             try {
                 val file = File(dir, VoiceText.outputName(source.file.name))
                 file.writeText(VoiceText.fileText(source.file.name, phase.durationMs, phase.sentences))
-                val saved = MediaExporter.export(context, file)
+                val saved = MediaExporter.export(context, file, ToolRegistry.VOICE_TEXT)
                 update(token) { s -> (s.phase as? VoicePhase.Done)?.let { s.copy(phase = it.copy(saved = saved)) } ?: s }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                fail(token, "Le texte n'a pas pu être enregistré.", e.toString())
+                fail(token, tr("Le texte n'a pas pu être enregistré."), e.toString())
             } finally {
                 withContext(NonCancellable) { WorkDir.delete(context, dir) }
             }

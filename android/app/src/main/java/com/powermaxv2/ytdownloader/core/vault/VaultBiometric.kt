@@ -9,6 +9,7 @@ import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyPermanentlyInvalidatedException
 import android.security.keystore.KeyProperties
 import androidx.annotation.RequiresApi
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import java.io.File
 import java.security.KeyStore
 import javax.crypto.Cipher
@@ -49,19 +50,19 @@ object VaultBiometric {
      * Called on the main thread.
      */
     fun enable(context: Context, vaultDir: File, master: ByteArray, done: (Boolean, String?) -> Unit) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return done(false, "Il faut Android 11 ou plus.")
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return done(false, tr("Il faut Android 11 ou plus."))
         val cipher = try {
             Cipher.getInstance(TRANSFORMATION).apply { init(Cipher.ENCRYPT_MODE, newKey()) }
         } catch (e: Exception) {
-            return done(false, "Le téléphone refuse de créer la clé d'empreinte.")
+            return done(false, tr("Le téléphone refuse de créer la clé d'empreinte."))
         }
-        prompt(context, "Activer l'empreinte", "Pose ton doigt pour ouvrir le coffre sans code.", cipher, onFail = { done(false, it) }) { ready ->
+        prompt(context, tr("Activer l'empreinte"), tr("Pose ton doigt pour ouvrir le coffre sans code."), cipher, onFail = { done(false, it) }) { ready ->
             try {
                 val sealed = ready.doFinal(master)
                 File(vaultDir, FILE).writeBytes(ready.iv + sealed)
                 done(true, null)
             } catch (e: Exception) {
-                done(false, "L'empreinte n'a pas pu être enregistrée.")
+                done(false, tr("L'empreinte n'a pas pu être enregistrée."))
             } finally {
                 master.fill(0)
             }
@@ -75,21 +76,21 @@ object VaultBiometric {
     fun unlock(context: Context, vaultDir: File, onFail: (String?) -> Unit, onKey: (ByteArray) -> Unit) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return onFail(null)
         val bytes = runCatching { File(vaultDir, FILE).readBytes() }.getOrNull()
-        if (bytes == null || bytes.size <= 12) return onFail("L'empreinte n'est pas activée.")
+        if (bytes == null || bytes.size <= 12) return onFail(tr("L'empreinte n'est pas activée."))
         val cipher = try {
             val key = keyStore().getKey(ALIAS, null) as? SecretKey ?: throw KeyPermanentlyInvalidatedException()
             Cipher.getInstance(TRANSFORMATION).apply { init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(128, bytes, 0, 12)) }
         } catch (e: KeyPermanentlyInvalidatedException) {
             disable(vaultDir)
-            return onFail("Les empreintes du téléphone ont changé : tape ton code, puis réactive l'empreinte.")
+            return onFail(tr("Les empreintes du téléphone ont changé : tape ton code, puis réactive l'empreinte."))
         } catch (e: Exception) {
-            return onFail("L'empreinte ne marche pas sur ce téléphone, tape ton code.")
+            return onFail(tr("L'empreinte ne marche pas sur ce téléphone, tape ton code."))
         }
-        prompt(context, "Ouvrir le coffre", "Pose ton doigt, ou tape ton code.", cipher, onFail = onFail) { ready ->
+        prompt(context, tr("Ouvrir le coffre"), tr("Pose ton doigt, ou tape ton code."), cipher, onFail = onFail) { ready ->
             try {
                 onKey(ready.doFinal(bytes, 12, bytes.size - 12))
             } catch (e: Exception) {
-                onFail("L'empreinte n'a pas ouvert le coffre, tape ton code.")
+                onFail(tr("L'empreinte n'a pas ouvert le coffre, tape ton code."))
             }
         }
     }
@@ -108,7 +109,7 @@ object VaultBiometric {
             .setTitle(title)
             .setSubtitle(subtitle)
             .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG)
-            .setNegativeButton("Code", executor) { _, _ -> onFail(null) }
+            .setNegativeButton(tr("Code"), executor) { _, _ -> onFail(null) }
             .build()
         dialog.authenticate(
             BiometricPrompt.CryptoObject(cipher),
@@ -117,7 +118,7 @@ object VaultBiometric {
             object : BiometricPrompt.AuthenticationCallback() {
                 override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
                     val ready = result.cryptoObject?.cipher
-                    if (ready == null) onFail("L'empreinte n'a pas ouvert le coffre, tape ton code.") else onOk(ready)
+                    if (ready == null) onFail(tr("L'empreinte n'a pas ouvert le coffre, tape ton code.")) else onOk(ready)
                 }
 
                 override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {

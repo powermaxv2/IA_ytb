@@ -56,6 +56,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -64,6 +65,7 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.powermaxv2.ytdownloader.core.Skin
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.ui.LocalAccent
 import com.powermaxv2.ytdownloader.ui.Palette
 import com.powermaxv2.ytdownloader.ui.bounceClick
@@ -112,7 +114,7 @@ internal fun TimerTabs(watch: Boolean, timersBadge: Int, watchRunning: Boolean, 
             drawRoundRect(brush, topLeft = Offset(slide * half, 0f), size = Size(half, size.height), cornerRadius = CornerRadius(radius.toPx()))
         }
         Row(Modifier.fillMaxSize()) {
-            listOf(false to "Minuteurs", true to "Chrono").forEach { (value, label) ->
+            listOf(false to tr("Minuteurs"), true to tr("Chrono")).forEach { (value, label) ->
                 val on = value == watch
                 val ink by animateColorAsState(
                     when {
@@ -157,7 +159,7 @@ private fun LiveDot(color: Color, count: Int?) {
     val t = rememberInfiniteTransition(label = "liveDot")
     val a by t.animateFloat(0.35f, 1f, infiniteRepeatable(tween(700), RepeatMode.Reverse), label = "liveDotAlpha")
     if (count == null) {
-        Box(Modifier.size(7.dp).clip(CircleShape).background(color.copy(alpha = a)))
+        Box(Modifier.size(7.dp).graphicsLayer { alpha = a }.clip(CircleShape).background(color))
     } else {
         Box(
             Modifier
@@ -280,7 +282,15 @@ internal fun CountdownRing(
                 }
             }
         }
-        Box(Modifier.rotate(if (ringing) wobble * 3f else 0f).scale(if (ringing) 1f + 0.04f * flash else 1f)) { content() }
+        Box(
+            Modifier.graphicsLayer {
+                if (ringing) {
+                    rotationZ = wobble * 3f
+                    scaleX = 1f + 0.04f * flash
+                    scaleY = scaleX
+                }
+            },
+        ) { content() }
     }
 }
 
@@ -431,10 +441,10 @@ internal fun DurationColumn(value: Int, unit: String, onChange: (Int) -> Unit, m
     val down = value >= last
     SideEffect { last = value }
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        RoundAction(Icons.Rounded.Add, "Plus", size = 38.dp) { onChange(if (value >= max) 0 else value + 1) }
+        RoundAction(Icons.Rounded.Add, tr("Plus"), size = 38.dp) { onChange(if (value >= max) 0 else value + 1) }
         RollingDigits("%02d".format(value), 34.sp, Palette.TextPrimary, down = down)
         Text(skinText(unit), color = Palette.TextSecondary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-        RoundAction(Icons.Rounded.Remove, "Moins", size = 38.dp) { onChange(if (value <= 0) max else value - 1) }
+        RoundAction(Icons.Rounded.Remove, tr("Moins"), size = 38.dp) { onChange(if (value <= 0) max else value - 1) }
     }
 }
 

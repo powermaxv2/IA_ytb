@@ -12,6 +12,7 @@ import android.system.OsConstants
 import com.powermaxv2.ytdownloader.core.files.FileIntake
 import com.powermaxv2.ytdownloader.core.files.FileTooLarge
 import com.powermaxv2.ytdownloader.core.files.WorkDir
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import java.io.Closeable
 import java.io.File
 import java.io.IOException
@@ -113,7 +114,7 @@ class PdfPages private constructor(
                 val copy = try {
                     FileIntake.copyToWork(app, uri, MAX_COPY_BYTES, dir, checkpoint)
                 } catch (e: FileTooLarge) {
-                    throw PdfUnreadable("PDF trop volumineux pour l'aperçu : 200 Mo au maximum.")
+                    throw PdfUnreadable(tr("PDF trop volumineux pour l'aperçu : 200 Mo au maximum."))
                 }
                 val fd = ParcelFileDescriptor.open(copy, ParcelFileDescriptor.MODE_READ_ONLY)
                 try {
@@ -139,8 +140,8 @@ class PdfPages private constructor(
             false
         }
 
-        private const val UNREADABLE = "Ce PDF est illisible ou abîmé."
+        private val UNREADABLE = tr("Ce PDF est illisible ou abîmé.")
 
-        private const val PASSWORD = "Ce PDF est protégé par un mot de passe : Gulp ne peut pas l'afficher."
+        private val PASSWORD = tr("Ce PDF est protégé par un mot de passe : Gulp ne peut pas l'afficher.")
     }
 }

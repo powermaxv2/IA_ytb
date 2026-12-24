@@ -1,5 +1,7 @@
 package com.powermaxv2.ytdownloader.core.textcount
 
+import com.powermaxv2.ytdownloader.core.i18n.Lang
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import java.util.Locale
 import kotlin.math.ceil
 
@@ -55,13 +57,13 @@ object TextCounter {
     /** Speaking speed for a speech or a voice note, words per minute. */
     const val SPEAKING_WPM = 150
 
-    const val SAMPLE = "Salut ! On se retrouve samedi chez Léa vers 20 h ? Apporte tes jeux, j'apporte le dessert 🎂. Ce sera génial."
+    val SAMPLE = tr("Salut ! On se retrouve samedi chez Léa vers 20 h ? Apporte tes jeux, j'apporte le dessert 🎂. Ce sera génial.")
 
     val limits: List<TextLimit> = listOf(
-        TextLimit("Post X", 280),
-        TextLimit("Bio Instagram", 150),
-        TextLimit("Titre YouTube", 100),
-        TextLimit("Statut WhatsApp", 700),
+        TextLimit(tr("Post X"), 280),
+        TextLimit(tr("Bio Instagram"), 150),
+        TextLimit(tr("Titre YouTube"), 100),
+        TextLimit(tr("Statut WhatsApp"), 700),
     )
 
     fun stats(text: String): TextStats {
@@ -243,7 +245,7 @@ object TextCounter {
     // MARK: - Formatting
 
     /** 1234 → "1 234" (narrow no-break space, as in French). */
-    fun format(n: Int): String = String.format(Locale.FRENCH, "%,d", n).replace(' ', ' ').replace(' ', ' ')
+    fun format(n: Int): String = String.format(Lang.locale, "%,d", n).replace(' ', ' ').replace(' ', ' ')
 
     /** 0 → "0 s", 45 → "45 s", 90 → "1 min 30 s", 120 → "2 min", 3_900 → "1 h 05". */
     fun duration(seconds: Int): String = when {

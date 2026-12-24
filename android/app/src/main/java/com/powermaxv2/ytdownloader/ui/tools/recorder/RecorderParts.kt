@@ -42,6 +42,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -68,6 +70,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.powermaxv2.ytdownloader.core.Skin
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.recorder.Memos
 import com.powermaxv2.ytdownloader.core.recorder.RecPhase
 import com.powermaxv2.ytdownloader.ui.LocalAccent
@@ -98,15 +101,15 @@ internal fun recText(text: String): String = if (LocalSkin.current == Skin.TERMI
 @Composable
 internal fun RecordButton(phase: RecPhase, level: Float, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val recording = phase != RecPhase.IDLE
-    val voice by animateFloatAsState(if (phase == RecPhase.RECORDING) level else 0f, spring(dampingRatio = 0.5f, stiffness = 500f), label = "recVoice")
-    val morph by animateFloatAsState(if (recording) 1f else 0f, spring(dampingRatio = 0.62f, stiffness = 320f), label = "recMorph")
+    val voice = animateFloatAsState(if (phase == RecPhase.RECORDING) level else 0f, spring(dampingRatio = 0.5f, stiffness = 500f), label = "recVoice")
+    val morph = animateFloatAsState(if (recording) 1f else 0f, spring(dampingRatio = 0.62f, stiffness = 320f), label = "recMorph")
     val transition = rememberInfiniteTransition(label = "recButton")
-    val ripple by transition.animateFloat(0f, 1f, infiniteRepeatable(tween(1_800, easing = LinearEasing)), label = "recRipple")
-    val spin by transition.animateFloat(0f, 360f, infiniteRepeatable(tween(6_000, easing = LinearEasing)), label = "recSpin")
-    val breathe by transition.animateFloat(0.96f, 1.04f, infiniteRepeatable(tween(1_400, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "recBreathe")
+    val ripple = transition.animateFloat(0f, 1f, infiniteRepeatable(tween(1_800, easing = LinearEasing)), label = "recRipple")
+    val spin = transition.animateFloat(0f, 360f, infiniteRepeatable(tween(6_000, easing = LinearEasing)), label = "recSpin")
+    val breathe = transition.animateFloat(0.96f, 1.04f, infiniteRepeatable(tween(1_400, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "recBreathe")
     val label = when (phase) {
-        RecPhase.IDLE -> "Enregistrer"
-        else -> "Arrêter et garder"
+        RecPhase.IDLE -> tr("Enregistrer")
+        else -> tr("Arrêter et garder")
     }
     val base = modifier
         .semantics(mergeDescendants = true) {
@@ -122,29 +125,29 @@ internal fun RecordButton(phase: RecPhase, level: Float, onClick: () -> Unit, mo
 }
 
 @Composable
-private fun ClassicRecordButton(phase: RecPhase, voice: Float, morph: Float, ripple: Float, breathe: Float, modifier: Modifier) {
+private fun ClassicRecordButton(phase: RecPhase, voice: State<Float>, morph: State<Float>, ripple: State<Float>, breathe: State<Float>, modifier: Modifier) {
     val accent = LocalAccent.current
     val recording = phase == RecPhase.RECORDING
     Box(modifier.size(176.dp), contentAlignment = Alignment.Center) {
         Canvas(Modifier.size(176.dp)) {
             val r = 44.dp.toPx()
             // Voice halo: grows with the level.
-            drawCircle(accent.start.copy(alpha = 0.16f), r * (1.15f + voice * 0.75f))
-            drawCircle(accent.end.copy(alpha = 0.10f), r * (1.3f + voice * 1.0f))
+            drawCircle(accent.start.copy(alpha = 0.16f), r * (1.15f + voice.value * 0.75f))
+            drawCircle(accent.end.copy(alpha = 0.10f), r * (1.3f + voice.value * 1.0f))
             // Ripples leaving the button while it records; one slow breath when idle.
             if (recording) {
                 for (k in 0..2) {
-                    val p = (ripple + k / 3f) % 1f
+                    val p = (ripple.value + k / 3f) % 1f
                     drawCircle(accent.start.copy(alpha = (1f - p) * 0.45f), r * (1f + p * 0.95f), style = Stroke(2.dp.toPx()))
                 }
             } else if (phase == RecPhase.IDLE) {
-                drawCircle(accent.start.copy(alpha = 0.22f), r * 1.12f * breathe, style = Stroke(1.5.dp.toPx()))
+                drawCircle(accent.start.copy(alpha = 0.22f), r * 1.12f * breathe.value, style = Stroke(1.5.dp.toPx()))
             }
         }
         Box(
             Modifier
                 .size(88.dp)
-                .graphicsLayer { scaleX = 1f + voice * 0.08f; scaleY = 1f + voice * 0.08f }
+                .graphicsLayer { scaleX = 1f + voice.value * 0.08f; scaleY = scaleX }
                 .clip(CircleShape)
                 .background(accent.brush),
             contentAlignment = Alignment.Center,
@@ -155,7 +158,7 @@ private fun ClassicRecordButton(phase: RecPhase, voice: Float, morph: Float, rip
 }
 
 @Composable
-private fun PaperRecordButton(phase: RecPhase, voice: Float, morph: Float, spin: Float, modifier: Modifier) {
+private fun PaperRecordButton(phase: RecPhase, voice: State<Float>, morph: State<Float>, spin: State<Float>, modifier: Modifier) {
     val ink = Palette.TextPrimary
     val red = LocalAccent.current.start
     val recording = phase == RecPhase.RECORDING
@@ -163,14 +166,14 @@ private fun PaperRecordButton(phase: RecPhase, voice: Float, morph: Float, spin:
         Canvas(Modifier.size(168.dp)) {
             val r = 62.dp.toPx()
             // The tape ring: dashes turning while it records.
-            rotate(if (recording) spin else 0f) {
+            rotate(if (recording) spin.value else 0f) {
                 drawCircle(
                     ink.copy(alpha = 0.55f),
                     r,
                     style = Stroke(2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 9f))),
                 )
             }
-            drawCircle(red.copy(alpha = 0.12f + voice * 0.25f), r * (0.82f + voice * 0.18f))
+            drawCircle(red.copy(alpha = 0.12f + voice.value * 0.25f), r * (0.82f + voice.value * 0.18f))
         }
         Box(
             Modifier
@@ -181,20 +184,17 @@ private fun PaperRecordButton(phase: RecPhase, voice: Float, morph: Float, spin:
             contentAlignment = Alignment.Center,
         ) {
             // The red dot of a tape deck, squaring into "stop".
-            val corner = 50 - (morph * 32).toInt()
-            val side = (38 - morph * 6).dp
-            Box(
-                Modifier
-                    .size(side)
-                    .clip(RoundedCornerShape(corner.coerceIn(0, 50)))
-                    .background(red),
-            )
+            Canvas(Modifier.size(38.dp)) {
+                val side = (38 - morph.value * 6).dp.toPx()
+                val corner = (50 - morph.value * 32).coerceIn(0f, 50f) / 100f * side
+                drawRoundRect(red, Offset((size.width - side) / 2, (size.height - side) / 2), Size(side, side), CornerRadius(corner))
+            }
         }
     }
 }
 
 @Composable
-private fun TerminalRecordButton(phase: RecPhase, voice: Float, modifier: Modifier) {
+private fun TerminalRecordButton(phase: RecPhase, voice: State<Float>, modifier: Modifier) {
     val accent = LocalAccent.current.start
     val radius = LocalTokens.current.cardRadius
     val recording = phase != RecPhase.IDLE
@@ -219,7 +219,7 @@ private fun TerminalRecordButton(phase: RecPhase, voice: Float, modifier: Modifi
         Spacer(Modifier.height(8.dp))
         // VU meter: 16 cells, lit up to the level.
         val cells = 16
-        val lit = (voice * cells).toInt()
+        val lit by remember(voice) { derivedStateOf { (voice.value * cells).toInt() } }
         Text(
             "VU " + (0 until cells).joinToString("") { if (it < lit) "█" else "·" },
             color = if (phase == RecPhase.RECORDING) accent else Palette.TextTertiary,
@@ -230,10 +230,11 @@ private fun TerminalRecordButton(phase: RecPhase, voice: Float, modifier: Modifi
     }
 }
 
-/** A microphone drawn by hand that folds into a rounded stop square as [morph] goes 0 → 1. */
+/** A microphone drawn by hand that folds into a rounded stop square as [progress] goes 0 → 1. */
 @Composable
-private fun MicToStop(morph: Float, color: Color, sizeDp: Float) {
+private fun MicToStop(progress: State<Float>, color: Color, sizeDp: Float) {
     Canvas(Modifier.size(sizeDp.dp)) {
+        val morph = progress.value
         val w = size.width
         val stroke = w * 0.085f
         // Capsule → square: width grows, height shrinks, corners square up.
@@ -424,7 +425,7 @@ internal fun PlayButton(playing: Boolean, onClick: () -> Unit, modifier: Modifie
             .size(46.dp)
             .semantics(mergeDescendants = true) {
                 role = Role.Button
-                contentDescription = if (playing) "Pause" else "Écouter"
+                contentDescription = if (playing) tr("Pause") else tr("Écouter")
             }
             .bounceClick(pressedScale = 0.85f, onClick = onClick)
             .clip(shape)
@@ -530,13 +531,13 @@ internal fun EmptyMemos(modifier: Modifier = Modifier) {
         }
         Spacer(Modifier.height(6.dp))
         Text(
-            recText("Aucun mémo pour l'instant"),
+            recText(tr("Aucun mémo pour l'instant")),
             color = Palette.TextPrimary,
             fontSize = 16.sp,
             fontWeight = FontWeight.Bold,
         )
         Text(
-            recText("Touche le bouton rouge, parle, puis touche-le encore."),
+            recText(tr("Touche le bouton rouge, parle, puis touche-le encore.")),
             color = Palette.TextSecondary,
             fontSize = 13.sp,
         )

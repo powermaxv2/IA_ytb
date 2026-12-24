@@ -12,6 +12,8 @@ import com.powermaxv2.ytdownloader.core.files.FileKind
 import com.powermaxv2.ytdownloader.core.files.FileTooLarge
 import com.powermaxv2.ytdownloader.core.files.UnsupportedSource
 import com.powermaxv2.ytdownloader.core.files.WorkDir
+import com.powermaxv2.ytdownloader.core.i18n.tr
+import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -85,17 +87,17 @@ class ProfileFitController(private val context: Context, private val scope: Coro
             } catch (e: CancellationException) {
                 throw e
             } catch (e: SecurityException) {
-                FitUiState(FitPhase.Unsupported("Android a refusé l'accès : choisis la photo à nouveau."))
+                FitUiState(FitPhase.Unsupported(tr("Android a refusé l'accès : choisis la photo à nouveau.")))
             } catch (e: FileTooLarge) {
-                FitUiState(FitPhase.Unsupported(e.message ?: "Photo trop volumineuse."))
+                FitUiState(FitPhase.Unsupported(e.message ?: tr("Photo trop volumineuse.")))
             } catch (e: UnsupportedSource) {
-                FitUiState(FitPhase.Unsupported(e.message ?: "Cette photo ne peut pas être ouverte."))
+                FitUiState(FitPhase.Unsupported(e.message ?: tr("Cette photo ne peut pas être ouverte.")))
             } catch (e: ConversionError) {
-                FitUiState(FitPhase.Unsupported(e.message ?: "Photo illisible."))
+                FitUiState(FitPhase.Unsupported(e.message ?: tr("Photo illisible.")))
             } catch (e: OutOfMemoryError) {
-                FitUiState(FitPhase.Unsupported("Pas assez de mémoire pour cette photo."))
+                FitUiState(FitPhase.Unsupported(tr("Pas assez de mémoire pour cette photo.")))
             } catch (e: Exception) {
-                FitUiState(FitPhase.Unsupported(e.message ?: "Impossible de lire cette photo."))
+                FitUiState(FitPhase.Unsupported(e.message ?: tr("Impossible de lire cette photo.")))
             }
             _state.update { current -> if (current.phase == FitPhase.Saving) current else next.copy(options = current.options) }
         }
@@ -106,7 +108,7 @@ class ProfileFitController(private val context: Context, private val scope: Coro
         val info = FileIntake.describe(context, uri)
         val head = runCatching { FileIntake.readHead(context, uri) }.getOrDefault(ByteArray(0))
         if (FileKind.detect(info.name, info.mime, head) != FileKind.IMAGE) {
-            throw ConversionError("« ${info.name} » n'est pas une photo. Choisis un JPG, PNG, WebP ou HEIC.")
+            throw ConversionError(tr("« {0} » n'est pas une photo. Choisis un JPG, PNG, WebP ou HEIC.", info.name))
         }
         val dir = WorkDir.create(context)
         try {
@@ -142,21 +144,21 @@ class ProfileFitController(private val context: Context, private val scope: Coro
                 val square = ProfileRender.render(photo.bitmap, photo.backdrops, ProfileFit.OUTPUT_SIDE, current.options)
                 val file = FileIntake.uniqueFile(dir, ProfileFit.outputName(photo.name))
                 file.outputStream().use { out ->
-                    if (!square.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, out)) throw ConversionError("Impossible d'écrire la photo.")
+                    if (!square.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, out)) throw ConversionError(tr("Impossible d'écrire la photo."))
                 }
                 square.recycle()
-                val saved = MediaExporter.export(context, file)
+                val saved = MediaExporter.export(context, file, ToolRegistry.PROFILE_FIT)
                 _state.update { it.copy(phase = FitPhase.Done(saved)) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: SecurityException) {
-                fail("Android a refusé l'enregistrement : autorise le stockage et réessaie.", e.toString())
+                fail(tr("Android a refusé l'enregistrement : autorise le stockage et réessaie."), e.toString())
             } catch (e: IOException) {
-                fail("Écriture impossible : vérifie l'espace libre et réessaie.", e.toString())
+                fail(tr("Écriture impossible : vérifie l'espace libre et réessaie."), e.toString())
             } catch (e: OutOfMemoryError) {
-                fail("Pas assez de mémoire pour cette photo.", e.toString())
+                fail(tr("Pas assez de mémoire pour cette photo."), e.toString())
             } catch (e: Throwable) {
-                fail(e.message ?: "L'enregistrement a échoué.", e.toString())
+                fail(e.message ?: tr("L'enregistrement a échoué."), e.toString())
             } finally {
                 dir?.let { withContext(NonCancellable) { WorkDir.delete(context, it) } }
             }

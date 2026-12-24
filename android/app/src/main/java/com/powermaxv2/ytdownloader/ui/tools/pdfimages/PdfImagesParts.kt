@@ -53,9 +53,11 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.powermaxv2.ytdownloader.core.Skin
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.pdfimages.ImagesFormat
 import com.powermaxv2.ytdownloader.core.pdfimages.PdfPageInfo
 import com.powermaxv2.ytdownloader.ui.LocalAccent
@@ -112,20 +114,28 @@ internal fun PageBurst(modifier: Modifier = Modifier) {
         // Three pages fly out, one after the other.
         for (i in 0 until 3) {
             val start = 0.08f + i * 0.17f
-            val p = ((t - start) / 0.32f).coerceIn(0f, 1f)
-            val land = spring01(p)
-            // Everything fades away at the end of the loop.
-            val out = ((t - 0.88f) / 0.12f).coerceIn(0f, 1f)
+            // Read in the layout and draw passes only: the burst moves without recomposing.
+            val flight = { ((t - start) / 0.32f).coerceIn(0f, 1f) }
             val fromX = w * 0.08f + 4.dp
             val toX = w * (0.48f + 0.13f * i)
             val angle = listOf(-10f, 2f, 12f)[i]
             Box(
                 Modifier
-                    .offset(x = fromX + (toX - fromX) * land, y = 26.dp + (-26).dp * sin(Math.PI * p).toFloat() + (6 * i).dp * land)
+                    .offset {
+                        val p = flight()
+                        val land = spring01(p)
+                        IntOffset(
+                            (fromX + (toX - fromX) * land).roundToPx(),
+                            (26.dp + (-26).dp * sin(Math.PI * p).toFloat() + (6 * i).dp * land).roundToPx(),
+                        )
+                    }
                     .size(84.dp, 110.dp)
                     .graphicsLayer {
+                        val p = flight()
+                        // Everything fades away at the end of the loop.
+                        val out = ((t - 0.88f) / 0.12f).coerceIn(0f, 1f)
                         alpha = if (p <= 0f) 0f else (1f - out)
-                        rotationZ = angle * land
+                        rotationZ = angle * spring01(p)
                         val pop = 1f + 0.08f * sin(Math.PI * p).toFloat()
                         scaleX = pop
                         scaleY = pop
@@ -140,7 +150,7 @@ internal fun PageBurst(modifier: Modifier = Modifier) {
                 Box(
                     Modifier
                         .fillMaxSize()
-                        .graphicsLayer { alpha = ((p - 0.55f) / 0.45f).coerceIn(0f, 1f) }
+                        .graphicsLayer { alpha = ((flight() - 0.55f) / 0.45f).coerceIn(0f, 1f) }
                         .background(photoBrush(i, accent.start, accent.end)),
                 ) {
                     MiniLandscape(Modifier.fillMaxSize())
@@ -150,7 +160,7 @@ internal fun PageBurst(modifier: Modifier = Modifier) {
                         .align(Alignment.TopEnd)
                         .padding(5.dp)
                         .graphicsLayer {
-                            val s = spring01(((p - 0.7f) / 0.3f).coerceIn(0f, 1f))
+                            val s = spring01(((flight() - 0.7f) / 0.3f).coerceIn(0f, 1f))
                             scaleX = s
                             scaleY = s
                         }
@@ -289,7 +299,7 @@ private fun PageCell(page: PdfPageInfo, thumb: ImageBitmap?, chosen: Boolean, en
                     .border(if (ring > 0.02f) (2.5f * ring).dp else 1.dp, if (ring > 0.02f) accent.start.copy(alpha = ring) else Palette.Stroke, shape),
             ) {
                 if (thumb != null) {
-                    Image(thumb, contentDescription = "Page $number", contentScale = ContentScale.FillBounds, modifier = Modifier.fillMaxSize())
+                    Image(thumb, contentDescription = tr("Page {0}", number), contentScale = ContentScale.FillBounds, modifier = Modifier.fillMaxSize())
                 } else {
                     LoadingPage(Modifier.fillMaxSize())
                 }

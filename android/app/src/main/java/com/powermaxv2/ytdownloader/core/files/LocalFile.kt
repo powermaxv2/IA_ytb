@@ -5,6 +5,7 @@ import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
 import com.powermaxv2.ytdownloader.core.Fmt
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
@@ -26,10 +27,10 @@ data class LocalFile(
 )
 
 /** A file is over the size a tool accepts ([limit] bytes); the message is French and shown as is. */
-class FileTooLarge(val limit: Long) : IOException("Fichier trop volumineux : ${Fmt.bytes(limit.toDouble())} au maximum.")
+class FileTooLarge(val limit: Long) : IOException(tr("Fichier trop volumineux : {0} au maximum.", Fmt.bytes(limit.toDouble())))
 
 /** The URI is not a content:// one (file:// and anything else are refused). */
-class UnsupportedSource : IOException("Ce fichier ne peut pas être ouvert : choisissez-le depuis le sélecteur de fichiers.")
+class UnsupportedSource : IOException(tr("Ce fichier ne peut pas être ouvert : choisissez-le depuis le sélecteur de fichiers."))
 
 /** Private scratch folders of the tools: `cacheDir/gulp-work/<random>/`. */
 object WorkDir {
@@ -40,18 +41,13 @@ object WorkDir {
     /** A new, empty folder of our own; delete it with [delete] once the job is done. */
     fun create(context: Context): File {
         val dir = File(root(context), UUID.randomUUID().toString())
-        if (!dir.mkdirs()) throw IOException("Impossible de préparer le dossier de travail.")
+        if (!dir.mkdirs()) throw IOException(tr("Impossible de préparer le dossier de travail."))
         return dir
     }
 
     /** Deletes a folder made by [create] (anything outside the work root is left alone). */
     fun delete(context: Context, dir: File) {
         if (isInside(root(context), dir)) dir.deleteRecursively()
-    }
-
-    /** Removes every leftover work folder (crash, force-stop): called from `App.onCreate`. */
-    fun wipeAll(context: Context) {
-        root(context).deleteRecursively()
     }
 
     /** Whether [file] is strictly inside [root] (not [root] itself), after resolving `..` and symlinks. */
@@ -168,11 +164,11 @@ object FileIntake {
             val file = File(dir, candidate)
             if (file.createNewFile()) return file
         }
-        throw IOException("Impossible de créer la copie de travail.")
+        throw IOException(tr("Impossible de créer la copie de travail."))
     }
 
     private fun open(context: Context, uri: Uri): InputStream =
-        context.contentResolver.openInputStream(uri) ?: throw IOException("Impossible de lire ce fichier.")
+        context.contentResolver.openInputStream(uri) ?: throw IOException(tr("Impossible de lire ce fichier."))
 
     private fun readUpTo(input: InputStream, max: Int): ByteArray {
         val out = ByteArray(max)

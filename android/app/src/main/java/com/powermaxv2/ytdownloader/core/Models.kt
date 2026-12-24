@@ -1,5 +1,7 @@
 package com.powermaxv2.ytdownloader.core
 
+import com.powermaxv2.ytdownloader.core.i18n.Lang
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -157,7 +159,7 @@ data class VideoInfo(
             if (formats.isEmpty() && o.str("url") != null && o.str("ext") !in VideoFormat.imageExtensions) {
                 formats += VideoFormat.from(o)
             }
-            val title = o.str("title") ?: o.str("fulltitle") ?: "Sans titre"
+            val title = o.str("title") ?: o.str("fulltitle") ?: tr("Sans titre")
             val fromFacebook = o.str("extractor_key")?.startsWith("Facebook") == true
             return VideoInfo(
                 id = o.str("id") ?: "",
@@ -233,7 +235,7 @@ data class PlaylistInfo(
                 }
                 entries += PlaylistEntry(
                     id = id,
-                    title = e.str("title") ?: direct ?: "Élément ${index + 1}",
+                    title = e.str("title") ?: direct ?: tr("Élément {0}", index + 1),
                     url = direct,
                     position = index + 1,
                     duration = e.num("duration"),
@@ -242,7 +244,7 @@ data class PlaylistInfo(
             }
             return PlaylistInfo(
                 id = o.str("id") ?: "",
-                title = o.str("title") ?: "Playlist",
+                title = o.str("title") ?: tr("Playlist"),
                 uploader = o.str("channel") ?: o.str("uploader"),
                 sourceUrl = o.str("webpage_url") ?: sourceUrl,
                 entries = entries,
@@ -259,7 +261,7 @@ sealed interface MediaInfo {
 
 /** Fixed quality ladder used for playlists (formats are not known per video in advance). */
 data class PlaylistQuality(val height: Int?) {
-    val title: String get() = height?.let { "${it}p" } ?: "Max"
+    val title: String get() = height?.let { "${it}p" } ?: tr("Max")
 
     val badge: String
         get() = when {
@@ -271,8 +273,8 @@ data class PlaylistQuality(val height: Int?) {
             else -> "SD"
         }
 
-    val detail: String get() = if (height == null) "Meilleure qualité" else "Ou la meilleure en dessous"
-    val summaryLabel: String get() = height?.let { "≤ ${it}p" } ?: "Max"
+    val detail: String get() = if (height == null) tr("Meilleure qualité") else tr("Ou la meilleure en dessous")
+    val summaryLabel: String get() = height?.let { "≤ ${it}p" } ?: tr("Max")
 
     companion object {
         val ladder = listOf(null, 2160, 1440, 1080, 720, 480, 360).map { PlaylistQuality(it) }
@@ -288,11 +290,11 @@ data class QualityOption(
     val hdr: Boolean,
     val estimatedSize: Double?,
 ) {
-    val label: String get() = if (height == null) "Max" else "${displayP}p"
+    val label: String get() = if (height == null) tr("Max") else "${displayP}p"
 
     val badge: String
         get() = when {
-            height == null -> "Original"
+            height == null -> tr("Original")
             displayP >= 4320 -> "8K"
             displayP >= 2160 -> "4K"
             displayP >= 1440 -> "2K"
@@ -312,21 +314,21 @@ data class QualityOption(
 // MARK: - Download options
 
 enum class MediaMode(val title: String) {
-    VIDEO("Vidéo + son"),
-    AUDIO("Audio seul"),
+    VIDEO(tr("Vidéo + son")),
+    AUDIO(tr("Audio seul")),
 }
 
 enum class VideoContainer(val title: String, val subtitle: String, val fileExtension: String) {
-    MP4("MP4", "Qualité maximale (VP9 / AV1 au-delà de 1080p).", "mp4"),
-    COMPAT("MP4 · H.264", "Lisible partout, même sur les vieux téléphones (souvent ≤ 1080p).", "mp4"),
-    MKV("MKV", "Qualité maximale — conteneur le plus flexible.", "mkv"),
+    MP4("MP4", tr("Qualité maximale (VP9 / AV1 au-delà de 1080p)."), "mp4"),
+    COMPAT("MP4 · H.264", tr("Lisible partout, même sur les vieux téléphones (souvent ≤ 1080p)."), "mp4"),
+    MKV("MKV", tr("Qualité maximale — conteneur le plus flexible."), "mkv"),
 }
 
 enum class AudioFormat(val title: String, val badge: String, val subtitle: String, val ext: String) {
-    M4A("M4A", "AAC", "Compatible partout", "m4a"),
-    MP3("MP3", "V0", "Compatible partout, haute qualité", "mp3"),
-    OPUS("Opus", "Original", "Flux d'origine, sans réencodage", "opus"),
-    FLAC("FLAC", "Lossless", "Sans perte, fichier plus lourd", "flac"),
+    M4A("M4A", "AAC", tr("Compatible partout"), "m4a"),
+    MP3("MP3", "V0", tr("Compatible partout, haute qualité"), "mp3"),
+    OPUS("Opus", tr("Original"), tr("Flux d'origine, sans réencodage"), "opus"),
+    FLAC("FLAC", tr("Lossless"), tr("Sans perte, fichier plus lourd"), "flac"),
 }
 
 /** Options shared by every yt-dlp call: no user config and no plugins can change its behaviour. */
@@ -409,14 +411,14 @@ data class DownloadRequest(
 
 object Fmt {
     fun bytes(value: Double): String {
-        val units = listOf("o", "Ko", "Mo", "Go", "To")
+        val units = listOf("o", tr("Ko"), tr("Mo"), tr("Go"), tr("To"))
         var v = value
         var i = 0
         while (v >= 1000 && i < units.lastIndex) {
             v /= 1000
             i++
         }
-        return if (i == 0) "${v.toInt()} ${units[i]}" else String.format(Locale.FRANCE, "%.1f %s", v, units[i])
+        return if (i == 0) "${v.toInt()} ${units[i]}" else String.format(Lang.locale, "%.1f %s", v, units[i])
     }
 
     fun duration(seconds: Double): String {
@@ -428,10 +430,10 @@ object Fmt {
     }
 
     fun views(n: Double): String = when {
-        n >= 1_000_000_000 -> String.format(Locale.FRANCE, "%.1f Md de vues", n / 1_000_000_000)
-        n >= 1_000_000 -> String.format(Locale.FRANCE, "%.1f M de vues", n / 1_000_000)
-        n >= 1_000 -> String.format(Locale.FRANCE, "%.0f k vues", n / 1_000)
-        else -> "${n.toInt()} vues"
+        n >= 1_000_000_000 -> String.format(Lang.locale, tr("%.1f Md de vues"), n / 1_000_000_000)
+        n >= 1_000_000 -> String.format(Lang.locale, tr("%.1f M de vues"), n / 1_000_000)
+        n >= 1_000 -> String.format(Lang.locale, tr("%.0f k vues"), n / 1_000)
+        else -> tr("{0} vues", n.toInt())
     }
 
     fun speed(bytesPerSecond: Double): String = bytes(bytesPerSecond) + "/s"

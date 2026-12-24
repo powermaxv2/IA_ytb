@@ -1,6 +1,7 @@
 package com.powermaxv2.ytdownloader.core.rename
 
 import com.powermaxv2.ytdownloader.core.files.SafeNames
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import java.util.Calendar
 import java.util.Locale
 import java.util.TimeZone
@@ -19,17 +20,17 @@ enum class NameDateFormat(val label: String) {
 
 /** Letter case applied to the whole new name (its extension stays as it was). */
 enum class NameCase(val label: String) {
-    KEEP("Tel quel"),
-    LOWER("minuscules"),
-    UPPER("MAJUSCULES"),
-    TITLE("Première Lettre"),
+    KEEP(tr("Tel quel")),
+    LOWER(tr("minuscules")),
+    UPPER(tr("MAJUSCULES")),
+    TITLE(tr("Première Lettre")),
 }
 
 /** Order of the files, which decides their numbers. */
 enum class RenameOrder(val label: String) {
-    PICKED("Choix"),
-    NAME("Nom"),
-    DATE("Date"),
+    PICKED(tr("Choix")),
+    NAME(tr("Nom")),
+    DATE(tr("Date")),
 }
 
 /** One piece of the new name; the pieces are written one after the other. */
@@ -64,8 +65,8 @@ data class RenameRule(
         val presets: List<Pair<String, RenameRule>> = listOf(
             "Date + n°" to RenameRule(listOf(NameBlock.Date(), NameBlock.Text("_"), NameBlock.Counter())),
             "Texte + n°" to RenameRule(listOf(NameBlock.Text("Vacances_"), NameBlock.Counter())),
-            "Remplacer" to RenameRule(listOf(NameBlock.Original), find = "IMG_", replace = "Photo_"),
-            "Minuscules" to RenameRule(listOf(NameBlock.Original), case = NameCase.LOWER),
+            tr("Remplacer") to RenameRule(listOf(NameBlock.Original), find = "IMG_", replace = "Photo_"),
+            tr("Minuscules") to RenameRule(listOf(NameBlock.Original), case = NameCase.LOWER),
         )
     }
 }
@@ -233,7 +234,7 @@ object RenamePlan {
     /** Characters the phone refuses become "_", blanks and dots around are trimmed; null when nothing is left. */
     private fun clean(base: String): String? {
         val out = base
-            .replace(Regex("""[\\/:*?"<>|\u0000-\u001F\u007F‎‏‪-‮⁦-⁩]"""), "_")
+            .replace(Regex("""[\\/:*?"<>|\u0000-\u001F\u007F\u200E\u200F\u202A-\u202E\u2066-\u2069]"""), "_")
             .trim()
             .trimStart('.')
             .trimEnd('.', ' ')

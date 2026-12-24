@@ -1,5 +1,6 @@
 package com.powermaxv2.ytdownloader.core.qr
 
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import java.util.Locale
 
 // What a scanned code means (a link, a Wi-Fi network, a contact…) and the text written into a code Gulp creates.
@@ -8,8 +9,8 @@ import java.util.Locale
 /** Wi-Fi security, as the WIFI: text of a QR code names it. */
 enum class WifiSecurity(val code: String, val label: String) {
     WPA("WPA", "WPA / WPA2 / WPA3"),
-    WEP("WEP", "WEP (ancien)"),
-    OPEN("nopass", "Sans mot de passe"),
+    WEP("WEP", tr("WEP (ancien)")),
+    OPEN("nopass", tr("Sans mot de passe")),
 }
 
 /** The meaning of a scanned code. [raw] is always the exact text read. */
@@ -53,29 +54,29 @@ sealed class QrPayload {
     /** Short name of the kind of code, shown on the result badge. */
     val kindLabel: String
         get() = when (this) {
-            is Link -> "Lien"
-            is Wifi -> "Réseau Wi-Fi"
-            is Contact -> "Contact"
+            is Link -> tr("Lien")
+            is Wifi -> tr("Réseau Wi-Fi")
+            is Contact -> tr("Contact")
             is Email -> "E-mail"
-            is Phone -> "Téléphone"
+            is Phone -> tr("Téléphone")
             is Sms -> "SMS"
-            is Geo -> "Lieu"
-            is Product -> "Code-barres"
-            is Text -> "Texte"
+            is Geo -> tr("Lieu")
+            is Product -> tr("Code-barres")
+            is Text -> tr("Texte")
         }
 
     /** One line that sums the code up (history, share text). */
     val title: String
         get() = when (this) {
             is Link -> url.removePrefix("https://").removePrefix("http://").removeSuffix("/")
-            is Wifi -> ssid.ifEmpty { "Réseau sans nom" }
-            is Contact -> name.ifEmpty { phones.firstOrNull() ?: emails.firstOrNull() ?: "Contact" }
+            is Wifi -> ssid.ifEmpty { tr("Réseau sans nom") }
+            is Contact -> name.ifEmpty { phones.firstOrNull() ?: emails.firstOrNull() ?: tr("Contact") }
             is Email -> address
             is Phone -> number
             is Sms -> number
             is Geo -> String.format(Locale.ROOT, "%.5f, %.5f", latitude, longitude)
             is Product -> code
-            is Text -> raw.lineSequence().firstOrNull { it.isNotBlank() }?.trim().orEmpty().ifEmpty { "Texte vide" }
+            is Text -> raw.lineSequence().firstOrNull { it.isNotBlank() }?.trim().orEmpty().ifEmpty { tr("Texte vide") }
         }
 
     companion object {
@@ -281,10 +282,10 @@ sealed class QrPayload {
 
 /** What the user can put into a code Gulp creates. */
 enum class QrKind(val label: String) {
-    LINK("Lien"),
-    TEXT("Texte"),
+    LINK(tr("Lien")),
+    TEXT(tr("Texte")),
     WIFI("Wi-Fi"),
-    CONTACT("Contact"),
+    CONTACT(tr("Contact")),
 }
 
 /** The form of the "Créer" tab; [text] tells what goes into the code, or null while it is still empty. */
@@ -331,20 +332,20 @@ data class QrDraft(
     /** Hint under the code: what someone who scans it gets. */
     val effect: String
         get() = when (kind) {
-            QrKind.LINK -> "Un scan ouvre le site, sans rien taper."
-            QrKind.TEXT -> "Un scan affiche ce texte, prêt à copier."
-            QrKind.WIFI -> "Tes invités le scannent pour se connecter, sans taper le mot de passe."
-            QrKind.CONTACT -> "Un scan propose d'ajouter le contact au carnet d'adresses."
+            QrKind.LINK -> tr("Un scan ouvre le site, sans rien taper.")
+            QrKind.TEXT -> tr("Un scan affiche ce texte, prêt à copier.")
+            QrKind.WIFI -> tr("Tes invités le scannent pour se connecter, sans taper le mot de passe.")
+            QrKind.CONTACT -> tr("Un scan propose d'ajouter le contact au carnet d'adresses.")
         }
 
     /** A name for the saved image: "QR Wi-Fi Maison-5G.png". */
     val fileName: String
         get() {
             val what = when (kind) {
-                QrKind.LINK -> link.trim().substringAfter("://").substringBefore('/').ifEmpty { "lien" }
-                QrKind.TEXT -> text.trim().take(24).ifEmpty { "texte" }
+                QrKind.LINK -> link.trim().substringAfter("://").substringBefore('/').ifEmpty { tr("lien") }
+                QrKind.TEXT -> text.trim().take(24).ifEmpty { tr("texte") }
                 QrKind.WIFI -> "Wi-Fi ${ssid.trim()}"
-                QrKind.CONTACT -> name.trim().ifEmpty { "contact" }
+                QrKind.CONTACT -> name.trim().ifEmpty { tr("contact") }
             }
             val safe = what.replace(Regex("""[\\/:*?"<>|\u0000-\u001F]"""), "_").trim().take(40)
             return "QR $safe.png"

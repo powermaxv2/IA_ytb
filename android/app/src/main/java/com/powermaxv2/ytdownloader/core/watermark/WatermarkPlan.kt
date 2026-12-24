@@ -1,6 +1,7 @@
 package com.powermaxv2.ytdownloader.core.watermark
 
 import com.powermaxv2.ytdownloader.core.files.SafeNames
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import java.util.Calendar
 import kotlin.math.PI
 import kotlin.math.abs
@@ -16,17 +17,17 @@ import kotlin.math.sin
 
 /** Text written once in the middle, or repeated in staggered rows over the whole page. */
 enum class WatermarkMode(val label: String) {
-    TILED("Répété"),
-    SINGLE("Une fois"),
+    TILED(tr("Répété")),
+    SINGLE(tr("Une fois")),
 }
 
 /** Colour of the text (ARGB, alpha given separately by [WatermarkStyle.opacity]). */
 enum class WatermarkInk(val label: String, val argb: Long) {
-    GREY("Gris", 0xFF5F6368),
-    RED("Rouge", 0xFFD93025),
-    BLUE("Bleu", 0xFF1A56DB),
-    BLACK("Noir", 0xFF111111),
-    WHITE("Blanc", 0xFFFFFFFF),
+    GREY(tr("Gris"), 0xFF5F6368),
+    RED(tr("Rouge"), 0xFFD93025),
+    BLUE(tr("Bleu"), 0xFF1A56DB),
+    BLACK(tr("Noir"), 0xFF111111),
+    WHITE(tr("Blanc"), 0xFFFFFFFF),
 }
 
 data class WatermarkStyle(
@@ -55,7 +56,7 @@ data class WatermarkStyle(
 data class Stamp(val x: Float, val y: Float)
 
 object Watermark {
-    const val DEFAULT_TEXT = "Copie pour location"
+    val DEFAULT_TEXT = tr("Copie pour location")
     const val MAX_TEXT = 80
     const val MIN_OPACITY = 0.1f
     const val MAX_OPACITY = 0.9f
@@ -67,11 +68,11 @@ object Watermark {
 
     /** Ready-made texts offered as chips. */
     val presets = listOf(
-        "Copie pour location",
-        "Copie pour dossier",
-        "Document confidentiel",
-        "Ne pas diffuser",
-        "Copie pour la banque",
+        tr("Copie pour location"),
+        tr("Copie pour dossier"),
+        tr("Document confidentiel"),
+        tr("Ne pas diffuser"),
+        tr("Copie pour la banque"),
     )
 
     /** "13/10/2026". [month] goes from 1 to 12. */
@@ -145,7 +146,7 @@ object Watermark {
 
     /** Name of the stamped copy: "Carte identité.jpg" → "Carte identité - filigrane.jpg". */
     fun outputName(name: String, ext: String): String =
-        SafeNames.withExtension(SafeNames.baseOf(name).trimEnd() + " - filigrane", ext)
+        SafeNames.withExtension(SafeNames.baseOf(name).trimEnd() + tr(" - filigrane"), ext)
 
     /** Extension of a stamped photo: PNG stays PNG (transparency, screenshots), anything else becomes JPG. */
     fun photoExtension(name: String, mime: String?): String {

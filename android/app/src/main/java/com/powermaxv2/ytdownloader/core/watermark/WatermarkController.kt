@@ -16,6 +16,8 @@ import com.powermaxv2.ytdownloader.core.files.FileTooLarge
 import com.powermaxv2.ytdownloader.core.files.LocalFile
 import com.powermaxv2.ytdownloader.core.files.UnsupportedSource
 import com.powermaxv2.ytdownloader.core.files.WorkDir
+import com.powermaxv2.ytdownloader.core.i18n.tr
+import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import com.tom_roush.pdfbox.pdmodel.encryption.InvalidPasswordException
 import kotlinx.coroutines.CancellationException
@@ -115,9 +117,9 @@ class WatermarkController(private val context: Context, private val scope: Corou
             } catch (e: Exception) {
                 dropWork()
                 val message = when (e) {
-                    is SecurityException -> "Android a refusé l'accès : choisis le fichier à nouveau."
-                    is FileTooLarge, is UnsupportedSource, is ConversionError -> e.message ?: "Fichier illisible."
-                    else -> "Impossible de lire ce fichier."
+                    is SecurityException -> tr("Android a refusé l'accès : choisis le fichier à nouveau.")
+                    is FileTooLarge, is UnsupportedSource, is ConversionError -> e.message ?: tr("Fichier illisible.")
+                    else -> tr("Impossible de lire ce fichier.")
                 }
                 val refused: (WatermarkUiState) -> WatermarkUiState = { s -> s.copy(phase = WatermarkPhase.Unsupported(message)) }
                 refused
@@ -132,7 +134,7 @@ class WatermarkController(private val context: Context, private val scope: Corou
         val head = FileIntake.readHead(context, uri)
         val kind = FileKind.detect(info.name, info.mime, head)
         if (kind != FileKind.IMAGE && kind != FileKind.PDF) {
-            throw ConversionError("« ${info.name} » n'est ni une photo ni un PDF. Le Filigrane prend les photos (JPG, PNG, WebP, HEIC) et les PDF.")
+            throw ConversionError(tr("« {0} » n'est ni une photo ni un PDF. Le Filigrane prend les photos (JPG, PNG, WebP, HEIC) et les PDF.", info.name))
         }
         val pdf = kind == FileKind.PDF
         val work = WorkDir.create(context)
@@ -156,12 +158,12 @@ class WatermarkController(private val context: Context, private val scope: Corou
             throw ConversionError(LOCKED)
         } catch (e: Exception) {
             fd.close()
-            throw ConversionError("Ce PDF est illisible ou abîmé.")
+            throw ConversionError(tr("Ce PDF est illisible ou abîmé."))
         }
         try {
             val count = renderer.pageCount
-            if (count == 0) throw ConversionError("Ce PDF n'a aucune page.")
-            if (count > MAX_PAGES) throw ConversionError("$MAX_PAGES pages au plus par PDF.")
+            if (count == 0) throw ConversionError(tr("Ce PDF n'a aucune page."))
+            if (count > MAX_PAGES) throw ConversionError(tr("{0} pages au plus par PDF.", MAX_PAGES))
             renderer.openPage(0).use { page ->
                 val scale = PREVIEW_SIDE.toFloat() / max(page.width, page.height).coerceAtLeast(1)
                 val w = max(1, (page.width * scale).roundToInt())
@@ -223,14 +225,14 @@ class WatermarkController(private val context: Context, private val scope: Corou
                     WatermarkStamper.stampPdf(file, target, label, style) { done, total ->
                         update(token) { s -> if (s.phase is WatermarkPhase.Working) s.copy(phase = WatermarkPhase.Working(done, total)) else s }
                     }
-                    MediaExporter.export(context, target)
+                    MediaExporter.export(context, target, ToolRegistry.WATERMARK)
                 } else {
                     val ext = Watermark.photoExtension(source.file.name, source.file.mime)
                     val target = FileIntake.uniqueFile(outDir, Watermark.outputName(source.file.name, ext))
                     out = target
-                    stampPhoto(file, target, ext, label, style)
+                    WatermarkStamper.stampPhoto(file, target, ext, label, style)
                     update(token) { s -> s.copy(phase = WatermarkPhase.Working(1, 1)) }
-                    MediaExporter.export(context, target)
+                    MediaExporter.export(context, target, ToolRegistry.WATERMARK)
                 }
                 update(token) { it.copy(phase = WatermarkPhase.Done(saved)) }
             } catch (e: CancellationException) {
@@ -238,41 +240,18 @@ class WatermarkController(private val context: Context, private val scope: Corou
             } catch (e: InvalidPasswordException) {
                 fail(token, LOCKED)
             } catch (e: ConversionError) {
-                fail(token, e.message ?: "Fichier illisible.", e.debug)
+                fail(token, e.message ?: tr("Fichier illisible."), e.debug)
             } catch (e: SecurityException) {
-                fail(token, "Android a refusé l'enregistrement : autorise le stockage et réessaie.", e.toString())
+                fail(token, tr("Android a refusé l'enregistrement : autorise le stockage et réessaie."), e.toString())
             } catch (e: IOException) {
-                fail(token, "Lecture ou écriture impossible : vérifie l'espace libre et réessaie.", e.toString())
+                fail(token, tr("Lecture ou écriture impossible : vérifie l'espace libre et réessaie."), e.toString())
             } catch (e: OutOfMemoryError) {
-                fail(token, "Pas assez de mémoire pour ce fichier.", e.toString())
+                fail(token, tr("Pas assez de mémoire pour ce fichier."), e.toString())
             } catch (e: Throwable) {
-                fail(token, "Le filigrane n'a pas pu être ajouté.", e.toString())
+                fail(token, tr("Le filigrane n'a pas pu être ajouté."), e.toString())
             } finally {
                 withContext(NonCancellable) { out?.delete() }
             }
-        }
-    }
-
-    private fun stampPhoto(file: File, target: File, ext: String, label: String, style: WatermarkStyle) {
-        val decoded = Images.decode(file)
-        val bitmap = if (decoded.isMutable && decoded.config == Bitmap.Config.ARGB_8888) {
-            decoded
-        } else {
-            decoded.copy(Bitmap.Config.ARGB_8888, true).also { decoded.recycle() }
-                ?: throw ConversionError("Pas assez de mémoire pour cette photo.")
-        }
-        try {
-            WatermarkStamper.paint(bitmap, label, style)
-            val ok = target.outputStream().use { stream ->
-                if (ext == "png") {
-                    bitmap.compress(Bitmap.CompressFormat.PNG, 100, stream)
-                } else {
-                    bitmap.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, stream)
-                }
-            }
-            if (!ok) throw ConversionError("Impossible d'écrire la photo.")
-        } finally {
-            bitmap.recycle()
         }
     }
 
@@ -299,7 +278,6 @@ class WatermarkController(private val context: Context, private val scope: Corou
         private const val MAX_PHOTO_BYTES: Long = 64L * 1024 * 1024
         private const val MAX_PDF_BYTES: Long = 200L * 1024 * 1024
         private const val PREVIEW_SIDE = 1400
-        private const val JPEG_QUALITY = 93
-        private const val LOCKED = "Ce PDF est protégé par un mot de passe : Gulp ne peut pas l'ouvrir."
+        private val LOCKED = tr("Ce PDF est protégé par un mot de passe : Gulp ne peut pas l'ouvrir.")
     }
 }

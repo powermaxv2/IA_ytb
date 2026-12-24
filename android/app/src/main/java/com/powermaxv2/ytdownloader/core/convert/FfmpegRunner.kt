@@ -1,7 +1,9 @@
 package com.powermaxv2.ytdownloader.core.convert
 
 import android.content.Context
+import com.powermaxv2.ytdownloader.core.DownloadError
 import com.powermaxv2.ytdownloader.core.Engine
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runInterruptible
@@ -12,8 +14,8 @@ import java.util.concurrent.atomic.AtomicReference
 import kotlin.concurrent.thread
 
 /**
- * Runs the FFmpeg bundled by youtubedl-android (`<nativeLibraryDir>/libffmpeg.so`) as a separate process, with
- * the same library path youtubedl-android uses. Arguments go straight to the process (no shell).
+ * Runs youtubedl-android's FFmpeg (`<nativeLibraryDir>/libffmpeg.so`) as a separate process, with the same library
+ * path youtubedl-android uses; its libraries are installed first if needed ([Engine.awaitReady]). Arguments go straight to the process (no shell).
  */
 class FfmpegRunner(private val context: Context, private val engine: Engine) {
 
@@ -27,11 +29,13 @@ class FfmpegRunner(private val context: Context, private val engine: Engine) {
             engine.awaitReady()
         } catch (e: CancellationException) {
             throw e
+        } catch (e: DownloadError) {
+            throw ConversionError(e.message.orEmpty())
         } catch (e: Exception) {
-            throw ConversionError("Le moteur de conversion n'a pas pu démarrer. Redémarrez Gulp et réessayez.", e.message)
+            throw ConversionError(tr("Le moteur de conversion n'a pas pu démarrer. Redémarrez Gulp et réessayez."), e.message)
         }
         val executable = File(context.applicationInfo.nativeLibraryDir, "libffmpeg.so")
-        if (!executable.exists()) throw ConversionError("Le moteur de conversion est absent de cette installation de Gulp.")
+        if (!executable.exists()) throw ConversionError(tr("Le moteur de conversion est absent de cette installation de Gulp."))
         val packages = File(context.noBackupFilesDir, "youtubedl-android/packages")
         val libraryPath = listOf(File(packages, "python/usr/lib"), File(packages, "ffmpeg/usr/lib"))
             .joinToString(":") { it.absolutePath }
@@ -43,7 +47,7 @@ class FfmpegRunner(private val context: Context, private val engine: Engine) {
             val process = try {
                 builder.start()
             } catch (e: Exception) {
-                throw ConversionError("Le moteur de conversion n'a pas pu démarrer. Redémarrez Gulp et réessayez.", e.toString())
+                throw ConversionError(tr("Le moteur de conversion n'a pas pu démarrer. Redémarrez Gulp et réessayez."), e.toString())
             }
             runCatching { process.outputStream.close() }
             val tail = ArrayDeque<String>()
@@ -94,7 +98,7 @@ class FfmpegRunner(private val context: Context, private val engine: Engine) {
             }
             if (!output.exists() || output.length() == 0L) {
                 output.delete()
-                throw ConversionError("La conversion n'a produit aucun fichier.")
+                throw ConversionError(tr("La conversion n'a produit aucun fichier."))
             }
         }
     }

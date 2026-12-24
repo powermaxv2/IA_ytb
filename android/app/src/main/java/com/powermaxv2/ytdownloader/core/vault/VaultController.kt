@@ -7,17 +7,29 @@ import android.graphics.BitmapFactory
 import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.os.Build
+import android.os.SystemClock
 import android.provider.DocumentsContract
 import android.provider.OpenableColumns
+import android.provider.Settings
 import androidx.core.content.FileProvider
+import com.powermaxv2.ytdownloader.App
 import com.powermaxv2.ytdownloader.core.MediaExporter
+import com.powermaxv2.ytdownloader.core.i18n.tr
+import com.powermaxv2.ytdownloader.core.warranty.WarrantyDates
+import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.IOException
+import java.time.LocalDate
+import java.time.ZoneId
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -33,6 +45,7 @@ import kotlinx.coroutines.withContext
 class VaultController private constructor(private val app: Context) {
     val dir = File(app.filesDir, "vault")
     private val store = VaultStore(dir)
+    private val capsuleStore = CapsuleStore(store)
     private val prefs = app.getSharedPreferences("vault", Context.MODE_PRIVATE)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
@@ -52,6 +65,9 @@ class VaultController private constructor(private val app: Context) {
     private var key: VaultKey? = null
     private var pendingCode: String? = null
     private var originals: List<Uri> = emptyList()
+
+    /** The capsules with all they hold; the screen only gets [Capsule.curtained] ones. */
+    private var capsules: List<Capsule> = emptyList()
     private var work: Job? = null
     private var ticker: Job? = null
 
@@ -111,7 +127,7 @@ class VaultController private constructor(private val app: Context) {
     }
 
     private fun create(code: String) {
-        setPhase(VaultPhase.Busy("Création du coffre…"))
+        setPhase(VaultPhase.Busy(tr("Création du coffre…")))
         work = scope.launch {
             val made = runCatching { withContext(Dispatchers.Default) { store.create(code) } }
             made.onSuccess { opened(it) }.onFailure { setPhase(VaultPhase.Setup(CodeStep.CODE)) }
@@ -120,7 +136,7 @@ class VaultController private constructor(private val app: Context) {
 
     private fun changeCode(code: String) {
         val current = key ?: return
-        setPhase(VaultPhase.Busy("Nouveau code…"))
+        setPhase(VaultPhase.Busy(tr("Nouveau code…")))
         work = scope.launch {
             runCatching { withContext(Dispatchers.Default) { store.changeCode(current, code) } }
             setPhase(VaultPhase.Open)
@@ -129,7 +145,7 @@ class VaultController private constructor(private val app: Context) {
     }
 
     private fun unlock(code: String) {
-        setPhase(VaultPhase.Busy("Ouverture du coffre…"))
+        setPhase(VaultPhase.Busy(tr("Ouverture du coffre…")))
         work = scope.launch {
             val result = runCatching { withContext(Dispatchers.Default) { store.unlock(code) } }
             result.onSuccess {
@@ -139,7 +155,7 @@ class VaultController private constructor(private val app: Context) {
                 val failures = prefs.getInt(KEY_FAILURES, 0) + 1
                 val wait = VaultThrottle.waitMillis(failures)
                 prefs.edit().putInt(KEY_FAILURES, failures).putLong(KEY_UNTIL, if (wait > 0) System.currentTimeMillis() + wait else 0L).apply()
-                val message = if (error is WrongCodeException) "Code incorrect" else "Le coffre ne s'ouvre pas : ${error.message}"
+                val message = if (error is WrongCodeException) tr("Code incorrect") else tr("Le coffre ne s'ouvre pas : {0}", error.message)
                 setPhase(locked(error = message, shake = failures))
                 tick()
             }
@@ -156,14 +172,14 @@ class VaultController private constructor(private val app: Context) {
             _state.update { it.copy(fingerprintOn = VaultBiometric.enabled(dir)) }
         }) { raw ->
             expectingReturn = false
-            setPhase(VaultPhase.Busy("Ouverture du coffre…"))
+            setPhase(VaultPhase.Busy(tr("Ouverture du coffre…")))
             work = scope.launch {
                 val result = runCatching { withContext(Dispatchers.Default) { store.unlockRaw(raw) } }
                 raw.fill(0)
                 result.onSuccess { opened(it) }.onFailure {
                     VaultBiometric.disable(dir)
                     _state.update { s -> s.copy(fingerprintOn = false) }
-                    setPhase(locked(error = "L'empreinte ne correspond plus à ce coffre, tape ton code."))
+                    setPhase(locked(error = tr("L'empreinte ne correspond plus à ce coffre, tape ton code.")))
                 }
             }
         }
@@ -180,7 +196,7 @@ class VaultController private constructor(private val app: Context) {
         VaultBiometric.enable(context, dir, current.export()) { ok, message ->
             expectingReturn = false
             _state.update { it.copy(fingerprintOn = ok) }
-            if (ok) toast("Empreinte activée") else if (message != null) toast(message)
+            if (ok) toast(tr("Empreinte activée")) else if (message != null) toast(message)
         }
     }
 
@@ -195,6 +211,9 @@ class VaultController private constructor(private val app: Context) {
         key = opened
         val items = withContext(Dispatchers.IO) {
             runCatching { store.cleanOrphans(opened) }
+            runCatching { capsuleStore.cleanOrphans(opened) }
+            // A damaged list of capsules must not keep the rest of the vault shut.
+            capsules = runCatching { capsuleStore.list(opened) }.getOrDefault(emptyList())
             store.items(opened)
         }
         _state.update {
@@ -206,6 +225,7 @@ class VaultController private constructor(private val app: Context) {
                 fingerprintOn = it.fingerprintAvailable && VaultBiometric.enabled(dir),
             )
         }
+        showCapsules()
         loadThumbs(items)
     }
 
@@ -214,7 +234,8 @@ class VaultController private constructor(private val app: Context) {
         scope.launch(Dispatchers.IO) {
             items.filter { it.hasThumb && it.id !in _thumbs.value }.forEach { item ->
                 if (key !== current) return@launch
-                val bytes = runCatching { store.thumb(current, item) }.getOrNull() ?: return@forEach
+                val bytes = runCatching { if (inCapsule(item)) capsuleStore.thumb(current, item) else store.thumb(current, item) }
+                    .getOrNull() ?: return@forEach
                 val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return@forEach
                 _thumbs.update { it + (item.id to bitmap) }
             }
@@ -277,6 +298,8 @@ class VaultController private constructor(private val app: Context) {
                 } else {
                     added++
                     kept += uri
+                    // A file that goes into the vault leaves no trace in "Le ventre de Gulp".
+                    withContext(Dispatchers.IO) { runCatching { App.instance.history.forgetFile(uri.toString(), meta.name, meta.size) } }
                     _state.update { it.copy(items = it.items + item) }
                 }
             }
@@ -340,8 +363,8 @@ class VaultController private constructor(private val app: Context) {
                         val dir = File(outDir, item.id).apply { mkdirs() }
                         val file = File(dir, item.name)
                         try {
-                            store.open(current, item).use { input -> file.outputStream().use { input.copyTo(it) } }
-                            MediaExporter.export(app, file)
+                            plain(current, item).use { input -> file.outputStream().use { input.copyTo(it) } }
+                            MediaExporter.export(app, file, ToolRegistry.VAULT)
                         } finally {
                             dir.deleteRecursively()
                         }
@@ -351,9 +374,9 @@ class VaultController private constructor(private val app: Context) {
             }
             _state.update { it.copy(exporting = null, selected = emptySet()) }
             if (saved == items.size) {
-                toast(if (saved == 1) "Sorti du coffre, dans tes dossiers Gulp" else "$saved fichiers sortis du coffre", true)
+                toast(if (saved == 1) tr("Sorti du coffre, dans tes dossiers Gulp") else tr("{0} fichiers sortis du coffre", saved), true)
             } else {
-                toast("${items.size - saved} fichier(s) n'ont pas pu sortir", false)
+                toast(tr("{0} fichier(s) n'ont pas pu sortir", items.size - saved), false)
             }
         }
     }
@@ -370,11 +393,11 @@ class VaultController private constructor(private val app: Context) {
                 runCatching {
                     when (item.kind) {
                         VaultKind.PHOTO -> {
-                            val bytes = store.readAll(current, item, MAX_PICTURE)
-                            _picture.value = decodeSampled(bytes, 2560) ?: error("photo illisible")
+                            val bytes = (if (inCapsule(item)) capsuleStore.readAll(current, item, MAX_PICTURE) else store.readAll(current, item, MAX_PICTURE))
+                            _picture.value = decodeSampled(bytes, 2560) ?: error(tr("photo illisible"))
                         }
                         VaultKind.TEXT -> {
-                            val bytes = store.open(current, item).use { it.readNBytesCompat(MAX_TEXT) }
+                            val bytes = plain(current, item).use { it.readNBytesCompat(MAX_TEXT) }
                             _text.value = String(bytes, Charsets.UTF_8)
                         }
                         else -> Unit
@@ -382,7 +405,7 @@ class VaultController private constructor(private val app: Context) {
                 }
             }
             result.onFailure { e ->
-                _state.update { it.copy(viewError = if (e is VaultCorruptException && item.size > MAX_PICTURE) "Trop grande pour l'aperçu : ouvre-la avec une app." else "Ce fichier ne s'affiche pas ici.") }
+                _state.update { it.copy(viewError = if (e is VaultCorruptException && item.size > MAX_PICTURE) tr("Trop grande pour l'aperçu : ouvre-la avec une app.") else tr("Ce fichier ne s'affiche pas ici.")) }
             }
         }
     }
@@ -397,16 +420,176 @@ class VaultController private constructor(private val app: Context) {
             val file = withContext(Dispatchers.IO) {
                 runCatching {
                     val dir = File(openDir, item.id).apply { mkdirs() }
-                    File(dir, item.name).also { out -> store.open(current, item).use { input -> out.outputStream().use { input.copyTo(it) } } }
+                    File(dir, item.name).also { out -> plain(current, item).use { input -> out.outputStream().use { input.copyTo(it) } } }
                 }.getOrNull()
-            } ?: return@launch toast("Ce fichier ne s'ouvre pas", false)
+            } ?: return@launch toast(tr("Ce fichier ne s'ouvre pas"), false)
             val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
             val intent = Intent(Intent.ACTION_VIEW).setDataAndType(uri, item.mime).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             expectingReturn = true
-            runCatching { context.startActivity(Intent.createChooser(intent, "Ouvrir avec")) }.onFailure {
+            runCatching { context.startActivity(Intent.createChooser(intent, tr("Ouvrir avec"))) }.onFailure {
                 expectingReturn = false
-                toast("Aucune app ne peut ouvrir ce fichier", false)
+                toast(tr("Aucune app ne peut ouvrir ce fichier"), false)
             }
+        }
+    }
+
+    // MARK: - Capsules
+
+    private fun inCapsule(item: VaultItem) = capsules.any { it.opened && item in it.files }
+
+    private fun plain(current: VaultKey, item: VaultItem) =
+        if (inCapsule(item)) capsuleStore.open(current, item) else store.open(current, item)
+
+    /** The time as the capsules believe it; the highest one seen is remembered. */
+    private fun clock(): CapsuleClock.Reading {
+        val boot = Settings.Global.getInt(app.contentResolver, Settings.Global.BOOT_COUNT, -1)
+        val reading = CapsuleClock.read(
+            ClockMark.decode(prefs.getString(KEY_CLOCK, null)), System.currentTimeMillis(), SystemClock.elapsedRealtime(), boot,
+        )
+        prefs.edit().putString(KEY_CLOCK, reading.mark.encode()).apply()
+        return reading
+    }
+
+    private fun showCapsules() {
+        if (key == null) return
+        val time = clock()
+        _state.update { s ->
+            s.copy(
+                capsules = capsules.sortedWith(compareBy({ it.opened }, { it.openAt })).map { it.curtained() },
+                now = time.now,
+                clockJumped = time.jumped,
+            )
+        }
+    }
+
+    /** Moves the countdowns on (called by the screen while it shows closed capsules). */
+    fun refreshCountdowns() = showCapsules()
+
+    fun newCapsule() = _state.update { it.copy(draft = CapsuleDraft(), lastImport = null) }
+
+    fun editCapsule(change: (CapsuleDraft) -> CapsuleDraft) = _state.update { s -> s.copy(draft = s.draft?.let(change)) }
+
+    fun dropCapsule() {
+        if (!_state.value.busy) _state.update { it.copy(draft = null) }
+    }
+
+    fun addToCapsule(uris: List<Uri>) {
+        if (uris.isEmpty()) return
+        scope.launch {
+            val picks = withContext(Dispatchers.IO) {
+                uris.map { uri -> describe(uri).let { CapsulePick(uri.toString(), it.name, it.mime, it.size) } }
+            }
+            editCapsule { it.plus(picks) }
+        }
+    }
+
+    /** Seals the capsule being written until its day. */
+    fun closeCapsule(toast: (String, Boolean) -> Unit) {
+        val current = key ?: return
+        val draft = _state.value.draft ?: return
+        val date = draft.date
+        if (date == null || draft.problem(LocalDate.now()) != null || _state.value.busy) return
+        work = scope.launch {
+            val sealed = mutableListOf<VaultItem>()
+            var closed = false
+            try {
+                draft.picks.forEachIndexed { i, pick ->
+                    _state.update { it.copy(importing = VaultImport(i, draft.picks.size, pick.name, 0f)) }
+                    sealed += withContext(Dispatchers.IO) {
+                        val uri = Uri.parse(pick.uri)
+                        val thumb = thumbnail(uri, pick.mime)
+                        val input = app.contentResolver.openInputStream(uri) ?: throw IOException("unreadable")
+                        input.use {
+                            capsuleStore.seal(current, pick.name, pick.mime, it, thumb) { done ->
+                                ensureActive()
+                                if (pick.size > 0) {
+                                    val f = (done.toFloat() / pick.size).coerceIn(0f, 1f)
+                                    _state.update { s -> s.copy(importing = s.importing?.copy(fraction = f)) }
+                                }
+                            }
+                        }
+                    }
+                }
+                val capsule = Capsule(
+                    id = VaultStore.newId(),
+                    title = draft.title.trim().take(CapsuleDraft.MAX_TITLE),
+                    note = draft.note.trim().take(CapsuleDraft.MAX_NOTE),
+                    openAt = CapsuleDates.openAt(date, ZoneId.systemDefault()),
+                    createdAt = clock().now,
+                    files = sealed.toList(),
+                    remind = draft.remind,
+                )
+                withContext(Dispatchers.IO) {
+                    capsuleStore.add(current, capsule)
+                    closed = true
+                    if (capsule.remind) CapsuleReminders.set(app, capsule.id, CapsulePlan.remindAt(date, ZoneId.systemDefault()))
+                    draft.picks.forEach { runCatching { App.instance.history.forgetFile(it.uri, it.name, it.size) } }
+                }
+                capsules = capsules + capsule
+                originals = draft.picks.map { Uri.parse(it.uri) }
+                _state.update {
+                    it.copy(
+                        importing = null,
+                        draft = null,
+                        lastImport = if (sealed.isEmpty()) null else VaultImportDone(sealed.size, 0, originals = originals.size),
+                        usedBytes = store.usedBytes(),
+                    )
+                }
+                showCapsules()
+                toast(tr("Capsule fermée jusqu'au {0}", WarrantyDates.long(date)), true)
+            } catch (e: Exception) {
+                // The vault may lock just after the capsule closed: its files are then its own.
+                if (!closed) withContext(NonCancellable + Dispatchers.IO) { capsuleStore.dropFiles(sealed) }
+                if (e is CancellationException) throw e
+                _state.update { s ->
+                    s.copy(importing = null, draft = s.draft?.copy(message = tr("La capsule ne s'est pas fermée : un fichier est illisible, ou il n'y a plus de place.")))
+                }
+            }
+        }
+    }
+
+    /** Opens a capsule whose day has come (for good), or shows again one already opened. */
+    fun openCapsule(id: String) {
+        val current = key ?: return
+        val capsule = capsules.firstOrNull { it.id == id } ?: return
+        showCapsules()
+        if (!capsule.isDue(_state.value.now)) return
+        scope.launch {
+            if (!capsule.opened) {
+                val saved = withContext(Dispatchers.IO) {
+                    CapsuleReminders.cancel(app, id)
+                    runCatching { capsuleStore.markOpened(current, id) }.isSuccess
+                }
+                if (!saved || key !== current) return@launch
+                capsules = capsules.map { if (it.id == id) it.copy(opened = true) else it }
+                showCapsules()
+            }
+            _state.update { it.copy(capsuleShown = id, capsuleFresh = !capsule.opened, capsuleToDelete = null, selected = emptySet()) }
+            loadThumbs(capsule.files)
+        }
+    }
+
+    fun leaveCapsule() = _state.update { it.copy(capsuleShown = null, capsuleFresh = false, capsuleToDelete = null) }
+
+    /** Asks before deleting (null: no longer). */
+    fun askDeleteCapsule(id: String?) = _state.update { it.copy(capsuleToDelete = id) }
+
+    /** Deletes the capsule the user just confirmed. */
+    fun deleteCapsule() {
+        val current = key ?: return
+        val id = _state.value.capsuleToDelete ?: return
+        scope.launch {
+            val done = withContext(Dispatchers.IO) {
+                runCatching {
+                    capsuleStore.remove(current, id)
+                    CapsuleReminders.cancel(app, id)
+                }.isSuccess
+            }
+            if (!done || key !== current) return@launch
+            capsules = capsules.filterNot { it.id == id }
+            leaveCapsule()
+            _state.update { it.copy(usedBytes = store.usedBytes()) }
+            showCapsules()
         }
     }
 
@@ -417,6 +600,7 @@ class VaultController private constructor(private val app: Context) {
         key = null
         pendingCode = null
         originals = emptyList()
+        capsules = emptyList()
         _thumbs.value = emptyMap()
         _picture.value = null
         _text.value = null
@@ -434,6 +618,8 @@ class VaultController private constructor(private val app: Context) {
         key = null
         VaultBiometric.disable(dir)
         store.destroy()
+        capsules = emptyList()
+        CapsuleReminders.clear(app)
         prefs.edit().clear().apply()
         _thumbs.value = emptyMap()
         refresh()
@@ -541,6 +727,7 @@ class VaultController private constructor(private val app: Context) {
     companion object {
         private const val KEY_FAILURES = "failures"
         private const val KEY_UNTIL = "until"
+        private const val KEY_CLOCK = "clock"
         private const val THUMB = 256
         private const val MAX_PICTURE = 60L * 1024 * 1024
         private const val MAX_TEXT = 200 * 1024

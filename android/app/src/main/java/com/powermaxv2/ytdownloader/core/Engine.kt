@@ -1,7 +1,10 @@
 package com.powermaxv2.ytdownloader.core
 
 import android.content.Context
-import com.yausername.ffmpeg.FFmpeg
+import com.powermaxv2.ytdownloader.core.engine.EngineMissing
+import com.powermaxv2.ytdownloader.core.engine.EnginePack
+import com.powermaxv2.ytdownloader.core.engine.EnginePacks
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.yausername.youtubedl_android.YoutubeDL
 import com.yausername.youtubedl_android.YoutubeDLException
 import com.yausername.youtubedl_android.YoutubeDLRequest
@@ -23,6 +26,9 @@ import java.io.IOException
 
 sealed interface EngineState {
     data object Starting : EngineState
+
+    /** Not on the phone yet: installed when a tool needs it. */
+    data object Absent : EngineState
     data object Ready : EngineState
     data class Failed(val message: String) : EngineState
 }
@@ -35,13 +41,15 @@ sealed interface UpdateResult {
 class DownloadError(message: String) : Exception(message)
 
 /**
- * Wraps yt-dlp (Python), FFmpeg and QuickJS bundled in the APK.
+ * Wraps yt-dlp (Python), FFmpeg and QuickJS. yt-dlp, QuickJS and the launchers are in the APK; Python's and FFmpeg's
+ * libraries are installed by [packs] the first time a tool needs them.
  * yt-dlp updates come from its official GitHub release and are checked against the published SHA-256.
  */
 class Engine(
     private val context: Context,
     private val prefs: Prefs,
     private val scope: CoroutineScope,
+    val packs: EnginePacks = EnginePacks(context),
 ) {
     private val _state = MutableStateFlow<EngineState>(EngineState.Starting)
     val state: StateFlow<EngineState> = _state.asStateFlow()
@@ -58,6 +66,7 @@ class Engine(
     /** Runs and updates never overlap: replacing yt-dlp while Python reads it would break the run. */
     private val gate = Mutex()
     private var activeRuns = 0
+    private val starting = Mutex()
 
     private val ytdlpFile: File
         get() = File(File(File(context.noBackupFilesDir, YoutubeDL.baseName), YoutubeDL.ytdlpDirName), YoutubeDL.ytdlpBin)
@@ -65,14 +74,22 @@ class Engine(
     fun start() {
         scope.launch(Dispatchers.IO) {
             checkIntegrity()
-            try {
-                YoutubeDL.getInstance().init(context)
-                FFmpeg.getInstance().init(context)
-                _state.value = EngineState.Ready
-            } catch (t: Throwable) {
-                _state.value = EngineState.Failed(t.message ?: t.javaClass.simpleName)
-                return@launch
-            }
+            if (packs.installed(EnginePack.PYTHON)) startPython() else _state.value = EngineState.Absent
+        }
+    }
+
+    /** Starts yt-dlp's Python once it is installed, then looks for a newer yt-dlp in the background. */
+    private suspend fun startPython() = starting.withLock {
+        if (_state.value is EngineState.Ready || _state.value is EngineState.Failed) return@withLock
+        _state.value = EngineState.Starting
+        try {
+            withContext(Dispatchers.IO) { YoutubeDL.getInstance().init(context) }
+            _state.value = EngineState.Ready
+        } catch (t: Throwable) {
+            _state.value = EngineState.Failed(t.message ?: t.javaClass.simpleName)
+            return@withLock
+        }
+        scope.launch(Dispatchers.IO) {
             refreshVersion()
             val stale = System.currentTimeMillis() - prefs.lastYtdlpCheck > 12 * 60 * 60 * 1000L
             if (prefs.settings.value.autoUpdateYtDlp && stale) {
@@ -98,14 +115,21 @@ class Engine(
             file.parentFile?.deleteRecursively()
             prefs.ytdlpHash = null
             _integrityAlert.value =
-                "yt-dlp avait été modifié : il a été supprimé et remplacé par la version d'origine de l'app."
+                tr("yt-dlp avait été modifié : il a été supprimé et remplacé par la version d'origine de l'app.")
         }
     }
 
-    suspend fun awaitReady() {
-        val state = _state.first { it !is EngineState.Starting }
+    /** Waits until [needed] can be used, installing what is missing (the person is asked on the installation card). */
+    suspend fun awaitReady(needed: List<EnginePack> = EnginePack.MEDIA) {
+        try {
+            packs.ensure(needed)
+        } catch (e: EngineMissing) {
+            throw DownloadError(e.message.orEmpty())
+        }
+        startPython()
+        val state = _state.value
         if (state is EngineState.Failed) {
-            throw DownloadError("Le moteur de téléchargement n'a pas pu démarrer : ${state.message}")
+            throw DownloadError(tr("Le moteur de téléchargement n'a pas pu démarrer : {0}", state.message))
         }
     }
 
@@ -117,9 +141,10 @@ class Engine(
         args: List<String>,
         processId: String? = null,
         mergeStderr: Boolean = false,
+        needed: List<EnginePack> = EnginePack.MEDIA,
         onLine: ((String) -> Unit)? = null,
     ): YoutubeDLResponse {
-        awaitReady()
+        awaitReady(needed)
         while (true) {
             val admitted = gate.withLock {
                 if (!_updating.value) {
@@ -150,15 +175,15 @@ class Engine(
 
     suspend fun refreshVersion() {
         _version.value = runCatching {
-            execute(listOf("--version")).out.lines().lastOrNull { it.isNotBlank() }?.trim()
+            execute(listOf("--version"), needed = PYTHON).out.lines().lastOrNull { it.isNotBlank() }?.trim()
         }.getOrNull()
     }
 
     /** Installs the latest yt-dlp release after checking its SHA-256 against the official SHA2-256SUMS. */
     suspend fun update(): UpdateResult {
-        awaitReady()
+        awaitReady(PYTHON)
         gate.withLock {
-            if (activeRuns > 0) throw DownloadError("Attendez la fin des téléchargements en cours.")
+            if (activeRuns > 0) throw DownloadError(tr("Attendez la fin des téléchargements en cours."))
             _updating.value = true
         }
         val result = try {
@@ -190,18 +215,18 @@ class Engine(
             }
         }
         val binary = binaryUrl?.takeIf { it.startsWith(DOWNLOAD_PREFIX) }
-            ?: throw IOException("Fichier yt-dlp introuvable dans la dernière version.")
+            ?: throw IOException(tr("Fichier yt-dlp introuvable dans la dernière version."))
         val sums = sumsUrl?.takeIf { it.startsWith(DOWNLOAD_PREFIX) }
-            ?: throw IOException("Empreintes SHA-256 introuvables : mise à jour refusée.")
+            ?: throw IOException(tr("Empreintes SHA-256 introuvables : mise à jour refusée."))
 
         val expected = Http.getText(sums).lineSequence()
             .map { it.trim().split(Regex("\\s+")) }
             .firstOrNull { it.size >= 2 && it[1].removePrefix("*") == "yt-dlp" }
             ?.get(0)?.lowercase()
-            ?: throw IOException("Empreinte de yt-dlp absente : mise à jour refusée.")
+            ?: throw IOException(tr("Empreinte de yt-dlp absente : mise à jour refusée."))
 
         val target = ytdlpFile
-        val dir = target.parentFile ?: throw IOException("Dossier yt-dlp invalide")
+        val dir = target.parentFile ?: throw IOException(tr("Dossier yt-dlp invalide"))
         dir.mkdirs()
         val part = File(dir, "yt-dlp.part")
         val actual = try {
@@ -212,13 +237,13 @@ class Engine(
         }
         if (actual != expected) {
             part.delete()
-            throw SecurityException("Empreinte SHA-256 incorrecte : le fichier téléchargé a été refusé.")
+            throw SecurityException(tr("Empreinte SHA-256 incorrecte : le fichier téléchargé a été refusé."))
         }
         if (!part.renameTo(target)) {
             target.delete()
             if (!part.renameTo(target)) {
                 part.delete()
-                throw IOException("Impossible d'installer la nouvelle version de yt-dlp.")
+                throw IOException(tr("Impossible d'installer la nouvelle version de yt-dlp."))
             }
         }
         prefs.ytdlpHash = actual
@@ -226,6 +251,9 @@ class Engine(
     }
 
     companion object {
+        /** Enough for what does not touch the media themselves (searching, resolving a stream). */
+        val PYTHON = listOf(EnginePack.PYTHON)
+
         private const val RELEASE_API = "https://api.github.com/repos/yt-dlp/yt-dlp/releases/latest"
         private const val DOWNLOAD_PREFIX = "https://github.com/yt-dlp/yt-dlp/releases/download/"
 

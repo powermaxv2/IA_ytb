@@ -17,12 +17,22 @@ import com.github.takahirom.roborazzi.captureRoboImage
 import com.powermaxv2.ytdownloader.core.Platform
 import com.powermaxv2.ytdownloader.core.SavedFile
 import com.powermaxv2.ytdownloader.core.Skin
+import com.powermaxv2.ytdownloader.core.scan.IndexedScan
+import com.powermaxv2.ytdownloader.core.scan.OpenText
+import com.powermaxv2.ytdownloader.core.scan.PageLayout
 import com.powermaxv2.ytdownloader.core.scan.Pt
 import com.powermaxv2.ytdownloader.core.scan.Quad
+import com.powermaxv2.ytdownloader.core.scan.ReadPage
+import com.powermaxv2.ytdownloader.core.scan.ReadResult
+import com.powermaxv2.ytdownloader.core.scan.Reading
 import com.powermaxv2.ytdownloader.core.scan.ScanFilter
+import com.powermaxv2.ytdownloader.core.scan.ScanLibrary
 import com.powermaxv2.ytdownloader.core.scan.ScanPage
 import com.powermaxv2.ytdownloader.core.scan.ScanPhase
+import com.powermaxv2.ytdownloader.core.scan.ScanSearch
+import com.powermaxv2.ytdownloader.core.scan.ScanTextState
 import com.powermaxv2.ytdownloader.core.scan.ScanUiState
+import com.powermaxv2.ytdownloader.core.scan.ScannerTab
 import com.powermaxv2.ytdownloader.ui.skin.SkinBackground
 import com.powermaxv2.ytdownloader.ui.tools.ToolScaffold
 import com.powermaxv2.ytdownloader.ui.tools.scan.SCANNER_COMMAND
@@ -30,13 +40,13 @@ import com.powermaxv2.ytdownloader.ui.tools.scan.SCANNER_SUBTITLE
 import com.powermaxv2.ytdownloader.ui.tools.scan.SCANNER_TITLE
 import com.powermaxv2.ytdownloader.ui.tools.scan.ScannerActions
 import com.powermaxv2.ytdownloader.ui.tools.scan.ScannerContent
+import java.io.File
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import java.io.File
 
 /** The Scanner in the three skins, with drawn sample pages (no App, controller or camera). */
 @RunWith(RobolectricTestRunner::class)
@@ -62,7 +72,32 @@ class ScannerScreenshotTest {
     @Test fun paperDone() = shot(Skin.PAPER, "paper_scan_done") { done() }
     @Test fun terminalDone() = shot(Skin.TERMINAL, "terminal_scan_done") { done() }
 
-    private fun shot(skin: Skin, name: String, state: () -> ScanUiState) {
+    private val words = PageLayout.parse(
+        listOf("Quittance", "de", "loyer", "décembre", "2026", "Montant", "640", "euros").mapIndexed { i, w -> "5\t1\t1\t${i / 3}\t${i / 3}\t$i\t${10 + (i % 3) * 28}\t${12 + i / 3 * 9}\t24\t5\t95\t$w" }.joinToString("\n"),
+        100,
+        100,
+    )
+    private val scans = listOf(
+        IndexedScan("aaaaaaaa", "content://x/1", "Scan du 23 décembre.pdf", 1_766_500_000_000, listOf("Bonjour", "Quittance de loyer\nLe loyer de décembre a été payé en entier, merci.")),
+        IndexedScan("bbbbbbbb", "content://x/2", "Bail.pdf", 1_750_000_000_000, listOf("Le locataire verse un loyer de 640 euros chaque mois, avant le 5.")),
+    )
+    private val readDone get() = ScanTextState(available = true, result = ReadResult((done().phase as ScanPhase.Done).saved, listOf(ReadPage(0, 1, words)), inPdf = true, kept = true))
+
+    @Test fun classicReading() = shot(Skin.CLASSIC, "classic_scan_reading", ScanTextState(available = true, reading = Reading(listOf(1, 2), 1, 0.4f, ReadPage(0, 1, words)))) { done() }
+    @Test fun paperRead() = shot(Skin.PAPER, "paper_scan_read", readDone) { done() }
+    @Test fun terminalOffer() = shot(Skin.TERMINAL, "terminal_scan_offer", ScanTextState(available = true)) { done() }
+    @Test fun classicLibrary() = shot(Skin.CLASSIC, "classic_scan_library", library) { ScanUiState() }
+    @Test fun paperLibrary() = shot(Skin.PAPER, "paper_scan_library", library) { ScanUiState() }
+    @Test fun terminalLibrary() = shot(Skin.TERMINAL, "terminal_scan_library", library) { ScanUiState() }
+    @Test fun classicText() = shot(Skin.CLASSIC, "classic_scan_text", ScanTextState(available = true, open = OpenText("Scan du 23 décembre.pdf", scans[0].pages, 1, query = "loyer"))) { ScanUiState() }
+
+    private val library get() = ScanTextState(
+        available = true,
+        tab = ScannerTab.LIBRARY,
+        library = ScanLibrary(loading = false, scans = scans, missing = setOf("bbbbbbbb"), query = "loyer", hits = ScanSearch.search(scans, "loyer")),
+    )
+
+    private fun shot(skin: Skin, name: String, text: ScanTextState = ScanTextState(), state: () -> ScanUiState) {
         val sample = state()
         composeRule.setContent {
             AppTheme(Platform.YOUTUBE, skin) {
@@ -75,7 +110,7 @@ class ScannerScreenshotTest {
                         onHome = {},
                         contentPadding = PaddingValues(top = 16.dp, bottom = 32.dp),
                     ) {
-                        ScannerContent(sample, ScannerActions())
+                        ScannerContent(sample, ScannerActions(), text)
                     }
                 }
             }

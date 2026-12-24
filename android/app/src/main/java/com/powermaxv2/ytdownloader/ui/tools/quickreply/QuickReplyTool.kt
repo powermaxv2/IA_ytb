@@ -39,8 +39,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.quickreply.QuickReplies
 import com.powermaxv2.ytdownloader.core.quickreply.QuickReply
+import com.powermaxv2.ytdownloader.core.quickreply.QuickReplyStore
 import com.powermaxv2.ytdownloader.core.quickreply.QuickVars
 import com.powermaxv2.ytdownloader.ui.MainViewModel
 import com.powermaxv2.ytdownloader.ui.Palette
@@ -53,9 +55,9 @@ import com.powermaxv2.ytdownloader.ui.tools.styled.MiniAction
 import kotlinx.coroutines.delay
 import java.time.LocalDateTime
 
-const val QUICK_TITLE = "Réponses rapides"
+val QUICK_TITLE = tr("Réponses rapides")
 const val QUICK_COMMAND = "reply"
-const val QUICK_SUBTITLE = "Tes messages tout faits : un toucher pour copier, un autre pour l'envoyer dans WhatsApp."
+val QUICK_SUBTITLE = tr("Tes messages tout faits : un toucher pour copier, un autre pour l'envoyer dans WhatsApp.")
 
 /** The message being written or changed; [id] is null for a new one. */
 data class QuickDraft(val id: Long? = null, val title: String = "", val text: String = "")
@@ -105,8 +107,7 @@ private const val SEARCH_FROM = 6
 @Composable
 fun QuickReplyTool(vm: MainViewModel) {
     val context = LocalContext.current
-    val prefs = remember { context.getSharedPreferences(PREFS, Context.MODE_PRIVATE) }
-    var replies by remember { mutableStateOf(QuickReplies.decode(prefs.getString(KEY_LIST, null))) }
+    var replies by remember { mutableStateOf(QuickReplyStore.load(context)) }
     var query by rememberSaveable { mutableStateOf("") }
     var values by remember { mutableStateOf(mapOf<String, String>()) }
     var open by remember { mutableStateOf<Long?>(null) }
@@ -131,7 +132,7 @@ fun QuickReplyTool(vm: MainViewModel) {
 
     fun save(list: List<QuickReply>) {
         replies = list
-        prefs.edit().putString(KEY_LIST, QuickReplies.encode(list)).apply()
+        QuickReplyStore.save(context, list)
     }
 
     /** The text of [reply] ready to send, or null after unfolding its fields when a variable is still empty. */
@@ -139,7 +140,7 @@ fun QuickReplyTool(vm: MainViewModel) {
         val missing = QuickVars.missing(reply.text, values)
         if (missing.isNotEmpty()) {
             open = reply.id
-            vm.toast("Remplis « ${missing.first().name} » d'abord", success = false)
+            vm.toast(tr("Remplis « {0} » d'abord", missing.first().name), success = false)
             return null
         }
         return QuickVars.fill(reply.text, values, LocalDateTime.now())
@@ -158,7 +159,7 @@ fun QuickReplyTool(vm: MainViewModel) {
             when {
                 d == null || d.text.isBlank() -> Unit
                 d.id == null && replies.size >= QuickReplies.MAX_COUNT ->
-                    vm.toast("${QuickReplies.MAX_COUNT} messages au plus : supprimes-en un", success = false)
+                    vm.toast(tr("{0} messages au plus : supprimes-en un", QuickReplies.MAX_COUNT), success = false)
                 d.id == null -> {
                     save(QuickReplies.add(replies, d.title, d.text))
                     query = ""
@@ -188,7 +189,7 @@ fun QuickReplyTool(vm: MainViewModel) {
                 copy(context, text)
                 copied = reply.id
                 copies++
-                if (Build.VERSION.SDK_INT < 33) vm.toast("Message copié")
+                if (Build.VERSION.SDK_INT < 33) vm.toast(tr("Message copié"))
             }
         },
         onShare = { reply -> ready(reply)?.let { sendToWhatsApp(context, it, vm) } },
@@ -215,10 +216,10 @@ fun ColumnScope.QuickContent(state: QuickUiState, actions: QuickActions) {
     ) {
         if (state.replies.size >= SEARCH_FROM || state.query.isNotEmpty()) {
             QrField(
-                label = "Chercher",
+                label = tr("Chercher"),
                 value = state.query,
                 onChange = actions.onQuery,
-                placeholder = "merci, arrive, adresse…",
+                placeholder = tr("merci, arrive, adresse…"),
                 maxLength = 60,
             )
         }
@@ -231,9 +232,9 @@ fun ColumnScope.QuickContent(state: QuickUiState, actions: QuickActions) {
                 modifier = Modifier.weight(1f),
             )
             if (state.replies.size > 1) {
-                MiniAction(if (state.arranging) "Terminé" else "Ranger", if (state.arranging) Icons.Rounded.Check else Icons.Rounded.SwapVert, onClick = actions.onArrange)
+                MiniAction(if (state.arranging) tr("Terminé") else tr("Ranger"), if (state.arranging) Icons.Rounded.Check else Icons.Rounded.SwapVert, onClick = actions.onArrange)
             }
-            MiniAction("Nouveau", Icons.Rounded.Add, onClick = actions.onNew)
+            MiniAction(tr("Nouveau"), Icons.Rounded.Add, onClick = actions.onNew)
         }
     }
 
@@ -260,13 +261,13 @@ fun ColumnScope.QuickContent(state: QuickUiState, actions: QuickActions) {
     }
 
     when {
-        state.replies.isEmpty() -> EmptyNote("Aucun message pour l'instant. Touche « Nouveau » pour écrire le premier.")
-        shown.isEmpty() -> EmptyNote("Aucun message ne contient « ${state.query.trim()} ».")
+        state.replies.isEmpty() -> EmptyNote(tr("Aucun message pour l'instant. Touche « Nouveau » pour écrire le premier."))
+        shown.isEmpty() -> EmptyNote(tr("Aucun message ne contient « {0} ».", state.query.trim()))
     }
 
     Hint(
-        "{heure}, {heure+15}, {jour}, {date} et {bonjour} se remplissent tout seuls ; un autre mot entre accolades, " +
-            "comme {prénom}, te sera demandé avant l'envoi. Les messages restent sur le téléphone.",
+        tr("{heure}, {heure+15}, {jour}, {date} et {bonjour} se remplissent tout seuls ; un autre mot entre accolades, " +
+            "comme {prénom}, te sera demandé avant l'envoi. Les messages restent sur le téléphone."),
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 8.dp),
@@ -274,23 +275,20 @@ fun ColumnScope.QuickContent(state: QuickUiState, actions: QuickActions) {
 }
 
 internal fun countText(n: Int): String = when (n) {
-    0 -> "Aucun message"
-    1 -> "1 message prêt"
-    else -> "$n messages prêts"
+    0 -> tr("Aucun message")
+    1 -> tr("1 message prêt")
+    else -> tr("{0} messages prêts", n)
 }
 
 // MARK: - Intents
 
-private const val PREFS = "quick_replies"
-private const val KEY_LIST = "list"
-
 private fun copy(context: Context, text: String) {
     val clipboard = context.getSystemService(ClipboardManager::class.java) ?: return
-    clipboard.setPrimaryClip(ClipData.newPlainText("Réponse rapide", text))
+    clipboard.setPrimaryClip(ClipData.newPlainText(tr("Réponse rapide"), text))
 }
 
 /** Opens WhatsApp (or WhatsApp Business) on "send to…" with [text]; any other app through the chooser otherwise. */
-private fun sendToWhatsApp(context: Context, text: String, vm: MainViewModel) {
+internal fun sendToWhatsApp(context: Context, text: String, vm: MainViewModel) {
     val base = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
     for (app in WHATSAPP_PACKAGES) {
         try {
@@ -300,8 +298,8 @@ private fun sendToWhatsApp(context: Context, text: String, vm: MainViewModel) {
             // Not installed: next one.
         }
     }
-    runCatching { context.startActivity(Intent.createChooser(base, "Envoyer avec")) }
-        .onFailure { vm.toast("Partage impossible", success = false) }
+    runCatching { context.startActivity(Intent.createChooser(base, tr("Envoyer avec"))) }
+        .onFailure { vm.toast(tr("Partage impossible"), success = false) }
 }
 
 private val WHATSAPP_PACKAGES = listOf("com.whatsapp", "com.whatsapp.w4b")

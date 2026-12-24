@@ -19,6 +19,7 @@ import com.powermaxv2.ytdownloader.core.files.FileIntake
 import com.powermaxv2.ytdownloader.core.files.FileKind
 import com.powermaxv2.ytdownloader.core.files.SafeNames
 import com.powermaxv2.ytdownloader.core.files.WorkDir
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import kotlinx.coroutines.ensureActive
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -58,23 +59,38 @@ class Compressor(
         val job = coroutineContext
         val checkpoint: () -> Unit = { job.ensureActive() }
         fun overall(p: Float): Float = if (p < 0) -1f else (index + p.coerceIn(0f, 1f)) / count
-        progress(overall(0f).takeIf { count > 1 } ?: -1f, "${prefix}Copie du fichier…", null)
+        progress(overall(0f).takeIf { count > 1 } ?: -1f, tr("{0}Copie du fichier…", prefix), null)
         val cap = when (item.media) {
             Media.IMAGE -> IMAGE_MAX_BYTES
             Media.PDF -> PDF_MAX_BYTES
             else -> FileIntake.MEDIA_MAX_BYTES
         }
         val source = FileIntake.copyToWork(context, item.file.uri, cap, dir, checkpoint)
-        val before = source.length()
-        val out = try {
-            when (item.media) {
-                Media.VIDEO, Media.AUDIO -> media(item, source, settings) { p, written -> progress(overall(p), "${prefix}Compression ${if (item.media == Media.VIDEO) "de la vidéo" else "du son"}…", written) }
-                Media.IMAGE -> image(item, source, settings).also { progress(overall(1f), "${prefix}Photo prête", it.length()) }
-                Media.PDF -> pdf(item, source, settings) { p, written -> progress(overall(p), "${prefix}Pages refaites…", written) }
-                Media.OTHER -> throw ConversionError("« ${item.file.name} » ne se compresse pas seul : mettez-le dans un ZIP.")
-            }
+        return try {
+            shrinkFile(item, source, settings, prefix, ::overall, keep = false)
         } finally {
             source.delete()
+        }
+    }
+
+    /**
+     * [shrink] for a [source] already in the work dir (also called by the Recettes). With [keep] the source stays
+     * where it is; its name must then be safe for FFmpeg.
+     */
+    suspend fun shrinkFile(
+        item: CompressItem,
+        source: File,
+        settings: CompressSettings,
+        prefix: String = "",
+        overall: (Float) -> Float = { it },
+        keep: Boolean = true,
+    ): ShrinkOutput {
+        val before = source.length()
+        val out = when (item.media) {
+            Media.VIDEO, Media.AUDIO -> media(item, source, settings, keep) { p, written -> progress(overall(p), tr("{0}Compression {1}…", prefix, if (item.media == Media.VIDEO) tr("de la vidéo") else tr("du son")), written) }
+            Media.IMAGE -> image(item, source, settings).also { progress(overall(1f), tr("{0}Photo prête", prefix), it.length()) }
+            Media.PDF -> pdf(item, source, settings) { p, written -> progress(overall(p), tr("{0}Pages refaites…", prefix), written) }
+            Media.OTHER -> throw ConversionError(tr("« {0} » ne se compresse pas seul : mettez-le dans un ZIP.", item.file.name))
         }
         // Not lighter (already well compressed): the original stays the best file.
         if (out.length() >= before * CompressPlan.MIN_GAIN) {
@@ -104,12 +120,12 @@ class Compressor(
                         null
                     }
                     val file = lighter ?: run {
-                        progress(index.toFloat() / items.size, "${prefix}Copie de ${item.file.name}…", zipFile.length())
+                        progress(index.toFloat() / items.size, tr("{0}Copie de {1}…", prefix, item.file.name), zipFile.length())
                         FileIntake.copyToWork(context, item.file.uri, FileIntake.MEDIA_MAX_BYTES, staging, checkpoint)
                     }
                     // The entry keeps the user's name (the lighter file's name if it changed), unique inside the ZIP.
                     val entryName = uniqueEntry(used, if (lighter != null) lighter.name else item.file.name)
-                    progress((index + 0.9f) / items.size, "${prefix}Ajout au ZIP…", zipFile.length())
+                    progress((index + 0.9f) / items.size, tr("{0}Ajout au ZIP…", prefix), zipFile.length())
                     add(zip, file, entryName, checkpoint)
                     file.delete()
                 }
@@ -153,10 +169,10 @@ class Compressor(
 
     // MARK: - Video and sound
 
-    private suspend fun media(item: CompressItem, copy: File, settings: CompressSettings, onProgress: (Float, Long?) -> Unit): File {
+    private suspend fun media(item: CompressItem, copy: File, settings: CompressSettings, keep: Boolean, onProgress: (Float, Long?) -> Unit): File {
         val head = readHead(copy)
         FfmpegInput.refusal(head)?.let { throw ConversionError(it) }
-        val source = rename(copy, "input.${FfmpegInput.workExt(head, item.file.name)}")
+        val source = if (keep) copy else rename(copy, "input.${FfmpegInput.workExt(head, item.file.name)}")
         val video = item.media == Media.VIDEO
         val duration = duration(source) ?: item.info.durationSec
         val info = item.info.copy(durationSec = duration)
@@ -170,7 +186,7 @@ class Compressor(
         onProgress(0f, 0L)
         val target = if (video) Target.MP4 else if (ext == "mp3") Target.MP3 else Target.M4A
         FfmpegRunner(context, engine).run(args, work, target, duration) { onProgress(it, work.length()) }
-        source.delete()
+        if (!keep) source.delete()
         return publish(work, CompressPlan.outputName(item.file.name, ext))
     }
 
@@ -232,7 +248,7 @@ class Compressor(
 
     private fun encode(bitmap: Bitmap, format: Bitmap.CompressFormat, quality: Int): ByteArray {
         val out = ByteArrayOutputStream()
-        if (!bitmap.compress(format, quality.coerceIn(0, 100), out)) throw ConversionError("Impossible d'écrire la photo.")
+        if (!bitmap.compress(format, quality.coerceIn(0, 100), out)) throw ConversionError(tr("Impossible d'écrire la photo."))
         return out.toByteArray()
     }
 
@@ -282,7 +298,7 @@ class Compressor(
             last = renderPdf(source, plan, name) { p, w -> onProgress((i + p) / ladder, w) }
             if (last.length() <= limit) return last
         }
-        return last ?: throw ConversionError("Ce PDF n'a aucune page.")
+        return last ?: throw ConversionError(tr("Ce PDF n'a aucune page."))
     }
 
     private suspend fun renderPdf(source: File, plan: PdfPlan, name: String, onProgress: (Float, Long?) -> Unit): File {
@@ -291,16 +307,16 @@ class Compressor(
             PdfRenderer(descriptor)
         } catch (e: SecurityException) {
             descriptor.close()
-            throw ConversionError("Ce PDF est protégé par un mot de passe : Gulp ne peut pas l'ouvrir.")
+            throw ConversionError(tr("Ce PDF est protégé par un mot de passe : Gulp ne peut pas l'ouvrir."))
         } catch (e: Exception) {
             descriptor.close()
-            throw ConversionError("Ce PDF est illisible ou abîmé.")
+            throw ConversionError(tr("Ce PDF est illisible ou abîmé."))
         }
         val out = FileIntake.uniqueFile(outDir, name)
         try {
             val count = renderer.pageCount
-            if (count == 0) throw ConversionError("Ce PDF n'a aucune page.")
-            if (count > CompressPlan.MAX_PDF_PAGES) throw ConversionError("${CompressPlan.MAX_PDF_PAGES} pages au plus pour un PDF.")
+            if (count == 0) throw ConversionError(tr("Ce PDF n'a aucune page."))
+            if (count > CompressPlan.MAX_PDF_PAGES) throw ConversionError(tr("{0} pages au plus pour un PDF.", CompressPlan.MAX_PDF_PAGES))
             JpegPdfWriter(out.outputStream().buffered()).use { writer ->
                 for (index in 0 until count) {
                     coroutineContext.ensureActive()
@@ -337,7 +353,7 @@ class Compressor(
     private fun zipName(items: List<CompressItem>): String {
         if (items.size == 1) return SafeNames.withExtension(items.first().file.name, "zip")
         val stamp = SimpleDateFormat("yyyy-MM-dd HH'h'mm", Locale.FRANCE).format(Date())
-        return "Gulp $stamp (${items.size} fichiers).zip"
+        return tr("Gulp {0} ({1} fichiers).zip", stamp, items.size)
     }
 
     /** [name] made safe for a ZIP entry (no folders, no "..") and unique among [used] ("a.jpg", "a (2).jpg"…). */
@@ -368,7 +384,7 @@ class Compressor(
         val target = File(file.parentFile, name)
         if (file.absolutePath == target.absolutePath) return file
         target.delete()
-        if (!file.renameTo(target)) throw ConversionError("Impossible de préparer le fichier.")
+        if (!file.renameTo(target)) throw ConversionError(tr("Impossible de préparer le fichier."))
         return target
     }
 
@@ -376,7 +392,7 @@ class Compressor(
         val dest = FileIntake.uniqueFile(outDir, name)
         if (!work.renameTo(dest)) {
             dest.delete()
-            throw ConversionError("Impossible d'enregistrer le fichier compressé.")
+            throw ConversionError(tr("Impossible d'enregistrer le fichier compressé."))
         }
         return dest
     }

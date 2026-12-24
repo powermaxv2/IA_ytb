@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Icon of the Carnet interface for Android 7 (no adaptive icons). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFDFBF3"
+        android:pathData="M28,4h52a24,24 0,0 1,24 24v52a24,24 0,0 1,-24 24h-52a24,24 0,0 1,-24 -24v-52a24,24 0,0 1,24 -24z" />
+    <path
+        android:pathData="M8,34H100M8,50H100M8,66H100M8,82H100"
+        android:strokeWidth="0.9"
+        android:strokeColor="#556C9BD9"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M26,8V100"
+        android:strokeWidth="1.2"
+        android:strokeColor="#77CF2F45"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M39,35 L52,33.5 L69.5,34.5 L61,47 L54,59 L46,46 Z M45,35 L56,54 M52,34.5 L59.5,48 M59.5,34.5 L63.5,42"
+        android:strokeWidth="3.4"
+        android:strokeColor="#FFCF2F45"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M36.5,67 Q53,82 71.5,66"
+        android:strokeWidth="5"
+        android:strokeColor="#FF22315E"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>

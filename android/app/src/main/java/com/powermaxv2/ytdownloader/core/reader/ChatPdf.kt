@@ -15,6 +15,8 @@ import android.text.TextPaint
 import android.text.TextUtils
 import com.powermaxv2.ytdownloader.core.MediaExporter
 import com.powermaxv2.ytdownloader.core.SavedFile
+import com.powermaxv2.ytdownloader.core.i18n.tr
+import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
@@ -61,11 +63,11 @@ object ChatPdf {
      */
     suspend fun export(context: Context, chat: ReaderChat, me: String?, progress: (Float) -> Unit = {}): SavedFile = withContext(Dispatchers.IO) {
         val dir = File(context.cacheDir, "gulp-work/reader").apply { mkdirs() }
-        val safe = chat.name.replace(Regex("[\\\\/:*?\"<>|\\u0000-\\u001F]"), "_").take(60).trim().ifEmpty { "Discussion" }
-        val file = File(dir, "Discussion $safe.pdf")
+        val safe = chat.name.replace(Regex("[\\\\/:*?\"<>|\\u0000-\\u001F]"), "_").take(60).trim().ifEmpty { tr("Discussion") }
+        val file = File(dir, tr("Discussion {0}.pdf", safe))
         try {
             write(chat, me, file, progress)
-            MediaExporter.export(context, file)
+            MediaExporter.export(context, file, ToolRegistry.CHAT_READER)
         } finally {
             file.delete()
         }
@@ -90,7 +92,7 @@ object ChatPdf {
         fun finishPage() {
             val p = page ?: return
             val c = p.canvas
-            val footer = "${chat.name} · page $pageNumber · Gulp"
+            val footer = tr("{0} · page {1} · Gulp", chat.name, pageNumber)
             c.drawText(footer, (PAGE_W - small.measureText(footer)) / 2f, PAGE_H - MARGIN / 2f, small)
             doc.finishPage(p)
             page = null
@@ -147,7 +149,7 @@ object ChatPdf {
                     val photoDrawH = photo?.let { minOf(PHOTO_W * it.height / it.width.toFloat(), PHOTO_MAX_H) } ?: 0f
                     val photoDrawW = photo?.let { photoDrawH * it.width / it.height.toFloat() } ?: 0f
                     val photoH = if (photo != null) photoDrawH + 4f else 0f
-                    val timeLine = row.time + if (m.edited) " · modifié" else ""
+                    val timeLine = row.time + if (m.edited) tr(" · modifié") else ""
                     val contentW = maxOf(
                         textW,
                         small.measureText(timeLine) + 4f,

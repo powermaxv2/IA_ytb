@@ -3,7 +3,6 @@ package com.powermaxv2.ytdownloader.core.wipe
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
-import android.graphics.Bitmap
 import android.media.ExifInterface
 import android.net.Uri
 import android.os.Build
@@ -12,14 +11,14 @@ import androidx.core.content.ContextCompat
 import com.powermaxv2.ytdownloader.core.MediaExporter
 import com.powermaxv2.ytdownloader.core.SavedFile
 import com.powermaxv2.ytdownloader.core.convert.ConversionError
-import com.powermaxv2.ytdownloader.core.convert.Images
 import com.powermaxv2.ytdownloader.core.files.FileIntake
 import com.powermaxv2.ytdownloader.core.files.FileKind
 import com.powermaxv2.ytdownloader.core.files.FileTooLarge
 import com.powermaxv2.ytdownloader.core.files.LocalFile
-import com.powermaxv2.ytdownloader.core.files.SafeNames
 import com.powermaxv2.ytdownloader.core.files.UnsupportedSource
 import com.powermaxv2.ytdownloader.core.files.WorkDir
+import com.powermaxv2.ytdownloader.core.i18n.tr
+import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -33,7 +32,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
@@ -99,9 +97,9 @@ class WipeController(private val context: Context, private val scope: CoroutineS
             } catch (e: CancellationException) {
                 throw e
             } catch (e: SecurityException) {
-                WipeUiState(phase = WipePhase.Unsupported("Android a refusé l'accès : choisis les photos à nouveau."))
+                WipeUiState(phase = WipePhase.Unsupported(tr("Android a refusé l'accès : choisis les photos à nouveau.")))
             } catch (e: Exception) {
-                WipeUiState(phase = WipePhase.Unsupported(e.message ?: "Impossible de lire ces photos."))
+                WipeUiState(phase = WipePhase.Unsupported(e.message ?: tr("Impossible de lire ces photos.")))
             }
             _state.update { current -> if (current.phase is WipePhase.Working) current else next.copy(choices = current.choices) }
         }
@@ -112,7 +110,7 @@ class WipeController(private val context: Context, private val scope: CoroutineS
         val known = keep.map { it.file.uri }.toSet()
         val fresh = uris.filter { it !in known }
         if (keep.size + fresh.size > MAX_PHOTOS) {
-            return WipeUiState(phase = WipePhase.Unsupported("$MAX_PHOTOS photos au plus à la fois."), photos = keep)
+            return WipeUiState(phase = WipePhase.Unsupported(tr("{0} photos au plus à la fois.", MAX_PHOTOS)), photos = keep)
         }
         val refused = ArrayList<String>()
         val photos = keep + fresh.mapNotNull { uri ->
@@ -127,14 +125,14 @@ class WipeController(private val context: Context, private val scope: CoroutineS
             }
         }
         if (photos.isEmpty()) {
-            val what = refused.firstOrNull()?.let { "« $it » n'est pas une photo." } ?: "Aucune photo."
-            return WipeUiState(phase = WipePhase.Unsupported("$what La Gomme prend des photos JPG, PNG, WebP ou HEIC."))
+            val what = refused.firstOrNull()?.let { tr("« {0} » n'est pas une photo.", it) } ?: tr("Aucune photo.")
+            return WipeUiState(phase = WipePhase.Unsupported(tr("{0} La Gomme prend des photos JPG, PNG, WebP ou HEIC.", what)))
         }
         return WipeUiState(WipePhase.Ready, photos)
     }
 
     private fun readFacts(uri: Uri): PhotoFacts = runCatching {
-        openOriginal(uri).use { facts(ExifInterface(it)) }
+        openOriginal(uri).use { WipeWork.facts(ExifInterface(it)) }
     }.getOrNull() ?: PhotoFacts()
 
     /**
@@ -152,36 +150,7 @@ class WipeController(private val context: Context, private val scope: CoroutineS
                 runCatching { resolver.openInputStream(MediaStore.setRequireOriginal(candidate)) }.getOrNull()?.let { return it }
             }
         }
-        return resolver.openInputStream(uri) ?: throw IOException("Impossible de lire cette photo.")
-    }
-
-    private fun facts(exif: ExifInterface): PhotoFacts {
-        fun text(tag: String) = exif.getAttribute(tag)?.trim()?.takeIf { it.isNotEmpty() && it.any(Char::isLetterOrDigit) }
-        val latLong = FloatArray(2)
-        val hasGps = exif.getLatLong(latLong) && !(latLong[0] == 0f && latLong[1] == 0f)
-        val gpsTags = exif.getAttribute(ExifInterface.TAG_GPS_LATITUDE) != null || exif.getAttribute(ExifInterface.TAG_GPS_LONGITUDE) != null
-        val extra = listOf(
-            ExifInterface.TAG_SOFTWARE,
-            "BodySerialNumber",
-            "LensModel",
-            "LensMake",
-            "LensSerialNumber",
-            "CameraOwnerName",
-        ).any { text(it) != null }
-        return PhotoFacts(
-            latitude = if (hasGps) latLong[0].toDouble() else null,
-            longitude = if (hasGps) latLong[1].toDouble() else null,
-            make = text(ExifInterface.TAG_MAKE),
-            model = text(ExifInterface.TAG_MODEL),
-            deviceExtra = extra,
-            serial = listOf("BodySerialNumber", "LensSerialNumber").any { text(it) != null },
-            software = text(ExifInterface.TAG_SOFTWARE),
-            locationHidden = !hasGps && gpsTags,
-            artist = text(ExifInterface.TAG_ARTIST) ?: text("CameraOwnerName"),
-            copyright = text(ExifInterface.TAG_COPYRIGHT),
-            date = text(ExifInterface.TAG_DATETIME_ORIGINAL) ?: text(ExifInterface.TAG_DATETIME),
-            orientation = exif.getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL),
-        )
+        return resolver.openInputStream(uri) ?: throw IOException(tr("Impossible de lire cette photo."))
     }
 
     fun setChoices(choices: WipeChoices) {
@@ -225,7 +194,7 @@ class WipeController(private val context: Context, private val scope: CoroutineS
             val dir = try {
                 WorkDir.create(context)
             } catch (e: IOException) {
-                fail(token, e.message ?: "Impossible de préparer le nettoyage.")
+                fail(token, e.message ?: tr("Impossible de préparer le nettoyage."))
                 return@launch
             }
             try {
@@ -239,21 +208,21 @@ class WipeController(private val context: Context, private val scope: CoroutineS
             } catch (e: CancellationException) {
                 throw e
             } catch (e: NotStrippable) {
-                fail(token, e.message ?: "Photo abîmée.")
+                fail(token, e.message ?: tr("Photo abîmée."))
             } catch (e: ConversionError) {
-                fail(token, e.message ?: "Photo illisible.", e.debug)
+                fail(token, e.message ?: tr("Photo illisible."), e.debug)
             } catch (e: FileTooLarge) {
-                fail(token, e.message ?: "Photo trop volumineuse.")
+                fail(token, e.message ?: tr("Photo trop volumineuse."))
             } catch (e: UnsupportedSource) {
-                fail(token, e.message ?: "Cette photo ne peut pas être ouverte.")
+                fail(token, e.message ?: tr("Cette photo ne peut pas être ouverte."))
             } catch (e: SecurityException) {
-                fail(token, "Android a refusé l'accès : choisis les photos à nouveau, ou autorise le stockage.", e.toString())
+                fail(token, tr("Android a refusé l'accès : choisis les photos à nouveau, ou autorise le stockage."), e.toString())
             } catch (e: IOException) {
-                fail(token, "Lecture ou écriture impossible : vérifie l'espace libre et réessaie.", e.toString())
+                fail(token, tr("Lecture ou écriture impossible : vérifie l'espace libre et réessaie."), e.toString())
             } catch (e: OutOfMemoryError) {
-                fail(token, "Pas assez de mémoire pour cette photo.", e.toString())
+                fail(token, tr("Pas assez de mémoire pour cette photo."), e.toString())
             } catch (e: Throwable) {
-                fail(token, "Le nettoyage a échoué.", e.toString())
+                fail(token, tr("Le nettoyage a échoué."), e.toString())
             } finally {
                 withContext(NonCancellable) { WorkDir.delete(context, dir) }
             }
@@ -268,53 +237,13 @@ class WipeController(private val context: Context, private val scope: CoroutineS
         openOriginal(photo.file.uri).use { input ->
             copy.outputStream().use { output -> FileIntake.copyCapped(input, output, MAX_BYTES) { job.ensureActive() } }
         }
-        val bytes = copy.readBytes()
-        val facts = photo.facts
-        val format = MetaStrip.formatOf(bytes)
-        val reencoded = format == null
-        val cleaned = if (format != null) {
-            MetaStrip.strip(bytes, ExifWriter.build(kept(facts, choices)))
-        } else {
-            // HEIC and the like: the picture is decoded (upright) and written again as JPEG, without any metadata.
-            val bitmap = Images.decode(copy)
-            try {
-                val out = ByteArrayOutputStream()
-                if (!bitmap.compress(Bitmap.CompressFormat.JPEG, REENCODE_QUALITY, out)) throw ConversionError("Impossible d'écrire la photo.")
-                MetaStrip.jpeg(out.toByteArray(), ExifWriter.build(kept(facts, choices).copy(orientation = 1)))
-            } finally {
-                bitmap.recycle()
-            }
-        }
+        val cleaned = WipeWork.clean(copy, photo.file.name, photo.facts, choices, File(dir, "out"))
         copy.delete()
-        val name = if (reencoded) SafeNames.withExtension(photo.file.name, "jpg") else photo.file.name
-        val outDir = File(dir, "out").apply { mkdirs() }
-        val out = FileIntake.uniqueFile(outDir, name)
-        out.writeBytes(cleaned)
-        val after = verify(out, choices)
-        val saved = MediaExporter.export(context, out)
+        val out = cleaned.file
+        val saved = MediaExporter.export(context, out, ToolRegistry.WIPER)
         out.delete()
-        return WipeResult(saved.name, saved, reencoded, after)
+        return WipeResult(saved.name, saved, cleaned.reencoded, cleaned.after)
     }
-
-    /** Reads the cleaned photo back: anything the user asked to erase that is still there stops everything. */
-    private fun verify(file: File, choices: WipeChoices): PhotoFacts {
-        val facts = runCatching { facts(ExifInterface(file.absolutePath)) }.getOrNull() ?: return PhotoFacts()
-        val left = (choices.location && facts.hasLocation) || (choices.device && facts.hasDevice) ||
-            (choices.author && facts.hasAuthor) || (choices.date && facts.hasDate)
-        if (left) throw ConversionError("Gulp n'a pas réussi à tout effacer de « ${file.name} » : rien n'a été enregistré.")
-        return facts
-    }
-
-    private fun kept(facts: PhotoFacts, choices: WipeChoices) = KeptExif(
-        orientation = facts.orientation,
-        make = facts.make.takeUnless { choices.device },
-        model = facts.model.takeUnless { choices.device },
-        artist = facts.artist.takeUnless { choices.author },
-        copyright = facts.copyright.takeUnless { choices.author },
-        dateTimeOriginal = facts.date.takeUnless { choices.date },
-        latitude = facts.latitude.takeUnless { choices.location },
-        longitude = facts.longitude.takeUnless { choices.location },
-    )
 
     private inline fun update(token: Int, crossinline change: (WipeUiState) -> WipeUiState) {
         _state.update { if (generation.get() == token) change(it) else it }
@@ -327,6 +256,5 @@ class WipeController(private val context: Context, private val scope: CoroutineS
     companion object {
         const val MAX_PHOTOS = 50
         private const val MAX_BYTES: Long = 64L * 1024 * 1024
-        private const val REENCODE_QUALITY = 95
     }
 }

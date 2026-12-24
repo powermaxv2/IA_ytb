@@ -1,6 +1,7 @@
 package com.powermaxv2.ytdownloader.core.scan
 
 import com.powermaxv2.ytdownloader.core.files.SafeNames
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -10,15 +11,15 @@ import kotlin.math.roundToInt
 /** Size of the PDF pages. [widthPt] / [heightPt] in points (1/72 inch), portrait; 0 = the photo's own shape. */
 enum class PageSize(val label: String, val widthPt: Float, val heightPt: Float) {
     A4("A4", 595.28f, 841.89f),
-    LETTER("Lettre US", 612f, 792f),
-    FIT("Comme la photo", 0f, 0f),
+    LETTER(tr("Lettre US"), 612f, 792f),
+    FIT(tr("Comme la photo"), 0f, 0f),
 }
 
 /** Resolution and JPEG quality of the pages: the PDF's weight. */
 enum class ScanQuality(val label: String, val dpi: Int, val jpeg: Int, val bwJpeg: Int) {
-    LIGHT("Légère", 110, 60, 50),
-    NORMAL("Normale", 150, 75, 65),
-    HIGH("Haute", 220, 88, 80),
+    LIGHT(tr("Légère"), 110, 60, 50),
+    NORMAL(tr("Normale"), 150, 75, 65),
+    HIGH(tr("Haute"), 220, 88, 80),
 }
 
 /** Where a page's picture sits on its PDF page, in points (origin bottom-left, as in PDF). */
@@ -82,7 +83,7 @@ object ScanPlan {
     }
 
     /** "Scan 10-10-2026 14h32" for [date]. */
-    fun defaultName(date: Date = Date()): String = "Scan " + SimpleDateFormat("dd-MM-yyyy HH'h'mm", Locale.FRANCE).format(date)
+    fun defaultName(date: Date = Date()): String = tr("Scan ") + SimpleDateFormat("dd-MM-yyyy HH'h'mm", Locale.FRANCE).format(date)
 
     /** The PDF's file name from what the user typed ([fallback] when empty), safe and ending in ".pdf". */
     fun fileName(typed: String, fallback: String): String {

@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Long press on Gulp's icon. Each one goes through EntryActivity (Android clears the running task before a static shortcut:
+     it must not be GulpActivity's). "tool" is an id of ToolRegistry, checked by ToolEntry. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_scanner"
+        android:shortcutId="scan"
+        android:shortcutLongLabel="@string/shortcut_scanner_long"
+        android:shortcutShortLabel="@string/quick_scanner">
+        <intent
+            android:action="com.powermaxv2.ytdownloader.OPEN_TOOL"
+            android:targetClass="com.powermaxv2.ytdownloader.EntryActivity"
+            android:targetPackage="com.powermaxv2.ytdownloader">
+            <extra
+                android:name="tool"
+                android:value="scanner" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_recorder"
+        android:shortcutId="record"
+        android:shortcutLongLabel="@string/shortcut_recorder_long"
+        android:shortcutShortLabel="@string/quick_recorder">
+        <intent
+            android:action="com.powermaxv2.ytdownloader.OPEN_TOOL"
+            android:targetClass="com.powermaxv2.ytdownloader.EntryActivity"
+            android:targetPackage="com.powermaxv2.ytdownloader">
+            <extra
+                android:name="tool"
+                android:value="voice-recorder" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_timer"
+        android:shortcutId="timer"
+        android:shortcutLongLabel="@string/shortcut_timer_long"
+        android:shortcutShortLabel="@string/quick_timer">
+        <intent
+            android:action="com.powermaxv2.ytdownloader.OPEN_TOOL"
+            android:targetClass="com.powermaxv2.ytdownloader.EntryActivity"
+            android:targetPackage="com.powermaxv2.ytdownloader">
+            <extra
+                android:name="tool"
+                android:value="timer" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_qr"
+        android:shortcutId="qr"
+        android:shortcutLongLabel="@string/shortcut_qr_long"
+        android:shortcutShortLabel="@string/quick_qr">
+        <intent
+            android:action="com.powermaxv2.ytdownloader.OPEN_TOOL"
+            android:targetClass="com.powermaxv2.ytdownloader.EntryActivity"
+            android:targetPackage="com.powermaxv2.ytdownloader">
+            <extra
+                android:name="tool"
+                android:value="qr-code" />
+        </intent>
+    </shortcut>
+</shortcuts>

@@ -19,10 +19,12 @@ import com.powermaxv2.ytdownloader.core.files.FileTooLarge
 import com.powermaxv2.ytdownloader.core.files.SafeNames
 import com.powermaxv2.ytdownloader.core.files.UnsupportedSource
 import com.powermaxv2.ytdownloader.core.files.WorkDir
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.trim.TrimOutput
 import com.powermaxv2.ytdownloader.core.trim.TrimPlan
 import com.powermaxv2.ytdownloader.core.trim.TrimRange
 import com.powermaxv2.ytdownloader.core.trim.TrimSource
+import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -119,9 +121,9 @@ class SplitController(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: SecurityException) {
-                SplitUiState(phase = SplitPhase.Unsupported("Android a refusé l'accès : choisissez la vidéo à nouveau."))
+                SplitUiState(phase = SplitPhase.Unsupported(tr("Android a refusé l'accès : choisissez la vidéo à nouveau.")))
             } catch (e: Exception) {
-                SplitUiState(phase = SplitPhase.Unsupported(e.message ?: "Impossible de lire cette vidéo."))
+                SplitUiState(phase = SplitPhase.Unsupported(e.message ?: tr("Impossible de lire cette vidéo.")))
             }
             _state.update { current -> if (current.phase is SplitPhase.Working) current else next }
             val source = next.source ?: return@launch
@@ -137,16 +139,16 @@ class SplitController(
         val info = FileIntake.describe(context, uri)
         val head = runCatching { FileIntake.readHead(context, uri) }.getOrDefault(ByteArray(0))
         if (FileKind.detect(info.name, info.mime, head) != FileKind.VIDEO) {
-            return SplitUiState(phase = SplitPhase.Unsupported("La Découpe statut prend une vidéo. « ${info.name} » n'en est pas une."))
+            return SplitUiState(phase = SplitPhase.Unsupported(tr("La Découpe statut prend une vidéo. « {0} » n'en est pas une.", info.name)))
         }
         FfmpegInput.refusal(head)?.let { return SplitUiState(phase = SplitPhase.Unsupported(it)) }
         val retriever = MediaMetadataRetriever()
         try {
             retriever.setDataSource(context, uri)
             val duration = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull()?.takeIf { it > 0 }
-                ?: return SplitUiState(phase = SplitPhase.Unsupported("Gulp ne trouve pas la durée de cette vidéo : elle est peut-être abîmée."))
+                ?: return SplitUiState(phase = SplitPhase.Unsupported(tr("Gulp ne trouve pas la durée de cette vidéo : elle est peut-être abîmée.")))
             if (retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_HAS_VIDEO) != "yes") {
-                return SplitUiState(phase = SplitPhase.Unsupported("« ${info.name} » n'a pas d'image : la Découpe statut prend une vidéo."))
+                return SplitUiState(phase = SplitPhase.Unsupported(tr("« {0} » n'a pas d'image : la Découpe statut prend une vidéo.", info.name)))
             }
             var w = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)?.toIntOrNull()
             var h = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)?.toIntOrNull()
@@ -154,7 +156,7 @@ class SplitController(
             if (rotation == 90 || rotation == 270) w = h.also { h = w }
             return SplitUiState(SplitPhase.Ready, TrimSource(info, duration, true, w, h), previous.length, previous.equal, previous.exact)
         } catch (e: RuntimeException) {
-            return SplitUiState(phase = SplitPhase.Unsupported("Gulp ne sait pas lire cette vidéo sur ce téléphone."))
+            return SplitUiState(phase = SplitPhase.Unsupported(tr("Gulp ne sait pas lire cette vidéo sur ce téléphone.")))
         } finally {
             runCatching { retriever.release() }
         }
@@ -234,7 +236,7 @@ class SplitController(
         val token = generation.incrementAndGet()
         val length = current.length
         val exact = current.exact
-        _state.update { it.copy(phase = SplitPhase.Working(0, parts.size, -1f, "Copie de la vidéo…")) }
+        _state.update { it.copy(phase = SplitPhase.Working(0, parts.size, -1f, tr("Copie de la vidéo…"))) }
         val previous = workJob
         workJob = scope.launch(Dispatchers.IO) {
             previous?.cancelAndJoin()
@@ -242,7 +244,7 @@ class SplitController(
             val dir = try {
                 WorkDir.create(context)
             } catch (e: IOException) {
-                fail(token, e.message ?: "Impossible de préparer la découpe.", null, saved)
+                fail(token, e.message ?: tr("Impossible de préparer la découpe."), null, saved)
                 return@launch
             }
             try {
@@ -252,7 +254,7 @@ class SplitController(
                 FfmpegInput.refusal(head)?.let { throw ConversionError(it) }
                 val workExt = FfmpegInput.workExt(head, source.file.name)
                 val input = File(dir, "input.$workExt")
-                if (!copy.renameTo(input)) throw ConversionError("Impossible de préparer la vidéo.")
+                if (!copy.renameTo(input)) throw ConversionError(tr("Impossible de préparer la vidéo."))
                 val root = WorkDir.root(context).absolutePath
                 val out = File(dir, "out").apply { mkdirs() }
                 val copied = TrimPlan.copies(TrimOutput.VIDEO, workExt, true, exact)
@@ -260,7 +262,7 @@ class SplitController(
                 parts.forEachIndexed { index, range ->
                     coroutineContext.ensureActive()
                     fun overall(fraction: Float) = (index + fraction.coerceIn(0f, 1f)) / parts.size
-                    val label = "Statut ${index + 1} sur ${parts.size}…"
+                    val label = tr("Statut {0} sur {1}…", index + 1, parts.size)
                     working(token, index, parts.size, overall(0f), label)
                     var ext = TrimPlan.outputExt(TrimOutput.VIDEO, workExt, true, exact)
                     var work = cut(root, input, dir, range, workExt, exact, ext) { working(token, index, parts.size, overall(it), label) }
@@ -268,7 +270,7 @@ class SplitController(
                         // The copy started on a key frame too far before the part: cut again on the exact frame.
                         work.delete()
                         redone++
-                        val again = "Statut ${index + 1} sur ${parts.size} à la seconde près…"
+                        val again = tr("Statut {0} sur {1} à la seconde près…", index + 1, parts.size)
                         working(token, index, parts.size, overall(0f), again)
                         ext = TrimPlan.outputExt(TrimOutput.VIDEO, workExt, true, exact = true)
                         work = cut(root, input, dir, range, workExt, true, ext) { working(token, index, parts.size, overall(it), again) }
@@ -276,8 +278,8 @@ class SplitController(
                     coroutineContext.ensureActive()
                     val named = File(out, SplitPlan.outputName(source.file.name, index, parts.size, ext))
                     named.delete()
-                    if (!work.renameTo(named)) throw ConversionError("Impossible d'enregistrer le statut ${index + 1}.")
-                    saved += MediaExporter.export(context, named)
+                    if (!work.renameTo(named)) throw ConversionError(tr("Impossible d'enregistrer le statut {0}.", index + 1))
+                    saved += MediaExporter.export(context, named, ToolRegistry.STATUS_SPLIT)
                     named.delete()
                 }
                 input.delete()
@@ -287,13 +289,13 @@ class SplitController(
             } catch (e: ConversionError) {
                 fail(token, e.message ?: FfmpegErrors.GENERIC, e.debug, saved)
             } catch (e: FileTooLarge) {
-                fail(token, e.message ?: "Vidéo trop volumineuse.", null, saved)
+                fail(token, e.message ?: tr("Vidéo trop volumineuse."), null, saved)
             } catch (e: UnsupportedSource) {
-                fail(token, e.message ?: "Cette vidéo ne peut pas être ouverte.", null, saved)
+                fail(token, e.message ?: tr("Cette vidéo ne peut pas être ouverte."), null, saved)
             } catch (e: SecurityException) {
-                fail(token, "Android a refusé l'accès : choisissez la vidéo à nouveau, ou autorisez le stockage.", e.toString(), saved)
+                fail(token, tr("Android a refusé l'accès : choisissez la vidéo à nouveau, ou autorisez le stockage."), e.toString(), saved)
             } catch (e: IOException) {
-                fail(token, "Lecture ou écriture impossible : vérifiez l'espace libre et réessayez.", e.toString(), saved)
+                fail(token, tr("Lecture ou écriture impossible : vérifiez l'espace libre et réessayez."), e.toString(), saved)
             } catch (e: Throwable) {
                 fail(token, FfmpegErrors.GENERIC, e.toString(), saved)
             } finally {

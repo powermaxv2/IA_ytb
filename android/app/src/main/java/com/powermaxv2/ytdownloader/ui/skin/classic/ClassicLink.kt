@@ -72,6 +72,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.powermaxv2.ytdownloader.core.Links
 import com.powermaxv2.ytdownloader.core.Platform
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.ui.AnimatedPlatformGlyph
 import com.powermaxv2.ytdownloader.ui.FeatureChip
 import com.powermaxv2.ytdownloader.ui.IconCircleButton
@@ -89,9 +90,9 @@ import com.powermaxv2.ytdownloader.ui.staggeredEntrance
 
 /** Placeholder of the link field of a tab. */
 internal fun linkPlaceholder(platform: Platform) = when (platform) {
-    Platform.INSTAGRAM -> "Collez un lien Instagram…"
-    Platform.OTHER -> "Collez un lien vidéo…"
-    else -> "Collez un lien YouTube…"
+    Platform.INSTAGRAM -> tr("Collez un lien Instagram…")
+    Platform.OTHER -> tr("Collez un lien vidéo…")
+    else -> tr("Collez un lien YouTube…")
 }
 
 /**
@@ -181,7 +182,7 @@ fun ClassicLinkCard(
                 enter = scaleIn(spring(dampingRatio = 0.6f)) + fadeIn(),
                 exit = scaleOut() + fadeOut(),
             ) {
-                IconCircleButton(Icons.Rounded.Close, Modifier.padding(start = 6.dp), size = 32.dp, contentDescription = "Effacer") {
+                IconCircleButton(Icons.Rounded.Close, Modifier.padding(start = 6.dp), size = 32.dp, contentDescription = tr("Effacer")) {
                     onReset()
                 }
             }
@@ -192,18 +193,18 @@ fun ClassicLinkCard(
             label = "linkAction",
         ) { empty ->
             if (empty) {
-                PrimaryButton("Coller le lien", Modifier.fillMaxWidth().sheen(enabled), icon = Icons.Rounded.ContentPaste, enabled = enabled, onClick = paste)
+                PrimaryButton(tr("Coller le lien"), Modifier.fillMaxWidth().sheen(enabled), icon = Icons.Rounded.ContentPaste, enabled = enabled, onClick = paste)
             } else {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     IconCircleButton(
                         Icons.Rounded.ContentPaste,
                         size = 56.dp,
                         shape = RoundedCornerShape(18.dp),
-                        contentDescription = "Coller",
+                        contentDescription = tr("Coller"),
                         onClick = paste,
                     )
                     PrimaryButton(
-                        "Analyser",
+                        tr("Analyser"),
                         Modifier
                             .weight(1f)
                             .sheen(enabled && !loading),
@@ -231,29 +232,29 @@ private fun bold(vararg parts: Pair<String, Boolean>): AnnotatedString = buildAn
 /** The three steps of the how-to of a tab (bold = words of the buttons to touch). */
 internal fun guideSteps(platform: Platform): List<AnnotatedString> {
     val first = when (platform) {
-        Platform.INSTAGRAM -> bold("Sur le reel ou la publication, touchez " to false, "Partager" to true, " puis " to false, "Copier le lien" to true, "." to false)
-        Platform.OTHER -> bold("Copiez le lien de la vidéo : X, TikTok, Facebook, Snapchat ou un autre site." to false)
-        else -> bold("Dans YouTube, touchez " to false, "Partager" to true, " puis " to false, "Copier le lien" to true, "." to false)
+        Platform.INSTAGRAM -> bold(tr("Sur le reel ou la publication, touchez ") to false, tr("Partager") to true, " puis " to false, tr("Copier le lien") to true, "." to false)
+        Platform.OTHER -> bold(tr("Copiez le lien de la vidéo : X, TikTok, Facebook, Snapchat ou un autre site.") to false)
+        else -> bold(tr("Dans YouTube, touchez ") to false, tr("Partager") to true, " puis " to false, tr("Copier le lien") to true, "." to false)
     }
     val last = if (platform == Platform.INSTAGRAM) {
-        bold("Choisissez ce que vous gardez, puis " to false, "Télécharger" to true, "." to false)
+        bold(tr("Choisissez ce que vous gardez, puis ") to false, tr("Télécharger") to true, "." to false)
     } else {
-        bold("Choisissez la qualité, puis " to false, "Télécharger" to true, "." to false)
+        bold(tr("Choisissez la qualité, puis ") to false, tr("Télécharger") to true, "." to false)
     }
-    return listOf(first, bold("Revenez ici et touchez " to false, "Coller le lien" to true, "." to false), last)
+    return listOf(first, bold(tr("Revenez ici et touchez ") to false, tr("Coller le lien") to true, "." to false), last)
 }
 
 /** Tip shown under the steps. */
-internal const val SHARE_TIP = "Plus rapide : dans l'app, Partager → Gulp ouvre le lien ici directement."
+internal val SHARE_TIP = tr("Plus rapide : dans l'app, Partager → Gulp ouvre le lien ici directement.")
 
 /** Note on what a tab cannot download, or null. */
 internal fun guideFootnote(platform: Platform): String? = when (platform) {
     Platform.INSTAGRAM ->
-        "Publications publiques uniquement : l'app ne se connecte à aucun compte Instagram, pour protéger le vôtre. " +
-            "Pas de stories ni de comptes privés."
+        tr("Publications publiques uniquement : l'app ne se connecte à aucun compte Instagram, pour protéger le vôtre. " +
+            "Pas de stories ni de comptes privés.")
     Platform.OTHER ->
-        "Vidéos publiques uniquement : pas de vidéos d'amis ou de groupes privés sur Facebook, pas de photos " +
-            "sur X ni de diaporamas TikTok. Snapchat : liens Spotlight. BeReal : aucun lien public, rien à télécharger."
+        tr("Vidéos publiques uniquement : pas de vidéos d'amis ou de groupes privés sur Facebook, pas de photos " +
+            "sur X ni de diaporamas TikTok. Snapchat : liens Spotlight. BeReal : aucun lien public, rien à télécharger.")
     else -> null
 }
 
@@ -267,9 +268,9 @@ internal data class Feature(
 internal fun guideFeatures(platform: Platform): List<Feature> = when (platform) {
     Platform.INSTAGRAM -> listOf(
         Feature("Reels", Icons.Rounded.PlayArrow),
-        Feature("Carrousels", Icons.Rounded.ViewCarousel),
-        Feature("Photos", Icons.Rounded.PhotoLibrary),
-        Feature("Sans compte", Icons.Rounded.Shield),
+        Feature(tr("Carrousels"), Icons.Rounded.ViewCarousel),
+        Feature(tr("Photos"), Icons.Rounded.PhotoLibrary),
+        Feature(tr("Sans compte"), Icons.Rounded.Shield),
     )
     Platform.OTHER -> listOf(
         Feature("X", platform = Platform.TWITTER),
@@ -277,13 +278,13 @@ internal fun guideFeatures(platform: Platform): List<Feature> = when (platform) 
         Feature("Facebook", platform = Platform.FACEBOOK),
         Feature("Snapchat", platform = Platform.SNAPCHAT),
         Feature("BeReal", platform = Platform.BEREAL, dimmed = true),
-        Feature("Tout lien vidéo", Icons.Rounded.Public),
+        Feature(tr("Tout lien vidéo"), Icons.Rounded.Public),
     )
     else -> listOf(
-        Feature("Jusqu'en 8K", Icons.Rounded.HighQuality),
+        Feature(tr("Jusqu'en 8K"), Icons.Rounded.HighQuality),
         Feature("MP3 · M4A · FLAC", Icons.Rounded.MusicNote),
-        Feature("Playlists", Icons.Rounded.VideoLibrary),
-        Feature("Sous-titres", Icons.Rounded.Subtitles),
+        Feature(tr("Playlists"), Icons.Rounded.VideoLibrary),
+        Feature(tr("Sous-titres"), Icons.Rounded.Subtitles),
     )
 }
 
@@ -324,7 +325,7 @@ fun ClassicGuide(platform: Platform) {
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Text(
-                "Comment faire",
+                tr("Comment faire"),
                 color = Palette.TextPrimary,
                 fontSize = 19.sp,
                 fontWeight = FontWeight.ExtraBold,

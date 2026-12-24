@@ -18,6 +18,8 @@ import com.powermaxv2.ytdownloader.core.files.FileIntake
 import com.powermaxv2.ytdownloader.core.files.FileTooLarge
 import com.powermaxv2.ytdownloader.core.files.UnsupportedSource
 import com.powermaxv2.ytdownloader.core.files.WorkDir
+import com.powermaxv2.ytdownloader.core.i18n.tr
+import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.pdmodel.encryption.InvalidPasswordException
@@ -54,16 +56,16 @@ enum class SpeechRate(val value: Float, val label: String) {
 
 /** Height of the voice. */
 enum class SpeechPitch(val value: Float, val label: String) {
-    LOW(0.8f, "Grave"),
-    NORMAL(1f, "Normale"),
-    HIGH(1.25f, "Aiguë"),
+    LOW(0.8f, tr("Grave")),
+    NORMAL(1f, tr("Normale")),
+    HIGH(1.25f, tr("Aiguë")),
 }
 
 /** File the text is saved as. */
 enum class AudioOut(val ext: String, val label: String, val detail: String) {
-    MP3("mp3", "MP3", "Lu partout"),
-    M4A("m4a", "M4A", "Plus léger"),
-    WAV("wav", "WAV", "Sans compression"),
+    MP3("mp3", "MP3", tr("Lu partout")),
+    M4A("m4a", "M4A", tr("Plus léger")),
+    WAV("wav", "WAV", tr("Sans compression")),
 }
 
 /** The phone's speech engine: starting, ready, or absent / broken. */
@@ -244,7 +246,7 @@ class ReadAloudController(private val context: Context, private val scope: Corou
             try {
                 val info = FileIntake.describe(context, uri)
                 val kind = SpeechText.kindOf(info.name, info.mime)
-                    ?: throw ConversionError("« ${info.name} » ne contient pas de texte à lire. Choisis un texte, un PDF, un Word, un EPUB, une page web ou des sous-titres.")
+                    ?: throw ConversionError(tr("« {0} » ne contient pas de texte à lire. Choisis un texte, un PDF, un Word, un EPUB, une page web ou des sous-titres.", info.name))
                 val work = WorkDir.create(context).also { dir = it }
                 val job = coroutineContext
                 val file = FileIntake.copyToWork(context, uri, MAX_FILE_BYTES, work) { job.ensureActive() }
@@ -263,7 +265,7 @@ class ReadAloudController(private val context: Context, private val scope: Corou
                 val chunks = SpeechText.chunks(text)
                 if (chunks.isEmpty()) {
                     throw ConversionError(
-                        if (kind == SpeechSource.PDF) "Ce PDF n'a pas de texte : c'est sans doute un scan (des photos de pages)." else "Aucun texte à lire dans ce fichier.",
+                        if (kind == SpeechSource.PDF) tr("Ce PDF n'a pas de texte : c'est sans doute un scan (des photos de pages).") else tr("Aucun texte à lire dans ce fichier."),
                     )
                 }
                 update(token) {
@@ -281,12 +283,12 @@ class ReadAloudController(private val context: Context, private val scope: Corou
                 throw e
             } catch (e: Throwable) {
                 val message = when (e) {
-                    is InvalidPasswordException -> "Ce PDF est protégé par un mot de passe : Gulp ne peut pas le lire."
-                    is SecurityException -> "Android a refusé l'accès : choisis le fichier à nouveau."
-                    is FileTooLarge, is UnsupportedSource, is ConversionError, is DocumentTextError -> e.message ?: "Fichier illisible."
-                    is java.util.zip.ZipException -> "Ce fichier est abîmé : il ne s'ouvre pas."
-                    is OutOfMemoryError -> "Ce fichier est trop gros pour être lu."
-                    else -> "Impossible de lire ce fichier."
+                    is InvalidPasswordException -> tr("Ce PDF est protégé par un mot de passe : Gulp ne peut pas le lire.")
+                    is SecurityException -> tr("Android a refusé l'accès : choisis le fichier à nouveau.")
+                    is FileTooLarge, is UnsupportedSource, is ConversionError, is DocumentTextError -> e.message ?: tr("Fichier illisible.")
+                    is java.util.zip.ZipException -> tr("Ce fichier est abîmé : il ne s'ouvre pas.")
+                    is OutOfMemoryError -> tr("Ce fichier est trop gros pour être lu.")
+                    else -> tr("Impossible de lire ce fichier.")
                 }
                 update(token) { it.copy(loading = false, loadError = message) }
             } finally {
@@ -476,7 +478,7 @@ class ReadAloudController(private val context: Context, private val scope: Corou
                     val ok = queuedOk && withTimeoutOrNull(BLOCK_TIMEOUT_MS) { done.await() } == true
                     pending.remove(id)
                     if (!ok || part.length() <= 44) {
-                        throw ConversionError("La voix du téléphone n'a pas pu écrire le son (bloc ${i + 1} sur ${blocks.size}). Essaie une autre voix.")
+                        throw ConversionError(tr("La voix du téléphone n'a pas pu écrire le son (bloc {0} sur {1}). Essaie une autre voix.", i + 1, blocks.size))
                     }
                     parts.add(part)
                     update(token) { st -> st.copy(export = SpeechExport.Working(i + 1, blocks.size)) }
@@ -501,18 +503,18 @@ class ReadAloudController(private val context: Context, private val scope: Corou
                 }
                 val named = File(dir, name)
                 if (!audio.renameTo(named)) throw IOException("rename")
-                val saved = MediaExporter.export(context, named)
+                val saved = MediaExporter.export(context, named, ToolRegistry.READ_ALOUD)
                 update(token) { it.copy(export = SpeechExport.Done(saved, seconds)) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: ConversionError) {
-                fail(token, e.message ?: "L'audio n'a pas été enregistré.", e.debug)
+                fail(token, e.message ?: tr("L'audio n'a pas été enregistré."), e.debug)
             } catch (e: SecurityException) {
-                fail(token, "Android a refusé l'enregistrement : autorise le stockage et réessaie.", e.toString())
+                fail(token, tr("Android a refusé l'enregistrement : autorise le stockage et réessaie."), e.toString())
             } catch (e: IOException) {
-                fail(token, "Lecture ou écriture impossible : vérifie l'espace libre et réessaie.", e.toString())
+                fail(token, tr("Lecture ou écriture impossible : vérifie l'espace libre et réessaie."), e.toString())
             } catch (e: Throwable) {
-                fail(token, "L'audio n'a pas été enregistré.", e.toString())
+                fail(token, tr("L'audio n'a pas été enregistré."), e.toString())
             } finally {
                 pending.keys.filter { it.startsWith("x-$token-") }.forEach { pending.remove(it)?.complete(false) }
                 withContext(NonCancellable) { WorkDir.delete(context, dir) }
@@ -551,7 +553,7 @@ class ReadAloudController(private val context: Context, private val scope: Corou
 
         /** Pause between two blocks of the saved audio. */
         private const val GAP_MS = 250
-        private const val NO_ENGINE = "Ce téléphone n'a pas de voix de synthèse active. Installe ou active « Synthèse vocale Google » (Paramètres › Accessibilité › Synthèse vocale), puis rouvre l'outil."
+        private val NO_ENGINE = tr("Ce téléphone n'a pas de voix de synthèse active. Installe ou active « Synthèse vocale Google » (Paramètres › Accessibilité › Synthèse vocale), puis rouvre l'outil.")
     }
 }
 

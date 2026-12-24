@@ -1,5 +1,7 @@
 package com.powermaxv2.ytdownloader.core.timer
 
+import com.powermaxv2.ytdownloader.core.i18n.tr
+
 // Minuteur et chrono, the pure part: named countdowns and one stopwatch with laps, all kept as wall-clock times
 // (System.currentTimeMillis) so they keep counting while the app is closed, the screen is off or the phone reboots.
 // Tested by TimersTest; the alarms and notifications live in TimerAlarms.
@@ -57,7 +59,7 @@ object Timers {
     val presets: List<Int> = listOf(60, 3 * 60, 5 * 60, 10 * 60, 15 * 60, 25 * 60, 45 * 60, 3600)
 
     /** Names offered when the field is empty. */
-    val nameIdeas: List<String> = listOf("Pâtes", "Œufs", "Four", "Lessive", "Sieste", "Parking", "Thé", "Pause")
+    val nameIdeas: List<String> = listOf(tr("Pâtes"), "Œufs", tr("Four"), tr("Lessive"), tr("Sieste"), tr("Parking"), tr("Thé"), tr("Pause"))
 
     // MARK: - Timers
 
@@ -75,7 +77,7 @@ object Timers {
         val used = list.map { it.name }.toSet()
         var n = list.size + 1
         while ("Minuteur $n" in used) n++
-        return "Minuteur $n"
+        return tr("Minuteur {0}", n)
     }
 
     fun start(list: List<TimerItem>, id: Long, now: Long): List<TimerItem> = list.map {
@@ -139,7 +141,7 @@ object Timers {
 
     /** The laps as text to paste. */
     fun lapsText(w: Stopwatch): String = laps(w).reversed().joinToString("\n") {
-        "Tour ${it.number} : ${watch(it.splitMs)} (total ${watch(it.totalMs)})"
+        tr("Tour {0} : {1} (total {2})", it.number, watch(it.splitMs), watch(it.totalMs))
     }
 
     // MARK: - Formatting
@@ -200,7 +202,7 @@ object Timers {
         val duration = p[1].toLongOrNull()?.takeIf { it in 1000..MAX_DURATION_MS } ?: return@mapNotNull null
         val endsAt = p[2].toLongOrNull()?.takeIf { it >= 0 }
         val left = p[3].toLongOrNull()?.coerceIn(0, duration) ?: duration
-        TimerItem(id, p[4].take(MAX_NAME).ifBlank { "Minuteur" }, duration, endsAt, left)
+        TimerItem(id, p[4].take(MAX_NAME).ifBlank { tr("Minuteur") }, duration, endsAt, left)
     }.distinctBy { it.id }.take(MAX_COUNT)
 
     fun encodeWatch(w: Stopwatch): String = listOf(w.startedAt ?: -1, w.stoppedMs, w.laps.joinToString(",")).joinToString("|")

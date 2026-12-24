@@ -72,6 +72,8 @@ import com.powermaxv2.ytdownloader.core.cleaner.CleanerFacts
 import com.powermaxv2.ytdownloader.core.cleaner.MediaFile
 import com.powermaxv2.ytdownloader.core.cleaner.MediaType
 import com.powermaxv2.ytdownloader.core.cleaner.TypeShare
+import com.powermaxv2.ytdownloader.core.i18n.Lang
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.ui.AnimatedCheckbox
 import com.powermaxv2.ytdownloader.ui.LocalAccent
 import com.powermaxv2.ytdownloader.ui.Palette
@@ -83,7 +85,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.Date
-import java.util.Locale
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -270,17 +271,17 @@ internal fun SweepingBroom(modifier: Modifier = Modifier, size: Dp = 64.dp) {
     )
 }
 
-private val dayFormat = SimpleDateFormat("d MMM yyyy", Locale.FRANCE)
+private val dayFormat = ThreadLocal.withInitial { SimpleDateFormat("d MMM yyyy", Lang.locale) }
 
 /** "Vidéos · 12 mars 2026" (or "Envoyé par toi" for the copies WhatsApp keeps of what the user sent). */
 internal fun fileDetail(file: MediaFile): String {
     val last = file.folder.split('/').lastOrNull { it.isNotBlank() }.orEmpty()
     val where = when {
-        last.equals("Sent", ignoreCase = true) -> "Envoyé par toi"
-        last.equals("Private", ignoreCase = true) -> "Privé"
+        last.equals("Sent", ignoreCase = true) -> tr("Envoyé par toi")
+        last.equals("Private", ignoreCase = true) -> tr("Privé")
         else -> file.type.label
     }
-    val day = if (file.modified > 0) dayFormat.format(Date(file.modified)) else null
+    val day = if (file.modified > 0) dayFormat.get()?.format(Date(file.modified)) else null
     return listOfNotNull(where, day).joinToString(" · ")
 }
 
@@ -402,7 +403,7 @@ internal fun FileRow(
 internal fun GroupHeader(count: Int, each: Long, wasted: Long, modifier: Modifier = Modifier) {
     val terminal = LocalSkin.current == Skin.TERMINAL
     Row(modifier.fillMaxWidth().padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        val text = "$count exemplaires · ${CleanerFacts.bytes(each)} chacun"
+        val text = tr("{0} exemplaires · {1} chacun", count, CleanerFacts.bytes(each))
         Text(if (terminal) "> ${text.lowercase()}" else text, color = Palette.TextSecondary, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
         val gain = "−${CleanerFacts.bytes(wasted)}"
         Text(if (terminal) gain.lowercase() else gain, color = Palette.Danger, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)

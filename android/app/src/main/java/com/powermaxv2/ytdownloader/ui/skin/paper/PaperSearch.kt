@@ -40,10 +40,16 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.ui.LocalAccent
 import com.powermaxv2.ytdownloader.ui.Palette
 import com.powermaxv2.ytdownloader.ui.bounceClick
@@ -63,13 +69,17 @@ import kotlin.math.sin
 
 /** White card with an ink magnifier that circles a little; the accent pen underlines the field with the focus. */
 @Composable
-fun PaperSearchBar(query: String, onQueryChange: (String) -> Unit, suggestions: List<String>) {
+fun PaperSearchBar(query: String, onQueryChange: (String) -> Unit, suggestions: List<String>, onSubmit: () -> Unit = {}) {
     val accent = LocalAccent.current.start
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.focusedState()
     val line by animateFloatAsState(if (focused || query.isNotEmpty()) 1f else 0f, tween(420), label = "paperSearchLine")
-    val transition = rememberInfiniteTransition(label = "paperSearch")
-    val orbit by transition.animateFloat(0f, 1f, infiniteRepeatable(tween(3000, easing = LinearEasing)), label = "paperOrbit")
+    val orbit = if (query.isEmpty()) {
+        val transition = rememberInfiniteTransition(label = "paperSearch")
+        transition.animateFloat(0f, 1f, infiniteRepeatable(tween(3000, easing = LinearEasing)), label = "paperOrbit")
+    } else {
+        null
+    }
     Column(Modifier.staggeredEntrance(1, baseDelay = 160)) {
         Row(
             Modifier
@@ -102,8 +112,8 @@ fun PaperSearchBar(query: String, onQueryChange: (String) -> Unit, suggestions: 
                         .size(22.dp)
                         .graphicsLayer {
                             // Small circles, like a loupe moving over the page.
-                            if (query.isEmpty()) {
-                                val a = orbit * 2f * PI.toFloat()
+                            if (orbit != null) {
+                                val a = orbit.value * 2f * PI.toFloat()
                                 translationX = sin(a) * 2.dp.toPx()
                                 translationY = sin(a + PI.toFloat() / 2) * 2.dp.toPx()
                             }
@@ -112,8 +122,8 @@ fun PaperSearchBar(query: String, onQueryChange: (String) -> Unit, suggestions: 
             }
             Spacer(Modifier.width(12.dp))
             val style = TextStyle(color = Palette.TextPrimary, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, fontFamily = LocalTokens.current.display)
-            SearchField(query, onQueryChange, style, accent, interaction, Modifier.weight(1f)) {
-                RollingHint("Chercher ", suggestions, style.copy(color = Palette.TextTertiary, fontWeight = FontWeight.Normal), Palette.TextTertiary)
+            SearchField(query, onQueryChange, style, accent, interaction, Modifier.weight(1f), onSubmit = onSubmit) {
+                RollingHint(tr("Chercher "), suggestions, style.copy(color = Palette.TextTertiary, fontWeight = FontWeight.Normal), Palette.TextTertiary)
             }
             ClearPop(query.isNotEmpty()) {
                 Box(
@@ -124,7 +134,7 @@ fun PaperSearchBar(query: String, onQueryChange: (String) -> Unit, suggestions: 
                         .background(Palette.Background),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(Icons.Rounded.Close, contentDescription = "Effacer", tint = Palette.TextPrimary, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Rounded.Close, contentDescription = tr("Effacer"), tint = Palette.TextPrimary, modifier = Modifier.size(18.dp))
                 }
             }
         }
@@ -148,7 +158,7 @@ fun PaperCategoryChips(
             .padding(horizontal = 4.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        PaperChip("Tout", AllToolsIcon, total, selected == null, order = 0) { onSelect(null) }
+        PaperChip(tr("Tout"), AllToolsIcon, total, selected == null, order = 0) { onSelect(null) }
         categories.forEachIndexed { i, c ->
             PaperChip(c.label, c.icon, counts[c] ?: 0, selected == c, order = i + 1) { onSelect(if (selected == c) null else c) }
         }
@@ -166,6 +176,11 @@ private fun PaperChip(label: String, icon: ImageVector, count: Int, picked: Bool
     Row(
         Modifier
             .staggeredEntrance(order, baseDelay = 240)
+            .semantics(mergeDescendants = true) {
+                role = Role.Tab
+                selected = picked
+                contentDescription = tr("{0}, {1} outils", label, count)
+            }
             .bounceClick(pressedScale = 0.9f, onClick = onClick)
             .graphicsLayer {
                 // Stamped: slight tilt that settles with a bounce.

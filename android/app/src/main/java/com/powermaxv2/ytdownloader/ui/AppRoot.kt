@@ -63,9 +63,12 @@ import com.powermaxv2.ytdownloader.ui.brand.LocalGulpPulse
 import com.powermaxv2.ytdownloader.ui.skin.LocalTokens
 import com.powermaxv2.ytdownloader.ui.skin.tokensFor
 import com.powermaxv2.ytdownloader.ui.skin.SkinBackground
+import com.powermaxv2.ytdownloader.core.Look
 import com.powermaxv2.ytdownloader.core.Platform
 import com.powermaxv2.ytdownloader.ui.hub.HomeScreen
 import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
+import com.powermaxv2.ytdownloader.ui.simple.SimpleHome
+import com.powermaxv2.ytdownloader.ui.simple.SimpleToolFrame
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharedFlow
 
@@ -83,10 +86,10 @@ fun AppRoot(vm: MainViewModel) {
     val insets = WindowInsets.systemBars.asPaddingValues()
     Box(Modifier.fillMaxSize()) {
         // Switching skin crossfades the whole app; each side draws with its own skin's theme.
-        Crossfade(targetState = settings.skin, animationSpec = tween(350), label = "skin") { skin ->
+        Crossfade(targetState = settings.look, animationSpec = tween(350), label = "look") { look ->
             // The home screen and the file tools wear the Gulp colours; the downloader wears its current tab's.
             val inDownloader = vm.place == Place.TOOL && vm.toolId == ToolRegistry.DOWNLOADER
-            AppTheme(if (inDownloader) vm.accentPlatform else Platform.YOUTUBE, skin) {
+            AppTheme(if (inDownloader) vm.accentPlatform else Platform.YOUTUBE, look) {
                 CompositionLocalProvider(
                     LocalHaptics provides settings.haptics,
                     LocalDownloadGate provides gate,
@@ -109,14 +112,30 @@ fun AppRoot(vm: MainViewModel) {
                             label = "hub",
                         ) { (place, toolId) ->
                             when (place) {
-                                Place.HOME -> HomeScreen(vm, insets)
+                                // With a file to work on, the tools that take it show as usual.
+                                Place.HOME -> if (look == Look.SIMPLE && vm.imported == null && !vm.importing) {
+                                    SimpleHome(
+                                        settings,
+                                        PaddingValues(top = insets.calculateTopPadding() + 18.dp, bottom = insets.calculateBottomPadding() + 16.dp),
+                                        onOpen = { vm.openTool(it) },
+                                        onSettings = vm::openSettings,
+                                        banner = { UpdateBanner(vm) },
+                                    )
+                                } else {
+                                    HomeScreen(vm, insets)
+                                }
                                 Place.SETTINGS -> SettingsScreen(
                                     vm,
                                     PaddingValues(top = insets.calculateTopPadding() + 16.dp, bottom = insets.calculateBottomPadding() + 32.dp),
                                 )
                                 Place.TOOL -> {
                                     val tool = toolId?.let(ToolRegistry::find)
-                                    if (tool?.screen != null) tool.screen.invoke(vm) else HomeScreen(vm, insets)
+                                    val screen = tool?.screen
+                                    when {
+                                        screen == null -> HomeScreen(vm, insets)
+                                        look == Look.SIMPLE -> SimpleToolFrame(insets, vm::goHome) { screen(vm) }
+                                        else -> screen(vm)
+                                    }
                                 }
                             }
                         }
@@ -124,18 +143,30 @@ fun AppRoot(vm: MainViewModel) {
                 }
             }
         }
+        // A tool waits for an engine that is not installed yet: the card shows over any screen.
+        val installing by vm.engine.packs.state.collectAsStateWithLifecycle()
+        AppTheme(vm.accentPlatform, settings.look) {
+            EngineCardHost(
+                installing,
+                onAccept = vm.engine.packs::accept,
+                onLater = vm.engine.packs::later,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(start = 14.dp, end = 14.dp, bottom = insets.calculateBottomPadding() + 14.dp),
+            )
+        }
         // Outside the crossfade: a single collector of the one-shot toasts, so none shows twice during a skin switch.
         val toastModifier = Modifier
             .align(Alignment.BottomCenter)
             .padding(bottom = insets.calculateBottomPadding() + 98.dp, start = 24.dp, end = 24.dp)
-        AppTheme(vm.accentPlatform, settings.skin) {
+        AppTheme(vm.accentPlatform, settings.look) {
             ToastHost(vm.toasts, toastModifier)
         }
-        // Gulp launch animation, once per launch (not again on rotation).
-        var introDone by rememberSaveable { mutableStateOf(false) }
+        // Gulp launch animation, once per launch (not again on rotation); skipped when disabled or opened straight into a tool.
+        var introDone by rememberSaveable { mutableStateOf(!settings.launchIntro || vm.place != Place.HOME) }
         if (!introDone) {
-            val tokens = tokensFor(settings.skin)
-            GulpIntro(tokens.background, tokens.textPrimary, onFinished = { introDone = true })
+            val tokens = tokensFor(settings.look)
+            AppTheme(Platform.YOUTUBE, settings.look) { GulpIntro(tokens.background, tokens.textPrimary, onFinished = { introDone = true }) }
         }
     }
 }

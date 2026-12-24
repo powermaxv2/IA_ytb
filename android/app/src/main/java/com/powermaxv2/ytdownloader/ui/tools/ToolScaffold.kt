@@ -44,6 +44,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -73,13 +74,14 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.powermaxv2.ytdownloader.core.Skin
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.ui.LocalAccent
 import com.powermaxv2.ytdownloader.ui.MainViewModel
 import com.powermaxv2.ytdownloader.ui.Palette
 import com.powermaxv2.ytdownloader.ui.bounceClick
 import com.powermaxv2.ytdownloader.ui.brand.GulpLockup
 import com.powermaxv2.ytdownloader.ui.brand.GulpMark
-import com.powermaxv2.ytdownloader.ui.brand.GulpStyle
+import com.powermaxv2.ytdownloader.ui.brand.gulpStyle
 import com.powermaxv2.ytdownloader.ui.hub.HomeLink
 import com.powermaxv2.ytdownloader.ui.hub.bob
 import com.powermaxv2.ytdownloader.ui.skin.LocalSkin
@@ -234,7 +236,7 @@ private fun PaperToolTopBar(title: String, subtitle: String?, onHome: (() -> Uni
             )
             Spacer(Modifier.width(10.dp))
             Text(
-                "OUTIL",
+                tr("OUTIL"),
                 color = accent,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.ExtraBold,
@@ -285,7 +287,7 @@ private fun TerminalToolTopBar(title: String, command: String, subtitle: String?
     val tokens = LocalTokens.current
     val line = "gulp $command"
     val typed by rememberTyped(line, key = line, charMs = 40, delayMs = 150L)
-    val markStyle = remember(accent) { GulpStyle.outline(accent) }
+    val markStyle = gulpStyle()
     Column(Modifier.padding(top = 4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             HomeLink(onHome, accent, chevron = 18.dp) { GulpMark(18.dp, style = markStyle) }
@@ -336,7 +338,7 @@ private fun TerminalToolTopBar(title: String, command: String, subtitle: String?
 fun FilePickButton(
     onPicked: (List<Uri>) -> Unit,
     modifier: Modifier = Modifier,
-    title: String = "Choisir un fichier",
+    title: String = tr("Choisir un fichier"),
     hint: String? = null,
     mimeTypes: Array<String> = arrayOf("*/*"),
     multiple: Boolean = false,
@@ -355,14 +357,15 @@ fun FilePickButton(
             if (multiple) many.launch(mimeTypes) else single.launch(mimeTypes)
         } catch (e: ActivityNotFoundException) {
             // No document picker on the phone (very rare, stripped-down Android builds).
-            Toast.makeText(context, "Aucun sélecteur de fichiers sur ce téléphone.", Toast.LENGTH_LONG).show()
+            Toast.makeText(context, tr("Aucun sélecteur de fichiers sur ce téléphone."), Toast.LENGTH_LONG).show()
         }
     }
 }
 
 /**
  * The look of [FilePickButton] without the picker (screenshot tests, or a custom action): a card with a dashed
- * outline that keeps marching around, an icon that bobs, and a springy press.
+ * outline that keeps marching around, an icon that bobs, and a springy press. The moving values go down as
+ * [State] and are only read while drawing: the screen around is not recomposed at each frame.
  */
 @Composable
 fun FileDropZone(
@@ -373,10 +376,9 @@ fun FileDropZone(
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
+    val skin = LocalSkin.current
     val transition = rememberInfiniteTransition(label = "dropZone")
-    val march by transition.animateFloat(0f, 1f, infiniteRepeatable(tween(1600, easing = LinearEasing)), label = "dropMarch")
-    val spin by transition.animateFloat(0f, 1f, infiniteRepeatable(tween(7000, easing = LinearEasing)), label = "dropSpin")
-    val glow by transition.animateFloat(0.10f, 0.26f, infiniteRepeatable(tween(1800, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "dropGlow")
+    val march = transition.animateFloat(0f, 1f, infiniteRepeatable(tween(1600, easing = LinearEasing)), label = "dropMarch")
     val base = modifier
         .fillMaxWidth()
         .staggeredEntrance(2, baseDelay = 160)
@@ -386,8 +388,12 @@ fun FileDropZone(
             contentDescription = title
         }
         .bounceClick(enabled = enabled, pressedScale = 0.96f, onClick = onClick)
-    when (LocalSkin.current) {
-        Skin.CLASSIC -> ClassicDropZone(title, hint, icon, march, spin, glow, base)
+    when (skin) {
+        Skin.CLASSIC -> {
+            val spin = transition.animateFloat(0f, 1f, infiniteRepeatable(tween(7000, easing = LinearEasing)), label = "dropSpin")
+            val glow = transition.animateFloat(0.10f, 0.26f, infiniteRepeatable(tween(1800, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "dropGlow")
+            ClassicDropZone(title, hint, icon, march, spin, glow, base)
+        }
         Skin.PAPER -> PaperDropZone(title, hint, icon, march, base)
         Skin.TERMINAL -> TerminalDropZone(title, hint, icon, march, base)
     }
@@ -398,7 +404,7 @@ private const val DASH = 14f
 private const val GAP = 10f
 
 @Composable
-private fun ClassicDropZone(title: String, hint: String?, icon: ImageVector, march: Float, spin: Float, glow: Float, modifier: Modifier) {
+private fun ClassicDropZone(title: String, hint: String?, icon: ImageVector, march: State<Float>, spin: State<Float>, glow: State<Float>, modifier: Modifier) {
     val accent = LocalAccent.current
     val radius = LocalTokens.current.cardRadius
     Column(
@@ -407,10 +413,10 @@ private fun ClassicDropZone(title: String, hint: String?, icon: ImageVector, mar
             .background(Palette.Surface)
             .drawBehind {
                 // Accent haze from the top, breathing.
-                drawRect(Brush.verticalGradient(listOf(accent.start.copy(alpha = glow), Color.Transparent)))
+                drawRect(Brush.verticalGradient(listOf(accent.start.copy(alpha = glow.value), Color.Transparent)))
                 // Dashed outline: the dashes march, and the red → orange gradient turns slowly around the card.
                 val w = 2.dp.toPx()
-                val angle = spin * 2f * PI.toFloat()
+                val angle = spin.value * 2f * PI.toFloat()
                 val r = size.maxDimension / 2
                 val c = center
                 val brush = Brush.linearGradient(
@@ -423,7 +429,7 @@ private fun ClassicDropZone(title: String, hint: String?, icon: ImageVector, mar
                     topLeft = Offset(w / 2, w / 2),
                     size = Size(size.width - w, size.height - w),
                     cornerRadius = CornerRadius(radius.toPx()),
-                    style = Stroke(w, pathEffect = PathEffect.dashPathEffect(floatArrayOf(DASH, GAP), -march * (DASH + GAP))),
+                    style = Stroke(w, pathEffect = PathEffect.dashPathEffect(floatArrayOf(DASH, GAP), -march.value * (DASH + GAP))),
                 )
             }
             .heightIn(min = 200.dp)
@@ -458,7 +464,7 @@ private fun ClassicDropZone(title: String, hint: String?, icon: ImageVector, mar
 }
 
 @Composable
-private fun PaperDropZone(title: String, hint: String?, icon: ImageVector, march: Float, modifier: Modifier) {
+private fun PaperDropZone(title: String, hint: String?, icon: ImageVector, march: State<Float>, modifier: Modifier) {
     val accent = LocalAccent.current.start
     val ink = Palette.TextPrimary
     val radius = LocalTokens.current.cardRadius
@@ -474,7 +480,7 @@ private fun PaperDropZone(title: String, hint: String?, icon: ImageVector, march
                     topLeft = Offset(inset, inset),
                     size = Size(size.width - inset * 2, size.height - inset * 2),
                     cornerRadius = CornerRadius((radius - 8.dp).toPx().coerceAtLeast(0f)),
-                    style = Stroke(w, pathEffect = PathEffect.dashPathEffect(floatArrayOf(DASH, GAP), -march * (DASH + GAP))),
+                    style = Stroke(w, pathEffect = PathEffect.dashPathEffect(floatArrayOf(DASH, GAP), -march.value * (DASH + GAP))),
                 )
             }
             .heightIn(min = 200.dp)
@@ -511,7 +517,7 @@ private fun PaperDropZone(title: String, hint: String?, icon: ImageVector, march
 }
 
 @Composable
-private fun TerminalDropZone(title: String, hint: String?, icon: ImageVector, march: Float, modifier: Modifier) {
+private fun TerminalDropZone(title: String, hint: String?, icon: ImageVector, march: State<Float>, modifier: Modifier) {
     val accent = LocalAccent.current.start
     val radius: Dp = LocalTokens.current.cardRadius
     Column(
@@ -525,7 +531,7 @@ private fun TerminalDropZone(title: String, hint: String?, icon: ImageVector, ma
                     topLeft = Offset(w / 2, w / 2),
                     size = Size(size.width - w, size.height - w),
                     cornerRadius = CornerRadius(radius.toPx()),
-                    style = Stroke(w, pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 8f), -march * 16f)),
+                    style = Stroke(w, pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 8f), -march.value * 16f)),
                 )
             }
             .heightIn(min = 180.dp)

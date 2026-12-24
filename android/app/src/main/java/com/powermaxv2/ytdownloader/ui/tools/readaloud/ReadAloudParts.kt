@@ -71,6 +71,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.powermaxv2.ytdownloader.core.Skin
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.ui.LocalAccent
 import com.powermaxv2.ytdownloader.ui.Palette
 import com.powermaxv2.ytdownloader.ui.bounceClick
@@ -98,14 +99,16 @@ internal fun SoundBars(playing: Boolean, modifier: Modifier = Modifier, bars: In
     val time by transition.animateFloat(0f, 1f, infiniteRepeatable(tween(2_400, easing = LinearEasing)), label = "soundTime")
     val energy by animateFloatAsState(if (playing) 1f else 0f, spring(dampingRatio = 0.7f, stiffness = 120f), label = "soundEnergy")
     if (skin == Skin.TERMINAL) {
-        val levels = "▁▂▃▄▅▆▇█"
-        val line = buildString {
+        // The console's "▁▂▃▄▅▆▇█" blocks, drawn (8 levels, one cell each) rather than typed again at each frame.
+        Canvas(modifier.height(24.dp)) {
+            val block = 10.8.sp.toPx()
+            val cell = block + 1.sp.toPx()
+            val eighth = 18.sp.toPx().coerceAtMost(size.height) / 8
             for (i in 0 until bars) {
-                val v = barLevel(i, time, energy)
-                append(levels[(v * (levels.length - 1)).toInt().coerceIn(0, levels.length - 1)])
+                val h = eighth * (1 + (barLevel(i, time, energy) * 7).toInt().coerceIn(0, 7))
+                drawRect(accent.start, Offset(cell * i, size.height - h), Size(block, h))
             }
         }
-        Text(line, color = accent.start, fontSize = 18.sp, letterSpacing = 1.sp, maxLines = 1, modifier = modifier)
         return
     }
     Canvas(modifier.height(if (skin == Skin.PAPER) 40.dp else 48.dp)) {
@@ -141,7 +144,7 @@ private fun barLevel(i: Int, t: Float, energy: Float): Float {
 internal fun PlayButton(playing: Boolean, enabled: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val skin = LocalSkin.current
     val accent = LocalAccent.current
-    val label = if (playing) "Pause" else "Écouter"
+    val label = if (playing) tr("Pause") else tr("Écouter")
     val base = modifier
         .semantics(mergeDescendants = true) {
             role = Role.Button
@@ -160,7 +163,7 @@ internal fun PlayButton(playing: Boolean, enabled: Boolean, onClick: () -> Unit,
             contentAlignment = Alignment.Center,
         ) {
             Text(
-                if (playing) "[ ❚❚ PAUSE ]" else "[ ▶ LIRE ]",
+                if (playing) "[ ❚❚ PAUSE ]" else tr("[ ▶ LIRE ]"),
                 color = if (playing) Palette.Background else accent.start,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Bold,
@@ -235,22 +238,26 @@ internal fun KaraokeCard(
     val skin = LocalSkin.current
     Column(modifier.fillMaxWidth().heightIn(min = 180.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         AnimatedContent(
-            targetState = index,
+            // The sentences travel with their number: the ones that leave keep their own words.
+            targetState = Passage(index, previous, current, next),
+            contentKey = { it.index },
             transitionSpec = {
-                val down = targetState > initialState
+                val down = targetState.index > initialState.index
                 (slideInVertically(spring(dampingRatio = 0.85f, stiffness = 260f)) { h -> if (down) h / 2 else -h / 2 } + fadeIn(tween(240))) togetherWith
                     (slideOutVertically(tween(220)) { h -> if (down) -h / 2 else h / 2 } + fadeOut(tween(160)))
             },
             label = "karaoke",
-        ) { _ ->
+        ) { shown ->
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                previous?.let { Faded(it, onPrevious) }
-                LitSentence(current, word, skin)
-                next?.let { Faded(it, onNext) }
+                shown.previous?.let { Faded(it, onPrevious) }
+                LitSentence(shown.current, word.takeIf { shown.index == index }, skin)
+                shown.next?.let { Faded(it, onNext) }
             }
         }
     }
 }
+
+private data class Passage(val index: Int, val previous: String?, val current: String, val next: String?)
 
 @Composable
 private fun Faded(text: String, onClick: () -> Unit) {

@@ -10,6 +10,8 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -18,6 +20,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -46,7 +53,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.ui.skin.BricolageFamily
+import com.powermaxv2.ytdownloader.ui.skin.LocalLook
+import com.powermaxv2.ytdownloader.ui.skin.LocalTokens
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -70,6 +80,7 @@ data class GulpStyle(
     val tileOutline: Color? = null,
     val drop: Color = Color.White,
     val mouth: Color = GulpColors.Ink,
+    val way: GulpWay = GulpWay.DROP,
 ) {
     companion object {
         val Brand = GulpStyle()
@@ -85,31 +96,46 @@ data class GulpStyle(
 /** Grows each time a download is queued: every Gulp mark on screen swallows once. Provided by AppRoot. */
 val LocalGulpPulse = staticCompositionLocalOf { 0 }
 
-/** Value of a keyframed curve at [t] (0..1): smooth (ease-in-out) between the (time, value) points. */
-private fun keyframes(t: Float, vararg points: Pair<Float, Float>): Float {
-    if (t <= points.first().first) return points.first().second
-    for (i in 1 until points.size) {
-        val (t1, v1) = points[i]
+/**
+ * Value of a keyframed curve at [t] (0..1): smooth (ease-in-out) between its points, given flat as time, value,
+ * time, value… A plain array, since every mark on screen reads four curves per frame.
+ */
+private fun keyframes(t: Float, points: FloatArray): Float {
+    if (t <= points[0]) return points[1]
+    for (i in 2 until points.size step 2) {
+        val t1 = points[i]
         if (t <= t1) {
-            val (t0, v0) = points[i - 1]
+            val t0 = points[i - 2]
+            val v0 = points[i - 1]
             val x = ((t - t0) / (t1 - t0)).coerceIn(0f, 1f)
             val eased = x * x * (3f - 2f * x)
-            return v0 + (v1 - v0) * eased
+            return v0 + (points[i + 1] - v0) * eased
         }
     }
-    return points.last().second
+    return points.last()
 }
+
+private val DropY = floatArrayOf(0f, -14f, 0.18f, -14f, 0.45f, 34f, 0.58f, 22f, 0.8f, -14f)
+private val DropScaleX = floatArrayOf(0f, 1f, 0.18f, 1f, 0.45f, 0.82f, 0.58f, 0.9f, 0.8f, 1f)
+private val DropScaleY = floatArrayOf(0f, 1f, 0.18f, 1f, 0.45f, 0.9f, 0.58f, 0.9f, 0.8f, 1f)
+private val MouthDepth = floatArrayOf(0f, 1f, 0.3f, 1f, 0.48f, 1.55f, 0.62f, 0.8f, 0.78f, 1f)
 
 /** Drop offset (in 512-units), drop scale x/y and mouth stretch at [phase] of one gulp (0..1). */
 private class GulpPose(phase: Float) {
-    val dropY = keyframes(phase, 0f to -14f, 0.18f to -14f, 0.45f to 34f, 0.58f to 22f, 0.8f to -14f)
-    val dropScaleX = keyframes(phase, 0f to 1f, 0.18f to 1f, 0.45f to 0.82f, 0.58f to 0.9f, 0.8f to 1f)
-    val dropScaleY = keyframes(phase, 0f to 1f, 0.18f to 1f, 0.45f to 0.9f, 0.58f to 0.9f, 0.8f to 1f)
-    val mouth = keyframes(phase, 0f to 1f, 0.3f to 1f, 0.48f to 1.55f, 0.62f to 0.8f, 0.78f to 1f)
+    val dropY = keyframes(phase, DropY)
+    val dropScaleX = keyframes(phase, DropScaleX)
+    val dropScaleY = keyframes(phase, DropScaleY)
+    val mouth = keyframes(phase, MouthDepth)
 }
 
 /** Paints the mark in a square of side [side] at the origin, one gulp at [phase] (0..1). */
 fun DrawScope.drawGulpMark(side: Float, phase: Float, style: GulpStyle = GulpStyle.Brand) {
+    when (style.way) {
+        GulpWay.DROP -> Unit
+        GulpWay.PIXEL -> return drawPixelMark(side, phase, style)
+        GulpWay.PEN -> return drawPenMark(side, phase, style)
+        GulpWay.TUBE -> return drawTubeMark(side, phase, style)
+    }
     val u = side / 512f
     val pose = GulpPose(phase)
     style.tile?.let { drawRoundRect(it, size = Size(side, side), cornerRadius = CornerRadius(116 * u)) }
@@ -152,7 +178,7 @@ fun DrawScope.drawGulpMark(side: Float, phase: Float, style: GulpStyle = GulpSty
 fun GulpMark(
     size: Dp,
     modifier: Modifier = Modifier,
-    style: GulpStyle = GulpStyle.Brand,
+    style: GulpStyle = gulpStyle(),
     loop: Boolean = true,
     gulpKey: Any? = LocalGulpPulse.current,
 ) {
@@ -163,6 +189,8 @@ fun GulpMark(
     } else {
         null
     }
+    // Derived: nothing is redrawn while the mark rests between two gulps.
+    val restingPhase by remember(loopPhase) { derivedStateOf { loopPhase?.value?.coerceAtMost(1f) ?: 1f } }
     val shot = remember { Animatable(1f) }
     var first by remember { mutableStateOf(true) }
     LaunchedEffect(gulpKey) {
@@ -176,7 +204,7 @@ fun GulpMark(
     Canvas(modifier.size(size)) {
         val phase = when {
             shot.value < 1f -> shot.value
-            loopPhase != null -> loopPhase.value.coerceAtMost(1f)
+            loopPhase != null -> restingPhase
             else -> 1f
         }
         drawGulpMark(this.size.minDimension, phase, style)
@@ -186,13 +214,15 @@ fun GulpMark(
 /** "gulp" in the brand typeface, lowercase, tight. */
 @Composable
 fun GulpWord(color: Color, fontSize: TextUnit, modifier: Modifier = Modifier) {
+    // The interfaces to collect write the name their own way.
+    val collected = LocalLook.current.hasIcon
     Text(
         "gulp",
         color = color,
         fontSize = fontSize,
-        fontFamily = BricolageFamily,
-        fontWeight = FontWeight.ExtraBold,
-        letterSpacing = (-0.04f * fontSize.value).sp,
+        fontFamily = if (collected) LocalTokens.current.display else BricolageFamily,
+        fontWeight = if (collected) FontWeight.Normal else FontWeight.ExtraBold,
+        letterSpacing = if (collected) 0.sp else (-0.04f * fontSize.value).sp,
         modifier = modifier,
     )
 }
@@ -203,7 +233,7 @@ fun GulpLockup(
     markSize: Dp,
     textColor: Color,
     modifier: Modifier = Modifier,
-    style: GulpStyle = GulpStyle.Brand,
+    style: GulpStyle = gulpStyle(),
     fontSize: TextUnit = (markSize.value * 0.82f).sp,
 ) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
@@ -225,6 +255,9 @@ fun GulpIntro(background: Color, textColor: Color, onFinished: () -> Unit, modif
     val gulp = remember { Animatable(0f) }
     val letters = remember { List(4) { Animatable(0f) } }
     val exit = remember { Animatable(0f) }
+    val style = gulpStyle()
+    val collected = LocalLook.current.hasIcon
+    val display = LocalTokens.current.display
     LaunchedEffect(Unit) {
         launch { pop.animateTo(1f, spring(dampingRatio = 0.48f, stiffness = 320f)) }
         delay(160)
@@ -244,7 +277,16 @@ fun GulpIntro(background: Color, textColor: Color, onFinished: () -> Unit, modif
         modifier
             .fillMaxSize()
             .graphicsLayer { alpha = 1f - exit.value }
-            .background(background),
+            .background(background)
+            .semantics {
+                contentDescription = tr("Passer l'animation de lancement")
+                role = Role.Button
+            }
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = onFinished,
+            ),
         contentAlignment = Alignment.Center,
     ) {
         Column(
@@ -266,7 +308,7 @@ fun GulpIntro(background: Color, textColor: Color, onFinished: () -> Unit, modif
                         alpha = p.coerceIn(0f, 1f)
                     },
             ) {
-                drawGulpMark(size.minDimension, gulp.value)
+                drawGulpMark(size.minDimension, gulp.value, style)
             }
             Spacer(Modifier.height(22.dp))
             Row {
@@ -275,8 +317,8 @@ fun GulpIntro(background: Color, textColor: Color, onFinished: () -> Unit, modif
                         c.toString(),
                         color = textColor,
                         fontSize = 46.sp,
-                        fontFamily = BricolageFamily,
-                        fontWeight = FontWeight.ExtraBold,
+                        fontFamily = if (collected) display else BricolageFamily,
+                        fontWeight = if (collected) FontWeight.Normal else FontWeight.ExtraBold,
                         modifier = Modifier.graphicsLayer {
                             val p = letters[i].value
                             alpha = p.coerceIn(0f, 1f)

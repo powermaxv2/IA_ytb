@@ -84,6 +84,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import com.powermaxv2.ytdownloader.core.Skin
 import com.powermaxv2.ytdownloader.core.files.SafeNames
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.pdfjoin.JoinPage
 import com.powermaxv2.ytdownloader.core.pdfjoin.JoinPlan
 import com.powermaxv2.ytdownloader.core.pdfjoin.JoinTool
@@ -200,7 +201,7 @@ internal fun AddButton(onClick: () -> Unit) {
         Icon(Icons.Rounded.Add, contentDescription = null, tint = Palette.TextPrimary, modifier = Modifier.size(19.dp))
         Spacer(Modifier.width(6.dp))
         Text(
-            if (skin == Skin.TERMINAL) "AJOUTER" else "Ajouter",
+            if (skin == Skin.TERMINAL) tr("AJOUTER") else tr("Ajouter"),
             color = Palette.TextPrimary,
             fontSize = if (skin == Skin.TERMINAL) 12.5.sp else 15.sp,
             fontWeight = FontWeight.SemiBold,
@@ -430,7 +431,7 @@ private fun PageCell(
                         .background(Color.White),
                 ) {
                     if (thumb != null) {
-                        Image(thumb, contentDescription = "Page $number", contentScale = ContentScale.FillBounds, modifier = Modifier.fillMaxSize())
+                        Image(thumb, contentDescription = tr("Page {0}", number), contentScale = ContentScale.FillBounds, modifier = Modifier.fillMaxSize())
                     } else {
                         BlankPage(Modifier.fillMaxSize())
                     }
@@ -462,7 +463,7 @@ private fun PageCell(
                         .background(Palette.Danger),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(Icons.Rounded.Close, contentDescription = "Page retirée", tint = Color.White, modifier = Modifier.size(28.dp))
+                    Icon(Icons.Rounded.Close, contentDescription = tr("Page retirée"), tint = Color.White, modifier = Modifier.size(28.dp))
                 }
             }
             // Séparer: "PDF n" on the first page of each part, scissors where the user cut.
@@ -574,7 +575,7 @@ private fun CutMark(height: Dp, modifier: Modifier) {
                 .background(accent),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(Icons.Rounded.ContentCut, contentDescription = "Nouveau PDF ici", tint = Color.White, modifier = Modifier.size(15.dp))
+            Icon(Icons.Rounded.ContentCut, contentDescription = tr("Nouveau PDF ici"), tint = Color.White, modifier = Modifier.size(15.dp))
         }
     }
 }
@@ -604,17 +605,17 @@ internal fun SelectionBar(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            if (terminal) "> page $number" else "Page $number choisie",
+            if (terminal) tr("> page {0}", number) else tr("Page {0} choisie", number),
             color = Palette.TextPrimary,
             fontSize = 16.sp,
             fontWeight = FontWeight.Bold,
             maxLines = 1,
             modifier = Modifier.weight(1f),
         )
-        BarIcon(Icons.Rounded.ChevronLeft, "Mettre la page plus tôt", Palette.TextSecondary, enabled = number > 1, onClick = onLeft)
-        BarIcon(Icons.Rounded.ChevronRight, "Mettre la page plus tard", Palette.TextSecondary, enabled = number < count, onClick = onRight)
-        BarIcon(Icons.Rounded.RotateRight, "Tourner la page", LocalAccent.current.start, onClick = onRotate)
-        BarIcon(Icons.Rounded.Delete, "Retirer la page", Palette.Danger, onClick = onRemove)
+        BarIcon(Icons.Rounded.ChevronLeft, tr("Mettre la page plus tôt"), Palette.TextSecondary, enabled = number > 1, onClick = onLeft)
+        BarIcon(Icons.Rounded.ChevronRight, tr("Mettre la page plus tard"), Palette.TextSecondary, enabled = number < count, onClick = onRight)
+        BarIcon(Icons.Rounded.RotateRight, tr("Tourner la page"), LocalAccent.current.start, onClick = onRotate)
+        BarIcon(Icons.Rounded.Delete, tr("Retirer la page"), Palette.Danger, onClick = onRemove)
     }
 }
 

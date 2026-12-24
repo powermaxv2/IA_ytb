@@ -1,5 +1,6 @@
 package com.powermaxv2.ytdownloader.core.voice
 
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import java.util.Locale
 
 /**
@@ -45,5 +46,5 @@ object VoiceModelFiles {
     fun hex(bytes: ByteArray): String = bytes.joinToString("") { String.format(Locale.ROOT, "%02x", it.toInt() and 0xFF) }
 
     /** "41 Mo" for the download size shown before asking. */
-    val downloadLabel: String get() = "${(ZIP_BYTES + 500_000) / 1_000_000} Mo"
+    val downloadLabel: String get() = tr("{0} Mo", (ZIP_BYTES + 500_000) / 1_000_000)
 }

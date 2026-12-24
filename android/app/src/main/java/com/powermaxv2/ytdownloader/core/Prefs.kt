@@ -1,15 +1,31 @@
 package com.powermaxv2.ytdownloader.core
 
 import android.content.Context
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-/** Selectable look of the whole app (Réglages → Interface). */
-enum class Skin(val title: String, val subtitle: String) {
-    CLASSIC("Gulp", "Sombre, dégradé rouge orangé"),
-    PAPER("Papier", "Clair, crème et encre"),
-    TERMINAL("Terminal", "Console orange phosphore"),
+/** How the screens are laid out; every [Look] is built on one of them. */
+enum class Skin { CLASSIC, PAPER, TERMINAL }
+
+/** Selectable look of the whole app (Réglages → Interface): a layout with its own colours, fonts, background and mark. */
+enum class Look(val title: String, val subtitle: String, val skin: Skin, /** Has its own icon on the launcher. */ val hasIcon: Boolean = false) {
+    CLASSIC("Gulp", tr("Sombre, dégradé rouge orangé"), Skin.CLASSIC),
+    PAPER(tr("Papier"), tr("Clair, crème et encre"), Skin.PAPER),
+    TERMINAL(tr("Terminal"), tr("Console orange phosphore"), Skin.TERMINAL),
+    PIXEL("Pixel", tr("Console de poche, gros carrés"), Skin.TERMINAL, hasIcon = true),
+    NOTEBOOK(tr("Carnet"), tr("Stylo bleu sur papier ligné"), Skin.PAPER, hasIcon = true),
+    NEON(tr("Néon"), tr("Enseigne de nuit, rose et bleu"), Skin.CLASSIC, hasIcon = true),
+
+    /** Six very big buttons chosen by a relative (`ui/simple`). */
+    SIMPLE(tr("Pour mamie"), tr("Six gros boutons, des phrases claires"), Skin.PAPER),
+    ;
+
+    companion object {
+        /** The plain look of [skin]. */
+        fun of(skin: Skin): Look = entries.first { it.skin == skin }
+    }
 }
 
 data class Settings(
@@ -23,9 +39,18 @@ data class Settings(
     val notify: Boolean = true,
     val autoUpdateYtDlp: Boolean = true,
     val haptics: Boolean = true,
+    val launchIntro: Boolean = true,
     val autoCheckAppUpdates: Boolean = true,
-    val skin: Skin = Skin.CLASSIC,
-)
+    val look: Look = Look.CLASSIC,
+    /** The launcher's icon follows the look. */
+    val matchIcon: Boolean = false,
+    /** Ids of the big buttons of [Look.SIMPLE], in order; empty: the usual six. */
+    val simpleTools: List<String> = emptyList(),
+    /** Who the big buttons are for ("Mamie"): greeted by name. */
+    val simpleName: String = "",
+) {
+    val skin: Skin get() = look.skin
+}
 
 class Prefs(context: Context) {
     private val sp = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
@@ -46,8 +71,13 @@ class Prefs(context: Context) {
             .putBoolean("notify", next.notify)
             .putBoolean("autoUpdateYtDlp", next.autoUpdateYtDlp)
             .putBoolean("haptics", next.haptics)
+            .putBoolean("launchIntro", next.launchIntro)
             .putBoolean("autoCheckAppUpdates", next.autoCheckAppUpdates)
-            .putString("skin", next.skin.name)
+            // Same key as when there were three skins, with the same names.
+            .putString("skin", next.look.name)
+            .putBoolean("matchIcon", next.matchIcon)
+            .putString("simpleTools", next.simpleTools.joinToString(","))
+            .putString("simpleName", next.simpleName)
             .apply()
     }
 
@@ -64,8 +94,12 @@ class Prefs(context: Context) {
             notify = sp.getBoolean("notify", d.notify),
             autoUpdateYtDlp = sp.getBoolean("autoUpdateYtDlp", d.autoUpdateYtDlp),
             haptics = sp.getBoolean("haptics", d.haptics),
+            launchIntro = sp.getBoolean("launchIntro", d.launchIntro),
             autoCheckAppUpdates = sp.getBoolean("autoCheckAppUpdates", d.autoCheckAppUpdates),
-            skin = enumOr(sp.getString("skin", null), d.skin),
+            look = enumOr(sp.getString("skin", null), d.look),
+            matchIcon = sp.getBoolean("matchIcon", d.matchIcon),
+            simpleTools = sp.getString("simpleTools", null).orEmpty().split(',').filter { it.isNotEmpty() },
+            simpleName = sp.getString("simpleName", null) ?: d.simpleName,
         )
     }
 
@@ -85,12 +119,12 @@ class Prefs(context: Context) {
         get() = sp.getLong("lastAppUpdateCheck", 0)
         set(value) = sp.edit().putLong("lastAppUpdateCheck", value).apply()
 
-    /** Id of the last tool opened (shown big on the home screen); null until a tool has been used. */
     /** Last codes read by the QR code tool (QrHistory.encode), on this phone only. */
     var qrHistory: String?
         get() = sp.getString("qrHistory", null)
         set(value) = sp.edit().putString("qrHistory", value).apply()
 
+    /** Id of the last tool opened (shown big on the home screen); null until a tool has been used. */
     var lastToolId: String?
         get() = sp.getString("lastToolId", null)
         set(value) = sp.edit().putString("lastToolId", value).apply()

@@ -64,6 +64,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.powermaxv2.ytdownloader.core.SavedFile
 import com.powermaxv2.ytdownloader.core.Skin
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.ringtone.RingPhase
 import com.powermaxv2.ytdownloader.core.ringtone.RingSource
 import com.powermaxv2.ytdownloader.core.ringtone.RingUiState
@@ -96,9 +97,9 @@ import com.powermaxv2.ytdownloader.ui.tools.convert.TerminalProgress
 import com.powermaxv2.ytdownloader.ui.tools.convert.toolCard
 import com.powermaxv2.ytdownloader.ui.tools.shareSavedFiles
 
-const val RING_TITLE = "Sonneries"
+val RING_TITLE = tr("Sonneries")
 const val RING_COMMAND = "ring"
-const val RING_SUBTITLE = "Coupe le meilleur moment d'un morceau et fais-en ta sonnerie, une notification ou ton réveil."
+val RING_SUBTITLE = tr("Coupe le meilleur moment d'un morceau et fais-en ta sonnerie, une notification ou ton réveil.")
 
 /** What the screen can ask for; every callback defaults to nothing (screenshot tests). */
 data class RingtoneActions(
@@ -129,7 +130,7 @@ fun RingtoneTool(vm: MainViewModel) {
 
     LaunchedEffect(vm.pendingFile) {
         val uri = vm.consumePendingFile(ToolRegistry.RINGTONES) ?: return@LaunchedEffect
-        if (!controller.pick(uri)) vm.toast("Une coupe est en cours : attendez-la ou annulez-la.", success = false)
+        if (!controller.pick(uri)) vm.toast(tr("Une coupe est en cours : attendez-la ou annulez-la."), success = false)
     }
     // Back from "Modifier les paramètres système": the sound is set if the user allowed it. The preview stops
     // when the screen goes away.
@@ -149,11 +150,11 @@ fun RingtoneTool(vm: MainViewModel) {
         }
     }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
-        if (uri != null && !controller.pick(uri)) vm.toast("Une coupe est en cours.", success = false)
+        if (uri != null && !controller.pick(uri)) vm.toast(tr("Une coupe est en cours."), success = false)
     }
     // Android 9 and older: saving to Ringtones / Notifications / Alarms needs the storage permission.
     val storage = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) controller.start() else vm.toast("Gulp a besoin de l'accès au stockage pour enregistrer le son.", success = false)
+        if (granted) controller.start() else vm.toast(tr("Gulp a besoin de l'accès au stockage pour enregistrer le son."), success = false)
     }
     val actions = remember(controller) {
         RingtoneActions(
@@ -161,7 +162,7 @@ fun RingtoneTool(vm: MainViewModel) {
                 try {
                     picker.launch(arrayOf("audio/*", "video/*"))
                 } catch (e: ActivityNotFoundException) {
-                    vm.toast("Aucun sélecteur de fichiers sur ce téléphone.", success = false)
+                    vm.toast(tr("Aucun sélecteur de fichiers sur ce téléphone."), success = false)
                 }
             },
             onStart = controller::setStart,
@@ -182,12 +183,12 @@ fun RingtoneTool(vm: MainViewModel) {
             onBackToEdit = controller::backToEdit,
             onApply = {
                 if (!controller.applyDefault() && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                    vm.toast("Autorisez Gulp à modifier les paramètres système, puis revenez.", success = true)
+                    vm.toast(tr("Autorisez Gulp à modifier les paramètres système, puis revenez."), success = true)
                     val intent = Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, Uri.parse("package:${context.packageName}"))
                     try {
                         context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                     } catch (e: ActivityNotFoundException) {
-                        vm.toast("Ce téléphone n'ouvre pas ce réglage : choisissez le son dans Réglages › Son.", success = false)
+                        vm.toast(tr("Ce téléphone n'ouvre pas ce réglage : choisissez le son dans Réglages › Son."), success = false)
                     }
                 }
             },
@@ -195,7 +196,7 @@ fun RingtoneTool(vm: MainViewModel) {
                 try {
                     context.startActivity(Intent(Settings.ACTION_SOUND_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                 } catch (e: ActivityNotFoundException) {
-                    vm.toast("Ouvrez Réglages › Son pour choisir le son.", success = false)
+                    vm.toast(tr("Ouvrez Réglages › Son pour choisir le son."), success = false)
                 }
             },
             onShare = { shareSavedFiles(context, listOf(it), vm) },
@@ -227,17 +228,17 @@ fun ColumnScope.RingtoneContent(state: RingUiState, actions: RingtoneActions) {
                 RingPhase.Reading -> ReadingStep()
                 is RingPhase.Unsupported -> {
                     ToolErrorCard(phase.message)
-                    SideButton("Choisir un autre son", Icons.Rounded.UploadFile, Modifier.fillMaxWidth(), onClick = actions.onChoose)
+                    SideButton(tr("Choisir un autre son"), Icons.Rounded.UploadFile, Modifier.fillMaxWidth(), onClick = actions.onChoose)
                 }
                 RingPhase.Ready -> current.source?.let { EditStep(current, it, actions) }
                 is RingPhase.Working -> WorkingStep(current, phase, actions)
                 is RingPhase.Done -> DoneStep(current, phase, actions)
                 is RingPhase.Failed -> {
-                    ToolErrorCard(phase.message, phase.debug, title = "Le son n'a pas pu être créé")
-                    MainButton("Réessayer", icon = Icons.Rounded.Refresh, onClick = actions.onCut)
+                    ToolErrorCard(phase.message, phase.debug, title = tr("Le son n'a pas pu être créé"))
+                    MainButton(tr("Réessayer"), icon = Icons.Rounded.Refresh, onClick = actions.onCut)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        SideButton("Réglages", Icons.Rounded.Tune, Modifier.weight(1f), onClick = actions.onBackToEdit)
-                        SideButton("Autre son", Icons.Rounded.UploadFile, Modifier.weight(1f), onClick = actions.onReset)
+                        SideButton(tr("Réglages"), Icons.Rounded.Tune, Modifier.weight(1f), onClick = actions.onBackToEdit)
+                        SideButton(tr("Autre son"), Icons.Rounded.UploadFile, Modifier.weight(1f), onClick = actions.onReset)
                     }
                 }
             }
@@ -250,8 +251,8 @@ fun ColumnScope.RingtoneContent(state: RingUiState, actions: RingtoneActions) {
 @Composable
 private fun IdleStep(actions: RingtoneActions) {
     FileDropZone(
-        title = "Choisir un morceau",
-        hint = "MP3, M4A, WAV, OGG, FLAC… ou une vidéo",
+        title = tr("Choisir un morceau"),
+        hint = tr("MP3, M4A, WAV, OGG, FLAC… ou une vidéo"),
         icon = Icons.Rounded.LibraryMusic,
         onClick = actions.onChoose,
     )
@@ -262,14 +263,14 @@ private fun IdleStep(actions: RingtoneActions) {
             .toolCard()
             .padding(16.dp),
     ) {
-        BlockLabel("Ce que Gulp en fait")
+        BlockLabel(tr("Ce que Gulp en fait"))
         Spacer(Modifier.height(6.dp))
-        UseRow(RingtoneUse.RINGTONE, "quand on t'appelle", 0)
-        UseRow(RingtoneUse.NOTIFICATION, "un petit son pour les messages", 1)
-        UseRow(RingtoneUse.ALARM, "pour te réveiller en musique", 2)
+        UseRow(RingtoneUse.RINGTONE, tr("quand on t'appelle"), 0)
+        UseRow(RingtoneUse.NOTIFICATION, tr("un petit son pour les messages"), 1)
+        UseRow(RingtoneUse.ALARM, tr("pour te réveiller en musique"), 2)
     }
     Hint(
-        "Gulp repère le refrain tout seul. Le son est rangé là où Android cherche ses sonneries, et peut devenir celui du téléphone en un geste.",
+        tr("Gulp repère le refrain tout seul. Le son est rangé là où Android cherche ses sonneries, et peut devenir celui du téléphone en un geste."),
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 8.dp),
@@ -311,7 +312,7 @@ private fun ReadingStep() {
                 .background(Palette.TextPrimary.copy(alpha = 0.08f)),
         )
         Spacer(Modifier.width(14.dp))
-        Text("Écoute du morceau…", color = Palette.TextSecondary, fontSize = 13.sp)
+        Text(tr("Écoute du morceau…"), color = Palette.TextSecondary, fontSize = 13.sp)
     }
 }
 
@@ -326,7 +327,7 @@ private fun EditStep(state: RingUiState, source: RingSource, actions: RingtoneAc
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        BlockLabel("Choisis le passage")
+        BlockLabel(tr("Choisis le passage"))
         WaveEditor(state, actions)
         RangeReadout(state, actions)
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -334,15 +335,15 @@ private fun EditStep(state: RingUiState, source: RingSource, actions: RingtoneAc
             Spacer(Modifier.width(6.dp))
             Column(Modifier.weight(1f)) {
                 Text(
-                    if (state.playing) "Écoute en cours…" else "Écouter le passage",
+                    if (state.playing) tr("Écoute en cours…") else tr("Écouter le passage"),
                     color = Palette.TextPrimary,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold,
                 )
-                Text("Glisse le cadre pour le déplacer", color = Palette.TextSecondary, fontSize = 12.sp, maxLines = 1)
+                Text(tr("Glisse le cadre pour le déplacer"), color = Palette.TextSecondary, fontSize = 12.sp, maxLines = 1)
             }
             if (state.wave != null) {
-                SideButton("Refrain", Icons.Rounded.AutoAwesome, onClick = actions.onBest)
+                SideButton(tr("Refrain"), Icons.Rounded.AutoAwesome, onClick = actions.onBest)
             }
         }
     }
@@ -354,19 +355,19 @@ private fun EditStep(state: RingUiState, source: RingSource, actions: RingtoneAc
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        BlockLabel("C'est pour")
+        BlockLabel(tr("C'est pour"))
         UseTiles(state.use, actions.onUse)
-        BlockLabel("Fondu")
+        BlockLabel(tr("Fondu"))
         OptionChips(RingtoneFade.entries, state.fade, { it.label }, actions.onFade)
         SwitchRow(
-            "Plus fort",
-            "Monte un morceau trop calme au niveau des sonneries, sans saturer.",
+            tr("Plus fort"),
+            tr("Monte un morceau trop calme au niveau des sonneries, sans saturer."),
             state.louder,
             actions.onLouder,
         )
     }
     MainButton(
-        "Créer ${article(state.use)}",
+        tr("Créer {0}", article(state.use)),
         subtitle = "${RingtonePlan.length(state.range.durationMs)} · MP3 · ${state.use.directory}/Gulp",
         icon = Icons.Rounded.ContentCut,
         modifier = Modifier.staggeredEntrance(3, baseDelay = 120),
@@ -375,9 +376,9 @@ private fun EditStep(state: RingUiState, source: RingSource, actions: RingtoneAc
 }
 
 private fun article(use: RingtoneUse): String = when (use) {
-    RingtoneUse.RINGTONE -> "la sonnerie"
-    RingtoneUse.NOTIFICATION -> "la notification"
-    RingtoneUse.ALARM -> "le réveil"
+    RingtoneUse.RINGTONE -> tr("la sonnerie")
+    RingtoneUse.NOTIFICATION -> tr("la notification")
+    RingtoneUse.ALARM -> tr("le réveil")
 }
 
 @Composable
@@ -397,13 +398,13 @@ private fun SourceCard(source: RingSource, actions: RingtoneActions) {
             Text(source.file.name, color = Palette.TextPrimary, fontSize = 15.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
             val meta = buildList {
                 add(RingtonePlan.timecode(source.durationMs).substringBeforeLast('.'))
-                add(if (source.hasVideo) "son d'une vidéo" else "son")
+                add(if (source.hasVideo) tr("son d'une vidéo") else tr("son"))
                 source.file.size?.let { add(bytes(it)) }
             }.joinToString(" · ")
             Text(if (terminal) "# $meta" else meta, color = Palette.TextSecondary, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Text(
-            if (terminal) "[CHANGER]" else "Changer",
+            if (terminal) tr("[CHANGER]") else tr("Changer"),
             color = LocalAccent.current.start,
             fontSize = 13.5.sp,
             fontWeight = FontWeight.Bold,
@@ -440,7 +441,7 @@ private fun WorkingStep(state: RingUiState, phase: RingPhase.Working, actions: R
             textAlign = TextAlign.Center,
         )
     }
-    SideButton("Annuler", null, Modifier.fillMaxWidth(), onClick = actions.onCancel)
+    SideButton(tr("Annuler"), null, Modifier.fillMaxWidth(), onClick = actions.onCancel)
 }
 
 @Composable
@@ -456,11 +457,11 @@ private fun DoneStep(state: RingUiState, phase: RingPhase.Done, actions: Rington
         RingingPhone(use)
         DoneHeader(
             when (use) {
-                RingtoneUse.RINGTONE -> "Sonnerie prête"
-                RingtoneUse.NOTIFICATION -> "Notification prête"
-                RingtoneUse.ALARM -> "Réveil prêt"
+                RingtoneUse.RINGTONE -> tr("Sonnerie prête")
+                RingtoneUse.NOTIFICATION -> tr("Notification prête")
+                RingtoneUse.ALARM -> tr("Réveil prêt")
             },
-            "Rangé dans ${phase.saved.location} : déjà dans la liste des sons du téléphone",
+            tr("Rangé dans {0} : déjà dans la liste des sons du téléphone", phase.saved.location),
         )
         Spacer(Modifier.height(14.dp))
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -477,23 +478,23 @@ private fun DoneStep(state: RingUiState, phase: RingPhase.Done, actions: Rington
     } else {
         MainButton(
             when (use) {
-                RingtoneUse.RINGTONE -> "En faire ma sonnerie"
-                RingtoneUse.NOTIFICATION -> "En faire mon son de notification"
-                RingtoneUse.ALARM -> "En faire mon son de réveil"
+                RingtoneUse.RINGTONE -> tr("En faire ma sonnerie")
+                RingtoneUse.NOTIFICATION -> tr("En faire mon son de notification")
+                RingtoneUse.ALARM -> tr("En faire mon son de réveil")
             },
-            subtitle = if (state.applyPending) "Autorisez Gulp, puis revenez ici" else "Remplace le son actuel du téléphone",
+            subtitle = if (state.applyPending) tr("Autorisez Gulp, puis revenez ici") else tr("Remplace le son actuel du téléphone"),
             icon = use.icon(),
             modifier = Modifier.staggeredEntrance(1, baseDelay = 200),
             onClick = actions.onApply,
         )
     }
     Row(Modifier.fillMaxWidth().staggeredEntrance(2, baseDelay = 200), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        SideButton("Partager", Icons.Rounded.Share, Modifier.weight(1f)) { actions.onShare(phase.saved) }
-        SideButton("Réglages Son", Icons.Rounded.Settings, Modifier.weight(1f), onClick = actions.onSoundSettings)
+        SideButton(tr("Partager"), Icons.Rounded.Share, Modifier.weight(1f)) { actions.onShare(phase.saved) }
+        SideButton(tr("Réglages Son"), Icons.Rounded.Settings, Modifier.weight(1f), onClick = actions.onSoundSettings)
     }
     Row(Modifier.fillMaxWidth().staggeredEntrance(3, baseDelay = 200), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        SideButton("Autre passage", Icons.Rounded.ContentCut, Modifier.weight(1f), onClick = actions.onBackToEdit)
-        SideButton("Autre morceau", Icons.Rounded.UploadFile, Modifier.weight(1f), onClick = actions.onReset)
+        SideButton(tr("Autre passage"), Icons.Rounded.ContentCut, Modifier.weight(1f), onClick = actions.onBackToEdit)
+        SideButton(tr("Autre morceau"), Icons.Rounded.UploadFile, Modifier.weight(1f), onClick = actions.onReset)
     }
 }
 
@@ -501,9 +502,9 @@ private fun DoneStep(state: RingUiState, phase: RingPhase.Done, actions: Rington
 private fun AppliedBanner(use: RingtoneUse) {
     val terminal = LocalSkin.current == Skin.TERMINAL
     val text = when (use) {
-        RingtoneUse.RINGTONE -> "C'est ta sonnerie maintenant"
-        RingtoneUse.NOTIFICATION -> "C'est ton son de notification maintenant"
-        RingtoneUse.ALARM -> "C'est ton son de réveil par défaut maintenant"
+        RingtoneUse.RINGTONE -> tr("C'est ta sonnerie maintenant")
+        RingtoneUse.NOTIFICATION -> tr("C'est ton son de notification maintenant")
+        RingtoneUse.ALARM -> tr("C'est ton son de réveil par défaut maintenant")
     }
     Row(
         Modifier

@@ -54,6 +54,7 @@ import com.powermaxv2.ytdownloader.core.chat.Gap
 import com.powermaxv2.ytdownloader.core.chat.ReplyOptions
 import com.powermaxv2.ytdownloader.core.chat.weight
 import com.powermaxv2.ytdownloader.core.chat.WeekdayNames
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.ui.LocalAccent
 import com.powermaxv2.ytdownloader.ui.MainViewModel
 import com.powermaxv2.ytdownloader.ui.Palette
@@ -68,9 +69,9 @@ import com.powermaxv2.ytdownloader.ui.tools.convert.BlockLabel
 import com.powermaxv2.ytdownloader.ui.tools.convert.SideButton
 import com.powermaxv2.ytdownloader.ui.tools.convert.toolCard
 
-const val CHAT_TITLE = "Vu, répondu"
+val CHAT_TITLE = tr("Vu, répondu")
 const val CHAT_COMMAND = "vu-repondu"
-const val CHAT_SUBTITLE = "Qui répond le plus vite dans une discussion WhatsApp ? Partage son export : temps de réponse, podium, duos, records, top stickers, vocaux, calendrier."
+val CHAT_SUBTITLE = tr("Qui répond le plus vite dans une discussion WhatsApp ? Partage son export : temps de réponse, podium, duos, records, top stickers, vocaux, calendrier.")
 
 /** Types offered by the file picker: WhatsApp exports are a .txt, or a .zip when shared. */
 private val ExportTypes = arrayOf("text/plain", "application/zip", "application/x-zip-compressed", "application/octet-stream")
@@ -123,7 +124,7 @@ fun ChatStatsTool(vm: MainViewModel) {
             try {
                 picker.launch(ExportTypes)
             } catch (e: ActivityNotFoundException) {
-                vm.toast("Aucun sélecteur de fichiers sur ce téléphone.", success = false)
+                vm.toast(tr("Aucun sélecteur de fichiers sur ce téléphone."), success = false)
             }
         },
         onSample = {
@@ -179,13 +180,13 @@ fun ColumnScope.ChatContent(phase: ChatPhase, options: ReplyOptions, actions: Ch
 @Composable
 private fun IdleStep(actions: ChatActions) {
     FileDropZone(
-        title = "Choisir un export",
-        hint = "Fichier .txt ou .zip d'une discussion WhatsApp, ou Partager → Gulp",
+        title = tr("Choisir un export"),
+        hint = tr("Fichier .txt ou .zip d'une discussion WhatsApp, ou Partager → Gulp"),
         icon = Icons.Rounded.UploadFile,
         onClick = actions.onChooseFile,
     )
     ChatDemo(Modifier.staggeredEntrance(3, baseDelay = 160))
-    SideButton("Voir un exemple", Icons.Rounded.AutoAwesome, Modifier.fillMaxWidth().staggeredEntrance(4, baseDelay = 160), onClick = actions.onSample)
+    SideButton(tr("Voir un exemple"), Icons.Rounded.AutoAwesome, Modifier.fillMaxWidth().staggeredEntrance(4, baseDelay = 160), onClick = actions.onSample)
     HowToCard()
 }
 
@@ -194,9 +195,9 @@ private fun IdleStep(actions: ChatActions) {
 private fun HowToCard() {
     val terminal = LocalSkin.current == Skin.TERMINAL
     val steps = listOf(
-        "Ouvre la discussion dans WhatsApp.",
-        "Android : ⋮ › Plus › Exporter la discussion. iPhone : nom du groupe › Exporter la discussion. « Sans médias » suffit pour les temps de réponse ; « Avec médias » ajoute le top stickers, la durée des vocaux, le poids envoyé par chacun et les dernières photos.",
-        "Dans la liste de partage, choisis « Analyser avec Gulp » pour un .zip, « Télécharger avec Gulp » pour un .txt : l'analyse s'ouvre directement. Ou enregistre le fichier puis choisis-le ici.",
+        tr("Ouvre la discussion dans WhatsApp."),
+        tr("Android : ⋮ › Plus › Exporter la discussion. iPhone : nom du groupe › Exporter la discussion. « Sans médias » suffit pour les temps de réponse ; « Avec médias » ajoute le top stickers, la durée des vocaux, le poids envoyé par chacun et les dernières photos."),
+        tr("Dans la liste de partage, choisis « Gulp » pour un .zip, « Télécharger avec Gulp » pour un .txt : Gulp montre ce qu'il peut en faire. Ou enregistre le fichier puis choisis-le ici."),
     )
     val accent = LocalAccent.current
     Column(
@@ -207,7 +208,7 @@ private fun HowToCard() {
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        BlockLabel("Comment exporter une discussion")
+        BlockLabel(tr("Comment exporter une discussion"))
         steps.forEachIndexed { i, text ->
             Row(Modifier.staggeredEntrance(i, baseDelay = 300), verticalAlignment = Alignment.Top) {
                 Box(
@@ -233,7 +234,7 @@ private fun PrivacyLine(modifier: Modifier = Modifier) {
         Icon(Icons.Rounded.Lock, contentDescription = null, tint = Palette.TextTertiary, modifier = Modifier.size(16.dp))
         Spacer(Modifier.width(8.dp))
         Text(
-            "Analyse 100 % sur le téléphone : la discussion n'est envoyée nulle part ni enregistrée.",
+            tr("Analyse 100 % sur le téléphone : la discussion n'est envoyée nulle part ni enregistrée."),
             color = Palette.TextTertiary,
             fontSize = 12.sp,
             lineHeight = 16.sp,
@@ -255,7 +256,7 @@ private fun LoadingStep() {
             Icon(Icons.Rounded.Forum, contentDescription = null, tint = LocalAccent.current.start, modifier = Modifier.size(22.dp))
             Spacer(Modifier.width(10.dp))
             Text(
-                if (LocalSkin.current == Skin.TERMINAL) "LECTURE DE LA DISCUSSION…" else "Lecture de la discussion…",
+                if (LocalSkin.current == Skin.TERMINAL) tr("LECTURE DE LA DISCUSSION…") else tr("Lecture de la discussion…"),
                 color = Palette.TextPrimary,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.Bold,
@@ -286,102 +287,102 @@ private fun ReadyStep(ready: ChatPhase.Ready, options: ReplyOptions, actions: Ch
     fun next() = index++
     SourceCard(stats, ready.name, ready.sample, options, actions, key)
     KpiGrid(stats, replies, key = again)
-    StatCard("Podium", "Les plus rapides", next(), key, sub = "Classés par temps de réponse moyen (au moins 3 réponses).") {
+    StatCard(tr("Podium"), tr("Les plus rapides"), next(), key, sub = tr("Classés par temps de réponse moyen (au moins 3 réponses).")) {
         Podium(replies, key = again)
     }
-    StatCard("Course", "Temps de réponse par personne", next(), key, sub = "Moyenne de chaque réponse ; barre courte = réponse rapide.") {
+    StatCard(tr("Course"), tr("Temps de réponse par personne"), next(), key, sub = tr("Moyenne de chaque réponse ; barre courte = réponse rapide.")) {
         Race(replies, key = again)
     }
     if (replies.pairs.isNotEmpty()) {
-        StatCard("Duos", "Qui répond à qui", next(), key, sub = "Les paires les plus rapides : le temps moyen que met l'un à répondre à l'autre.") {
+        StatCard(tr("Duos"), tr("Qui répond à qui"), next(), key, sub = tr("Les paires les plus rapides : le temps moyen que met l'un à répondre à l'autre.")) {
             Duos(replies, key = again)
         }
     }
-    StatCard("Fiches", "Chacun en détail", next(), key, sub = "Les chiffres de chaque personne, du plus rapide au plus lent.") {
+    StatCard(tr("Fiches"), tr("Chacun en détail"), next(), key, sub = tr("Les chiffres de chaque personne, du plus rapide au plus lent.")) {
         Profiles(stats, replies, key = again)
     }
     StatCard(
-        "Volume",
-        "Messages envoyés",
+        tr("Volume"),
+        tr("Messages envoyés"),
         next(),
         key,
-        sub = "${count(stats.messages.size)} messages, dont ${count(stats.mediaCount)} médias et stickers.",
+        sub = tr("{0} messages, dont {1} médias et stickers.", count(stats.messages.size), count(stats.mediaCount)),
     ) {
         Volume(stats, key)
     }
     if (media != null && media.stickers.isNotEmpty()) {
         StatCard(
-            "Top stickers",
-            "Les stickers fétiches",
+            tr("Top stickers"),
+            tr("Les stickers fétiches"),
             next(),
             key,
-            sub = "Reconnus par leur image, même envoyés sous des noms différents : ${count(media.stickerSends)} envois, ${count(media.stickers.size)} stickers différents.",
+            sub = tr("Reconnus par leur image, même envoyés sous des noms différents : {0} envois, {1} stickers différents.", count(media.stickerSends), count(media.stickers.size)),
         ) {
             TopStickers(stats, media, key)
         }
     }
     StatCard(
-        "Médias",
-        if (stats.stickersKnown) "Stickers, photos, vocaux" else "Médias et stickers",
+        tr("Médias"),
+        if (stats.stickersKnown) tr("Stickers, photos, vocaux") else tr("Médias et stickers"),
         next(),
         key,
-        sub = if (stats.stickersKnown) "${count(stats.stickers)} stickers envoyés." else null,
+        sub = if (stats.stickersKnown) tr("{0} stickers envoyés.", count(stats.stickers)) else null,
     ) {
         MediaCard(stats, key)
     }
     if (media != null && media.voiceCount > 0) {
-        StatCard("Vocaux", "Qui parle le plus", next(), key, sub = "Durée lue dans chaque vocal du .zip.") {
+        StatCard(tr("Vocaux"), tr("Qui parle le plus"), next(), key, sub = tr("Durée lue dans chaque vocal du .zip.")) {
             Vocals(stats, media, key)
         }
     }
     if (media != null && media.totalBytes > 0) {
-        StatCard("Poids", "Qui remplit le téléphone", next(), key, sub = "${weight(media.totalBytes)} envoyés en tout : photos, vidéos, vocaux, stickers, documents.") {
+        StatCard(tr("Poids"), tr("Qui remplit le téléphone"), next(), key, sub = tr("{0} envoyés en tout : photos, vidéos, vocaux, stickers, documents.", weight(media.totalBytes))) {
             Weight(stats, media, key)
         }
     }
     if (media != null && media.photos.isNotEmpty()) {
-        StatCard("Galerie", "Les dernières photos", next(), key, sub = "Vignettes gardées en mémoire le temps de l'analyse, rien n'est enregistré.") {
+        StatCard(tr("Galerie"), tr("Les dernières photos"), next(), key, sub = tr("Vignettes gardées en mémoire le temps de l'analyse, rien n'est enregistré.")) {
             Gallery(media, key)
         }
     }
-    StatCard("Délais", "Répartition des temps de réponse", next(), key) {
+    StatCard(tr("Délais"), tr("Répartition des temps de réponse"), next(), key) {
         Histogram(replies)
     }
-    StatCard("Conversations", "Qui lance, qui conclut", next(), key, sub = "Une conversation commence après ${gap.label} sans message.".takeIf { gap != Gap.NEVER } ?: "Toute la discussion compte comme une seule conversation.") {
+    StatCard(tr("Conversations"), tr("Qui lance, qui conclut"), next(), key, sub = tr("Une conversation commence après {0} sans message.", gap.label).takeIf { gap != Gap.NEVER } ?: tr("Toute la discussion compte comme une seule conversation.")) {
         Conversations(stats, replies, key = again)
     }
-    StatCard("Records", "Les records de la discussion", next(), key) {
+    StatCard(tr("Records"), tr("Les records de la discussion"), next(), key) {
         Records(stats, replies, key = again)
     }
     StatCard(
-        "Horloge",
-        "Heures et jours d'activité",
+        tr("Horloge"),
+        tr("Heures et jours d'activité"),
         next(),
         key,
-        sub = "Pic vers ${stats.peakHour} h (${count(stats.hours[stats.peakHour])} messages), surtout le ${WeekdayNames[stats.peakWeekday]}.",
+        sub = tr("Pic vers {0} h ({1} messages), surtout le {2}.", stats.peakHour, count(stats.hours[stats.peakHour]), WeekdayNames[stats.peakWeekday]),
     ) {
         Hours(stats)
         Weekdays(stats)
     }
-    StatCard("Calendrier", "Chaque jour de la discussion", next(), key, sub = "Un carré par jour, plus foncé quand ça parle beaucoup.") {
+    StatCard(tr("Calendrier"), tr("Chaque jour de la discussion"), next(), key, sub = tr("Un carré par jour, plus foncé quand ça parle beaucoup.")) {
         Calendar(stats, key)
     }
     if (stats.periods.size >= 2) {
-        StatCard("Évolution", if (stats.weekly) "Messages et réponses par semaine" else "Messages et réponses par mois", next(), key) {
+        StatCard(tr("Évolution"), if (stats.weekly) tr("Messages et réponses par semaine") else tr("Messages et réponses par mois"), next(), key) {
             Evolution(stats, replies, key = again)
         }
     }
-    StatCard("Refrain", "Messages les plus utilisés", next(), key, sub = "Majuscules et ponctuation finale ignorées. Médias et messages supprimés exclus.") {
+    StatCard(tr("Refrain"), tr("Messages les plus utilisés"), next(), key, sub = tr("Majuscules et ponctuation finale ignorées. Médias et messages supprimés exclus.")) {
         Refrains(stats, key)
     }
-    StatCard("Mots", "Mots favoris et liens", next(), key, sub = "Les mots les plus écrits par chacun, mots courants (le, de, et…) retirés.") {
+    StatCard(tr("Mots"), tr("Mots favoris et liens"), next(), key, sub = tr("Les mots les plus écrits par chacun, mots courants (le, de, et…) retirés.")) {
         Words(stats, key)
     }
-    StatCard("Bonus", "Emojis favoris", next(), key) {
+    StatCard(tr("Bonus"), tr("Emojis favoris"), next(), key) {
         Emojis(stats, key)
     }
     SideButton(
-        if (ready.sample) "Choisir ma discussion" else "Choisir une autre discussion",
+        if (ready.sample) tr("Choisir ma discussion") else tr("Choisir une autre discussion"),
         Icons.Rounded.UploadFile,
         Modifier.fillMaxWidth(),
         onClick = actions.onChooseFile,
@@ -404,7 +405,7 @@ private fun FailedStep(message: String, actions: ChatActions) {
             Icon(Icons.Rounded.ErrorOutline, contentDescription = null, tint = Palette.Danger, modifier = Modifier.size(24.dp))
             Spacer(Modifier.width(10.dp))
             Text(
-                if (terminal) "ERREUR" else "Analyse impossible",
+                if (terminal) tr("ERREUR") else tr("Analyse impossible"),
                 color = Palette.TextPrimary,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Bold,
@@ -413,6 +414,6 @@ private fun FailedStep(message: String, actions: ChatActions) {
         Spacer(Modifier.height(8.dp))
         Text(message, color = Palette.TextPrimary, fontSize = 14.sp, lineHeight = 20.sp)
     }
-    SideButton("Choisir un autre fichier", Icons.Rounded.UploadFile, Modifier.fillMaxWidth(), onClick = actions.onChooseFile)
-    SideButton("Voir un exemple", Icons.Rounded.AutoAwesome, Modifier.fillMaxWidth(), onClick = actions.onSample)
+    SideButton(tr("Choisir un autre fichier"), Icons.Rounded.UploadFile, Modifier.fillMaxWidth(), onClick = actions.onChooseFile)
+    SideButton(tr("Voir un exemple"), Icons.Rounded.AutoAwesome, Modifier.fillMaxWidth(), onClick = actions.onSample)
 }

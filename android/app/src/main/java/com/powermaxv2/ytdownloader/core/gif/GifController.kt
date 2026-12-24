@@ -20,6 +20,8 @@ import com.powermaxv2.ytdownloader.core.files.FileTooLarge
 import com.powermaxv2.ytdownloader.core.files.LocalFile
 import com.powermaxv2.ytdownloader.core.files.UnsupportedSource
 import com.powermaxv2.ytdownloader.core.files.WorkDir
+import com.powermaxv2.ytdownloader.core.i18n.tr
+import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -115,8 +117,8 @@ data class GifUiState(
     /** Why the GIF cannot be made yet, or null. */
     val refusal: String?
         get() = when (source) {
-            GifSource.VIDEO -> if (video == null) "Choisis une vidéo." else null
-            GifSource.PHOTOS -> if (photos.size < GifPlan.MIN_PHOTOS) "Ajoute au moins ${GifPlan.MIN_PHOTOS} photos." else null
+            GifSource.VIDEO -> if (video == null) tr("Choisis une vidéo.") else null
+            GifSource.PHOTOS -> if (photos.size < GifPlan.MIN_PHOTOS) tr("Ajoute au moins {0} photos.", GifPlan.MIN_PHOTOS) else null
         }
 }
 
@@ -165,9 +167,9 @@ class GifController(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: SecurityException) {
-                "Android a refusé l'accès : choisissez la vidéo à nouveau."
+                tr("Android a refusé l'accès : choisissez la vidéo à nouveau.")
             } catch (e: Exception) {
-                e.message ?: "Impossible de lire cette vidéo."
+                e.message ?: tr("Impossible de lire cette vidéo.")
             }
             if (read is String) {
                 _state.update { if (it.phase == GifPhase.Reading) it.copy(phase = GifPhase.Unsupported(read)) else it }
@@ -191,22 +193,22 @@ class GifController(
     private fun describe(uri: Uri): Any {
         val info = FileIntake.describe(context, uri)
         val head = runCatching { FileIntake.readHead(context, uri) }.getOrDefault(ByteArray(0))
-        if (FileKind.detect(info.name, info.mime, head) != FileKind.VIDEO) return "Le Créateur de GIF prend une vidéo. « ${info.name} » n'en est pas une."
+        if (FileKind.detect(info.name, info.mime, head) != FileKind.VIDEO) return tr("Le Créateur de GIF prend une vidéo. « {0} » n'en est pas une.", info.name)
         FfmpegInput.refusal(head)?.let { return it }
         val retriever = MediaMetadataRetriever()
         try {
             retriever.setDataSource(context, uri)
             val duration = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull()?.takeIf { it > 0 }
-                ?: return "Gulp ne trouve pas la durée de cette vidéo : elle est peut-être abîmée."
-            if (retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_HAS_VIDEO) != "yes") return "Ce fichier n'a pas d'images : c'est un son."
+                ?: return tr("Gulp ne trouve pas la durée de cette vidéo : elle est peut-être abîmée.")
+            if (retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_HAS_VIDEO) != "yes") return tr("Ce fichier n'a pas d'images : c'est un son.")
             var w = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)?.toIntOrNull() ?: 0
             var h = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)?.toIntOrNull() ?: 0
             val rotation = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION)?.toIntOrNull() ?: 0
             if (rotation == 90 || rotation == 270) w = h.also { h = w }
-            if (w <= 0 || h <= 0) return "Gulp ne trouve pas la taille de cette vidéo."
+            if (w <= 0 || h <= 0) return tr("Gulp ne trouve pas la taille de cette vidéo.")
             return GifVideo(info, duration, w, h)
         } catch (e: RuntimeException) {
-            return "Gulp ne sait pas lire cette vidéo sur ce téléphone."
+            return tr("Gulp ne sait pas lire cette vidéo sur ce téléphone.")
         } finally {
             runCatching { retriever.release() }
         }
@@ -267,7 +269,7 @@ class GifController(
         val taken = uris.distinct().take(room.coerceAtLeast(0))
         val skipped = uris.distinct().size - taken.size
         if (taken.isEmpty()) {
-            _state.update { it.copy(notice = "${GifPlan.MAX_PHOTOS} photos au plus.") }
+            _state.update { it.copy(notice = tr("{0} photos au plus.", GifPlan.MAX_PHOTOS)) }
             return true
         }
         _state.update { it.copy(source = GifSource.PHOTOS, phase = if (it.photos.isEmpty()) GifPhase.Reading else it.phase, notice = null) }
@@ -291,11 +293,11 @@ class GifController(
                 }
             }
             val notice = listOfNotNull(
-                if (refused > 0) "$refused fichier${if (refused > 1) "s" else ""} laissé${if (refused > 1) "s" else ""} de côté : ce ne sont pas des photos." else null,
-                if (skipped > 0) "${GifPlan.MAX_PHOTOS} photos au plus : $skipped de trop." else null,
+                if (refused > 0) tr("{0} fichier{1} laissé{2} de côté : ce ne sont pas des photos.", refused, if (refused > 1) "s" else "", if (refused > 1) "s" else "") else null,
+                if (skipped > 0) tr("{0} photos au plus : {1} de trop.", GifPlan.MAX_PHOTOS, skipped) else null,
             ).joinToString(" ").ifBlank { null }
             _state.update { s ->
-                val phase = if (s.phase == GifPhase.Reading && s.photos.isEmpty()) GifPhase.Unsupported(notice ?: "Aucune photo lisible.") else s.phase
+                val phase = if (s.phase == GifPhase.Reading && s.photos.isEmpty()) GifPhase.Unsupported(notice ?: tr("Aucune photo lisible.")) else s.phase
                 s.copy(phase = phase, notice = notice)
             }
         }
@@ -373,14 +375,14 @@ class GifController(
         if (current.refusal != null) return
         val geometry = current.geometry ?: return
         val token = generation.incrementAndGet()
-        _state.update { it.copy(phase = GifPhase.Working(-1f, "Préparation…"), notice = null) }
+        _state.update { it.copy(phase = GifPhase.Working(-1f, tr("Préparation…")), notice = null) }
         val previous = workJob
         workJob = scope.launch(Dispatchers.IO) {
             previous?.cancelAndJoin()
             val dir = try {
                 WorkDir.create(context)
             } catch (e: IOException) {
-                fail(token, e.message ?: "Impossible de préparer le GIF.")
+                fail(token, e.message ?: tr("Impossible de préparer le GIF."))
                 return@launch
             }
             try {
@@ -389,18 +391,18 @@ class GifController(
                 val root = WorkDir.root(context).absolutePath
                 val settings = current.settings
                 val caption = GifPlan.cleanCaption(settings.caption)
-                val step = "Création du GIF…"
+                val step = tr("Création du GIF…")
                 when (current.source) {
                     GifSource.VIDEO -> {
                         val video = current.video ?: return@launch
                         val range = GifPlan.clamp(current.range, video.durationMs, current.maxMs)
-                        working(token, -1f, "Copie de la vidéo…")
+                        working(token, -1f, tr("Copie de la vidéo…"))
                         val job = coroutineContext
                         val copy = FileIntake.copyToWork(context, video.file.uri, FileIntake.MEDIA_MAX_BYTES, dir) { job.ensureActive() }
                         val head = copy.inputStream().use { input -> ByteArray(FileKind.HEAD_SIZE).let { b -> b.copyOf(max(0, input.read(b))) } }
                         FfmpegInput.refusal(head)?.let { throw ConversionError(it) }
                         val input = File(dir, "input.${FfmpegInput.workExt(head, video.file.name)}")
-                        if (!copy.renameTo(input)) throw ConversionError("Impossible de préparer la vidéo.")
+                        if (!copy.renameTo(input)) throw ConversionError(tr("Impossible de préparer la vidéo."))
                         val captionFile = if (caption.isNotEmpty()) {
                             File(dir, "caption.png").also { GifFrames.renderCaption(it, geometry.width, geometry.height, caption) }
                         } else {
@@ -417,7 +419,7 @@ class GifController(
                         val job = coroutineContext
                         val drawn = photos.mapIndexed { i, photo ->
                             job.ensureActive()
-                            working(token, PREPARE_SHARE * i / photos.size, "Photo ${i + 1} sur ${photos.size}…")
+                            working(token, PREPARE_SHARE * i / photos.size, tr("Photo {0} sur {1}…", i + 1, photos.size))
                             val copy = FileIntake.copyToWork(context, photo.uri, PHOTO_MAX_BYTES, dir) { job.ensureActive() }
                             val png = File(dir, String.format(Locale.ROOT, "photo%03d.png", i + 1))
                             try {
@@ -428,9 +430,9 @@ class GifController(
                                     bitmap.recycle()
                                 }
                             } catch (e: ConversionError) {
-                                throw ConversionError("Photo ${i + 1} (« ${photo.name} ») : ${e.message}")
+                                throw ConversionError(tr("Photo {0} (« {1} ») : {2}", i + 1, photo.name, e.message))
                             } catch (e: OutOfMemoryError) {
-                                throw ConversionError("Photo ${i + 1} (« ${photo.name} ») trop grande pour la mémoire du téléphone.")
+                                throw ConversionError(tr("Photo {0} (« {1} ») trop grande pour la mémoire du téléphone.", i + 1, photo.name))
                             } finally {
                                 copy.delete()
                             }
@@ -449,7 +451,7 @@ class GifController(
                     }
                 }
                 coroutineContext.ensureActive()
-                working(token, -1f, "Enregistrement…")
+                working(token, -1f, tr("Enregistrement…"))
                 val now = Calendar.getInstance()
                 val name = GifPlan.outputName(
                     current.video?.file?.name?.takeIf { current.source == GifSource.VIDEO },
@@ -458,21 +460,21 @@ class GifController(
                 )
                 val named = FileIntake.uniqueFile(out, name)
                 named.delete()
-                if (!work.renameTo(named)) throw ConversionError("Impossible d'enregistrer le GIF.")
-                val saved = MediaExporter.export(context, named)
+                if (!work.renameTo(named)) throw ConversionError(tr("Impossible d'enregistrer le GIF."))
+                val saved = MediaExporter.export(context, named, ToolRegistry.GIF_MAKER)
                 update(token) { it.copy(phase = GifPhase.Done(saved, geometry.width, geometry.height, current.frames, current.outputMs)) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: ConversionError) {
                 fail(token, e.message ?: FfmpegErrors.GENERIC, e.debug)
             } catch (e: FileTooLarge) {
-                fail(token, e.message ?: "Fichier trop volumineux.")
+                fail(token, e.message ?: tr("Fichier trop volumineux."))
             } catch (e: UnsupportedSource) {
-                fail(token, e.message ?: "Ce fichier ne peut pas être ouvert.")
+                fail(token, e.message ?: tr("Ce fichier ne peut pas être ouvert."))
             } catch (e: SecurityException) {
-                fail(token, "Android a refusé l'accès : choisissez le fichier à nouveau, ou autorisez le stockage.", e.toString())
+                fail(token, tr("Android a refusé l'accès : choisissez le fichier à nouveau, ou autorisez le stockage."), e.toString())
             } catch (e: IOException) {
-                fail(token, "Lecture ou écriture impossible : vérifiez l'espace libre et réessayez.", e.toString())
+                fail(token, tr("Lecture ou écriture impossible : vérifiez l'espace libre et réessayez."), e.toString())
             } catch (e: Throwable) {
                 fail(token, FfmpegErrors.GENERIC, e.toString())
             } finally {

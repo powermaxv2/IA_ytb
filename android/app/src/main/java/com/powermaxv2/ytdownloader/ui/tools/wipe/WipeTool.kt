@@ -57,6 +57,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.powermaxv2.ytdownloader.App
 import com.powermaxv2.ytdownloader.core.SavedFile
 import com.powermaxv2.ytdownloader.core.Skin
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.wipe.WipeChoices
 import com.powermaxv2.ytdownloader.core.wipe.WipeKind
 import com.powermaxv2.ytdownloader.core.wipe.WipePhase
@@ -86,9 +87,9 @@ import com.powermaxv2.ytdownloader.ui.tools.convert.toolCard
 import com.powermaxv2.ytdownloader.ui.tools.openSavedFile
 import com.powermaxv2.ytdownloader.ui.tools.shareSavedFiles
 
-const val WIPE_TITLE = "Gomme"
+val WIPE_TITLE = tr("Gomme")
 const val WIPE_COMMAND = "wipe"
-const val WIPE_SUBTITLE = "Efface ce que tes photos disent de toi (lieu, téléphone, nom) avant de les envoyer."
+val WIPE_SUBTITLE = tr("Efface ce que tes photos disent de toi (lieu, téléphone, nom) avant de les envoyer.")
 
 /** What the screen can ask for; every callback defaults to nothing (screenshot tests). */
 data class WipeActions(
@@ -115,16 +116,16 @@ fun WipeTool(vm: MainViewModel) {
     val context = LocalContext.current
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
-        if (uris.isNotEmpty() && !controller.pick(uris)) vm.toast("Un nettoyage est en cours.", success = false)
+        if (uris.isNotEmpty() && !controller.pick(uris)) vm.toast(tr("Un nettoyage est en cours."), success = false)
     }
     val adder = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
-        if (uris.isNotEmpty() && !controller.pick(uris, add = true)) vm.toast("Un nettoyage est en cours.", success = false)
+        if (uris.isNotEmpty() && !controller.pick(uris, add = true)) vm.toast(tr("Un nettoyage est en cours."), success = false)
     }
     fun launch(launcher: () -> Unit) {
         try {
             launcher()
         } catch (e: ActivityNotFoundException) {
-            vm.toast("Aucun sélecteur de fichiers sur ce téléphone.", success = false)
+            vm.toast(tr("Aucun sélecteur de fichiers sur ce téléphone."), success = false)
         }
     }
     // Android 10+: without "position des contenus multimédias", Android blanks the GPS of the photos Gulp reads,
@@ -134,7 +135,7 @@ fun WipeTool(vm: MainViewModel) {
     // Saved: the permission dialog may outlive this screen (rotation).
     var sentFiles by rememberSaveable { mutableStateOf(ArrayList<Uri>()) }
     fun takeSent(uris: List<Uri>) {
-        if (!controller.pick(uris)) vm.toast("Un nettoyage est en cours : attendez-le ou annulez-le.", success = false)
+        if (!controller.pick(uris)) vm.toast(tr("Un nettoyage est en cours : attendez-le ou annulez-le."), success = false)
     }
     val mediaLocation = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
         if (sentFiles.isNotEmpty()) {
@@ -168,7 +169,7 @@ fun WipeTool(vm: MainViewModel) {
     }
     // Android 9 and older: saving to Pictures needs the storage permission.
     val storage = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) controller.start() else vm.toast("Gulp a besoin de l'accès au stockage pour enregistrer les photos.", success = false)
+        if (granted) controller.start() else vm.toast(tr("Gulp a besoin de l'accès au stockage pour enregistrer les photos."), success = false)
     }
 
     val actions = WipeActions(
@@ -230,8 +231,8 @@ fun ColumnScope.WipeContent(state: WipeUiState, actions: WipeActions) {
 @Composable
 private fun IdleStep(actions: WipeActions) {
     FileDropZone(
-        title = "Choisir des photos",
-        hint = "JPG, PNG, WebP ou HEIC · une ou plusieurs à la fois",
+        title = tr("Choisir des photos"),
+        hint = tr("JPG, PNG, WebP ou HEIC · une ou plusieurs à la fois"),
         icon = EraserIcon,
         onClick = actions.onChoose,
     )
@@ -242,15 +243,15 @@ private fun IdleStep(actions: WipeActions) {
             .toolCard()
             .padding(horizontal = 16.dp, vertical = 14.dp),
     ) {
-        BlockLabel("Ce qu'une photo peut dire de toi")
+        BlockLabel(tr("Ce qu'une photo peut dire de toi"))
         Spacer(Modifier.height(4.dp))
-        FactRow(WipeKind.LOCATION, "L'endroit exact, à quelques mètres près", checked = true, index = 0, showSwitch = false) {}
-        FactRow(WipeKind.DEVICE, "La marque, le modèle, le n° de série", checked = true, index = 1, showSwitch = false) {}
-        FactRow(WipeKind.AUTHOR, "Ton nom, le copyright", checked = true, index = 2, showSwitch = false) {}
-        FactRow(WipeKind.DATE, "Le jour et l'heure : gardés si tu veux", checked = false, index = 3, showSwitch = false) {}
+        FactRow(WipeKind.LOCATION, tr("L'endroit exact, à quelques mètres près"), checked = true, index = 0, showSwitch = false) {}
+        FactRow(WipeKind.DEVICE, tr("La marque, le modèle, le n° de série"), checked = true, index = 1, showSwitch = false) {}
+        FactRow(WipeKind.AUTHOR, tr("Ton nom, le copyright"), checked = true, index = 2, showSwitch = false) {}
+        FactRow(WipeKind.DATE, tr("Le jour et l'heure : gardés si tu veux"), checked = false, index = 3, showSwitch = false) {}
     }
     Hint(
-        "Tout se passe sur le téléphone, hors ligne. Les photos d'origine ne sont jamais modifiées : Gulp enregistre des copies propres dans la Galerie.",
+        tr("Tout se passe sur le téléphone, hors ligne. Les photos d'origine ne sont jamais modifiées : Gulp enregistre des copies propres dans la Galerie."),
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 8.dp),
@@ -274,14 +275,14 @@ private fun ReadingStep() {
                 .background(Palette.TextPrimary.copy(alpha = 0.08f)),
         )
         Spacer(Modifier.width(14.dp))
-        Text("Lecture des photos…", color = Palette.TextSecondary, fontSize = 13.sp)
+        Text(tr("Lecture des photos…"), color = Palette.TextSecondary, fontSize = 13.sp)
     }
 }
 
 @Composable
 private fun UnsupportedStep(phase: WipePhase.Unsupported, actions: WipeActions) {
     ToolErrorCard(phase.message)
-    SideButton("Choisir d'autres photos", EraserIcon, Modifier.fillMaxWidth(), onClick = actions.onChoose)
+    SideButton(tr("Choisir d'autres photos"), EraserIcon, Modifier.fillMaxWidth(), onClick = actions.onChoose)
 }
 
 @Composable
@@ -295,7 +296,7 @@ private fun ReadyStep(state: WipeUiState, actions: WipeActions) {
             .toolCard()
             .padding(16.dp),
     ) {
-        BlockLabel(if (photos.size > 1) "${photos.size} photos choisies" else "1 photo choisie")
+        BlockLabel(if (photos.size > 1) tr("{0} photos choisies", photos.size) else tr("1 photo choisie"))
         Spacer(Modifier.height(12.dp))
         PhotoStrip(photos.map { it.file.uri }, onRemove = { actions.onRemove(photos[it]) }, onAdd = actions.onAdd.takeIf { photos.size < 50 })
     }
@@ -306,7 +307,7 @@ private fun ReadyStep(state: WipeUiState, actions: WipeActions) {
             .toolCard()
             .padding(horizontal = 16.dp, vertical = 14.dp),
     ) {
-        BlockLabel("Ce que tes photos racontent")
+        BlockLabel(tr("Ce que tes photos racontent"))
         Spacer(Modifier.height(6.dp))
         WipeKind.entries.forEachIndexed { index, kind ->
             Separator()
@@ -316,14 +317,14 @@ private fun ReadyStep(state: WipeUiState, actions: WipeActions) {
         }
     }
     MainButton(
-        "Effacer et enregistrer",
+        tr("Effacer et enregistrer"),
         icon = EraserIcon,
         modifier = Modifier.staggeredEntrance(2, baseDelay = 120),
         onClick = actions.onStart,
     )
     val heic = photos.count { it.file.mime.contains("hei", ignoreCase = true) || it.file.name.lowercase().let { n -> n.endsWith(".heic") || n.endsWith(".heif") } }
-    val note = "Les photos d'origine ne sont pas modifiées. Gulp crée des copies propres, l'image reste identique." +
-        if (heic > 0) " Les HEIC sont enregistrées en JPG." else ""
+    val note = tr("Les photos d'origine ne sont pas modifiées. Gulp crée des copies propres, l'image reste identique.") +
+        if (heic > 0) tr(" Les HEIC sont enregistrées en JPG.") else ""
     Text(
         if (LocalSkin.current == Skin.TERMINAL) "# $note" else note,
         color = Palette.TextTertiary,
@@ -351,11 +352,8 @@ private fun Separator() {
 private fun WorkingStep(state: WipeUiState, phase: WipePhase.Working, actions: WipeActions) {
     val terminal = LocalSkin.current == Skin.TERMINAL
     val current = phase.done.coerceAtMost(state.photos.size - 1).coerceAtLeast(0)
-    val progress by animateFloatAsState(
-        if (phase.total > 0) phase.done.toFloat() / phase.total else 0f,
-        spring(dampingRatio = 0.9f, stiffness = 120f),
-        label = "wipeProgress",
-    )
+    // The bar glides to this value by itself.
+    val progress = if (phase.total > 0) phase.done.toFloat() / phase.total else 0f
     Column(
         Modifier
             .fillMaxWidth()
@@ -365,7 +363,7 @@ private fun WorkingStep(state: WipeUiState, phase: WipePhase.Working, actions: W
     ) {
         EraserSweep(state.photos.getOrNull(current)?.file?.uri, current)
         Spacer(Modifier.height(22.dp))
-        val step = if (phase.total > 1) "Nettoyage ${(phase.done + 1).coerceAtMost(phase.total)}/${phase.total}…" else "Nettoyage…"
+        val step = if (phase.total > 1) tr("Nettoyage {0}/{1}…", (phase.done + 1).coerceAtMost(phase.total), phase.total) else tr("Nettoyage…")
         Text(
             if (terminal) "> $step" else step,
             color = Palette.TextPrimary,
@@ -385,12 +383,12 @@ private fun WorkingStep(state: WipeUiState, phase: WipePhase.Working, actions: W
         if (terminal) TerminalProgress(progress) else ProgressBar(progress)
     }
     Hint(
-        "Tu peux revenir à l'accueil : le nettoyage continue tant que Gulp reste ouvert.",
+        tr("Tu peux revenir à l'accueil : le nettoyage continue tant que Gulp reste ouvert."),
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 8.dp),
     )
-    SideButton("Annuler", null, Modifier.fillMaxWidth(), onClick = actions.onCancel)
+    SideButton(tr("Annuler"), null, Modifier.fillMaxWidth(), onClick = actions.onCancel)
 }
 
 @Composable
@@ -429,7 +427,7 @@ private fun DoneStep(state: WipeUiState, phase: WipePhase.Done, actions: WipeAct
     ) {
         LockBadge()
         Spacer(Modifier.height(6.dp))
-        val title = if (count > 1) "$count photos propres" else "Photo propre"
+        val title = if (count > 1) tr("{0} photos propres", count) else tr("Photo propre")
         Text(
             if (terminal) title.uppercase() else title,
             color = Palette.TextPrimary,
@@ -441,7 +439,7 @@ private fun DoneStep(state: WipeUiState, phase: WipePhase.Done, actions: WipeAct
             modifier = Modifier.staggeredEntrance(0, baseDelay = 250),
         )
         Spacer(Modifier.height(4.dp))
-        val where = if (count > 1) "enregistrées dans Galerie › Gulp" else "enregistrée dans Galerie › Gulp"
+        val where = if (count > 1) tr("enregistrées dans Galerie › Gulp") else tr("enregistrée dans Galerie › Gulp")
         Text(
             if (terminal) "# $where" else where,
             color = Palette.TextSecondary,
@@ -468,26 +466,26 @@ private fun DoneStep(state: WipeUiState, phase: WipePhase.Done, actions: WipeAct
     }
     SendTo(saved)
     MainButton(
-        if (count > 1) "Partager les $count photos" else "Partager la photo",
+        if (count > 1) tr("Partager les {0} photos", count) else tr("Partager la photo"),
         icon = Icons.Rounded.Share,
         modifier = Modifier.staggeredEntrance(2, baseDelay = 200),
     ) { actions.onShare(saved) }
     Row(Modifier.fillMaxWidth().staggeredEntrance(3, baseDelay = 200), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        SideButton("Galerie", Icons.Rounded.Image, Modifier.weight(1f)) { saved.firstOrNull()?.let(actions.onOpen) }
-        SideButton("D'autres photos", EraserIcon, Modifier.weight(1f), onClick = actions.onReset)
+        SideButton(tr("Galerie"), Icons.Rounded.Image, Modifier.weight(1f)) { saved.firstOrNull()?.let(actions.onOpen) }
+        SideButton(tr("D'autres photos"), EraserIcon, Modifier.weight(1f), onClick = actions.onReset)
     }
 }
 
 @Composable
 private fun FailedStep(state: WipeUiState, phase: WipePhase.Failed, actions: WipeActions) {
-    ToolErrorCard(phase.message, phase.debug, title = "Le nettoyage n'a pas abouti")
+    ToolErrorCard(phase.message, phase.debug, title = tr("Le nettoyage n'a pas abouti"))
     if (state.photos.isNotEmpty()) {
-        MainButton("Réessayer", icon = Icons.Rounded.Refresh, onClick = actions.onStart)
+        MainButton(tr("Réessayer"), icon = Icons.Rounded.Refresh, onClick = actions.onStart)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            SideButton("Réglages", Icons.Rounded.Tune, Modifier.weight(1f), onClick = actions.onBack)
-            SideButton("Autres photos", EraserIcon, Modifier.weight(1f), onClick = actions.onReset)
+            SideButton(tr("Réglages"), Icons.Rounded.Tune, Modifier.weight(1f), onClick = actions.onBack)
+            SideButton(tr("Autres photos"), EraserIcon, Modifier.weight(1f), onClick = actions.onReset)
         }
     } else {
-        SideButton("Choisir d'autres photos", EraserIcon, Modifier.fillMaxWidth(), onClick = actions.onReset)
+        SideButton(tr("Choisir d'autres photos"), EraserIcon, Modifier.fillMaxWidth(), onClick = actions.onReset)
     }
 }

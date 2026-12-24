@@ -46,6 +46,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -81,6 +82,7 @@ import com.powermaxv2.ytdownloader.core.colors.ColorMath
 import com.powermaxv2.ytdownloader.core.colors.PaletteExtractor
 import com.powermaxv2.ytdownloader.core.colors.PickPhoto
 import com.powermaxv2.ytdownloader.core.colors.Swatch
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.ui.LocalAccent
 import com.powermaxv2.ytdownloader.ui.Palette
 import com.powermaxv2.ytdownloader.ui.bounceClick
@@ -139,7 +141,7 @@ internal fun PickStage(photo: PickPhoto, x: Float, y: Float, color: Int, onTouch
                 .size(width, height)
                 .clip(RoundedCornerShape(corner))
                 .then(if (paper) Modifier.border(2.dp, ink, RoundedCornerShape(corner)) else Modifier)
-                .semantics { contentDescription = "Photo : touche-la pour prendre une couleur" }
+                .semantics { contentDescription = tr("Photo : touche-la pour prendre une couleur") }
                 .pointerInput(photo) {
                     awaitEachGesture {
                         val down = awaitFirstDown()
@@ -353,9 +355,9 @@ internal fun FormatRows(formats: List<ColorFormat>, onCopy: (ColorFormat) -> Uni
                 )
                 AnimatedContent(done, label = "copyIcon") { isDone ->
                     if (isDone) {
-                        Text(if (terminal) "[OK]" else "Copié", color = accent, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Text(if (terminal) "[OK]" else tr("Copié"), color = accent, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     } else {
-                        Icon(Icons.Rounded.ContentCopy, contentDescription = "Copier ${format.label}", tint = Palette.TextSecondary, modifier = Modifier.size(18.dp))
+                        Icon(Icons.Rounded.ContentCopy, contentDescription = tr("Copier {0}", format.label), tint = Palette.TextSecondary, modifier = Modifier.size(18.dp))
                     }
                 }
             }
@@ -460,7 +462,7 @@ internal fun KeptRow(kept: List<Int>, current: Int, onRecall: (Int) -> Unit, onF
                         alpha = pop.value.coerceIn(0f, 1f)
                     }
                     .pointerInput(rgb) { detectTapGestures(onTap = { onRecall(rgb) }, onLongPress = { onForget(rgb) }) }
-                    .semantics { contentDescription = "Couleur gardée ${ColorMath.hex(rgb)}" },
+                    .semantics { contentDescription = tr("Couleur gardée {0}", ColorMath.hex(rgb)) },
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Box(
@@ -486,14 +488,15 @@ internal fun PipetteDemo(modifier: Modifier = Modifier) {
     val terminal = LocalSkin.current == Skin.TERMINAL
     val accent = LocalAccent.current.start
     val spots = DEMO_SPOTS
-    val t by rememberInfiniteTransition(label = "pipetteDemo")
+    val t = rememberInfiniteTransition(label = "pipetteDemo")
         .animateFloat(0f, spots.size.toFloat(), infiniteRepeatable(tween(spots.size * 1500, easing = LinearEasing)), label = "demoT")
-    val index = floor(t).toInt().coerceIn(0, spots.size - 1)
-    val local = t - index
-    val travel = FastOutSlowInEasing.transform((local / 0.45f).coerceIn(0f, 1f))
-    val from = spots[(index + spots.size - 1) % spots.size]
-    val to = spots[index]
-    val arrived = local > 0.45f
+    // Swatches dropped so far: the only thing the layout needs to know. The rest is read while drawing.
+    val filledCount by remember(t) {
+        derivedStateOf {
+            val i = floor(t.value).toInt().coerceIn(0, spots.size - 1)
+            if (t.value - i > 0.45f) i + 1 else i
+        }
+    }
     val corner = if (terminal) LocalTokens.current.cardRadius else 18.dp
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Canvas(
@@ -503,6 +506,12 @@ internal fun PipetteDemo(modifier: Modifier = Modifier) {
                 .clip(RoundedCornerShape(corner)),
         ) {
             drawSeaside()
+            val index = floor(t.value).toInt().coerceIn(0, spots.size - 1)
+            val local = t.value - index
+            val travel = FastOutSlowInEasing.transform((local / 0.45f).coerceIn(0f, 1f))
+            val from = spots[(index + spots.size - 1) % spots.size]
+            val to = spots[index]
+            val arrived = local > 0.45f
             val at = Offset(
                 (from.x + (to.x - from.x) * travel) * size.width,
                 (from.y + (to.y - from.y) * travel) * size.height - 10.dp.toPx() * kotlin.math.sin(travel * Math.PI).toFloat(),
@@ -512,7 +521,7 @@ internal fun PipetteDemo(modifier: Modifier = Modifier) {
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             spots.forEachIndexed { i, spot ->
-                val filled = i < index || (i == index && arrived)
+                val filled = i < filledCount
                 val scale by animateFloatAsState(if (filled) 1f else 0.6f, spring(dampingRatio = 0.42f, stiffness = 380f), label = "demoSwatch$i")
                 Box(
                     Modifier

@@ -1,5 +1,8 @@
 package com.powermaxv2.ytdownloader.core.qr
 
+import com.powermaxv2.ytdownloader.core.i18n.Lang
+import com.powermaxv2.ytdownloader.core.i18n.tr
+
 // The last codes scanned, kept on the phone only, never sent anywhere. Pure Kotlin.
 
 /** A code scanned at [time] (epoch milliseconds). */
@@ -39,12 +42,12 @@ object QrHistory {
     fun ago(time: Long, now: Long): String {
         val minutes = ((now - time) / 60_000).coerceAtLeast(0)
         return when {
-            minutes < 1 -> "à l'instant"
-            minutes < 60 -> "il y a $minutes min"
-            minutes < 24 * 60 -> "il y a ${minutes / 60} h"
-            minutes < 48 * 60 -> "hier"
-            minutes < 7 * 24 * 60 -> "il y a ${minutes / (24 * 60)} j"
-            else -> java.text.SimpleDateFormat("dd/MM", java.util.Locale.FRANCE).format(java.util.Date(time))
+            minutes < 1 -> tr("à l'instant")
+            minutes < 60 -> tr("il y a {0} min", minutes)
+            minutes < 24 * 60 -> tr("il y a {0} h", minutes / 60)
+            minutes < 48 * 60 -> tr("hier")
+            minutes < 7 * 24 * 60 -> tr("il y a {0} j", minutes / (24 * 60))
+            else -> java.text.SimpleDateFormat("dd/MM", Lang.locale).format(java.util.Date(time))
         }
     }
 }

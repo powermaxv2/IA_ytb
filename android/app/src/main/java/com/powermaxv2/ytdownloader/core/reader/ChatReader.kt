@@ -2,13 +2,14 @@ package com.powermaxv2.ytdownloader.core.reader
 
 import com.powermaxv2.ytdownloader.core.chat.ChatMessage
 import com.powermaxv2.ytdownloader.core.chat.Kind
+import com.powermaxv2.ytdownloader.core.i18n.Lang
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import java.text.Normalizer
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.YearMonth
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
-import java.util.Locale
 
 // Lecteur de discussion: a WhatsApp export read back as the chat it was, in bubbles, one day after the other,
 // with a search and a jump to any month. This part only lays the messages out (pure Kotlin, tested on the JVM);
@@ -44,10 +45,9 @@ sealed interface ReaderRow {
 data class ReaderMonth(val month: YearMonth, val label: String, val firstIndex: Int)
 
 object ChatReader {
-    private val FRENCH: Locale = Locale.FRENCH
-    private val DAY = DateTimeFormatter.ofPattern("EEEE d MMMM yyyy", FRENCH)
-    private val MONTH = DateTimeFormatter.ofPattern("MMM yyyy", FRENCH)
-    private val SHORT = DateTimeFormatter.ofPattern("d MMM yyyy", FRENCH)
+    private val DAY = DateTimeFormatter.ofPattern(Lang.pattern("EEEE d MMMM yyyy", spanish = "EEEE d 'de' MMMM 'de' yyyy"), Lang.locale)
+    private val MONTH = DateTimeFormatter.ofPattern("MMM yyyy", Lang.locale)
+    private val SHORT = DateTimeFormatter.ofPattern("d MMM yyyy", Lang.locale)
 
     /** Two messages by the same person less than this apart share their run (one name, one tail). */
     private const val RUN_SECONDS = 10 * 60
@@ -74,12 +74,21 @@ object ChatReader {
 
     /** "18:02" as the export wrote it. */
     fun time(message: ChatMessage): String {
-        val t = LocalDateTime.ofEpochSecond(message.clock, 0, ZoneOffset.UTC)
-        return "%02d:%02d".format(t.hour, t.minute)
+        // Once per message of a discussion that can hold a hundred thousand: no formatter here.
+        val minutes = Math.floorMod(message.clock, DAY_SECONDS).toInt() / 60
+        val hour = minutes / 60
+        val minute = minutes % 60
+        return buildString(5) {
+            append('0' + hour / 10).append('0' + hour % 10).append(':').append('0' + minute / 10).append('0' + minute % 10)
+        }
     }
 
+    private const val DAY_SECONDS = 86_400L
+
+    private fun dayNumber(message: ChatMessage): Long = Math.floorDiv(message.clock, DAY_SECONDS)
+
     /** "Mardi 15 septembre 2026". */
-    fun dayLabel(date: LocalDate): String = DAY.format(date).replaceFirstChar { it.titlecase(FRENCH) }
+    fun dayLabel(date: LocalDate): String = DAY.format(date).replaceFirstChar { it.titlecase(Lang.locale) }
 
     /** "15 sept. 2026". */
     fun shortDate(date: LocalDate): String = SHORT.format(date)
@@ -87,18 +96,18 @@ object ChatReader {
     /** The rows of the discussion, oldest first: a header at each new day, then its messages. */
     fun rows(messages: List<ChatMessage>, me: String?, group: Boolean = authors(messages).size > 2): List<ReaderRow> {
         val rows = ArrayList<ReaderRow>(messages.size + messages.size / 8)
-        var day: LocalDate? = null
+        var day: Long? = null
         messages.forEachIndexed { i, m ->
-            val d = date(m)
+            val d = dayNumber(m)
             val newDay = d != day
             if (newDay) {
-                rows.add(ReaderRow.Day(d, dayLabel(d)))
+                rows.add(date(m).let { ReaderRow.Day(it, dayLabel(it)) })
                 day = d
             }
             val prev = messages.getOrNull(i - 1)
             val next = messages.getOrNull(i + 1)
             val sameAsPrev = !newDay && prev != null && prev.author == m.author && m.time - prev.time < RUN_SECONDS
-            val sameAsNext = next != null && next.author == m.author && date(next) == d && next.time - m.time < RUN_SECONDS
+            val sameAsNext = next != null && next.author == m.author && dayNumber(next) == d && next.time - m.time < RUN_SECONDS
             val mine = m.author == me
             rows.add(
                 ReaderRow.Message(
@@ -161,41 +170,54 @@ object ChatReader {
 
     /** Lower case without accents, one character per character ("Élodie" → "elodie"). */
     internal fun fold(text: String): String {
-        val sb = StringBuilder(text.length)
-        for (ch in text) {
-            val base = Normalizer.normalize(ch.toString(), Normalizer.Form.NFD).firstOrNull() ?: ch
-            sb.append(if (base.isSurrogate()) ch else base.lowercaseChar())
-        }
-        return sb.toString()
+        val out = CharArray(text.length)
+        for (i in text.indices) out[i] = fold(text[i])
+        return String(out)
+    }
+
+    /** The letters already folded (0 = not yet): the search reads the whole discussion again at each key pressed. */
+    private val folded = CharArray(0x3000)
+
+    private fun fold(ch: Char): Char {
+        if (ch < '\u0080') return if (ch in 'A'..'Z') ch + 32 else ch
+        if (ch.isSurrogate()) return ch
+        if (ch.code >= folded.size) return slowFold(ch)
+        val known = folded[ch.code]
+        return if (known != '\u0000') known else slowFold(ch).also { folded[ch.code] = it }
+    }
+
+    private fun slowFold(ch: Char): Char {
+        val base = Normalizer.normalize(ch.toString(), Normalizer.Form.NFD).firstOrNull() ?: ch
+        return if (base.isSurrogate()) ch else base.lowercaseChar()
     }
 
     /** "1 234 messages · 3 personnes · du 15 sept. 2026 au 6 oct. 2026". */
     fun summary(messages: List<ChatMessage>): String {
-        if (messages.isEmpty()) return "Aucun message"
+        if (messages.isEmpty()) return tr("Aucun message")
         val people = authors(messages).size
         val first = shortDate(date(messages.first()))
         val last = shortDate(date(messages.last()))
-        val count = "%,d".format(FRENCH, messages.size).replace('\u202F', ' ').replace('\u00A0', ' ')
-        val span = if (first == last) "le $first" else "du $first au $last"
-        return "$count message${if (messages.size > 1) "s" else ""} · $people personne${if (people > 1) "s" else ""} · $span"
+        val count = "%,d".format(Lang.locale, messages.size).replace('\u202F', ' ').replace('\u00A0', ' ')
+        val span = if (first == last) tr("le {0}", first) else tr("du {0} au {1}", first, last)
+        return tr("{0} message{1} · {2} personne{3} · {4}", count, if (messages.size > 1) "s" else "", people, if (people > 1) "s" else "", span)
     }
 
     /** What WhatsApp put instead of a text, said for people ("📷 Photo", "🎤 Vocal"…); null for a written message. */
     fun mediaLabel(kind: Kind): String? = when (kind) {
         Kind.TEXT -> null
-        Kind.PHOTO -> "📷 Photo"
-        Kind.VIDEO -> "🎬 Vidéo"
-        Kind.VOICE -> "🎤 Message vocal"
+        Kind.PHOTO -> tr("📷 Photo")
+        Kind.VIDEO -> tr("🎬 Vidéo")
+        Kind.VOICE -> tr("🎤 Message vocal")
         Kind.AUDIO -> "🎵 Audio"
         Kind.STICKER -> "🏷️ Sticker"
         Kind.GIF -> "🎞️ GIF"
-        Kind.DOCUMENT -> "📄 Document"
+        Kind.DOCUMENT -> tr("📄 Document")
         Kind.CONTACT -> "👤 Contact"
-        Kind.LOCATION -> "📍 Position"
-        Kind.POLL -> "📊 Sondage"
-        Kind.CALL -> "📞 Appel"
-        Kind.MEDIA -> "📎 Média non inclus"
-        Kind.DELETED -> "🚫 Message supprimé"
+        Kind.LOCATION -> tr("📍 Position")
+        Kind.POLL -> tr("📊 Sondage")
+        Kind.CALL -> tr("📞 Appel")
+        Kind.MEDIA -> tr("📎 Média non inclus")
+        Kind.DELETED -> tr("🚫 Message supprimé")
     }
 
     /** The text a message shows under its media label (the file's line is dropped, a caption is kept). */

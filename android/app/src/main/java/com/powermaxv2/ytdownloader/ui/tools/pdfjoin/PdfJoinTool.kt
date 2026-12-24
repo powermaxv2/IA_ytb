@@ -60,6 +60,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.powermaxv2.ytdownloader.App
 import com.powermaxv2.ytdownloader.core.SavedFile
 import com.powermaxv2.ytdownloader.core.Skin
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.pdfjoin.JoinPhase
 import com.powermaxv2.ytdownloader.core.pdfjoin.JoinPlan
 import com.powermaxv2.ytdownloader.core.pdfjoin.JoinTool
@@ -89,9 +90,9 @@ import com.powermaxv2.ytdownloader.ui.tools.convert.toolCard
 import com.powermaxv2.ytdownloader.ui.tools.openSavedFile
 import com.powermaxv2.ytdownloader.ui.tools.shareSavedFiles
 
-const val PDF_JOIN_TITLE = "Assembleur PDF"
+val PDF_JOIN_TITLE = tr("Assembleur PDF")
 const val PDF_JOIN_COMMAND = "pdf"
-const val PDF_JOIN_SUBTITLE = "Colle plusieurs PDF et photos en un seul, change l'ordre, tourne ou retire des pages."
+val PDF_JOIN_SUBTITLE = tr("Colle plusieurs PDF et photos en un seul, change l'ordre, tourne ou retire des pages.")
 
 /** What the screen can ask for; every callback defaults to nothing (screenshot tests). */
 data class PdfJoinActions(
@@ -127,15 +128,15 @@ fun PdfJoinTool(vm: MainViewModel) {
         val uris = vm.consumePendingFiles(ToolRegistry.PDF_JOIN).ifEmpty { return@LaunchedEffect }
         // A finished PDF is over: the files sent start a new one. Pages still being arranged are kept.
         if (controller.state.value.phase is JoinPhase.Done) controller.reset()
-        if (!controller.add(uris)) vm.toast("Un PDF est en cours d'écriture : attendez-le ou annulez-le.", success = false)
+        if (!controller.add(uris)) vm.toast(tr("Un PDF est en cours d'écriture : attendez-le ou annulez-le."), success = false)
     }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
-        if (uris.isNotEmpty() && !controller.add(uris)) vm.toast("Un PDF est en cours d'écriture.", success = false)
+        if (uris.isNotEmpty() && !controller.add(uris)) vm.toast(tr("Un PDF est en cours d'écriture."), success = false)
     }
     // Android 9 and older: saving to Download needs the storage permission.
     val storage = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) controller.start() else vm.toast("Gulp a besoin de l'accès au stockage pour enregistrer le PDF.", success = false)
+        if (granted) controller.start() else vm.toast(tr("Gulp a besoin de l'accès au stockage pour enregistrer le PDF."), success = false)
     }
 
     val actions = remember(controller) {
@@ -143,7 +144,7 @@ fun PdfJoinTool(vm: MainViewModel) {
             try {
                 picker.launch(arrayOf("application/pdf", "image/*"))
             } catch (e: ActivityNotFoundException) {
-                vm.toast("Aucun sélecteur de fichiers sur ce téléphone.", success = false)
+                vm.toast(tr("Aucun sélecteur de fichiers sur ce téléphone."), success = false)
             }
         }
         PdfJoinActions(
@@ -210,8 +211,8 @@ fun ColumnScope.PdfJoinContent(state: JoinUiState, thumbs: Map<Long, ImageBitmap
 @Composable
 private fun IdleStep(state: JoinUiState, actions: PdfJoinActions) {
     FileDropZone(
-        title = "Choisir des PDF et des photos",
-        hint = "Plusieurs à la fois : vous les mettrez dans l'ordre ensuite",
+        title = tr("Choisir des PDF et des photos"),
+        hint = tr("Plusieurs à la fois : vous les mettrez dans l'ordre ensuite"),
         icon = Icons.Rounded.PictureAsPdf,
         onClick = actions.onChooseFiles,
     )
@@ -223,14 +224,14 @@ private fun IdleStep(state: JoinUiState, actions: PdfJoinActions) {
             .toolCard()
             .padding(16.dp),
     ) {
-        BlockLabel("L'Assembleur sait")
+        BlockLabel(tr("L'Assembleur sait"))
         Spacer(Modifier.height(8.dp))
-        AbilityRow(JoinTool.JOIN, "Assembler", "PDF et photos en un seul PDF", 0)
-        AbilityRow(JoinTool.SPLIT, "Séparer", "un PDF en plusieurs", 1)
-        AbilityRow(JoinTool.REMOVE, "Retirer des pages", "et garder le reste", 2)
+        AbilityRow(JoinTool.JOIN, tr("Assembler"), tr("PDF et photos en un seul PDF"), 0)
+        AbilityRow(JoinTool.SPLIT, tr("Séparer"), tr("un PDF en plusieurs"), 1)
+        AbilityRow(JoinTool.REMOVE, tr("Retirer des pages"), tr("et garder le reste"), 2)
     }
     Hint(
-        "Tout se passe sur le téléphone, hors ligne, et les fichiers d'origine ne sont jamais modifiés. Les pages d'un PDF sont copiées telles quelles : le texte reste sélectionnable.",
+        tr("Tout se passe sur le téléphone, hors ligne, et les fichiers d'origine ne sont jamais modifiés. Les pages d'un PDF sont copiées telles quelles : le texte reste sélectionnable."),
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 8.dp),
@@ -272,7 +273,7 @@ private fun ReadingStep() {
                 .background(Palette.TextPrimary.copy(alpha = 0.08f)),
         )
         Spacer(Modifier.width(14.dp))
-        Text("Lecture des pages…", color = Palette.TextSecondary, fontSize = 13.sp)
+        Text(tr("Lecture des pages…"), color = Palette.TextSecondary, fontSize = 13.sp)
     }
 }
 
@@ -336,9 +337,9 @@ private fun ReadyStep(state: JoinUiState, thumbs: Map<Long, ImageBitmap>, action
         }
         Hint(
             when (state.tool) {
-                JoinTool.JOIN -> if (selected != null) "Appuyez longuement sur une page et glissez-la pour la déplacer" else "Touchez une page pour la tourner ou la retirer · glissez-la pour la déplacer"
-                JoinTool.SPLIT -> if (state.split == SplitMode.EACH) "Chaque page devient un PDF · touchez une page pour couper à la place" else "Touchez la page où commence chaque nouveau PDF"
-                JoinTool.REMOVE -> "Touchez les pages à retirer, touchez encore pour les garder"
+                JoinTool.JOIN -> if (selected != null) tr("Appuyez longuement sur une page et glissez-la pour la déplacer") else tr("Touchez une page pour la tourner ou la retirer · glissez-la pour la déplacer")
+                JoinTool.SPLIT -> if (state.split == SplitMode.EACH) tr("Chaque page devient un PDF · touchez une page pour couper à la place") else tr("Touchez la page où commence chaque nouveau PDF")
+                JoinTool.REMOVE -> tr("Touchez les pages à retirer, touchez encore pour les garder")
             },
             modifier = Modifier.fillMaxWidth(),
         )
@@ -350,12 +351,12 @@ private fun ReadyStep(state: JoinUiState, thumbs: Map<Long, ImageBitmap>, action
     }
     val parts = state.parts
     val (label, subtitle) = when (state.tool) {
-        JoinTool.JOIN -> "Créer le PDF (${JoinPlan.pages(state.pages.size)})" to null
-        JoinTool.SPLIT -> (if (parts.size > 1) "Créer ${parts.size} PDF" else "Séparer") to null
+        JoinTool.JOIN -> tr("Créer le PDF ({0})", JoinPlan.pages(state.pages.size)) to null
+        JoinTool.SPLIT -> (if (parts.size > 1) tr("Créer {0} PDF", parts.size) else tr("Séparer")) to null
         JoinTool.REMOVE -> {
             val n = state.marked.count { id -> state.pages.any { it.id == id } }
-            (if (n > 0) "Retirer ${JoinPlan.pages(n)}" else "Retirer des pages") to
-                (if (n > 0) "${JoinPlan.pages(state.pages.size - n)} restent" else null)
+            (if (n > 0) tr("Retirer {0}", JoinPlan.pages(n)) else tr("Retirer des pages")) to
+                (if (n > 0) tr("{0} restent", JoinPlan.pages(state.pages.size - n)) else null)
         }
     }
     MainButton(
@@ -380,7 +381,7 @@ private fun WorkingStep(state: JoinUiState, phase: JoinPhase.Working, actions: P
     ) {
         if (terminal) TerminalProgress(phase.progress) else ProgressRing(phase.progress, size = 176.dp)
         Spacer(Modifier.height(16.dp))
-        val step = if (phase.done < phase.total) "Page ${phase.done + 1} sur ${phase.total}" else "Enregistrement…"
+        val step = if (phase.done < phase.total) tr("Page {0} sur {1}", phase.done + 1, phase.total) else tr("Enregistrement…")
         Text(
             if (terminal) "> $step" else step,
             color = Palette.TextPrimary,
@@ -391,9 +392,9 @@ private fun WorkingStep(state: JoinUiState, phase: JoinPhase.Working, actions: P
         Spacer(Modifier.height(4.dp))
         Text(
             when (state.tool) {
-                JoinTool.JOIN -> "Assemblage en un seul PDF"
-                JoinTool.SPLIT -> "Séparation en ${state.parts.size} PDF"
-                JoinTool.REMOVE -> "Nouveau PDF sans les pages retirées"
+                JoinTool.JOIN -> tr("Assemblage en un seul PDF")
+                JoinTool.SPLIT -> tr("Séparation en {0} PDF", state.parts.size)
+                JoinTool.REMOVE -> tr("Nouveau PDF sans les pages retirées")
             },
             color = Palette.TextSecondary,
             fontSize = 13.sp,
@@ -401,12 +402,12 @@ private fun WorkingStep(state: JoinUiState, phase: JoinPhase.Working, actions: P
         )
     }
     Hint(
-        "Vous pouvez revenir à l'accueil : le PDF continue de s'écrire tant que Gulp reste ouvert.",
+        tr("Vous pouvez revenir à l'accueil : le PDF continue de s'écrire tant que Gulp reste ouvert."),
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 8.dp),
     )
-    SideButton("Annuler", Icons.Rounded.Close, Modifier.fillMaxWidth(), onClick = actions.onCancel)
+    SideButton(tr("Annuler"), Icons.Rounded.Close, Modifier.fillMaxWidth(), onClick = actions.onCancel)
 }
 
 @Composable
@@ -423,20 +424,20 @@ private fun DoneStep(phase: JoinPhase.Done, thumbs: Map<Long, ImageBitmap>, acti
         FannedPages(phase.cover.map { thumbs[it] })
         Spacer(Modifier.height(10.dp))
         val title = when {
-            phase.tool == JoinTool.SPLIT -> "${saved.size} PDF, prêts"
-            phase.tool == JoinTool.REMOVE -> "Pages retirées"
-            else -> "Un seul PDF, prêt"
+            phase.tool == JoinTool.SPLIT -> tr("{0} PDF, prêts", saved.size)
+            phase.tool == JoinTool.REMOVE -> tr("Pages retirées")
+            else -> tr("Un seul PDF, prêt")
         }
         val where = saved.firstOrNull()?.location ?: "Download/Gulp"
         val subtitle = if (single) {
             "${saved.first().name} · ${JoinPlan.pages(phase.pages)} · ${bytes(phase.size)}"
         } else {
-            "Enregistrés dans $where · ${bytes(phase.size)}"
+            tr("Enregistrés dans {0} · {1}", where, bytes(phase.size))
         }
         DoneTitle(title, subtitle)
         if (single) {
             Spacer(Modifier.height(2.dp))
-            Hint("Enregistré dans $where")
+            Hint(tr("Enregistré dans {0}", where))
         }
     }
     Column(
@@ -448,30 +449,30 @@ private fun DoneStep(phase: JoinPhase.Done, thumbs: Map<Long, ImageBitmap>, acti
         phase.lines.take(MAX_LINES).forEachIndexed { index, line ->
             ResultLine(line.name, line.pdf, line.detail, index)
         }
-        if (phase.lines.size > MAX_LINES) Hint("et ${phase.lines.size - MAX_LINES} autres", modifier = Modifier.padding(start = 60.dp, bottom = 6.dp))
+        if (phase.lines.size > MAX_LINES) Hint(tr("et {0} autres", phase.lines.size - MAX_LINES), modifier = Modifier.padding(start = 60.dp, bottom = 6.dp))
     }
     if (phase.drawn > 0) {
         Hint(
-            (if (phase.drawn > 1) "${phase.drawn} pages viennent" else "Une page vient") +
-                " d'un PDF abîmé : Gulp l'a recopiée en image, son texte ne se sélectionne plus.",
+            (if (phase.drawn > 1) tr("{0} pages viennent", phase.drawn) else tr("Une page vient")) +
+                tr(" d'un PDF abîmé : Gulp l'a recopiée en image, son texte ne se sélectionne plus."),
             modifier = Modifier.padding(horizontal = 8.dp),
         )
     }
     SendTo(saved)
     if (single) {
-        MainButton("Ouvrir le PDF", icon = Icons.Rounded.OpenInNew, modifier = Modifier.staggeredEntrance(1, baseDelay = 200)) { actions.onOpen(saved.first()) }
+        MainButton(tr("Ouvrir le PDF"), icon = Icons.Rounded.OpenInNew, modifier = Modifier.staggeredEntrance(1, baseDelay = 200)) { actions.onOpen(saved.first()) }
         Row(Modifier.fillMaxWidth().staggeredEntrance(2, baseDelay = 200), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            SideButton("Partager", Icons.Rounded.Share, Modifier.weight(1f)) { actions.onShare(saved) }
-            SideButton("Modifier", Icons.Rounded.Edit, Modifier.weight(1f), onClick = actions.onBackToPages)
+            SideButton(tr("Partager"), Icons.Rounded.Share, Modifier.weight(1f)) { actions.onShare(saved) }
+            SideButton(tr("Modifier"), Icons.Rounded.Edit, Modifier.weight(1f), onClick = actions.onBackToPages)
         }
     } else {
-        MainButton("Partager les ${saved.size} PDF", icon = Icons.Rounded.Share, modifier = Modifier.staggeredEntrance(1, baseDelay = 200)) { actions.onShare(saved) }
+        MainButton(tr("Partager les {0} PDF", saved.size), icon = Icons.Rounded.Share, modifier = Modifier.staggeredEntrance(1, baseDelay = 200)) { actions.onShare(saved) }
         Row(Modifier.fillMaxWidth().staggeredEntrance(2, baseDelay = 200), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            saved.firstOrNull()?.let { first -> SideButton("Ouvrir le 1er", Icons.Rounded.OpenInNew, Modifier.weight(1f)) { actions.onOpen(first) } }
-            SideButton("Modifier", Icons.Rounded.Edit, Modifier.weight(1f), onClick = actions.onBackToPages)
+            saved.firstOrNull()?.let { first -> SideButton(tr("Ouvrir le 1er"), Icons.Rounded.OpenInNew, Modifier.weight(1f)) { actions.onOpen(first) } }
+            SideButton(tr("Modifier"), Icons.Rounded.Edit, Modifier.weight(1f), onClick = actions.onBackToPages)
         }
     }
-    SideButton("Autres fichiers", Icons.Rounded.UploadFile, Modifier.fillMaxWidth().staggeredEntrance(3, baseDelay = 200), onClick = actions.onReset)
+    SideButton(tr("Autres fichiers"), Icons.Rounded.UploadFile, Modifier.fillMaxWidth().staggeredEntrance(3, baseDelay = 200), onClick = actions.onReset)
 }
 
 private const val MAX_LINES = 8
@@ -503,14 +504,14 @@ private fun DoneTitle(title: String, subtitle: String) {
 
 @Composable
 private fun FailedStep(state: JoinUiState, phase: JoinPhase.Failed, actions: PdfJoinActions) {
-    ToolErrorCard(phase.message, phase.debug, title = "Le PDF n'a pas pu être créé")
+    ToolErrorCard(phase.message, phase.debug, title = tr("Le PDF n'a pas pu être créé"))
     if (state.pages.isNotEmpty()) {
-        MainButton("Réessayer", icon = Icons.Rounded.Refresh, onClick = actions.onStart)
+        MainButton(tr("Réessayer"), icon = Icons.Rounded.Refresh, onClick = actions.onStart)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            SideButton("Pages", Icons.Rounded.Edit, Modifier.weight(1f), onClick = actions.onBackToPages)
-            SideButton("Autres fichiers", Icons.Rounded.UploadFile, Modifier.weight(1f), onClick = actions.onReset)
+            SideButton(tr("Pages"), Icons.Rounded.Edit, Modifier.weight(1f), onClick = actions.onBackToPages)
+            SideButton(tr("Autres fichiers"), Icons.Rounded.UploadFile, Modifier.weight(1f), onClick = actions.onReset)
         }
     } else {
-        SideButton("Choisir d'autres fichiers", Icons.Rounded.UploadFile, Modifier.fillMaxWidth(), onClick = actions.onReset)
+        SideButton(tr("Choisir d'autres fichiers"), Icons.Rounded.UploadFile, Modifier.fillMaxWidth(), onClick = actions.onReset)
     }
 }

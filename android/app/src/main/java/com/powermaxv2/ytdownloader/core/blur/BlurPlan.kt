@@ -1,6 +1,7 @@
 package com.powermaxv2.ytdownloader.core.blur
 
 import com.powermaxv2.ytdownloader.core.files.SafeNames
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.profilefit.ProfileFit
 import kotlin.math.max
 import kotlin.math.min
@@ -14,13 +15,13 @@ import kotlin.math.roundToInt
 /** How a zone is hidden. */
 enum class BlurEffect(val label: String) {
     /** Soft blur: pixelated first, then blurred, so no detail survives. */
-    BLUR("Flou"),
+    BLUR(tr("Flou")),
 
     /** Big squares of the zone's colours. */
     PIXELS("Pixels"),
 
     /** Plain black: nothing of the zone is left at all. */
-    BAR("Noir"),
+    BAR(tr("Noir")),
 }
 
 /**
@@ -28,15 +29,15 @@ enum class BlurEffect(val label: String) {
  * side and a part of the zone's short side: a zone is at most [cells] cells across, whatever its size.
  */
 enum class BlurStrength(val label: String, val photoShare: Float, val cells: Int) {
-    LIGHT("Léger", 1f / 90f, 9),
-    MEDIUM("Moyen", 1f / 60f, 6),
-    STRONG("Fort", 1f / 40f, 4),
+    LIGHT(tr("Léger"), 1f / 90f, 9),
+    MEDIUM(tr("Moyen"), 1f / 60f, 6),
+    STRONG(tr("Fort"), 1f / 40f, 4),
 }
 
 /** Shape of a zone. */
 enum class ZoneShape(val label: String) {
-    RECT("Rectangle"),
-    OVAL("Ovale"),
+    RECT(tr("Rectangle")),
+    OVAL(tr("Ovale")),
 }
 
 /** One hidden part of the photo, in 0..1 of its width and height. */
@@ -214,14 +215,14 @@ object BlurPlan {
 
     /** "0 zone" is never shown: "Aucune zone", "1 zone cachée", "3 zones cachées". */
     fun zonesText(count: Int): String = when (count) {
-        0 -> "Aucune zone"
-        1 -> "1 zone cachée"
-        else -> "$count zones cachées"
+        0 -> tr("Aucune zone")
+        1 -> tr("1 zone cachée")
+        else -> tr("{0} zones cachées", count)
     }
 
     /** Name of the saved photo: "vacances.heic" → "vacances-floute.jpg". */
     fun outputName(source: String): String {
         val base = SafeNames.baseOf(SafeNames.sanitize(source, "photo")).ifBlank { "photo" }
-        return SafeNames.sanitize("$base-floute.jpg", "photo-floute.jpg")
+        return SafeNames.sanitize(tr("{0}-floute.jpg", base), "photo-floute.jpg")
     }
 }

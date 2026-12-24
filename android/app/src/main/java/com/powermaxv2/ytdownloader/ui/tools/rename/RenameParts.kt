@@ -54,6 +54,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.powermaxv2.ytdownloader.core.Skin
 import com.powermaxv2.ytdownloader.core.files.FileKind
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.rename.NameBlock
 import com.powermaxv2.ytdownloader.core.rename.RenamePlan
 import com.powermaxv2.ytdownloader.core.rename.RenameRow
@@ -80,10 +81,10 @@ internal fun blockIcon(block: NameBlock): ImageVector = when (block) {
 
 /** What the chip of a block says: its text, "001", the date format, "Nom". */
 internal fun blockLabel(block: NameBlock): String = when (block) {
-    is NameBlock.Text -> block.text.ifEmpty { "Texte" }.replace(' ', '·')
+    is NameBlock.Text -> block.text.ifEmpty { tr("Texte") }.replace(' ', '·')
     is NameBlock.Counter -> RenamePlan.counter(block, 0)
     is NameBlock.Date -> block.format.label
-    NameBlock.Original -> "Nom d'origine"
+    NameBlock.Original -> tr("Nom d'origine")
 }
 
 internal fun fileIcon(name: String): ImageVector = kindIcon(FileKind.fromExtension(RenamePlan.extension(name)))
@@ -150,7 +151,7 @@ internal fun BlockChip(block: NameBlock, selected: Boolean, index: Int, onClick:
                     .bounceClick(pressedScale = 0.8f, onClick = it),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(Icons.Rounded.Close, contentDescription = "Retirer ce morceau", tint = ink.copy(alpha = 0.6f), modifier = Modifier.size(15.dp))
+                Icon(Icons.Rounded.Close, contentDescription = tr("Retirer ce morceau"), tint = ink.copy(alpha = 0.6f), modifier = Modifier.size(15.dp))
             }
         }
     }
@@ -165,10 +166,10 @@ internal fun AddBlockRow(onAdd: (NameBlock) -> Unit) {
     val shape = RoundedCornerShape(if (terminal) 4.dp else 50.dp)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         listOf(
-            "Texte" to NameBlock.Text("_"),
-            "Numéro" to NameBlock.Counter(),
-            "Date" to NameBlock.Date(),
-            "Nom" to NameBlock.Original,
+            tr("Texte") to NameBlock.Text("_"),
+            tr("Numéro") to NameBlock.Counter(),
+            tr("Date") to NameBlock.Date(),
+            tr("Nom") to NameBlock.Original,
         ).forEach { (label, block) ->
             Row(
                 Modifier
@@ -243,10 +244,10 @@ internal fun PreviewRow(row: RenameRow, index: Int) {
 @Composable
 private fun StatusBadge(row: RenameRow) {
     val (text, icon, color) = when {
-        row.status == RowStatus.CLASH -> Triple("Doublon", Icons.Rounded.Warning, Palette.Danger)
-        row.status == RowStatus.EMPTY -> Triple("Vide", Icons.Rounded.Warning, Palette.Danger)
-        row.status == RowStatus.SAME -> Triple("Inchangé", null, Palette.TextTertiary)
-        !row.source.renamable -> Triple("Copie", Icons.Rounded.ContentCopy, LocalAccent.current.start)
+        row.status == RowStatus.CLASH -> Triple(tr("Doublon"), Icons.Rounded.Warning, Palette.Danger)
+        row.status == RowStatus.EMPTY -> Triple(tr("Vide"), Icons.Rounded.Warning, Palette.Danger)
+        row.status == RowStatus.SAME -> Triple(tr("Inchangé"), null, Palette.TextTertiary)
+        !row.source.renamable -> Triple(tr("Copie"), Icons.Rounded.ContentCopy, LocalAccent.current.start)
         else -> return
     }
     val terminal = LocalSkin.current == Skin.TERMINAL

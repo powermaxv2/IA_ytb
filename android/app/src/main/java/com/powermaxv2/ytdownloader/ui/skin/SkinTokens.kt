@@ -9,6 +9,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.powermaxv2.ytdownloader.R
+import com.powermaxv2.ytdownloader.core.Look
 import com.powermaxv2.ytdownloader.core.Platform
 import com.powermaxv2.ytdownloader.core.Skin
 import com.powermaxv2.ytdownloader.ui.Accent
@@ -167,11 +168,119 @@ val TerminalTokens = SkinTokens(
     webAccent = Accent(Color(0xFF3DE0FF), Color(0xFF3DE0FF)),
 )
 
-fun tokensFor(skin: Skin): SkinTokens = when (skin) {
-    Skin.CLASSIC -> ClassicTokens
-    Skin.PAPER -> PaperTokens
-    Skin.TERMINAL -> TerminalTokens
+val PixelifyFamily = FontFamily(Font(R.font.pixelify_bold, FontWeight.Normal))
+
+/** For the small letters: the digits of Pixelify read badly there. Its em was cut by 16 % so that it is as tall as the others. */
+val Vt323Family = FontFamily(Font(R.font.vt323, FontWeight.Normal))
+
+/** Pixel: the four greens of a pocket console. */
+val PixelTokens = TerminalTokens.copy(
+    background = Color(0xFFC6CF9B),
+    surface = Color(0xFFD5DDAF),
+    surface2 = Color(0xFFB5C088),
+    navBar = Color(0xFFD5DDAF),
+    stroke = Color(0xFF4F6B3F),
+    textPrimary = Color(0xFF16291A),
+    textSecondary = Color(0xFF35502F),
+    textTertiary = Color(0xFF55703F),
+    success = Color(0xFF1F5B2C),
+    danger = Color(0xFFA3271B),
+    onAccent = Color(0xFFE6EDC4),
+    isLight = true,
+    cardRadius = 0.dp,
+    fieldRadius = 0.dp,
+    buttonRadius = 0.dp,
+    chipRadius = 0.dp,
+    toastBackground = Color(0xFF16291A),
+    toastText = Color(0xFFE6EDC4),
+    display = PixelifyFamily,
+    body = Vt323Family,
+    youtubeAccent = Accent(Color(0xFF2C6137), Color(0xFF2C6137)),
+    instagramAccent = Accent(Color(0xFF8A2F5C), Color(0xFF8A2F5C)),
+    webAccent = Accent(Color(0xFF1F5670), Color(0xFF1F5670)),
+)
+
+val PatrickHandFamily = FontFamily(Font(R.font.patrick_hand, FontWeight.Normal))
+
+/** Carnet: blue pen on ruled paper, corrected in red. */
+val NotebookTokens = PaperTokens.copy(
+    background = Color(0xFFFDFBF3),
+    surface = Color(0xFFFFFFFF),
+    surface2 = Color(0xFFF1F1EA),
+    navBar = Color(0xFF22315E),
+    stroke = Color(0x2622315E),
+    textPrimary = Color(0xFF22315E),
+    textSecondary = Color(0xFF55618A),
+    textTertiary = Color(0xFF7C86A6),
+    success = Color(0xFF2E7D4F),
+    danger = Color(0xFFC4283A),
+    cardRadius = 10.dp,
+    fieldRadius = 8.dp,
+    buttonRadius = 12.dp,
+    cardShadow = 4.dp,
+    cardShadowColor = Color(0xFF22315E).copy(alpha = 0.14f),
+    toastBackground = Color(0xFF22315E),
+    display = PatrickHandFamily,
+    body = PatrickHandFamily,
+    youtubeAccent = Accent(Color(0xFFCF2F45), Color(0xFFCF2F45)),
+    instagramAccent = Accent(Color(0xFF8A3FA0), Color(0xFF8A3FA0)),
+    webAccent = Accent(Color(0xFF2467B8), Color(0xFF2467B8)),
+)
+
+val RighteousFamily = FontFamily(Font(R.font.righteous, FontWeight.Normal))
+
+/** Néon: a sign lit at night, pink running into blue. */
+val NeonTokens = ClassicTokens.copy(
+    background = Color(0xFF0B0720),
+    surface = Color(0xFF150E33),
+    surface2 = Color(0xFF211749),
+    navBar = Color(0xF5150E33),
+    stroke = Color(0xFFB9A8FF).copy(alpha = 0.18f),
+    textPrimary = Color(0xFFF4F0FF),
+    textSecondary = Color(0xFFCFC4FF).copy(alpha = 0.74f),
+    textTertiary = Color(0xFFCFC4FF).copy(alpha = 0.50f),
+    success = Color(0xFF3DF5B0),
+    danger = Color(0xFFFF6B7D),
+    onAccent = Color(0xFF12082B),
+    toastBackground = Color(0xFF211749),
+    toastText = Color(0xFFF4F0FF),
+    display = RighteousFamily,
+    youtubeAccent = Accent(Color(0xFFFF4FA3), Color(0xFF38D6FF)),
+    instagramAccent = Accent(Color(0xFFC77DFF), Color(0xFFFF4FA3)),
+    webAccent = Accent(Color(0xFF38D6FF), Color(0xFF7CFFB2)),
+)
+
+/** Drawn by the Braille Institute so that letters are not taken for one another. */
+val AtkinsonFamily = FontFamily(
+    Font(R.font.atkinson_regular, FontWeight.Normal),
+    Font(R.font.atkinson_bold, FontWeight.Bold),
+)
+
+/** Pour mamie: near-black on white, nothing pale. */
+val SimpleTokens = PaperTokens.copy(
+    background = Color(0xFFFFFBF5),
+    surface2 = Color(0xFFF3E9DE),
+    stroke = Color(0x402A0F0A),
+    textPrimary = Color(0xFF1E0B07),
+    textSecondary = Color(0xFF4A332C),
+    textTertiary = Color(0xFF66504A),
+    success = Color(0xFF16713F),
+    danger = Color(0xFFB3261E),
+    display = AtkinsonFamily,
+    body = AtkinsonFamily,
+    youtubeAccent = Accent(Color(0xFFC62A14), Color(0xFFC62A14)),
+)
+
+fun tokensFor(look: Look): SkinTokens = when (look) {
+    Look.CLASSIC -> ClassicTokens
+    Look.PAPER -> PaperTokens
+    Look.TERMINAL -> TerminalTokens
+    Look.PIXEL -> PixelTokens
+    Look.NOTEBOOK -> NotebookTokens
+    Look.NEON -> NeonTokens
+    Look.SIMPLE -> SimpleTokens
 }
 
 val LocalSkin = staticCompositionLocalOf { Skin.CLASSIC }
+val LocalLook = staticCompositionLocalOf { Look.CLASSIC }
 val LocalTokens = staticCompositionLocalOf { ClassicTokens }

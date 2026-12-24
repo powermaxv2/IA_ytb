@@ -92,6 +92,7 @@ import coil.request.ImageRequest
 import coil.size.Precision
 import com.powermaxv2.ytdownloader.core.Fmt
 import com.powermaxv2.ytdownloader.core.Skin
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.preview.PreviewFile
 import com.powermaxv2.ytdownloader.core.preview.Waveform
 import com.powermaxv2.ytdownloader.core.preview.WaveformData
@@ -205,7 +206,7 @@ internal fun ZoomHint(modifier: Modifier = Modifier) {
         Icon(Icons.Rounded.ZoomIn, contentDescription = null, tint = Color.White, modifier = Modifier.size(14.dp))
         Spacer(Modifier.width(5.dp))
         Text(
-            if (terminal) "PINCER / DOUBLE TOUCHER" else "Pincez ou touchez deux fois",
+            if (terminal) "PINCER / DOUBLE TOUCHER" else tr("Pincez ou touchez deux fois"),
             color = Color.White,
             fontSize = 11.sp,
         )
@@ -236,7 +237,7 @@ internal fun ImageViewer(file: PreviewFile, modifier: Modifier = Modifier) {
                     Icon(Icons.Rounded.BrokenImage, contentDescription = null, tint = Palette.TextSecondary, modifier = Modifier.size(40.dp))
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        "Ce téléphone ne sait pas afficher cette image (format non pris en charge ou fichier abîmé).",
+                        tr("Ce téléphone ne sait pas afficher cette image (format non pris en charge ou fichier abîmé)."),
                         color = Palette.TextSecondary,
                         fontSize = 13.sp,
                         textAlign = TextAlign.Center,
@@ -545,7 +546,7 @@ internal fun VideoViewer(file: PreviewFile, modifier: Modifier = Modifier) {
                                         position = duration
                                     }
                                     setOnErrorListener { _, _, _ ->
-                                        error = "Ce téléphone ne sait pas lire cette vidéo (codec non pris en charge ou fichier abîmé)."
+                                        error = tr("Ce téléphone ne sait pas lire cette vidéo (codec non pris en charge ou fichier abîmé).")
                                         playing = false
                                         true
                                     }
@@ -606,13 +607,13 @@ internal fun AudioViewer(file: PreviewFile, modifier: Modifier = Modifier) {
                 position = duration
             }
             player.setOnErrorListener { _, _, _ ->
-                error = "Ce téléphone ne sait pas lire ce son."
+                error = tr("Ce téléphone ne sait pas lire ce son.")
                 playing = false
                 true
             }
             player.prepareAsync()
         } catch (e: Exception) {
-            error = "Ce téléphone ne sait pas lire ce son."
+            error = tr("Ce téléphone ne sait pas lire ce son.")
         }
         onDispose {
             runCatching { player.stop() }
@@ -648,7 +649,7 @@ internal fun AudioViewer(file: PreviewFile, modifier: Modifier = Modifier) {
                 when {
                     decoding -> WaveformPlaceholder(Modifier.fillMaxSize())
                     wave == null -> Text(
-                        "Forme d'onde indisponible pour ce format, mais la lecture peut fonctionner.",
+                        tr("Forme d'onde indisponible pour ce format, mais la lecture peut fonctionner."),
                         color = Palette.TextSecondary,
                         fontSize = 13.sp,
                         textAlign = TextAlign.Center,
@@ -663,7 +664,7 @@ internal fun AudioViewer(file: PreviewFile, modifier: Modifier = Modifier) {
             }
         }
         if (waveform?.partial == true) {
-            NoteBanner("Forme d'onde du début seulement : Gulp analyse au plus 10 minutes de son.")
+            NoteBanner(tr("Forme d'onde du début seulement : Gulp analyse au plus 10 minutes de son."))
         }
         error?.let { NoteBanner(it) }
         MediaControls(
@@ -740,6 +741,6 @@ private fun WaveformPlaceholder(modifier: Modifier = Modifier) {
                 drawLine(color, Offset(x, mid - h / 2), Offset(x, mid + h / 2), strokeWidth = step * 0.6f, cap = StrokeCap.Round)
             }
         }
-        Text("Analyse du son…", color = Palette.TextSecondary, fontSize = 12.5.sp)
+        Text(tr("Analyse du son…"), color = Palette.TextSecondary, fontSize = 12.5.sp)
     }
 }

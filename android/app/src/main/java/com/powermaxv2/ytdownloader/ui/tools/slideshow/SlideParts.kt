@@ -18,7 +18,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -222,23 +221,21 @@ internal fun SlideTimeline(photos: List<SlidePhoto>, current: Int, fraction: Flo
     val accent = LocalAccent.current
     val track = Palette.TextPrimary.copy(alpha = 0.12f)
     val total = photos.sumOf { it.durationMs }.coerceAtLeast(1L)
-    BoxWithConstraints(modifier.fillMaxWidth().height(8.dp)) {
-        Canvas(Modifier.fillMaxSize()) {
-            val gap = if (photos.size > 30) 1.5f else 4f
-            val usable = size.width - gap * (photos.size - 1).coerceAtLeast(0)
-            var x = 0f
-            photos.forEachIndexed { i, photo ->
-                val w = (usable * photo.durationMs / total).coerceAtLeast(1f)
-                val r = CornerRadius(size.height / 2)
-                drawRoundRect(track, Offset(x, 0f), Size(w, size.height), r)
-                val filled = when {
-                    i < current -> 1f
-                    i == current -> fraction
-                    else -> 0f
-                }
-                if (filled > 0f) drawRoundRect(accent.start, Offset(x, 0f), Size(w * filled, size.height), r)
-                x += w + gap
+    Canvas(modifier.fillMaxWidth().height(8.dp)) {
+        val gap = if (photos.size > 30) 1.5f else 4f
+        val usable = size.width - gap * (photos.size - 1).coerceAtLeast(0)
+        var x = 0f
+        photos.forEachIndexed { i, photo ->
+            val w = (usable * photo.durationMs / total).coerceAtLeast(1f)
+            val r = CornerRadius(size.height / 2)
+            drawRoundRect(track, Offset(x, 0f), Size(w, size.height), r)
+            val filled = when {
+                i < current -> 1f
+                i == current -> fraction
+                else -> 0f
             }
+            if (filled > 0f) drawRoundRect(accent.start, Offset(x, 0f), Size(w * filled, size.height), r)
+            x += w + gap
         }
     }
 }

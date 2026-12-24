@@ -55,6 +55,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.powermaxv2.ytdownloader.core.Skin
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.mylink.MyLink
 import com.powermaxv2.ytdownloader.core.mylink.MyLinks
 import com.powermaxv2.ytdownloader.ui.LocalAccent
@@ -114,13 +115,13 @@ internal fun IdentityCard(ready: MyLink.Ready, onEdit: () -> Unit) {
                 Text(ready.pretty, color = Palette.TextPrimary, fontSize = 19.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     Icon(Icons.Rounded.Verified, contentDescription = null, tint = Palette.Success, modifier = Modifier.size(14.dp))
-                    Text(skinText("Enregistré sur ce téléphone"), color = Palette.TextTertiary, fontSize = 12.sp, maxLines = 1)
+                    Text(skinText(tr("Enregistré sur ce téléphone")), color = Palette.TextTertiary, fontSize = 12.sp, maxLines = 1)
                 }
             }
-            MiniAction("Modifier", Icons.Rounded.Edit, onClick = onEdit)
+            MiniAction(tr("Modifier"), Icons.Rounded.Edit, onClick = onEdit)
         }
         if (ready.maybeLandline) {
-            Text("On dirait un fixe : vérifie qu'il a bien WhatsApp.", color = Palette.TextTertiary, fontSize = 12.5.sp)
+            Text(tr("On dirait un fixe : vérifie qu'il a bien WhatsApp."), color = Palette.TextTertiary, fontSize = 12.5.sp)
         }
     }
 }
@@ -207,7 +208,7 @@ internal fun LinkLine(ready: MyLink.Ready?) {
         label = "myLinkLine",
     ) { line ->
         if (line == null) {
-            Text(skinText("Ton lien s'affichera ici"), color = Palette.TextTertiary, fontSize = 13.sp)
+            Text(skinText(tr("Ton lien s'affichera ici")), color = Palette.TextTertiary, fontSize = 13.sp)
         } else {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
@@ -221,7 +222,7 @@ internal fun LinkLine(ready: MyLink.Ready?) {
                 )
                 if (line.second) {
                     Spacer(Modifier.height(2.dp))
-                    Text(skinText("+ ton message prêt"), color = Palette.TextTertiary, fontSize = 12.sp)
+                    Text(skinText(tr("+ ton message prêt")), color = Palette.TextTertiary, fontSize = 12.sp)
                 }
             }
         }
@@ -246,10 +247,11 @@ internal fun CodePlaceholder(text: String) {
         Icon(
             Icons.Rounded.QrCode2,
             contentDescription = null,
-            tint = accent.copy(alpha = breath),
+            tint = accent,
             modifier = Modifier
                 .size(64.dp)
                 .graphicsLayer {
+                    alpha = breath
                     scaleX = 0.9f + breath * 0.12f
                     scaleY = 0.9f + breath * 0.12f
                 },

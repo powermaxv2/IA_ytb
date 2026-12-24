@@ -1,5 +1,6 @@
 package com.powermaxv2.ytdownloader.core.scan
 
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -7,13 +8,13 @@ import kotlin.math.roundToInt
 /** How a page is cleaned before it goes into the PDF. */
 enum class ScanFilter(val label: String) {
     /** The photo as it is (only cropped and straightened). */
-    ORIGINAL("Original"),
+    ORIGINAL(tr("Original")),
 
     /** Colours kept, paper made white and ink darker. */
-    SHARP("Net"),
+    SHARP(tr("Net")),
 
     /** Shades of grey, contrast stretched. */
-    GRAY("Gris"),
+    GRAY(tr("Gris")),
 
     /** Pure black ink on white paper (lightest PDF, best for text). */
     BW("N & B"),

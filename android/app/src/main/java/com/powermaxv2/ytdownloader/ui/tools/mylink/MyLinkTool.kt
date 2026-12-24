@@ -59,6 +59,7 @@ import com.powermaxv2.ytdownloader.core.SavedFile
 import com.powermaxv2.ytdownloader.core.direct.Countries
 import com.powermaxv2.ytdownloader.core.direct.Country
 import com.powermaxv2.ytdownloader.core.direct.DirectNumbers
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.mylink.MyImageFormat
 import com.powermaxv2.ytdownloader.core.mylink.MyLink
 import com.powermaxv2.ytdownloader.core.mylink.MyLinkImage
@@ -67,6 +68,7 @@ import com.powermaxv2.ytdownloader.core.qr.QrCodec
 import com.powermaxv2.ytdownloader.core.qr.QrImage
 import com.powermaxv2.ytdownloader.ui.MainViewModel
 import com.powermaxv2.ytdownloader.ui.PrimaryButton
+import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
 import com.powermaxv2.ytdownloader.ui.staggeredEntrance
 import com.powermaxv2.ytdownloader.ui.tools.ToolScaffold
 import com.powermaxv2.ytdownloader.ui.tools.compress.Hint
@@ -87,9 +89,9 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.Locale
 
-const val MYLINK_TITLE = "Mon lien WhatsApp"
+val MYLINK_TITLE = tr("Mon lien WhatsApp")
 const val MYLINK_COMMAND = "mylink"
-const val MYLINK_SUBTITLE = "Ton lien wa.me et son QR code, pour que n'importe qui t'écrive sur WhatsApp en un geste."
+val MYLINK_SUBTITLE = tr("Ton lien wa.me et son QR code, pour que n'importe qui t'écrive sur WhatsApp en un geste.")
 
 /** What the screen can ask for; every callback defaults to nothing (screenshot tests). */
 data class MyLinkActions(
@@ -157,7 +159,7 @@ fun MyLinkTool(vm: MainViewModel) {
     // Android 9 and older: saving to Pictures needs the storage permission.
     var afterPermission by remember { mutableStateOf<(() -> Unit)?>(null) }
     val storage = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) afterPermission?.invoke() else vm.toast("Gulp a besoin de l'accès au stockage pour enregistrer l'image.", success = false)
+        if (granted) afterPermission?.invoke() else vm.toast(tr("Gulp a besoin de l'accès au stockage pour enregistrer l'image."), success = false)
         afterPermission = null
     }
 
@@ -181,16 +183,16 @@ fun MyLinkTool(vm: MainViewModel) {
         val message = state.message
         scope.launch {
             val saved = runCatching {
-                val bitmap = withContext(Dispatchers.Default) { MyLinkImage.render(ready, message, format) } ?: error("lien trop long")
+                val bitmap = withContext(Dispatchers.Default) { MyLinkImage.render(ready, message, format) } ?: error(tr("lien trop long"))
                 val file = QrImage.writePng(bitmap, File(context.cacheDir, "gulp-work/mylink"), MyLinks.fileName(ready.digits, format))
                 bitmap.recycle()
-                MediaExporter.export(context, file).also { file.delete() }
+                MediaExporter.export(context, file, ToolRegistry.MY_LINK).also { file.delete() }
             }
             saved.onSuccess {
                 state = state.copy(saved = it, savedFor = key)
                 then(it)
             }.onFailure {
-                vm.toast("L'image n'a pas pu être enregistrée.", success = false)
+                vm.toast(tr("L'image n'a pas pu être enregistrée."), success = false)
             }
         }
     }
@@ -216,7 +218,7 @@ fun MyLinkTool(vm: MainViewModel) {
             state = state.copy(message = message)
         },
         onFormat = { state = state.copy(format = it) },
-        onSave = { withStorage { saveImage { vm.toast("Enregistré dans ${it.location}") } } },
+        onSave = { withStorage { saveImage { vm.toast(tr("Enregistré dans {0}", it.location)) } } },
         onShareLink = {
             (state.link as? MyLink.Ready)?.let { share(context, Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, MyLinks.shareText(it.link)), vm) }
         },
@@ -234,9 +236,9 @@ fun MyLinkTool(vm: MainViewModel) {
         onCopy = {
             (state.link as? MyLink.Ready)?.let {
                 val clipboard = context.getSystemService(ClipboardManager::class.java)
-                clipboard?.setPrimaryClip(ClipData.newPlainText("Mon lien WhatsApp", it.link))
+                clipboard?.setPrimaryClip(ClipData.newPlainText(tr("Mon lien WhatsApp"), it.link))
                 // Android 13+ shows its own "Copié" bubble.
-                if (Build.VERSION.SDK_INT < 33) vm.toast("Lien copié")
+                if (Build.VERSION.SDK_INT < 33) vm.toast(tr("Lien copié"))
             }
         },
         onTest = {
@@ -244,7 +246,7 @@ fun MyLinkTool(vm: MainViewModel) {
                 try {
                     context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(it.link)))
                 } catch (_: ActivityNotFoundException) {
-                    vm.toast("Aucune appli ne peut ouvrir ce lien", success = false)
+                    vm.toast(tr("Aucune appli ne peut ouvrir ce lien"), success = false)
                 }
             }
         },
@@ -289,11 +291,11 @@ fun ColumnScope.MyLinkContent(state: MyLinkUiState, actions: MyLinkActions) {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         QrField(
-            label = "Message prêt (facultatif)",
+            label = tr("Message prêt (facultatif)"),
             value = state.message,
             onChange = actions.onMessage,
             singleLine = false,
-            placeholder = "Ce que la personne trouvera déjà écrit en t'ouvrant.",
+            placeholder = tr("Ce que la personne trouvera déjà écrit en t'ouvrant."),
             maxLength = MyLinks.MAX_MESSAGE,
         )
         QuickChips(MyLinks.QUICK, onPick = actions.onMessage)
@@ -318,8 +320,8 @@ fun ColumnScope.MyLinkContent(state: MyLinkUiState, actions: MyLinkActions) {
             if (empty || matrix == null) {
                 CodePlaceholder(
                     when {
-                        ready != null -> "Ce message est trop long pour un QR code lisible : raccourcis-le (les émojis prennent beaucoup de place)."
-                        else -> "Écris ton numéro : ton QR code apparaît ici."
+                        ready != null -> tr("Ce message est trop long pour un QR code lisible : raccourcis-le (les émojis prennent beaucoup de place).")
+                        else -> tr("Écris ton numéro : ton QR code apparaît ici.")
                     },
                 )
             } else {
@@ -334,7 +336,7 @@ fun ColumnScope.MyLinkContent(state: MyLinkUiState, actions: MyLinkActions) {
                 OptionChips(
                     MyImageFormat.entries,
                     state.format,
-                    { if (it == MyImageFormat.CARD) "Carte à imprimer" else "QR seul" },
+                    { if (it == MyImageFormat.CARD) tr("Carte à imprimer") else tr("QR seul") },
                     actions.onFormat,
                 )
             }
@@ -343,29 +345,29 @@ fun ColumnScope.MyLinkContent(state: MyLinkUiState, actions: MyLinkActions) {
 
     val canImage = ready?.qrFits == true
     MainButton(
-        if (state.isSaved) "Enregistrée dans la Galerie" else "Enregistrer l'image",
+        if (state.isSaved) tr("Enregistrée dans la Galerie") else tr("Enregistrer l'image"),
         icon = if (state.isSaved) Icons.Rounded.Check else Icons.Rounded.Download,
-        subtitle = if (state.format == MyImageFormat.CARD) "Carte 1080 × 1350 avec ton numéro" else "QR code seul, haute définition",
+        subtitle = if (state.format == MyImageFormat.CARD) tr("Carte 1080 × 1350 avec ton numéro") else tr("QR code seul, haute définition"),
         enabled = canImage,
         modifier = Modifier.staggeredEntrance(3, baseDelay = 80),
         onClick = actions.onSave,
     )
     Row(Modifier.fillMaxWidth().staggeredEntrance(4, baseDelay = 80), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        SideButton("Partager le lien", Icons.Rounded.Share, Modifier.weight(1f)) { actions.onShareLink() }
-        SideButton("Partager l'image", Icons.Rounded.Image, Modifier.weight(1f)) { if (canImage) actions.onShareImage() }
+        SideButton(tr("Partager le lien"), Icons.Rounded.Share, Modifier.weight(1f)) { actions.onShareLink() }
+        SideButton(tr("Partager l'image"), Icons.Rounded.Image, Modifier.weight(1f)) { if (canImage) actions.onShareImage() }
     }
     AnimatedVisibility(ready != null, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
-            MiniAction("Copier le lien", Icons.Rounded.ContentCopy, onClick = actions.onCopy)
-            MiniAction("Tester", Icons.AutoMirrored.Rounded.OpenInNew, onClick = actions.onTest)
+            MiniAction(tr("Copier le lien"), Icons.Rounded.ContentCopy, onClick = actions.onCopy)
+            MiniAction(tr("Tester"), Icons.AutoMirrored.Rounded.OpenInNew, onClick = actions.onTest)
         }
     }
     if (state.isSaved) {
-        Hint("L'image est dans ${state.saved?.location} : la partager ne l'enregistre pas une deuxième fois.", modifier = Modifier.padding(horizontal = 8.dp))
+        Hint(tr("L'image est dans {0} : la partager ne l'enregistre pas une deuxième fois.", state.saved?.location), modifier = Modifier.padding(horizontal = 8.dp))
     }
     Hint(
-        "Ton numéro reste sur ce téléphone. Le lien wa.me est celui de WhatsApp : la personne qui le scanne voit ton numéro " +
-            "et la discussion s'ouvre avec ton message déjà écrit, qu'elle peut changer avant d'envoyer.",
+        tr("Ton numéro reste sur ce téléphone. Le lien wa.me est celui de WhatsApp : la personne qui le scanne voit ton numéro " +
+            "et la discussion s'ouvre avec ton message déjà écrit, qu'elle peut changer avant d'envoyer."),
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 8.dp),
@@ -384,11 +386,11 @@ private fun NumberForm(state: MyLinkUiState, actions: MyLinkActions) {
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        BlockLabel(if (state.keptDigits == null) "Ton numéro WhatsApp" else "Changer de numéro")
+        BlockLabel(if (state.keptDigits == null) tr("Ton numéro WhatsApp") else tr("Changer de numéro"))
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             CountryButton(state.country, state.countriesOpen, onClick = actions.onCountries)
             QrField(
-                label = "Numéro",
+                label = tr("Numéro"),
                 value = state.number,
                 onChange = actions.onNumber,
                 keyboard = KeyboardType.Phone,
@@ -406,14 +408,14 @@ private fun NumberForm(state: MyLinkUiState, actions: MyLinkActions) {
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             AnimatedVisibility(state.number.isNotEmpty(), enter = fadeIn() + scaleIn(spring(dampingRatio = 0.5f)), exit = fadeOut() + scaleOut()) {
-                MiniAction("Effacer", Icons.Rounded.Close) { actions.onNumber("") }
+                MiniAction(tr("Effacer"), Icons.Rounded.Close) { actions.onNumber("") }
             }
         }
         NumberVerdict(DirectNumbers.parse(state.number, state.country))
         PrimaryButton(
-            text = "Garder ce numéro",
+            text = tr("Garder ce numéro"),
             icon = Icons.Rounded.Save,
-            subtitle = ready?.pretty ?: "Il restera sur ce téléphone",
+            subtitle = ready?.pretty ?: tr("Il restera sur ce téléphone"),
             enabled = ready != null,
             modifier = Modifier.fillMaxWidth(),
             onClick = actions.onKeep,
@@ -426,12 +428,12 @@ private fun NumberForm(state: MyLinkUiState, actions: MyLinkActions) {
 private const val PREFS = "mylink"
 private const val KEY_DIGITS = "digits"
 private const val KEY_COUNTRY = "country"
-private const val KEY_MESSAGE = "message"
+private val KEY_MESSAGE = tr("message")
 
 private fun share(context: Context, intent: Intent, vm: MainViewModel) {
     try {
-        context.startActivity(Intent.createChooser(intent, "Partager"))
+        context.startActivity(Intent.createChooser(intent, tr("Partager")))
     } catch (_: ActivityNotFoundException) {
-        vm.toast("Partage impossible.", success = false)
+        vm.toast(tr("Partage impossible."), success = false)
     }
 }

@@ -1,5 +1,7 @@
 package com.powermaxv2.ytdownloader.core.wipe
 
+import com.powermaxv2.ytdownloader.core.i18n.Lang
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import java.text.SimpleDateFormat
 import java.util.Locale
 import kotlin.math.abs
@@ -92,21 +94,21 @@ object WipeReport {
         val first = telling.firstOrNull() ?: return null
         val text = when (kind) {
             WipeKind.LOCATION -> first.latitude?.let { lat -> first.longitude?.let { lon -> coordinates(lat, lon) } }
-                ?: "Présent, masqué par Android"
+                ?: tr("Présent, masqué par Android")
             WipeKind.DEVICE -> listOfNotNull(
-                first.device ?: "Infos du téléphone",
-                if (first.serial) "n° de série" else first.software,
+                first.device ?: tr("Infos du téléphone"),
+                if (first.serial) tr("n° de série") else first.software,
             ).joinToString(" · ")
-            WipeKind.AUTHOR -> listOfNotNull(first.artist?.let { "« $it »" }, first.copyright?.let { if (it.startsWith("©")) it else "© $it" })
+            WipeKind.AUTHOR -> listOfNotNull(first.artist?.let { tr("« {0} »", it) }, first.copyright?.let { if (it.startsWith("©")) it else "© $it" })
                 .joinToString(" · ")
             WipeKind.DATE -> readableDate(first.date ?: "")
         }
-        return if (photos.size > 1 && telling.size < photos.size) "$text · ${photos(telling.size)} sur ${photos.size}" else text
+        return if (photos.size > 1 && telling.size < photos.size) tr("{0} · {1} sur {2}", text, photos(telling.size), photos.size) else text
     }
 
     /** "48,8650° N · 2,3780° E". */
     fun coordinates(lat: Double, lon: Double): String {
-        fun part(v: Double) = String.format(Locale.FRANCE, "%.4f°", abs(v))
+        fun part(v: Double) = String.format(Lang.locale, "%.4f°", abs(v))
         return "${part(lat)} ${if (lat < 0) "S" else "N"} · ${part(lon)} ${if (lon < 0) "O" else "E"}"
     }
 
@@ -114,11 +116,11 @@ object WipeReport {
     fun readableDate(exifDate: String): String = runCatching {
         val parsed = SimpleDateFormat("yyyy:MM:dd HH:mm:ss", Locale.ROOT).apply { isLenient = false }.parse(exifDate)
             ?: return exifDate
-        SimpleDateFormat("EEE d MMM yyyy · HH:mm", Locale.FRANCE).format(parsed)
+        SimpleDateFormat("EEE d MMM yyyy · HH:mm", Lang.locale).format(parsed)
     }.getOrDefault(exifDate)
 
     /** "1 photo", "3 photos". */
-    fun photos(n: Int): String = if (n > 1) "$n photos" else "$n photo"
+    fun photos(n: Int): String = if (n > 1) tr("{0} photos", n) else tr("{0} photo", n)
 
     /**
      * The result card's lines, from what the photos told [before], the [choices], and what the saved copies still
@@ -138,29 +140,29 @@ object WipeReport {
             }
             line?.let(lines::add)
         }
-        if (lines.none { it.done }) lines.add(0, DoneLine(null, "Détails cachés effacés (miniature, logiciel, XMP)", done = true))
-        if (reencoded > 0) lines += DoneLine(null, if (reencoded > 1) "$reencoded photos HEIC enregistrées en JPG" else "Photo HEIC enregistrée en JPG", done = true)
+        if (lines.none { it.done }) lines.add(0, DoneLine(null, tr("Détails cachés effacés (miniature, logiciel, XMP)"), done = true))
+        if (reencoded > 0) lines += DoneLine(null, if (reencoded > 1) tr("{0} photos HEIC enregistrées en JPG", reencoded) else tr("Photo HEIC enregistrée en JPG"), done = true)
         return lines
     }
 
     private fun erased(kind: WipeKind, had: Int, before: List<PhotoFacts>): String = when (kind) {
-        WipeKind.LOCATION -> if (before.size > 1) "Lieu effacé sur ${photos(had)}" else "Lieu effacé"
-        WipeKind.DEVICE -> if (before.any { it.serial }) "Téléphone et n° de série effacés" else "Téléphone effacé"
-        WipeKind.AUTHOR -> "Nom de l'auteur effacé"
-        WipeKind.DATE -> "Date et heure effacées"
+        WipeKind.LOCATION -> if (before.size > 1) tr("Lieu effacé sur {0}", photos(had)) else tr("Lieu effacé")
+        WipeKind.DEVICE -> if (before.any { it.serial }) tr("Téléphone et n° de série effacés") else tr("Téléphone effacé")
+        WipeKind.AUTHOR -> tr("Nom de l'auteur effacé")
+        WipeKind.DATE -> tr("Date et heure effacées")
     }
 
     private fun kept(kind: WipeKind): String = when (kind) {
-        WipeKind.LOCATION -> "Lieu gardé, comme tu l'as choisi"
-        WipeKind.DEVICE -> "Téléphone gardé, comme tu l'as choisi"
-        WipeKind.AUTHOR -> "Auteur gardé, comme tu l'as choisi"
-        WipeKind.DATE -> "Date gardée, comme tu l'as choisi"
+        WipeKind.LOCATION -> tr("Lieu gardé, comme tu l'as choisi")
+        WipeKind.DEVICE -> tr("Téléphone gardé, comme tu l'as choisi")
+        WipeKind.AUTHOR -> tr("Auteur gardé, comme tu l'as choisi")
+        WipeKind.DATE -> tr("Date gardée, comme tu l'as choisi")
     }
 
     private fun lost(kind: WipeKind): String = when (kind) {
-        WipeKind.LOCATION -> "Lieu effacé aussi (ce format ne peut pas le garder)"
-        WipeKind.DEVICE -> "Téléphone effacé aussi (ce format ne peut pas le garder)"
-        WipeKind.AUTHOR -> "Auteur effacé aussi (ce format ne peut pas le garder)"
-        WipeKind.DATE -> "Date effacée aussi (ce format ne peut pas la garder)"
+        WipeKind.LOCATION -> tr("Lieu effacé aussi (ce format ne peut pas le garder)")
+        WipeKind.DEVICE -> tr("Téléphone effacé aussi (ce format ne peut pas le garder)")
+        WipeKind.AUTHOR -> tr("Auteur effacé aussi (ce format ne peut pas le garder)")
+        WipeKind.DATE -> tr("Date effacée aussi (ce format ne peut pas la garder)")
     }
 }

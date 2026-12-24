@@ -1,5 +1,7 @@
 package com.powermaxv2.ytdownloader.core.level
 
+import com.powermaxv2.ytdownloader.core.i18n.Lang
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.atan2
@@ -149,21 +151,21 @@ object LevelMath {
     /** "0,4°" (French decimal comma, always one decimal, no minus sign). */
     fun degrees(value: Float): String {
         val tenths = (abs(value) * 10f).roundToInt()
-        return "${tenths / 10},${tenths % 10}°"
+        return "${tenths / 10}${Lang.decimal}${tenths % 10}°"
     }
 
     /** What to do, in words, for [reading]. */
     fun advice(reading: LevelReading): String = when (reading) {
         is LevelReading.Edge -> when {
-            reading.level -> "C'est droit"
-            reading.angle > 0 -> "Le côté droit est trop haut"
-            else -> "Le côté gauche est trop haut"
+            reading.level -> tr("C'est droit")
+            reading.angle > 0 -> tr("Le côté droit est trop haut")
+            else -> tr("Le côté gauche est trop haut")
         }
         is LevelReading.Flat -> when {
-            reading.level -> "C'est de niveau"
+            reading.level -> tr("C'est de niveau")
             abs(reading.tiltX) >= abs(reading.tiltY) ->
-                if (reading.tiltX > 0) "Ça penche vers la gauche" else "Ça penche vers la droite"
-            else -> if (reading.tiltY > 0) "Ça penche vers toi" else "Ça penche vers le haut de l'écran"
+                if (reading.tiltX > 0) tr("Ça penche vers la gauche") else tr("Ça penche vers la droite")
+            else -> if (reading.tiltY > 0) tr("Ça penche vers toi") else tr("Ça penche vers le haut de l'écran")
         }
     }
 

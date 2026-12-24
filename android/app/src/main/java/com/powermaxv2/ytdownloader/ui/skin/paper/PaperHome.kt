@@ -1,5 +1,7 @@
 package com.powermaxv2.ytdownloader.ui.skin.paper
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
@@ -8,6 +10,11 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -47,19 +54,21 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.ui.LocalAccent
 import com.powermaxv2.ytdownloader.ui.Palette
 import com.powermaxv2.ytdownloader.ui.PlatformGlyph
 import com.powermaxv2.ytdownloader.ui.bounceClick
 import com.powermaxv2.ytdownloader.ui.brand.GulpColors
 import com.powermaxv2.ytdownloader.ui.brand.GulpLockup
+import com.powermaxv2.ytdownloader.ui.hub.DocLook
 import com.powermaxv2.ytdownloader.ui.hub.FavoriteStar
 import com.powermaxv2.ytdownloader.ui.hub.GulpTool
 import com.powermaxv2.ytdownloader.ui.hub.bob
+import com.powermaxv2.ytdownloader.ui.hub.homeCountText
 import com.powermaxv2.ytdownloader.ui.hub.nudgeRight
-import com.powermaxv2.ytdownloader.ui.hub.readyText
 import com.powermaxv2.ytdownloader.ui.hub.toolNumber
-import com.powermaxv2.ytdownloader.ui.hub.upcomingText
+import com.powermaxv2.ytdownloader.ui.rememberEntrance
 import com.powermaxv2.ytdownloader.ui.skin.LocalTokens
 import com.powermaxv2.ytdownloader.ui.staggeredEntrance
 import kotlinx.coroutines.delay
@@ -68,11 +77,11 @@ import kotlinx.coroutines.delay
 
 /** Lockup, huge "Mes outils" on the accent smile that draws itself, and the count of tools. */
 @Composable
-fun PaperHomeHeader(ready: Int, upcoming: Int, onSettings: () -> Unit) {
+fun PaperHomeHeader(ready: Int, upcoming: Int, onSettings: () -> Unit, doc: DocLook? = null) {
     val accent = LocalAccent.current.start
-    val grow = remember { Animatable(0f) }
+    val grow = rememberEntrance()
     LaunchedEffect(Unit) { grow.animateTo(1f, tween(700, delayMillis = 200, easing = FastOutSlowInEasing)) }
-    val rise = remember { Animatable(0f) }
+    val rise = rememberEntrance()
     LaunchedEffect(Unit) { rise.animateTo(1f, spring(dampingRatio = 0.7f, stiffness = 220f)) }
     Row(
         Modifier
@@ -84,26 +93,36 @@ fun PaperHomeHeader(ready: Int, upcoming: Int, onSettings: () -> Unit) {
             GulpLockup(markSize = 26.dp, textColor = Palette.TextPrimary, fontSize = 21.sp)
             Spacer(Modifier.height(10.dp))
             Column(Modifier.width(IntrinsicSize.Max)) {
-                Text(
-                    "Mes outils",
-                    color = Palette.TextPrimary,
-                    fontSize = 46.sp,
-                    lineHeight = 50.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    fontFamily = LocalTokens.current.display,
-                    letterSpacing = (-1.2).sp,
-                    maxLines = 1,
-                    softWrap = false,
-                    modifier = Modifier.graphicsLayer {
-                        alpha = 0.3f + 0.7f * rise.value.coerceIn(0f, 1f)
-                        translationY = (1f - rise.value) * 10.dp.toPx()
+                AnimatedContent(
+                    targetState = doc?.word,
+                    transitionSpec = {
+                        slideInVertically(spring(dampingRatio = 0.7f, stiffness = 260f)) { it / 2 } + fadeIn(tween(220)) togetherWith
+                            slideOutVertically(tween(240)) { -it / 2 } + fadeOut(tween(160)) using SizeTransform(clip = false)
                     },
-                )
-                PaperSmileUnderline({ grow.value }, { 0f }, accent)
+                    label = "homeTitle",
+                ) { word ->
+                    Text(
+                        if (word == null) tr("Mes outils") else tr("Outils {0}", word),
+                        color = Palette.TextPrimary,
+                        // "Outils WhatsApp" is the longest one: it has to fit beside the settings button.
+                        fontSize = if (word == null) 46.sp else 35.sp,
+                        lineHeight = 50.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontFamily = LocalTokens.current.display,
+                        letterSpacing = (-1.2).sp,
+                        maxLines = 1,
+                        softWrap = false,
+                        modifier = Modifier.graphicsLayer {
+                            alpha = 0.3f + 0.7f * rise.value.coerceIn(0f, 1f)
+                            translationY = (1f - rise.value) * 10.dp.toPx()
+                        },
+                    )
+                }
+                PaperSmileUnderline({ grow.value }, { 0f }, doc?.color ?: accent)
             }
             Spacer(Modifier.height(10.dp))
             Text(
-                "${readyText(ready)} · ${upcomingText(upcoming)}",
+                homeCountText(ready, upcoming, doc),
                 color = Palette.TextSecondary,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -119,7 +138,7 @@ fun PaperHomeHeader(ready: Int, upcoming: Int, onSettings: () -> Unit) {
                 .paperCard(RoundedCornerShape(18.dp)),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(Icons.Rounded.Tune, contentDescription = "Réglages", tint = Palette.TextPrimary, modifier = Modifier.size(24.dp))
+            Icon(Icons.Rounded.Tune, contentDescription = tr("Réglages"), tint = Palette.TextPrimary, modifier = Modifier.size(24.dp))
         }
     }
 }
@@ -130,16 +149,16 @@ fun PaperHomeHeader(ready: Int, upcoming: Int, onSettings: () -> Unit) {
  */
 @Composable
 internal fun PaperStamp(text: String, color: Color, tilt: Float, delayMs: Long, wiggle: Boolean = false, modifier: Modifier = Modifier) {
-    val slam = remember { Animatable(0f) }
+    val slam = rememberEntrance()
     LaunchedEffect(Unit) {
         delay(delayMs)
         slam.animateTo(1f, spring(dampingRatio = 0.45f, stiffness = 420f))
     }
     val sway = if (wiggle) {
         val transition = rememberInfiniteTransition(label = "stampWiggle")
-        transition.animateFloat(-2.5f, 2.5f, infiniteRepeatable(tween(1700, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "stampSway").value
+        transition.animateFloat(-2.5f, 2.5f, infiniteRepeatable(tween(1700, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "stampSway")
     } else {
-        0f
+        null
     }
     Text(
         text,
@@ -155,7 +174,7 @@ internal fun PaperStamp(text: String, color: Color, tilt: Float, delayMs: Long, 
                 scaleX = scale
                 scaleY = scale
                 alpha = p.coerceIn(0f, 1f)
-                rotationZ = tilt + sway
+                rotationZ = tilt + (sway?.value ?: 0f)
             }
             .border(2.dp, color, RoundedCornerShape(8.dp))
             .padding(horizontal = 10.dp, vertical = 5.dp),
@@ -204,7 +223,7 @@ fun PaperToolCard(tool: GulpTool, index: Int, starred: Boolean = false, onStar: 
                 FavoriteStar(starred, tool.name, onStar)
                 Spacer(Modifier.width(4.dp))
             }
-            PaperStamp("PRÊT", accent, tilt = -7f, delayMs = 650)
+            PaperStamp(tr("PRÊT"), accent, tilt = -7f, delayMs = 650)
         }
         Spacer(Modifier.height(6.dp))
         Text(
@@ -257,7 +276,7 @@ fun PaperToolCard(tool: GulpTool, index: Int, starred: Boolean = false, onStar: 
                 .padding(horizontal = 20.dp, vertical = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("Ouvrir l'outil", color = GulpColors.Cream, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
+            Text(tr("Ouvrir l'outil"), color = GulpColors.Cream, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
             Spacer(Modifier.weight(1f))
             Box(
                 Modifier
@@ -282,7 +301,7 @@ fun PaperToolCard(tool: GulpTool, index: Int, starred: Boolean = false, onStar: 
 fun PaperComingSoon(tools: List<GulpTool>, firstNumber: Int) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(
-            "À venir",
+            tr("À venir"),
             color = Palette.TextPrimary,
             fontSize = 22.sp,
             fontWeight = FontWeight.ExtraBold,
@@ -295,7 +314,7 @@ fun PaperComingSoon(tools: List<GulpTool>, firstNumber: Int) {
             PaperSoonRow(tool, firstNumber + i)
         }
         Text(
-            "D'autres outils arriveront avec les mises à jour.",
+            tr("D'autres outils arriveront avec les mises à jour."),
             color = Palette.TextTertiary,
             fontSize = 13.sp,
             modifier = Modifier
@@ -339,7 +358,7 @@ private fun PaperSoonRow(tool: GulpTool, number: Int) {
             Text(tool.tagline, color = Palette.TextTertiary, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Spacer(Modifier.width(10.dp))
-        PaperStamp("BIENTÔT", Palette.TextSecondary, tilt = 5f, delayMs = 800L + number * 140L, wiggle = true)
+        PaperStamp(tr("BIENTÔT"), Palette.TextSecondary, tilt = 5f, delayMs = 800L + number * 140L, wiggle = true)
     }
 }
 
@@ -422,7 +441,7 @@ fun PaperToolBubble(
         Spacer(Modifier.height(12.dp))
         Spacer(Modifier.weight(1f))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Ouvrir", color = Palette.TextSecondary, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            Text(tr("Ouvrir"), color = Palette.TextSecondary, fontSize = 13.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.weight(1f))
             if (onStar != null) FavoriteStar(starred, tool.name, onStar, size = 28.dp)
             Box(

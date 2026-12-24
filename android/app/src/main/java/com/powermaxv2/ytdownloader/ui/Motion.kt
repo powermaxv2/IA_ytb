@@ -3,6 +3,7 @@ package com.powermaxv2.ytdownloader.ui
 import android.view.HapticFeedbackConstants
 import android.view.View
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -22,6 +23,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
@@ -47,6 +49,19 @@ val LocalDownloadGate = staticCompositionLocalOf<(() -> Unit) -> Unit> { { actio
 
 fun View.tick(enabled: Boolean) {
     if (enabled) performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+}
+
+/**
+ * True for an element composed because the list scrolled to it: it is drawn in place at once instead of playing its
+ * entrance, so a fast scroll never shows blank cards. Provided by the lazy lists; false elsewhere.
+ */
+val LocalEntranceSkipped = staticCompositionLocalOf<() -> Boolean> { { false } }
+
+/** Progress (0..1) of an entrance: 0, to be animated by the caller, or already 1 when [LocalEntranceSkipped]. */
+@Composable
+fun rememberEntrance(key: Any? = Unit): Animatable<Float, AnimationVector1D> {
+    val skipped = LocalEntranceSkipped.current
+    return remember(key) { Animatable(if (Snapshot.withoutReadObservation(skipped)) 1f else 0f) }
 }
 
 // MARK: - Modifiers
@@ -77,8 +92,9 @@ fun Modifier.bounceClick(enabled: Boolean = true, pressedScale: Float = 0.96f, o
 /** Fades the element in while it rises a little, after a delay based on its index: lists appear in cascade. */
 @Composable
 fun Modifier.staggeredEntrance(index: Int, key: Any? = Unit, baseDelay: Long = 0L): Modifier {
-    val progress = remember(key) { Animatable(0f) }
+    val progress = rememberEntrance(key)
     LaunchedEffect(key) {
+        if (progress.value == 1f) return@LaunchedEffect
         delay(baseDelay + index.coerceAtMost(12) * 40L)
         progress.animateTo(1f, tween(380, easing = FastOutSlowInEasing))
     }

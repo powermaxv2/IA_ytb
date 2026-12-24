@@ -28,6 +28,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -52,27 +54,38 @@ import com.powermaxv2.ytdownloader.core.chat.MediaStats
 import com.powermaxv2.ytdownloader.core.chat.StickerUse
 import com.powermaxv2.ytdownloader.core.chat.duration
 import com.powermaxv2.ytdownloader.core.chat.weight
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.ui.LocalAccent
 import com.powermaxv2.ytdownloader.ui.Palette
 import com.powermaxv2.ytdownloader.ui.skin.LocalSkin
 import com.powermaxv2.ytdownloader.ui.skin.LocalTokens
 import com.powermaxv2.ytdownloader.ui.staggeredEntrance
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlin.math.max
 
 // The cards of an export "with media" (1.14): the most used stickers on a podium, wobbling like stickers;
 // who talks the most in vocals; who fills the phone (weight per kind, stacked bars); the last photos as a mosaic
 // that pops in and slowly zooms. Images are decoded once, in memory only.
 
-/** An image file (sticker .webp, photo thumbnail) decoded once; null when Android cannot read it. */
+/** An image file (sticker .webp, photo thumbnail) decoded once, beside the scrolling; null until then. */
 @Composable
-internal fun rememberImage(bytes: ByteArray?, key: Any?): ImageBitmap? = remember(key, bytes) {
-    bytes?.let { runCatching { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() }.getOrNull() }
+internal fun rememberImage(bytes: ByteArray?, key: Any?): Decoded? {
+    val read by produceState<Decoded?>(null, key, bytes) {
+        value = if (bytes == null) Decoded(null) else withContext(Dispatchers.Default) { Decoded(runCatching { BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap() }.getOrNull()) }
+    }
+    return read
 }
+
+/** What was read; no [image] when Android cannot read it. */
+@Immutable
+internal class Decoded(val image: ImageBitmap?)
 
 /** A sticker: its image, or its emoji on a white die-cut blob (example discussion); it sways gently. */
 @Composable
 internal fun Sticker(use: StickerUse, size: Dp, index: Int, modifier: Modifier = Modifier) {
-    val image = rememberImage(use.image, use.hash)
+    val read = rememberImage(use.image, use.hash)
+    val image = read?.image
     val skin = LocalSkin.current
     val sway = rememberInfiniteTransition(label = "sticker").animateFloat(
         initialValue = -1f,
@@ -97,7 +110,7 @@ internal fun Sticker(use: StickerUse, size: Dp, index: Int, modifier: Modifier =
     ) {
         if (image != null) {
             Image(image, contentDescription = "Sticker", contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
-        } else {
+        } else if (use.image == null || read != null) {
             Box(
                 Modifier
                     .fillMaxSize()
@@ -174,7 +187,7 @@ internal fun TopStickers(stats: ChatStats, media: MediaStats, key: Any?) {
             Triple(p, use, pm.favoriteStickerCount)
         }.take(6)
         if (favorites.isNotEmpty()) {
-            Text(if (terminal) "> STICKER FÉTICHE DE CHACUN" else "Le sticker fétiche de chacun", color = Palette.TextSecondary, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            Text(if (terminal) tr("> STICKER FÉTICHE DE CHACUN") else tr("Le sticker fétiche de chacun"), color = Palette.TextSecondary, fontSize = 13.sp, fontWeight = FontWeight.Bold)
             favorites.forEachIndexed { i, (p, use, n) ->
                 Row(
                     Modifier.slideIn(900 + i * 110, fromRight = i % 2 == 1, key = key),
@@ -185,7 +198,7 @@ internal fun TopStickers(stats: ChatStats, media: MediaStats, key: Any?) {
                     Text(p.name, color = Palette.TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Sticker(use, 30.dp, i)
                     Spacer(Modifier.width(8.dp))
-                    Text("${count(n)} fois", color = Palette.TextSecondary, fontSize = 12.sp)
+                    Text(tr("{0} fois", count(n)), color = Palette.TextSecondary, fontSize = 12.sp)
                 }
             }
         }
@@ -205,9 +218,9 @@ internal fun Vocals(stats: ChatStats, media: MediaStats, key: Any?) {
     val most = people.firstOrNull()?.second?.voiceSeconds ?: 1.0
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            MediaKpi("de vocaux", media.voiceSeconds, Modifier.weight(1f), 0, key)
-            MediaKpi("le plus long", media.longestVoice?.value, Modifier.weight(1f), 1, key)
-            MediaKpi("en moyenne", if (media.voiceCount == 0) null else media.voiceSeconds / media.voiceCount, Modifier.weight(1f), 2, key)
+            MediaKpi(tr("de vocaux"), media.voiceSeconds, Modifier.weight(1f), 0, key)
+            MediaKpi(tr("le plus long"), media.longestVoice?.value, Modifier.weight(1f), 1, key)
+            MediaKpi(tr("en moyenne"), if (media.voiceCount == 0) null else media.voiceSeconds / media.voiceCount, Modifier.weight(1f), 2, key)
         }
         people.take(8).forEachIndexed { i, (p, pm) ->
             val color = personColor(p.colorIndex)
@@ -217,7 +230,7 @@ internal fun Vocals(stats: ChatStats, media: MediaStats, key: Any?) {
                     Spacer(Modifier.width(8.dp))
                     Text(p.name, color = Palette.TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                     Text(
-                        "${duration(pm.voiceSeconds)} · ${count(pm.voiceCount)} vocaux",
+                        tr("{0} · {1} vocaux", duration(pm.voiceSeconds), count(pm.voiceCount)),
                         color = Palette.TextPrimary,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Bold,
@@ -225,21 +238,21 @@ internal fun Vocals(stats: ChatStats, media: MediaStats, key: Any?) {
                 }
                 StatBar((pm.voiceSeconds / most).toFloat(), color, delayMs = 320 + i * 70, height = 8.dp)
                 Text(
-                    "moyenne ${duration(pm.averageVoice)} · le plus long ${duration(pm.longestVoice)}",
+                    tr("moyenne {0} · le plus long {1}", duration(pm.averageVoice), duration(pm.longestVoice)),
                     color = Palette.TextTertiary,
                     fontSize = 11.5.sp,
                 )
             }
         }
         val lines = listOfNotNull(
-            media.longestVoice?.let { "🎙️ Vocal record : ${duration(it.value)}, par ${it.person}" },
+            media.longestVoice?.let { tr("🎙️ Vocal record : {0}, par {1}", duration(it.value), it.person) },
             if (media.videoCount > 0) {
-                "🎬 ${count(media.videoCount)} vidéos, ${duration(media.videoSeconds)} en tout" +
-                    (media.longestVideo?.let { ", la plus longue ${duration(it.value)} (${it.person})" } ?: "")
+                tr("🎬 {0} vidéos, {1} en tout", count(media.videoCount), duration(media.videoSeconds)) +
+                    (media.longestVideo?.let { tr(", la plus longue {0} ({1})", duration(it.value), it.person) } ?: "")
             } else {
                 null
             },
-            if (stats.timedCalls > 0) "📞 ${count(stats.timedCalls)} appels, ${duration(stats.callSeconds.toDouble())} au téléphone" else null,
+            if (stats.timedCalls > 0) tr("📞 {0} appels, {1} au téléphone", count(stats.timedCalls), duration(stats.callSeconds.toDouble())) else null,
         )
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             lines.forEachIndexed { i, line ->
@@ -277,11 +290,11 @@ private fun MediaKpi(label: String, seconds: Double?, modifier: Modifier, index:
 
 /** Kinds shown in the weight bars, with their colour; the rest is grouped as "autres". */
 private val WeightKinds = listOf(
-    Triple(Kind.PHOTO, "📷 photos", Color(0xFF4C5FD5)),
-    Triple(Kind.VIDEO, "🎬 vidéos", Color(0xFFE4572E)),
-    Triple(Kind.VOICE, "🎙️ vocaux", Color(0xFF1F9D6B)),
+    Triple(Kind.PHOTO, tr("📷 photos"), Color(0xFF4C5FD5)),
+    Triple(Kind.VIDEO, tr("🎬 vidéos"), Color(0xFFE4572E)),
+    Triple(Kind.VOICE, tr("🎙️ vocaux"), Color(0xFF1F9D6B)),
     Triple(Kind.STICKER, "✨ stickers", Color(0xFFD99A1E)),
-    Triple(Kind.DOCUMENT, "📄 documents", Color(0xFF9B4DCA)),
+    Triple(Kind.DOCUMENT, tr("📄 documents"), Color(0xFF9B4DCA)),
 )
 private val OtherWeight = Color(0xFF8A8F98)
 
@@ -340,12 +353,12 @@ internal fun Weight(stats: ChatStats, media: MediaStats, key: Any?) {
         val lines = listOfNotNull(
             if (media.documents.isNotEmpty()) {
                 "📄 " + media.documents.take(4).joinToString(", ") { "${count(it.second)} ${it.first}" } +
-                    (media.biggestDocument?.let { " · le plus gros : ${weight(it.value.toLong())} (${it.person})" } ?: "")
+                    (media.biggestDocument?.let { tr(" · le plus gros : {0} ({1})", weight(it.value.toLong()), it.person) } ?: "")
             } else {
                 null
             },
             if (media.missing > 0) {
-                "👻 ${count(media.missing)} fichiers cités mais absents du .zip (jamais téléchargés, « vue unique » ou trop anciens)."
+                tr("👻 {0} fichiers cités mais absents du .zip (jamais téléchargés, « vue unique » ou trop anciens).", count(media.missing))
             } else {
                 null
             },
@@ -372,7 +385,7 @@ internal fun Gallery(media: MediaStats, key: Any?) {
     @Composable
     fun Tile(i: Int, modifier: Modifier) {
         val bytes = photos.getOrNull(i)
-        val image = rememberImage(bytes, bytes)
+        val image = rememberImage(bytes, bytes)?.image
         Box(
             modifier
                 .popIn(150 + i * 110, key)

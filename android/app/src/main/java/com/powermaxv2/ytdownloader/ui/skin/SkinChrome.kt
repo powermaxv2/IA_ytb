@@ -9,6 +9,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.powermaxv2.ytdownloader.core.AudioFormat
 import com.powermaxv2.ytdownloader.core.EngineState
+import com.powermaxv2.ytdownloader.core.Look
 import com.powermaxv2.ytdownloader.core.MediaMode
 import com.powermaxv2.ytdownloader.core.Platform
 import com.powermaxv2.ytdownloader.core.QualityOption
@@ -19,6 +20,7 @@ import com.powermaxv2.ytdownloader.core.VideoInfo
 import com.powermaxv2.ytdownloader.ui.LinkPane
 import com.powermaxv2.ytdownloader.ui.MainViewModel
 import com.powermaxv2.ytdownloader.ui.Tab
+import com.powermaxv2.ytdownloader.ui.hub.DocLook
 import com.powermaxv2.ytdownloader.ui.hub.GulpTool
 import com.powermaxv2.ytdownloader.ui.hub.ToolCategory
 import com.powermaxv2.ytdownloader.ui.skin.classic.ClassicCategoryChips
@@ -68,10 +70,14 @@ import com.powermaxv2.ytdownloader.ui.skin.terminal.TerminalVideoCard
 /** Full-screen background, drawn behind every tab. */
 @Composable
 fun SkinBackground(modifier: Modifier = Modifier) {
-    when (LocalSkin.current) {
-        Skin.CLASSIC -> ClassicBackground(modifier)
-        Skin.PAPER -> PaperBackground(modifier)
-        Skin.TERMINAL -> TerminalBackground(modifier)
+    when (LocalLook.current) {
+        Look.CLASSIC -> ClassicBackground(modifier)
+        Look.PAPER -> PaperBackground(modifier)
+        Look.TERMINAL -> TerminalBackground(modifier)
+        Look.PIXEL -> PixelBackground(modifier)
+        Look.NOTEBOOK -> NotebookBackground(modifier)
+        Look.NEON -> NeonBackground(modifier)
+        Look.SIMPLE -> PlainBackground(modifier)
     }
 }
 
@@ -172,23 +178,23 @@ fun SkinRecentDownload(vm: MainViewModel) {
 
 // MARK: - Home screen of the hub
 
-/** Top of the home screen: logo, title and how many tools are out / coming. */
+/** Top of the home screen: logo, title and how many tools are out / coming; with a file ([doc]), "Outils vidéo" and its [ready] tools. */
 @Composable
-fun SkinHomeHeader(ready: Int, upcoming: Int, onSettings: () -> Unit) {
+fun SkinHomeHeader(ready: Int, upcoming: Int, onSettings: () -> Unit, doc: DocLook? = null) {
     when (LocalSkin.current) {
-        Skin.CLASSIC -> ClassicHomeHeader(ready, upcoming, onSettings)
-        Skin.PAPER -> PaperHomeHeader(ready, upcoming, onSettings)
-        Skin.TERMINAL -> TerminalHomeHeader(ready, upcoming, onSettings)
+        Skin.CLASSIC -> ClassicHomeHeader(ready, upcoming, onSettings, doc)
+        Skin.PAPER -> PaperHomeHeader(ready, upcoming, onSettings, doc)
+        Skin.TERMINAL -> TerminalHomeHeader(ready, upcoming, onSettings, doc)
     }
 }
 
 /** Search bar of the home screen; the hint cycles through [suggestions] (tool names). */
 @Composable
-fun SkinSearchBar(query: String, onQueryChange: (String) -> Unit, suggestions: List<String>) {
+fun SkinSearchBar(query: String, onQueryChange: (String) -> Unit, suggestions: List<String>, onSubmit: () -> Unit = {}) {
     when (LocalSkin.current) {
-        Skin.CLASSIC -> ClassicSearchBar(query, onQueryChange, suggestions)
-        Skin.PAPER -> PaperSearchBar(query, onQueryChange, suggestions)
-        Skin.TERMINAL -> TerminalSearchBar(query, onQueryChange, suggestions)
+        Skin.CLASSIC -> ClassicSearchBar(query, onQueryChange, suggestions, onSubmit)
+        Skin.PAPER -> PaperSearchBar(query, onQueryChange, suggestions, onSubmit)
+        Skin.TERMINAL -> TerminalSearchBar(query, onQueryChange, suggestions, onSubmit)
     }
 }
 

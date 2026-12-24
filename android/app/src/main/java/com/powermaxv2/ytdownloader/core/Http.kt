@@ -1,7 +1,9 @@
 package com.powermaxv2.ytdownloader.core
 
 import java.io.File
+import java.io.FilterInputStream
 import java.io.IOException
+import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
@@ -93,6 +95,24 @@ object Http {
             return digest.digest().toHex()
         } finally {
             connection.disconnect()
+        }
+    }
+
+    /** The bytes [from] to [to] (included) of [url], and nothing else: a server that ignores the range is refused. */
+    fun openRange(url: String, from: Long, to: Long): InputStream {
+        val connection = open(url, mapOf("Range" to "bytes=$from-$to"))
+        try {
+            val code = connection.responseCode
+            if (code != HttpURLConnection.HTTP_PARTIAL) throw IOException("HTTP $code")
+            return object : FilterInputStream(connection.inputStream) {
+                override fun close() {
+                    connection.disconnect()
+                    super.close()
+                }
+            }
+        } catch (e: IOException) {
+            connection.disconnect()
+            throw e
         }
     }
 

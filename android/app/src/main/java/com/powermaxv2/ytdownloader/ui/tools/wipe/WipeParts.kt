@@ -71,10 +71,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.powermaxv2.ytdownloader.core.Skin
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.wipe.DoneLine
 import com.powermaxv2.ytdownloader.core.wipe.WipeKind
 import com.powermaxv2.ytdownloader.ui.LocalAccent
@@ -84,6 +86,7 @@ import com.powermaxv2.ytdownloader.ui.bounceClick
 import com.powermaxv2.ytdownloader.ui.skin.LocalSkin
 import com.powermaxv2.ytdownloader.ui.skin.LocalTokens
 import com.powermaxv2.ytdownloader.ui.staggeredEntrance
+import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import kotlin.math.PI
 import kotlin.math.sin
@@ -96,7 +99,7 @@ import kotlin.math.sin
 
 /** A pencil eraser, tilted: the tip (left) and the sleeve (right), split by a thin gap. */
 val EraserIcon: ImageVector by lazy {
-    ImageVector.Builder("Gomme", 24.dp, 24.dp, 24f, 24f).apply {
+    ImageVector.Builder(tr("Gomme"), 24.dp, 24.dp, 24f, 24f).apply {
         group(rotate = -40f, pivotX = 12f, pivotY = 12f) {
             path(fill = SolidColor(Color.Black)) { roundRect(2.5f, 7.5f, 9.6f, 16.5f, 2f) }
             path(fill = SolidColor(Color.Black)) { roundRect(10.9f, 7.5f, 21.5f, 16.5f, 2f) }
@@ -127,10 +130,10 @@ internal fun WipeKind.icon(): ImageVector = when (this) {
 }
 
 internal fun WipeKind.title(): String = when (this) {
-    WipeKind.LOCATION -> "Lieu exact"
-    WipeKind.DEVICE -> "Téléphone"
-    WipeKind.AUTHOR -> "Auteur"
-    WipeKind.DATE -> "Date et heure"
+    WipeKind.LOCATION -> tr("Lieu exact")
+    WipeKind.DEVICE -> tr("Téléphone")
+    WipeKind.AUTHOR -> tr("Auteur")
+    WipeKind.DATE -> tr("Date et heure")
 }
 
 // MARK: - Thumbnails
@@ -214,7 +217,7 @@ private fun CheckBadge(index: Int, modifier: Modifier, onClick: () -> Unit) {
                 scaleX = pop.value
                 scaleY = pop.value
             }
-            .semantics { contentDescription = "Retirer cette photo" }
+            .semantics { contentDescription = tr("Retirer cette photo") }
             .bounceClick(pressedScale = 0.8f, onClick = onClick)
             .size(26.dp)
             .clip(CircleShape)
@@ -243,7 +246,7 @@ private fun AddTile(size: Dp, index: Int, onClick: () -> Unit) {
     ) {
         Icon(Icons.Rounded.Add, contentDescription = null, tint = accent, modifier = Modifier.size(30.dp))
         Spacer(Modifier.height(4.dp))
-        Text(if (LocalSkin.current == Skin.TERMINAL) "AJOUTER" else "Ajouter", color = accent, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+        Text(if (LocalSkin.current == Skin.TERMINAL) tr("AJOUTER") else tr("Ajouter"), color = accent, fontSize = 13.sp, fontWeight = FontWeight.Bold)
     }
 }
 
@@ -309,7 +312,7 @@ private fun CleanPill(index: Int, modifier: Modifier) {
     ) {
         Icon(Icons.Rounded.Lock, contentDescription = null, tint = Color.White, modifier = Modifier.size(13.dp))
         Spacer(Modifier.width(4.dp))
-        Text(if (terminal) "PROPRE" else "propre", color = Color.White, fontSize = 12.5.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        Text(if (terminal) tr("PROPRE") else tr("propre"), color = Color.White, fontSize = 12.5.sp, fontWeight = FontWeight.Bold, maxLines = 1)
     }
 }
 
@@ -340,7 +343,7 @@ internal fun FactRow(kind: WipeKind, detail: String?, checked: Boolean, index: I
             Text(kind.title(), color = Palette.TextPrimary, fontSize = 16.5.sp, fontWeight = FontWeight.Bold, maxLines = 1)
             Spacer(Modifier.height(2.dp))
             Text(
-                detail ?: if (terminal) "# rien trouvé" else "Rien trouvé",
+                detail ?: if (terminal) tr("# rien trouvé") else tr("Rien trouvé"),
                 color = when {
                     !found -> Palette.TextTertiary
                     kind == WipeKind.LOCATION && on && showSwitch -> accent.start
@@ -432,7 +435,6 @@ internal fun EraserSweep(uri: Uri?, index: Int, modifier: Modifier = Modifier, s
         label = "eraserSweep",
     )
     val wobble by transition.animateFloat(0f, 1f, infiniteRepeatable(tween(260, easing = LinearEasing), RepeatMode.Reverse), label = "eraserWobble")
-    val density = LocalDensity.current
     Box(modifier.size(side)) {
         if (uri != null) PhotoThumb(uri, index, Modifier.fillMaxSize()) else Box(Modifier.fillMaxSize().clip(RoundedCornerShape(16.dp)).background(Brush.verticalGradient(placeholders[index % placeholders.size])))
         // The tags, only on the side the eraser has not reached yet.
@@ -474,11 +476,12 @@ internal fun EraserSweep(uri: Uri?, index: Int, modifier: Modifier = Modifier, s
                 },
         )
         // The eraser itself, riding the sweep line.
-        val offsetX = with(density) { (sweep * side.toPx()).toDp() } - 22.dp
-        val offsetY = side / 2 - 22.dp + (sin(sweep * PI.toFloat() * 4) * 18f).dp
         Box(
             Modifier
-                .offset(x = offsetX, y = offsetY)
+                .offset {
+                    val lift = (sin(sweep * PI.toFloat() * 4) * 18f).dp
+                    IntOffset((sweep * side.toPx() - 22.dp.toPx()).roundToInt(), (side / 2 - 22.dp + lift).roundToPx())
+                }
                 .graphicsLayer { rotationZ = -8f + wobble * 16f }
                 .size(44.dp)
                 .clip(CircleShape)

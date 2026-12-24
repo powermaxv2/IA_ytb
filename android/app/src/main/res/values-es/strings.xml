@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- See values-fr/strings.xml. -->
+<resources>
+    <string name="share_label">Descargar con Gulp</string>
+    <string name="channel_progress">Descargas en curso</string>
+    <string name="channel_done">Descargas terminadas</string>
+    <string name="channel_updates">Actualizaciones de la app</string>
+    <string name="quick_scanner">Escáner</string>
+    <string name="quick_recorder">Grabar</string>
+    <string name="quick_timer">Temporizador</string>
+    <string name="quick_qr">Código QR</string>
+    <string name="quick_download">Descargar</string>
+    <string name="quick_compress">Comprimir</string>
+    <string name="quick_pdf">Unir PDF</string>
+    <string name="quick_transcribe">Transcribir</string>
+    <string name="quick_read">Leer</string>
+    <string name="quick_count">Contar</string>
+    <string name="quick_bill">Cuenta</string>
+    <string name="quick_level">Nivel</string>
+    <string name="shortcut_scanner_long">Escanear un papel</string>
+    <string name="shortcut_recorder_long">Grabadora de voz</string>
+    <string name="shortcut_timer_long">Temporizador y cronómetro</string>
+    <string name="shortcut_qr_long">Leer o crear un código QR</string>
+    <string name="select_read_label">Leer con Gulp</string>
+    <string name="select_count_label">Contar con Gulp</string>
+    <string name="select_qr_label">Código QR con Gulp</string>
+    <string name="widget_label">Herramientas Gulp</string>
+    <string name="widget_description">Tus herramientas favoritas a un toque. Elige cuáles, estíralo para ver hasta 4.</string>
+    <string name="widget_open_gulp">Abrir Gulp</string>
+</resources>

@@ -80,6 +80,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.powermaxv2.ytdownloader.core.Skin
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.signpdf.SignBox
 import com.powermaxv2.ytdownloader.core.signpdf.SignPlan
 import com.powermaxv2.ytdownloader.core.signpdf.SignPoint
@@ -213,7 +214,7 @@ internal fun SignaturePad(strokes: MutableList<List<SignPoint>>, ink: Color, mod
             drawInk(live, ink, width)
         }
         Text(
-            if (terminal) "# signe ici avec le doigt" else "Signe ici avec le doigt",
+            if (terminal) tr("# signe ici avec le doigt") else tr("Signe ici avec le doigt"),
             color = Ruler.copy(alpha = hint),
             fontSize = 15.sp,
             fontWeight = FontWeight.Medium,
@@ -248,7 +249,7 @@ private fun DrawScope.drawInk(stroke: List<SignPoint>, ink: Color, width: Float)
 @Composable
 internal fun InkPicker(selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-        listOf(SignatureStore.INK_BLACK to "Noir", SignatureStore.INK_BLUE to "Bleu").forEach { (ink, label) ->
+        listOf(SignatureStore.INK_BLACK to tr("Noir"), SignatureStore.INK_BLUE to tr("Bleu")).forEach { (ink, label) ->
             val chosen = ink == selected
             val scale by animateFloatAsState(if (chosen) 1.12f else 1f, spring(dampingRatio = 0.45f, stiffness = 500f), label = "ink")
             Row(
@@ -317,7 +318,7 @@ internal fun PagePlacer(
             val scale by rememberUpdatedState(onScale)
             val current by rememberUpdatedState(box)
             if (page != null) {
-                Image(page, contentDescription = "Page du PDF", contentScale = ContentScale.FillBounds, modifier = Modifier.fillMaxSize())
+                Image(page, contentDescription = tr("Page du PDF"), contentScale = ContentScale.FillBounds, modifier = Modifier.fillMaxSize())
             } else {
                 Box(Modifier.fillMaxSize().shimmer())
             }
@@ -374,7 +375,7 @@ internal fun PagePlacer(
                 ) {
                     Image(
                         signature,
-                        contentDescription = "Signature",
+                        contentDescription = tr("Signature"),
                         contentScale = ContentScale.FillBounds,
                         modifier = Modifier
                             .fillMaxWidth()
@@ -450,7 +451,7 @@ internal fun SignatureSheet(signature: ImageBitmap?, modifier: Modifier = Modifi
             LaunchedEffect(signature) { pop.animateTo(1f, spring(dampingRatio = 0.5f, stiffness = 260f)) }
             Image(
                 signature,
-                contentDescription = "Ma signature",
+                contentDescription = tr("Ma signature"),
                 contentScale = ContentScale.Fit,
                 modifier = Modifier
                     .fillMaxSize()
@@ -490,7 +491,7 @@ internal fun InitialsField(value: String, onChange: (String) -> Unit, modifier: 
                     .padding(horizontal = 14.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(if (terminal) "> " else "Initiales  ", color = Palette.TextSecondary, fontSize = 14.sp)
+                Text(if (terminal) "> " else tr("Initiales  "), color = Palette.TextSecondary, fontSize = 14.sp)
                 Box(Modifier.weight(1f)) {
                     if (value.isEmpty()) Text("MG", color = Palette.TextTertiary, fontSize = 17.sp, letterSpacing = 2.sp)
                     inner()
@@ -516,7 +517,7 @@ internal fun PageStepper(page: Int, pages: Int, onPage: (Int) -> Unit, modifier:
             },
             label = "signPage",
         ) { p ->
-            val text = "Page ${p + 1} / $pages"
+            val text = tr("Page {0} / {1}", p + 1, pages)
             Text(if (terminal) "[ $text ]" else text, color = Palette.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
         }
         Arrow("›", enabled = page < pages - 1, color = accent) { onPage(page + 1) }

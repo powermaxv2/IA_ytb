@@ -77,6 +77,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.powermaxv2.ytdownloader.core.Platform
@@ -195,17 +196,10 @@ fun PrimaryButton(
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                         icon?.let { Icon(it, contentDescription = null, tint = onAccent, modifier = Modifier.size(21.dp)) }
-                        Text(
-                            text,
-                            color = onAccent,
-                            fontWeight = FontWeight.Medium,
-                            fontSize = 16.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
+                        FitText(text, color = onAccent, fontSize = 16.sp, fontWeight = FontWeight.Medium)
                     }
                     subtitle?.let {
-                        Text(it, color = onAccent.copy(alpha = onAccent.alpha * 0.85f), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        FitText(it, color = onAccent.copy(alpha = onAccent.alpha * 0.85f), fontSize = 12.sp)
                     }
                 }
             }
@@ -241,7 +235,7 @@ fun TonalButton(
         } else {
             icon?.let { Icon(it, contentDescription = null, tint = tint, modifier = Modifier.size(iconSize)) }
         }
-        Text(text, color = tint, fontSize = if (compact) 13.sp else 14.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+        FitText(text, color = tint, fontSize = if (compact) 13.sp else 14.sp, fontWeight = FontWeight.Medium)
     }
 }
 
@@ -294,7 +288,7 @@ fun <T> SegmentedControl(
         val offset by animateDpAsState(segment * index, spring(dampingRatio = 0.8f, stiffness = 420f), label = "segment")
         Box(
             Modifier
-                .offset(x = offset)
+                .offset { IntOffset(offset.roundToPx(), 0) }
                 .width(segment)
                 .fillMaxHeight()
                 .clip(RoundedCornerShape(12.dp))
@@ -584,8 +578,13 @@ fun ProgressBar(progress: Float, modifier: Modifier = Modifier, height: Dp = 6.d
         progress.coerceIn(0f, 1f), tween(450, easing = FastOutSlowInEasing), label = "progress",
     )
     val track = Palette.TextPrimary.copy(alpha = 0.08f)
-    val transition = rememberInfiniteTransition(label = "progressAnim")
-    val phase by transition.animateFloat(0f, 1f, infiniteRepeatable(tween(1300, easing = LinearEasing)), label = "phase")
+    // The sweep only runs while there is something to sweep.
+    val phase = if (indeterminate) {
+        rememberInfiniteTransition(label = "progressAnim")
+            .animateFloat(0f, 1f, infiniteRepeatable(tween(1300, easing = LinearEasing)), label = "phase")
+    } else {
+        null
+    }
     Canvas(
         modifier
             .fillMaxWidth()
@@ -594,9 +593,9 @@ fun ProgressBar(progress: Float, modifier: Modifier = Modifier, height: Dp = 6.d
         val radius = CornerRadius(size.height / 2)
         drawRoundRect(track, cornerRadius = radius)
         val brush = Brush.horizontalGradient(listOf(accent.start, accent.end))
-        if (indeterminate) {
+        if (phase != null) {
             val w = size.width * 0.32f
-            val x = (size.width + w) * phase - w
+            val x = (size.width + w) * phase.value - w
             val left = max(0f, x)
             val right = min(size.width, x + w)
             if (right > left) {

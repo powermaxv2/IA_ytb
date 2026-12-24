@@ -1,22 +1,24 @@
 package com.powermaxv2.ytdownloader.core.sticker
 
+import com.powermaxv2.ytdownloader.core.i18n.tr
+import com.powermaxv2.ytdownloader.core.i18n.trAs
 import kotlin.math.max
 import kotlin.math.roundToInt
 
 /** Outline of the sticker, in pixels of the 512 px picture. */
 enum class StickerShape(val label: String) {
-    SQUARE("Carré"),
-    ROUNDED("Arrondi"),
-    ROUND("Rond"),
-    HEART("Cœur"),
-    STAR("Étoile"),
+    SQUARE(tr("Carré")),
+    ROUNDED(tr("Arrondi")),
+    ROUND(tr("Rond")),
+    HEART(tr("Cœur")),
+    STAR(tr("Étoile")),
 }
 
 /** White border around the sticker. */
 enum class StickerOutline(val label: String, val px: Int) {
-    NONE("Aucun", 0),
-    THIN("Fin", 7),
-    THICK("Épais", 14),
+    NONE(tr("Aucun"), 0),
+    THIN(trAs("épaisseur", "Fin"), 7),
+    THICK(tr("Épais"), 14),
 }
 
 /** How a sticker is drawn: the same for every sticker of a pack. */
@@ -73,7 +75,7 @@ object StickerRules {
     val CLIP_CHOICES = listOf(1_000L, 2_000L, 3_000L)
 
     const val PUBLISHER = "Gulp"
-    const val DEFAULT_NAME = "Mes stickers Gulp"
+    val DEFAULT_NAME = tr("Mes stickers Gulp")
     val EMOJIS = listOf("😂", "❤️", "😍", "🔥", "👍", "😎", "😭", "🎉")
     val DEFAULT_EMOJI = EMOJIS.first()
 
@@ -88,7 +90,7 @@ object StickerRules {
      * [MIN_STICKERS] with variants (mirror, then without the text, backwards for a video, or tilted).
      */
     fun plan(count: Int, hasText: Boolean, animated: Boolean): List<Pair<Int, StickerVariant>> {
-        require(count in 1..MAX_STICKERS) { "1 à $MAX_STICKERS images" }
+        require(count in 1..MAX_STICKERS) { tr("1 à {0} images", MAX_STICKERS) }
         val base = (0 until count).map { it to StickerVariant.NORMAL }
         if (count >= MIN_STICKERS) return base
         val third = when {
@@ -171,10 +173,10 @@ object StickerRules {
     /** "3 stickers", "1 sticker animé"… */
     fun countText(count: Int, animated: Boolean): String {
         val noun = if (count > 1) "stickers" else "sticker"
-        val kind = if (animated) (if (count > 1) " animés" else " animé") else ""
+        val kind = if (animated) (if (count > 1) tr(" animés") else tr(" animé")) else ""
         return "$count $noun$kind"
     }
 
     /** "45 Ko" for the size line under each sticker. */
-    fun kiloText(bytes: Int): String = "${(bytes + 512) / 1024} Ko"
+    fun kiloText(bytes: Int): String = tr("{0} Ko", (bytes + 512) / 1024)
 }

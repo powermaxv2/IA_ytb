@@ -1,6 +1,8 @@
 package com.powermaxv2.ytdownloader.core.recorder
 
 import com.powermaxv2.ytdownloader.core.files.SafeNames
+import com.powermaxv2.ytdownloader.core.i18n.Lang
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import java.nio.ByteBuffer
 import java.time.Instant
 import java.time.LocalDate
@@ -37,11 +39,11 @@ object Memos {
     /** Quietest level drawn (dB below full scale); anything quieter is a flat line. */
     private const val FLOOR_DB = 48f
 
-    private val months = listOf("janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc.")
+    private val months = listOf(tr("janv."), tr("févr."), tr("mars"), tr("avr."), tr("mai"), tr("juin"), tr("juil."), tr("août"), tr("sept."), tr("oct."), tr("nov."), tr("déc."))
 
     /** "Mémo 14 oct. 19h20": the name a memo gets when it is saved. */
     fun defaultTitle(at: LocalDateTime): String =
-        "Mémo ${at.dayOfMonth} ${months[at.monthValue - 1]} ${hour(at)}"
+        tr("Mémo {0} {1} {2}", at.dayOfMonth, months[at.monthValue - 1], hour(at))
 
     /** The name typed by the user, made safe for a file: null when nothing is left. */
     fun cleanTitle(input: String): String? {
@@ -52,7 +54,7 @@ object Memos {
     }
 
     /** "Mémo 14 oct. 19h20" → "Mémo 14 oct. 19h20.m4a". */
-    fun fileName(title: String): String = SafeNames.sanitize("$title.$EXTENSION", fallback = "Mémo.$EXTENSION")
+    fun fileName(title: String): String = SafeNames.sanitize("$title.$EXTENSION", fallback = tr("Mémo.{0}", EXTENSION))
 
     /** [name], or "<base> (2).m4a", "<base> (3).m4a"… when a memo already has it (case ignored). */
     fun unique(name: String, taken: Collection<String>): String {
@@ -83,8 +85,8 @@ object Memos {
     /** 48 200 → "47 Ko", 1 260 000 → "1,2 Mo". */
     fun size(bytes: Long): String = when {
         bytes < 1024 -> "$bytes o"
-        bytes < 1024L * 1024 -> "${(bytes / 1024.0).roundToInt()} Ko"
-        else -> String.format(Locale.FRANCE, "%.1f Mo", bytes / (1024.0 * 1024.0))
+        bytes < 1024L * 1024 -> tr("{0} Ko", (bytes / 1024.0).roundToInt())
+        else -> String.format(Lang.locale, tr("%.1f Mo"), bytes / (1024.0 * 1024.0))
     }
 
     /** "Aujourd'hui, 19h20", "Hier, 08h05", "12 oct., 10h00", "12 oct. 2025" for another year. */
@@ -93,8 +95,8 @@ object Memos {
         val day: LocalDate = at.toLocalDate()
         val today = now.toLocalDate()
         return when {
-            day == today -> "Aujourd'hui, ${hour(at)}"
-            day == today.minusDays(1) -> "Hier, ${hour(at)}"
+            day == today -> tr("Aujourd'hui, {0}", hour(at))
+            day == today.minusDays(1) -> tr("Hier, {0}", hour(at))
             day.year == today.year -> "${day.dayOfMonth} ${months[day.monthValue - 1]}, ${hour(at)}"
             else -> "${day.dayOfMonth} ${months[day.monthValue - 1]} ${day.year}"
         }
@@ -149,9 +151,9 @@ object Memos {
 
     /** "Aucun mémo", "1 mémo · 0:42", "3 mémos · 12:05". */
     fun countText(memos: List<MemoInfo>): String = when (memos.size) {
-        0 -> "Aucun mémo"
-        1 -> "1 mémo · ${duration(memos[0].durationMs)}"
-        else -> "${memos.size} mémos · ${duration(memos.sumOf { it.durationMs })}"
+        0 -> tr("Aucun mémo")
+        1 -> tr("1 mémo · {0}", duration(memos[0].durationMs))
+        else -> tr("{0} mémos · {1}", memos.size, duration(memos.sumOf { it.durationMs }))
     }
 
     /** Where a tap at [fraction] (0..1) of the outline sends the playback, in ms. */
@@ -164,5 +166,5 @@ object Memos {
 
     /** 1.5 → "1,5×", 1 → "1×". */
     fun speedText(speed: Float): String =
-        (if (speed == speed.toInt().toFloat()) speed.toInt().toString() else speed.toString().replace('.', ',')) + "×"
+        (if (speed == speed.toInt().toFloat()) speed.toInt().toString() else speed.toString().replace(".", Lang.decimal)) + "×"
 }

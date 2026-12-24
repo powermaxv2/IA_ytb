@@ -12,6 +12,8 @@ import com.powermaxv2.ytdownloader.core.files.FileIntake
 import com.powermaxv2.ytdownloader.core.files.FileTooLarge
 import com.powermaxv2.ytdownloader.core.files.UnsupportedSource
 import com.powermaxv2.ytdownloader.core.files.WorkDir
+import com.powermaxv2.ytdownloader.core.i18n.tr
+import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -140,17 +142,17 @@ class ScanController(
                     try {
                         files += FileIntake.copyToWork(context, uri, PHOTO_MAX_BYTES, dir)
                     } catch (e: FileTooLarge) {
-                        error = "Une image trop lourde a été laissée de côté (40 Mo au plus)."
+                        error = tr("Une image trop lourde a été laissée de côté (40 Mo au plus).")
                     } catch (e: UnsupportedSource) {
                         error = e.message
                     } catch (e: IOException) {
-                        error = "Une image n'a pas pu être lue."
+                        error = tr("Une image n'a pas pu être lue.")
                     } catch (e: SecurityException) {
-                        error = "Android a refusé l'accès à une image."
+                        error = tr("Android a refusé l'accès à une image.")
                     }
                 }
             } catch (e: IOException) {
-                error = e.message ?: "Impossible de préparer le scan."
+                error = e.message ?: tr("Impossible de préparer le scan.")
             } finally {
                 _state.update { it.copy(importing = it.importing - 1) }
             }
@@ -186,7 +188,7 @@ class ScanController(
                     if (edit && files.size == 1) edit(newPage.id)
                 }
                 if (_state.value.pages.isEmpty() && _state.value.phase == ScanPhase.Idle && files.isNotEmpty()) {
-                    _state.update { it.copy(phase = ScanPhase.Failed("Gulp ne peut pas lire cette image : format non pris en charge, ou fichier abîmé.")) }
+                    _state.update { it.copy(phase = ScanPhase.Failed(tr("Gulp ne peut pas lire cette image : format non pris en charge, ou fichier abîmé."))) }
                 }
             } finally {
                 _state.update { it.copy(importing = it.importing - 1) }
@@ -344,7 +346,7 @@ class ScanController(
     fun export() {
         val current = _state.value
         if (current.pages.isEmpty() || busy || current.importing > 0) return
-        _state.update { it.copy(phase = ScanPhase.Working(0f, "Préparation…"), editorPhoto = null, filterPreviews = emptyMap()) }
+        _state.update { it.copy(phase = ScanPhase.Working(0f, tr("Préparation…")), editorPhoto = null, filterPreviews = emptyMap()) }
         exportJob = scope.launch(Dispatchers.Default) {
             val pages = current.pages
             var out: File? = null
@@ -356,15 +358,15 @@ class ScanController(
                     JpegPdfWriter(file.outputStream().buffered()).use { writer ->
                         pages.forEachIndexed { index, page ->
                             coroutineContext.ensureActive()
-                            step(index.toFloat() / pages.size, "Page ${index + 1} sur ${pages.size}…")
+                            step(index.toFloat() / pages.size, tr("Page {0} sur {1}…", index + 1, pages.size))
                             writePage(writer, page, current.pageSize, current.quality)
                         }
                         writer.finish()
                     }
                 }
                 coroutineContext.ensureActive()
-                step(1f, "Enregistrement…")
-                val saved = MediaExporter.export(context, file)
+                step(1f, tr("Enregistrement…"))
+                val saved = MediaExporter.export(context, file, ToolRegistry.SCANNER)
                 file.delete()
                 _state.update { it.copy(phase = ScanPhase.Done(saved, pages.size)) }
             } catch (e: CancellationException) {
@@ -375,10 +377,10 @@ class ScanController(
                 fail(e.message ?: GENERIC, e.debug)
             } catch (e: OutOfMemoryError) {
                 out?.delete()
-                fail("Pas assez de mémoire : choisissez la qualité « Légère ».", e.toString())
+                fail(tr("Pas assez de mémoire : choisissez la qualité « Légère »."), e.toString())
             } catch (e: IOException) {
                 out?.delete()
-                fail("Écriture impossible : vérifiez l'espace libre et réessayez.", e.toString())
+                fail(tr("Écriture impossible : vérifiez l'espace libre et réessayez."), e.toString())
             } catch (e: Throwable) {
                 out?.delete()
                 fail(GENERIC, e.toString())
@@ -413,6 +415,22 @@ class ScanController(
         }
     }
 
+    /** [page] straightened, in grey and large enough for its words to be read; null when its photo is gone. */
+    suspend fun pageToRead(page: ScanPage): GrayPage? = lock.withLock {
+        if (!page.photo.isFile) return null
+        val photo = Images.decode(page.photo, READ_PHOTO_SIDE)
+        val rendered = try {
+            ScanImages.render(photo, page.quad, page.rotation, ScanFilter.ORIGINAL, READ_SIDE)
+        } finally {
+            photo.recycle()
+        }
+        try {
+            ScanImages.gray(rendered)
+        } finally {
+            rendered.recycle()
+        }
+    }
+
     private fun step(progress: Float, step: String) {
         _state.update { if (it.phase is ScanPhase.Working) it.copy(phase = ScanPhase.Working(progress, step)) else it }
     }
@@ -433,7 +451,11 @@ class ScanController(
         /** Longest side of a page's small picture. */
         const val THUMB_SIDE = 480
 
-        const val GENERIC = "Le PDF n'a pas pu être créé."
+        /** Photo and page sizes for reading the text: about 220 dots per inch on an A4 sheet. */
+        const val READ_PHOTO_SIDE = 3600
+        const val READ_SIDE = 2600
+
+        val GENERIC = tr("Le PDF n'a pas pu être créé.")
     }
 }
 

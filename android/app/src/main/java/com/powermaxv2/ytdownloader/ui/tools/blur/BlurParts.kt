@@ -81,6 +81,7 @@ import com.powermaxv2.ytdownloader.core.blur.BlurPlan
 import com.powermaxv2.ytdownloader.core.blur.BlurZone
 import com.powermaxv2.ytdownloader.core.blur.FaceSearch
 import com.powermaxv2.ytdownloader.core.blur.ZoneShape
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.ui.LocalAccent
 import com.powermaxv2.ytdownloader.ui.Palette
 import com.powermaxv2.ytdownloader.ui.bounceClick
@@ -157,7 +158,7 @@ internal fun BlurStage(
             if (image != null) {
                 Image(
                     image,
-                    contentDescription = "Photo à flouter",
+                    contentDescription = tr("Photo à flouter"),
                     contentScale = ContentScale.FillBounds,
                     modifier = Modifier
                         .fillMaxSize()
@@ -298,10 +299,10 @@ internal fun ZoneCounter(count: Int, faces: FaceSearch) {
             )
         }
         val hint = when {
-            faces is FaceSearch.Found && faces.added == 0 -> "Aucun nouveau visage trouvé : dessine la zone au doigt."
-            faces is FaceSearch.Found -> if (faces.added == 1) "1 visage trouvé et caché." else "${faces.added} visages trouvés et cachés."
-            count == 0 -> "Glisse le doigt sur la photo pour cacher une zone."
-            else -> "Touche une zone pour la déplacer, tire son rond pour l'agrandir."
+            faces is FaceSearch.Found && faces.added == 0 -> tr("Aucun nouveau visage trouvé : dessine la zone au doigt.")
+            faces is FaceSearch.Found -> if (faces.added == 1) tr("1 visage trouvé et caché.") else tr("{0} visages trouvés et cachés.", faces.added)
+            count == 0 -> tr("Glisse le doigt sur la photo pour cacher une zone.")
+            else -> tr("Touche une zone pour la déplacer, tire son rond pour l'agrandir.")
         }
         Text(terminalize(hint), color = Palette.TextSecondary, fontSize = 12.5.sp)
     }
@@ -523,7 +524,7 @@ internal fun BlurDemo(modifier: Modifier = Modifier) {
         // 5. "Caché" stamp.
         val stampT = phase(0.74f, 0.8f) * fade
         if (stampT > 0f) {
-            val badge = measurer.measure(if (terminal) "[OK] 2 ZONES" else "2 zones cachées", TextStyle(color = Color.White, fontSize = (h * 0.065f).toSp(), fontWeight = FontWeight.Bold))
+            val badge = measurer.measure(if (terminal) "[OK] 2 ZONES" else tr("2 zones cachées"), TextStyle(color = Color.White, fontSize = (h * 0.065f).toSp(), fontWeight = FontWeight.Bold))
             val pad = h * 0.03f
             val bw = badge.size.width + pad * 2
             val bh = badge.size.height + pad

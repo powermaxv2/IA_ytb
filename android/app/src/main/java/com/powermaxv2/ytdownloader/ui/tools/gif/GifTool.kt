@@ -70,6 +70,7 @@ import com.powermaxv2.ytdownloader.core.gif.GifSource
 import com.powermaxv2.ytdownloader.core.gif.GifSpeed
 import com.powermaxv2.ytdownloader.core.gif.GifUiState
 import com.powermaxv2.ytdownloader.core.gif.GifVideo
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.trim.TrimRange
 import com.powermaxv2.ytdownloader.core.trim.TrimSource
 import com.powermaxv2.ytdownloader.core.trim.TrimStrip
@@ -104,9 +105,9 @@ import com.powermaxv2.ytdownloader.ui.tools.trim.TimeReadout
 import com.powermaxv2.ytdownloader.ui.tools.trim.TrimActions
 import com.powermaxv2.ytdownloader.ui.tools.trim.TrimTimeline
 
-const val GIF_TITLE = "Créateur de GIF"
+val GIF_TITLE = tr("Créateur de GIF")
 const val GIF_COMMAND = "gif"
-const val GIF_SUBTITLE = "Un bout de vidéo ou quelques photos en GIF léger : boomerang, ralenti, légende, à partager partout."
+val GIF_SUBTITLE = tr("Un bout de vidéo ou quelques photos en GIF léger : boomerang, ralenti, légende, à partager partout.")
 
 /** What the screen can ask for; every callback defaults to nothing (screenshot tests). */
 data class GifActions(
@@ -138,23 +139,23 @@ fun GifTool(vm: MainViewModel) {
     // "Envoyer vers" from another tool.
     LaunchedEffect(vm.pendingFile) {
         val uri = vm.consumePendingFile(ToolRegistry.GIF_MAKER) ?: return@LaunchedEffect
-        if (!controller.pickVideo(uri)) vm.toast("Un GIF est en cours : attendez-le ou annulez-le.", success = false)
+        if (!controller.pickVideo(uri)) vm.toast(tr("Un GIF est en cours : attendez-le ou annulez-le."), success = false)
     }
     val video = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
-        if (uri != null && !controller.pickVideo(uri)) vm.toast("Un GIF est en cours : attendez-le ou annulez-le.", success = false)
+        if (uri != null && !controller.pickVideo(uri)) vm.toast(tr("Un GIF est en cours : attendez-le ou annulez-le."), success = false)
     }
     val photos = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
-        if (uris.isNotEmpty() && !controller.addPhotos(uris)) vm.toast("Un GIF est en cours.", success = false)
+        if (uris.isNotEmpty() && !controller.addPhotos(uris)) vm.toast(tr("Un GIF est en cours."), success = false)
     }
     // Android 9 and older: saving to Pictures needs the storage permission.
     val storage = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) controller.start() else vm.toast("Gulp a besoin de l'accès au stockage pour enregistrer le GIF.", success = false)
+        if (granted) controller.start() else vm.toast(tr("Gulp a besoin de l'accès au stockage pour enregistrer le GIF."), success = false)
     }
     fun launch(block: () -> Unit) {
         try {
             block()
         } catch (e: ActivityNotFoundException) {
-            vm.toast("Aucun sélecteur de fichiers sur ce téléphone.", success = false)
+            vm.toast(tr("Aucun sélecteur de fichiers sur ce téléphone."), success = false)
         }
     }
     val actions = remember(controller) {
@@ -210,7 +211,7 @@ fun ColumnScope.GifContent(state: GifUiState, actions: GifActions, still: Boolea
                 is GifPhase.Unsupported -> {
                     ToolErrorCard(phase.message)
                     SideButton(
-                        if (current.source == GifSource.VIDEO) "Choisir une autre vidéo" else "Choisir d'autres photos",
+                        if (current.source == GifSource.VIDEO) tr("Choisir une autre vidéo") else tr("Choisir d'autres photos"),
                         Icons.Rounded.UploadFile,
                         Modifier.fillMaxWidth(),
                         onClick = if (current.source == GifSource.VIDEO) actions.onChooseVideo else actions.onAddPhotos,
@@ -220,11 +221,11 @@ fun ColumnScope.GifContent(state: GifUiState, actions: GifActions, still: Boolea
                 is GifPhase.Working -> WorkingStep(current, phase, actions, still)
                 is GifPhase.Done -> DoneStep(current, phase, actions, still)
                 is GifPhase.Failed -> {
-                    ToolErrorCard(phase.message, phase.debug, title = "Le GIF n'a pas pu être créé")
-                    MainButton("Réessayer", icon = Icons.Rounded.Refresh, onClick = actions.onMake)
+                    ToolErrorCard(phase.message, phase.debug, title = tr("Le GIF n'a pas pu être créé"))
+                    MainButton(tr("Réessayer"), icon = Icons.Rounded.Refresh, onClick = actions.onMake)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        SideButton("Réglages", Icons.Rounded.Tune, Modifier.weight(1f), onClick = actions.onBackToEdit)
-                        SideButton("Recommencer", Icons.Rounded.UploadFile, Modifier.weight(1f), onClick = actions.onReset)
+                        SideButton(tr("Réglages"), Icons.Rounded.Tune, Modifier.weight(1f), onClick = actions.onBackToEdit)
+                        SideButton(tr("Recommencer"), Icons.Rounded.UploadFile, Modifier.weight(1f), onClick = actions.onReset)
                     }
                 }
             }
@@ -238,14 +239,14 @@ fun ColumnScope.GifContent(state: GifUiState, actions: GifActions, still: Boolea
 private fun IdleStep(source: GifSource, actions: GifActions) {
     when (source) {
         GifSource.VIDEO -> FileDropZone(
-            title = "Choisir une vidéo",
-            hint = "MP4, MOV, MKV, WebM… on garde jusqu'à 15 s",
+            title = tr("Choisir une vidéo"),
+            hint = tr("MP4, MOV, MKV, WebM… on garde jusqu'à 15 s"),
             icon = Icons.Rounded.VideoLibrary,
             onClick = actions.onChooseVideo,
         )
         GifSource.PHOTOS -> FileDropZone(
-            title = "Choisir des photos",
-            hint = "De ${GifPlan.MIN_PHOTOS} à ${GifPlan.MAX_PHOTOS} photos, qui défilent en boucle",
+            title = tr("Choisir des photos"),
+            hint = tr("De {0} à {1} photos, qui défilent en boucle", GifPlan.MIN_PHOTOS, GifPlan.MAX_PHOTOS),
             icon = Icons.Rounded.AddPhotoAlternate,
             onClick = actions.onAddPhotos,
         )
@@ -257,15 +258,15 @@ private fun IdleStep(source: GifSource, actions: GifActions) {
             .toolCard()
             .padding(16.dp),
     ) {
-        BlockLabel("Ce que tu peux régler")
+        BlockLabel(tr("Ce que tu peux régler"))
         Spacer(Modifier.height(8.dp))
-        FeatureRow(Icons.Rounded.AllInclusive, "Boomerang ou à l'envers", "aller-retour", 0)
-        FeatureRow(Icons.Rounded.Speed, "Ralenti ou accéléré", "×0,5 à ×2", 1)
-        FeatureRow(Icons.Rounded.Title, "Légende", "texte style mème", 2)
-        FeatureRow(Icons.Rounded.Gif, "Poids estimé", "petit, moyen, grand", 3)
+        FeatureRow(Icons.Rounded.AllInclusive, tr("Boomerang ou à l'envers"), "aller-retour", 0)
+        FeatureRow(Icons.Rounded.Speed, tr("Ralenti ou accéléré"), tr("×0,5 à ×2"), 1)
+        FeatureRow(Icons.Rounded.Title, tr("Légende"), tr("texte style mème"), 2)
+        FeatureRow(Icons.Rounded.Gif, tr("Poids estimé"), tr("petit, moyen, grand"), 3)
     }
     Hint(
-        "Tout se passe sur le téléphone, hors ligne. Une seule palette de couleurs pour tout le GIF : plus léger et sans scintillement.",
+        tr("Tout se passe sur le téléphone, hors ligne. Une seule palette de couleurs pour tout le GIF : plus léger et sans scintillement."),
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 8.dp),
@@ -298,7 +299,7 @@ private fun ReadingStep(source: GifSource) {
             .shimmer()
             .padding(16.dp),
     ) {
-        Text(if (source == GifSource.VIDEO) "Lecture de la vidéo…" else "Lecture des photos…", color = Palette.TextSecondary, fontSize = 13.sp)
+        Text(if (source == GifSource.VIDEO) tr("Lecture de la vidéo…") else tr("Lecture des photos…"), color = Palette.TextSecondary, fontSize = 13.sp)
     }
 }
 
@@ -335,7 +336,7 @@ private fun EditStep(state: GifUiState, actions: GifActions, still: Boolean) {
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                BlockLabel("Le moment à garder · ${GifPlan.shortDuration(state.maxMs)} au plus")
+                BlockLabel(tr("Le moment à garder · {0} au plus", GifPlan.shortDuration(state.maxMs)))
                 // The Découpeur's timeline and read-out, fed with this tool's passage.
                 val trimState = TrimUiState(range = TrimRange(state.range.startMs, state.range.endMs), strip = TrimStrip(frames = state.strip))
                 val trimSource = TrimSource(video.file, video.durationMs, true, video.width, video.height)
@@ -353,22 +354,22 @@ private fun EditStep(state: GifUiState, actions: GifActions, still: Boolean) {
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        BlockLabel("Effet")
+        BlockLabel(tr("Effet"))
         OptionChips(GifEffect.entries, settings.effect, { it.label }, { change { copy(effect = it) } })
         if (state.source == GifSource.VIDEO) {
-            BlockLabel("Vitesse")
+            BlockLabel(tr("Vitesse"))
             OptionChips(GifSpeed.entries, settings.speed, { it.label }, { change { copy(speed = it) } })
         } else {
-            BlockLabel("Rythme")
+            BlockLabel(tr("Rythme"))
             OptionChips(GifPace.entries, settings.pace, { "${it.label} · ${GifPlan.shortDuration(it.frameMs)}" }, { change { copy(pace = it) } })
         }
-        BlockLabel("Forme")
+        BlockLabel(tr("Forme"))
         OptionChips(GifShape.entries, settings.shape, { it.label }, { change { copy(shape = it) } })
         QrField(
-            label = "Légende (facultatif)",
+            label = tr("Légende (facultatif)"),
             value = settings.caption,
             onChange = { text -> change { copy(caption = text) } },
-            placeholder = "Quand le café fait effet",
+            placeholder = tr("Quand le café fait effet"),
             maxLength = GifPlan.CAPTION_MAX,
         )
     }
@@ -380,7 +381,7 @@ private fun EditStep(state: GifUiState, actions: GifActions, still: Boolean) {
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        BlockLabel("Taille")
+        BlockLabel(tr("Taille"))
         OptionChips(GifSize.entries, settings.size, { "${it.label} · ${it.side} px" }, { change { copy(size = it) } })
         AnimatedVisibility(
             visible = state.source == GifSource.VIDEO,
@@ -388,7 +389,7 @@ private fun EditStep(state: GifUiState, actions: GifActions, still: Boolean) {
             exit = shrinkVertically() + fadeOut(),
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                BlockLabel("Fluidité")
+                BlockLabel(tr("Fluidité"))
                 OptionChips(GifSmooth.entries, settings.smooth, { "${it.label} · ${it.fps} i/s" }, { change { copy(smooth = it) } })
             }
         }
@@ -396,7 +397,7 @@ private fun EditStep(state: GifUiState, actions: GifActions, still: Boolean) {
     }
     val geometry = state.geometry
     MainButton(
-        "Créer le GIF",
+        tr("Créer le GIF"),
         subtitle = state.refusal ?: geometry?.let { "${it.width} × ${it.height} · ${GifPlan.shortDuration(state.outputMs)} · ${settings.effect.label.lowercase()}" },
         icon = Icons.Rounded.Gif,
         enabled = state.refusal == null,
@@ -415,7 +416,7 @@ private fun VideoLine(video: GifVideo, actions: GifActions) {
             Text(if (terminal) "# $meta" else meta, color = Palette.TextSecondary, fontSize = 13.sp, maxLines = 1)
         }
         Text(
-            if (terminal) "[CHANGER]" else "Changer",
+            if (terminal) tr("[CHANGER]") else tr("Changer"),
             color = LocalAccent.current.start,
             fontSize = 13.5.sp,
             fontWeight = FontWeight.Bold,
@@ -443,7 +444,7 @@ private fun WorkingStep(state: GifUiState, phase: GifPhase.Working, actions: Gif
         Spacer(Modifier.height(4.dp))
         val geometry = state.geometry
         Text(
-            listOfNotNull(geometry?.let { "${it.width} × ${it.height}" }, "${state.frames} images", state.settings.effect.label.lowercase()).joinToString(" · "),
+            listOfNotNull(geometry?.let { "${it.width} × ${it.height}" }, tr("{0} images", state.frames), state.settings.effect.label.lowercase()).joinToString(" · "),
             color = Palette.TextSecondary,
             fontSize = 13.sp,
             maxLines = 1,
@@ -451,12 +452,12 @@ private fun WorkingStep(state: GifUiState, phase: GifPhase.Working, actions: Gif
         )
     }
     Hint(
-        "Tu peux revenir à l'accueil : le GIF continue de se créer tant que Gulp reste ouvert.",
+        tr("Tu peux revenir à l'accueil : le GIF continue de se créer tant que Gulp reste ouvert."),
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 8.dp),
     )
-    SideButton("Annuler", null, Modifier.fillMaxWidth(), onClick = actions.onCancel)
+    SideButton(tr("Annuler"), null, Modifier.fillMaxWidth(), onClick = actions.onCancel)
 }
 
 @Composable
@@ -468,14 +469,14 @@ private fun DoneStep(state: GifUiState, phase: GifPhase.Done, actions: GifAction
             .padding(horizontal = 16.dp, vertical = 22.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        DoneHeader("GIF prêt", "Enregistré dans ${phase.saved.location}")
+        DoneHeader(tr("GIF prêt"), tr("Enregistré dans {0}", phase.saved.location))
         Spacer(Modifier.height(16.dp))
         val frames = if (state.source == GifSource.VIDEO) state.preview.ifEmpty { state.strip } else state.photos.mapNotNull { it.thumb }
         GifPreview(state, frames, still)
         Spacer(Modifier.height(14.dp))
         Text(phase.saved.name, color = Palette.TextPrimary, fontSize = 14.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
         Text(
-            "${phase.width} × ${phase.height} · ${phase.frames} images · ${GifPlan.shortDuration(phase.durationMs)} · ${bytes(phase.saved.size ?: 0L)}",
+            tr("{0} × {1} · {2} images · {3} · {4}", phase.width, phase.height, phase.frames, GifPlan.shortDuration(phase.durationMs), bytes(phase.saved.size ?: 0L)),
             color = Palette.TextSecondary,
             fontSize = 12.5.sp,
             maxLines = 1,
@@ -484,10 +485,10 @@ private fun DoneStep(state: GifUiState, phase: GifPhase.Done, actions: GifAction
         )
     }
     SendTo(listOf(phase.saved))
-    MainButton("Partager", icon = Icons.Rounded.Share, modifier = Modifier.staggeredEntrance(1, baseDelay = 200)) { actions.onShare(phase.saved) }
+    MainButton(tr("Partager"), icon = Icons.Rounded.Share, modifier = Modifier.staggeredEntrance(1, baseDelay = 200)) { actions.onShare(phase.saved) }
     Row(Modifier.fillMaxWidth().staggeredEntrance(2, baseDelay = 200), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        SideButton("Ouvrir", Icons.Rounded.OpenInNew, Modifier.weight(1f)) { actions.onOpen(phase.saved) }
-        SideButton("Retoucher", Icons.Rounded.Tune, Modifier.weight(1f), onClick = actions.onBackToEdit)
+        SideButton(tr("Ouvrir"), Icons.Rounded.OpenInNew, Modifier.weight(1f)) { actions.onOpen(phase.saved) }
+        SideButton(tr("Retoucher"), Icons.Rounded.Tune, Modifier.weight(1f), onClick = actions.onBackToEdit)
     }
-    SideButton("Nouveau GIF", Icons.Rounded.UploadFile, Modifier.fillMaxWidth().staggeredEntrance(3, baseDelay = 200), onClick = actions.onReset)
+    SideButton(tr("Nouveau GIF"), Icons.Rounded.UploadFile, Modifier.fillMaxWidth().staggeredEntrance(3, baseDelay = 200), onClick = actions.onReset)
 }

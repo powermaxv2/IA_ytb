@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import com.powermaxv2.ytdownloader.core.i18n.tr
 
 /** Hands a pack to WhatsApp ("Ajouter à WhatsApp"), with the intent of WhatsApp's sticker sample app. */
 object WhatsAppStickers {
@@ -39,6 +40,6 @@ object WhatsAppStickers {
             .putExtra("sticker_pack_authority", StickerProvider.authority(context.packageName))
             .putExtra("sticker_pack_name", pack.name)
         // Both WhatsApp and WhatsApp Business: Android asks which one.
-        return if (apps.size == 1) intent.setPackage(apps.first()) else Intent.createChooser(intent, "Ajouter le pack à")
+        return if (apps.size == 1) intent.setPackage(apps.first()) else Intent.createChooser(intent, tr("Ajouter le pack à"))
     }
 }

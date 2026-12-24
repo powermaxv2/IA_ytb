@@ -2,6 +2,8 @@ package com.powermaxv2.ytdownloader.core.gif
 
 import com.powermaxv2.ytdownloader.core.convert.FfmpegArgs
 import com.powermaxv2.ytdownloader.core.files.SafeNames
+import com.powermaxv2.ytdownloader.core.i18n.Lang
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import java.util.Locale
 import kotlin.math.floor
 import kotlin.math.max
@@ -19,22 +21,22 @@ import kotlin.math.roundToLong
 
 /** Where the frames come from. */
 enum class GifSource(val label: String) {
-    VIDEO("Vidéo"),
-    PHOTOS("Photos"),
+    VIDEO(tr("Vidéo")),
+    PHOTOS(tr("Photos")),
 }
 
 /** Longest side of the GIF and how many colours its palette has. */
 enum class GifSize(val label: String, val side: Int, val colors: Int) {
-    SMALL("Petit", 320, 128),
-    MEDIUM("Moyen", 480, 256),
-    LARGE("Grand", 640, 256),
+    SMALL(tr("Petit"), 320, 128),
+    MEDIUM(tr("Moyen"), 480, 256),
+    LARGE(tr("Grand"), 640, 256),
 }
 
 /** Frames per second of a GIF made from a video. */
 enum class GifSmooth(val label: String, val fps: Int) {
-    CHOPPY("Saccadé", 8),
-    NORMAL("Normal", 12),
-    SMOOTH("Fluide", 20),
+    CHOPPY(tr("Saccadé"), 8),
+    NORMAL(tr("Normal"), 12),
+    SMOOTH(tr("Fluide"), 20),
 }
 
 /** Playback speed of the passage. */
@@ -47,23 +49,23 @@ enum class GifSpeed(val label: String, val factor: Float) {
 
 /** How the frames follow each other. */
 enum class GifEffect(val label: String, val detail: String) {
-    NORMAL("En boucle", "du début à la fin"),
-    BOOMERANG("Boomerang", "aller puis retour"),
-    REVERSE("À l'envers", "rembobine"),
+    NORMAL(tr("En boucle"), tr("du début à la fin")),
+    BOOMERANG(tr("Boomerang"), tr("aller puis retour")),
+    REVERSE(tr("À l'envers"), tr("rembobine")),
 }
 
 /** Shape of the GIF; [ratio] is width / height, null keeps the source's. */
 enum class GifShape(val label: String, val ratio: Float?) {
-    ORIGINAL("Originale", null),
-    SQUARE("Carrée", 1f),
+    ORIGINAL(tr("Originale"), null),
+    SQUARE(tr("Carrée"), 1f),
     PORTRAIT("Portrait 4:5", 0.8f),
 }
 
 /** How long each photo stays, for a GIF made from photos. */
 enum class GifPace(val label: String, val frameMs: Long) {
-    FAST("Rapide", 150L),
-    NORMAL("Normal", 400L),
-    SLOW("Lent", 800L),
+    FAST(tr("Rapide"), 150L),
+    NORMAL(tr("Normal"), 400L),
+    SLOW(tr("Lent"), 800L),
 }
 
 /** The passage of the video, in milliseconds from its start. */
@@ -344,7 +346,7 @@ object GifPlan {
     /** "3,4 s", "12 s" (French decimal comma, tenths only under 10 s). */
     fun shortDuration(ms: Long): String {
         val tenths = (ms.coerceAtLeast(0L) / 100.0).roundToLong()
-        return if (tenths < 100 && tenths % 10 != 0L) "${tenths / 10},${tenths % 10} s" else "${(tenths + 5) / 10} s"
+        return if (tenths < 100 && tenths % 10 != 0L) "${tenths / 10}${Lang.decimal}${tenths % 10} s" else "${(tenths + 5) / 10} s"
     }
 
     /** "0:03.4" (minutes, seconds and tenths). */

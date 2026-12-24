@@ -29,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.powermaxv2.ytdownloader.core.Skin
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.units.Ingredient
 import com.powermaxv2.ytdownloader.core.units.MeasureUnit
 import com.powermaxv2.ytdownloader.core.units.Quantity
@@ -44,9 +45,9 @@ import com.powermaxv2.ytdownloader.ui.tools.convert.toolCard
 import com.powermaxv2.ytdownloader.ui.tools.qr.QrField
 import kotlinx.coroutines.delay
 
-const val UNITS_TITLE = "Convertisseur d'unités"
+val UNITS_TITLE = tr("Convertisseur d'unités")
 const val UNITS_COMMAND = "units"
-const val UNITS_SUBTITLE = "Longueurs, poids, températures, vitesses, cuisine… tape un nombre, tout se convertit en direct."
+val UNITS_SUBTITLE = tr("Longueurs, poids, températures, vitesses, cuisine… tape un nombre, tout se convertit en direct.")
 
 /** What the screen can ask for; every callback defaults to nothing (screenshot tests). */
 data class UnitsActions(
@@ -150,7 +151,7 @@ fun UnitsTool(vm: MainViewModel) {
             copied = true
             copies++
             // Android 13+ shows its own "Copié" bubble.
-            if (Build.VERSION.SDK_INT < 33) vm.toast("Copié : $line")
+            if (Build.VERSION.SDK_INT < 33) vm.toast(tr("Copié : {0}", line))
         },
     )
 
@@ -181,24 +182,24 @@ fun ColumnScope.UnitsContent(state: UnitsUiState, actions: UnitsActions, onPick:
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         QrField(
-            label = "Valeur",
+            label = tr("Valeur"),
             value = state.input,
             onChange = actions.onInput,
-            placeholder = "${Units.format(Units.sampleValue(state.quantity))}  ·  ex : 1 1/2 ou « 350 °F en °C »",
+            placeholder = tr("{0}  ·  ex : 1 1/2 ou « 350 °F en °C »", Units.format(Units.sampleValue(state.quantity))),
             maxLength = Units.MAX_INPUT,
         )
-        UnitPicker("De", state.from, open = state.picking == Side.FROM, onOpen = { onPick(Side.FROM) }, onPick = actions.onFrom)
+        UnitPicker(tr("De"), state.from, open = state.picking == Side.FROM, onOpen = { onPick(Side.FROM) }, onPick = actions.onFrom)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
             SwapButton(state.swaps, actions.onSwap)
         }
-        UnitPicker("Vers", state.to, open = state.picking == Side.TO, onOpen = { onPick(Side.TO) }, onPick = actions.onTo)
+        UnitPicker(tr("Vers"), state.to, open = state.picking == Side.TO, onOpen = { onPick(Side.TO) }, onPick = actions.onTo)
         AnimatedVisibility(
             Units.needsIngredient(state.from, state.to),
             enter = expandVertically() + fadeIn(),
             exit = shrinkVertically() + fadeOut(),
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                BlockLabel("Ingrédient")
+                BlockLabel(tr("Ingrédient"))
                 OptionChips(
                     options = Ingredient.entries,
                     selected = state.ingredient,
@@ -213,12 +214,12 @@ fun ColumnScope.UnitsContent(state: UnitsUiState, actions: UnitsActions, onPick:
     val value = state.value
     when {
         value == null -> Hint(
-            "Ce n'est pas un nombre : écris par exemple 12,5, 1 500 ou 1 1/2.",
+            tr("Ce n'est pas un nombre : écris par exemple 12,5, 1 500 ou 1 1/2."),
             warning = true,
             modifier = Modifier.padding(horizontal = 8.dp),
         )
         state.impossible -> Hint(
-            if (state.quantity == Quantity.TEMPERATURE) "Plus froid que le zéro absolu (−273,15 °C) : ça n'existe pas." else "Une mesure négative n'existe pas ici.",
+            if (state.quantity == Quantity.TEMPERATURE) tr("Plus froid que le zéro absolu (−273,15 °C) : ça n'existe pas.") else tr("Une mesure négative n'existe pas ici."),
             warning = true,
             modifier = Modifier.padding(horizontal = 8.dp),
         )
@@ -228,7 +229,7 @@ fun ColumnScope.UnitsContent(state: UnitsUiState, actions: UnitsActions, onPick:
 
     if (value != null && !state.impossible) {
         BlockLabel(
-            "${Units.formatWith(value, state.from)} c'est aussi",
+            tr("{0} c'est aussi", Units.formatWith(value, state.from)),
             Modifier.padding(start = 4.dp, top = 4.dp).staggeredEntrance(3, baseDelay = 40),
         )
         AllUnits(state, value, actions.onTo, Modifier.staggeredEntrance(4, key = state.quantity, baseDelay = 40))
@@ -245,14 +246,14 @@ fun ColumnScope.UnitsContent(state: UnitsUiState, actions: UnitsActions, onPick:
 /** A word about the quantity open, then the same reminder for all: offline, and units can be typed. */
 private fun quantityHint(quantity: Quantity): String {
     val about = when (quantity) {
-        Quantity.TEMPERATURE -> "Thermostat : le four français, Th 6 = 180 °C. "
-        Quantity.COOKING -> "Une tasse de farine ne pèse pas comme une tasse d'eau : Gulp tient compte de l'ingrédient (valeurs moyennes). "
-        Quantity.DATA -> "Go = 1 000 Mo (ce qu'écrivent les fabricants), Gio = 1 024 Mio (ce que compte l'ordinateur). "
-        Quantity.SPEED -> "Mach au niveau de la mer (340 m/s). "
-        Quantity.TIME -> "Mois et année moyens (365,24 jours). "
+        Quantity.TEMPERATURE -> tr("Thermostat : le four français, Th 6 = 180 °C. ")
+        Quantity.COOKING -> tr("Une tasse de farine ne pèse pas comme une tasse d'eau : Gulp tient compte de l'ingrédient (valeurs moyennes). ")
+        Quantity.DATA -> tr("Go = 1 000 Mo (ce qu'écrivent les fabricants), Gio = 1 024 Mio (ce que compte l'ordinateur). ")
+        Quantity.SPEED -> tr("Mach au niveau de la mer (340 m/s). ")
+        Quantity.TIME -> tr("Mois et année moyens (365,24 jours). ")
         else -> ""
     }
-    return about + "Tout se calcule sur le téléphone, hors ligne. Tu peux aussi taper « 5 km en miles »."
+    return about + tr("Tout se calcule sur le téléphone, hors ligne. Tu peux aussi taper « 5 km en miles ».")
 }
 
 // MARK: - Intents

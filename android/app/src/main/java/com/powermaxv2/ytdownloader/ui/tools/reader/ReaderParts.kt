@@ -25,7 +25,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -58,17 +57,24 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.painter.BitmapPainter
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -78,6 +84,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.powermaxv2.ytdownloader.core.Skin
 import com.powermaxv2.ytdownloader.core.chat.Kind
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.reader.ChatPdf
 import com.powermaxv2.ytdownloader.core.reader.ChatReader
 import com.powermaxv2.ytdownloader.core.reader.ReaderRow
@@ -95,13 +102,19 @@ import com.powermaxv2.ytdownloader.ui.tools.convert.BlockLabel
 import com.powermaxv2.ytdownloader.ui.tools.convert.toolCard
 import com.powermaxv2.ytdownloader.ui.tools.qr.QrField
 import com.powermaxv2.ytdownloader.ui.tools.styled.MiniAction
+import kotlin.math.roundToInt
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 // Pieces of the Lecteur de discussion: the open discussion (top bar, search, header card, then the bubbles in a
 // lazy list), and the start screen's little animated chat and "how to export" card.
 
 /** WhatsApp's own green, softened on every skin for "my" bubbles. */
 private val WhatsAppGreen = Color(0xFF25D366)
+
+/** Messages beyond which a search is too long for the frame of a key press. */
+private const val LONG_CHAT = 3_000
 
 object ReaderList {
     /** Items above the first row in the list (the header card). */
@@ -122,7 +135,13 @@ fun ReaderScreen(
 ) {
     val chat = state.chat
     val rows = remember(chat, state.me) { ChatReader.rows(chat.messages, state.me) }
-    val matches = remember(chat, state.query) { ChatReader.search(chat.messages, state.query) }
+    // A long discussion is searched beside the typing; the matches of the word before stay until then.
+    val long = chat.messages.size > LONG_CHAT
+    val found = remember(chat, state.query) { if (long) null else ChatReader.search(chat.messages, state.query) }
+    val foundLater by produceState(emptyList<Int>(), chat, state.query) {
+        if (long) value = withContext(Dispatchers.Default) { ChatReader.search(chat.messages, state.query) }
+    }
+    val matches = found ?: foundLater
     val current = if (matches.isEmpty()) null else matches[Math.floorMod(state.match, matches.size)]
     val scope = rememberCoroutineScope()
 
@@ -166,7 +185,7 @@ fun ReaderScreen(
                 }
                 item(key = "end") {
                     Text(
-                        skinText("Fin de la discussion"),
+                        skinText(tr("Fin de la discussion")),
                         color = Palette.TextTertiary,
                         fontSize = 12.sp,
                         textAlign = TextAlign.Center,
@@ -178,8 +197,9 @@ fun ReaderScreen(
             }
         }
         // "Derniers messages": jumps to the end, shown while there is more below.
+        val jump by remember(listState) { derivedStateOf { listState.canScrollForward && listState.firstVisibleItemIndex > 2 } }
         AnimatedVisibility(
-            visible = listState.canScrollForward && listState.firstVisibleItemIndex > 2,
+            visible = jump,
             enter = scaleIn(spring(dampingRatio = 0.5f, stiffness = 500f)) + fadeIn(),
             exit = scaleOut() + fadeOut(),
             modifier = Modifier
@@ -196,10 +216,10 @@ fun ReaderScreen(
 private fun SearchBar(query: String, count: Int, position: Int?, actions: ReaderActions) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         QrField(
-            label = "Rechercher",
+            label = tr("Rechercher"),
             value = query,
             onChange = actions.onQuery,
-            placeholder = "Un mot, un prénom…",
+            placeholder = tr("Un mot, un prénom…"),
             maxLength = 80,
             modifier = Modifier.weight(1f),
         )
@@ -212,8 +232,8 @@ private fun SearchBar(query: String, count: Int, position: Int?, actions: Reader
                 ) { text ->
                     Text(text, color = if (count == 0) Palette.Danger else Palette.TextSecondary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                 }
-                ArrowButton(Icons.Rounded.KeyboardArrowUp, "Précédent", enabled = count > 0) { actions.onStep(-1) }
-                ArrowButton(Icons.Rounded.KeyboardArrowDown, "Suivant", enabled = count > 0) { actions.onStep(1) }
+                ArrowButton(Icons.Rounded.KeyboardArrowUp, tr("Précédent"), enabled = count > 0) { actions.onStep(-1) }
+                ArrowButton(Icons.Rounded.KeyboardArrowDown, tr("Suivant"), enabled = count > 0) { actions.onStep(1) }
             }
         }
     }
@@ -257,9 +277,9 @@ private fun HeaderCard(state: ReaderUiState, actions: ReaderActions, modifier: M
                 Text(ChatReader.summary(chat.messages), color = Palette.TextSecondary, fontSize = 12.5.sp)
             }
         }
-        if (chat.sample) Hint("Exemple inventé : choisis ton export pour lire ta discussion.")
+        if (chat.sample) Hint(tr("Exemple inventé : choisis ton export pour lire ta discussion."))
 
-        BlockLabel("Moi, c'est")
+        BlockLabel(tr("Moi, c'est"))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             authors.take(12).forEach { name ->
                 val chosen = name == state.me
@@ -281,7 +301,7 @@ private fun HeaderCard(state: ReaderUiState, actions: ReaderActions, modifier: M
         }
 
         if (months.size > 1) {
-            BlockLabel("Aller à")
+            BlockLabel(tr("Aller à"))
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 months.forEach { m ->
                     Text(
@@ -307,13 +327,13 @@ private fun HeaderCard(state: ReaderUiState, actions: ReaderActions, modifier: M
         ) { pdf ->
             when (pdf) {
                 is PdfState.Done -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    MiniAction("Ouvrir le PDF", Icons.Rounded.OpenInNew, onClick = actions.onOpenPdf)
-                    MiniAction("Partager", Icons.Rounded.Share, onClick = actions.onSharePdf)
+                    MiniAction(tr("Ouvrir le PDF"), Icons.Rounded.OpenInNew, onClick = actions.onOpenPdf)
+                    MiniAction(tr("Partager"), Icons.Rounded.Share, onClick = actions.onSharePdf)
                 }
                 else -> PrimaryButton(
-                    text = if (pdf is PdfState.Working) "PDF en cours… ${(pdf.progress * 100).toInt()} %" else "Exporter en PDF",
+                    text = if (pdf is PdfState.Working) tr("PDF en cours… {0} %", (pdf.progress * 100).toInt()) else tr("Exporter en PDF"),
                     icon = Icons.Rounded.PictureAsPdf,
-                    subtitle = state.me?.let { "« $it » à droite, comme dans WhatsApp" },
+                    subtitle = state.me?.let { tr("« {0} » à droite, comme dans WhatsApp", it) },
                     loading = false,
                     enabled = pdf !is PdfState.Working,
                     modifier = Modifier.fillMaxWidth(),
@@ -321,7 +341,7 @@ private fun HeaderCard(state: ReaderUiState, actions: ReaderActions, modifier: M
                 )
             }
         }
-        MiniAction("Autre discussion", Icons.Rounded.UploadFile, onClick = actions.onChooseFile)
+        MiniAction(tr("Autre discussion"), Icons.Rounded.UploadFile, onClick = actions.onChooseFile)
     }
 }
 
@@ -367,13 +387,14 @@ private fun Bubble(row: ReaderRow.Message, photo: ByteArray?, query: String, cur
         else -> Palette.Surface2
     }
     val edge = if (skin == Skin.TERMINAL) (if (row.mine) accent.start.copy(alpha = 0.6f) else Palette.Stroke) else Color.Transparent
-    val image = remember(photo) { photo?.let { decode(it) } }
+    // Its place is known at once, the picture itself is read beside the scrolling.
+    val photoSize = remember(photo) { photo?.let(::sizeOf) }
+    val image by produceState<ImageBitmap?>(null, photo) { value = photo?.let { withContext(Dispatchers.Default) { decode(it) } } }
     val media = ChatReader.mediaLabel(m.kind)
     val body = ChatReader.body(m)
     val highlight = accent.start.copy(alpha = 0.32f)
 
-    BoxWithConstraints(modifier.fillMaxWidth().padding(top = if (row.showAuthor) 6.dp else 0.dp, bottom = if (row.last) 6.dp else 0.dp)) {
-        val max = maxWidth * 0.8f
+    Box(modifier.fillMaxWidth().padding(top = if (row.showAuthor) 6.dp else 0.dp, bottom = if (row.last) 6.dp else 0.dp)) {
         Column(
             Modifier
                 .align(if (row.mine) Alignment.CenterEnd else Alignment.CenterStart)
@@ -384,7 +405,10 @@ private fun Bubble(row: ReaderRow.Message, photo: ByteArray?, query: String, cur
                     scaleX = 0.94f + 0.06f * p
                     scaleY = 0.94f + 0.06f * p
                 }
-                .widthIn(max = max)
+                .layout { measurable, constraints ->
+                    val bubble = measurable.measure(constraints.copy(minWidth = 0, maxWidth = (constraints.maxWidth * 0.8f).roundToInt()))
+                    layout(bubble.width, bubble.height) { bubble.place(0, 0) }
+                }
                 .clip(shape)
                 .background(fill)
                 .border(if (current) 2.dp else 1.dp, if (current) ring else edge, shape)
@@ -401,10 +425,12 @@ private fun Bubble(row: ReaderRow.Message, photo: ByteArray?, query: String, cur
                     fontWeight = FontWeight.SemiBold,
                 )
             }
-            if (image != null) {
+            if (photoSize != null) {
+                val shown = image
+                val painter = remember(shown, photoSize) { if (shown != null) BitmapPainter(shown) else EmptyPhoto(photoSize) }
                 Spacer(Modifier.height(4.dp))
                 Image(
-                    image,
+                    painter,
                     contentDescription = m.file,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
@@ -424,7 +450,7 @@ private fun Bubble(row: ReaderRow.Message, photo: ByteArray?, query: String, cur
                 )
             }
             Text(
-                row.time + if (m.edited) " · modifié" else "",
+                row.time + if (m.edited) tr(" · modifié") else "",
                 color = Palette.TextTertiary,
                 fontSize = 10.5.sp,
                 modifier = Modifier.align(Alignment.End),
@@ -440,6 +466,18 @@ private fun highlighted(text: String, query: String, color: Color): AnnotatedStr
         append(text)
         ranges.forEach { addStyle(SpanStyle(background = color, fontWeight = FontWeight.Bold), it.first, it.last + 1) }
     }
+}
+
+/** The size of a picture, without reading its pixels; null when it is not one. */
+private fun sizeOf(bytes: ByteArray): Size? {
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    runCatching { BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds) }
+    return if (bounds.outWidth > 0 && bounds.outHeight > 0) Size(bounds.outWidth.toFloat(), bounds.outHeight.toFloat()) else null
+}
+
+/** Keeps the place of a picture that is being read. */
+private class EmptyPhoto(override val intrinsicSize: Size) : Painter() {
+    override fun DrawScope.onDraw() = Unit
 }
 
 private fun decode(bytes: ByteArray): ImageBitmap? =
@@ -461,7 +499,7 @@ private fun JumpButton(onClick: () -> Unit) {
     ) {
         Icon(
             Icons.Rounded.KeyboardArrowDown,
-            contentDescription = "Derniers messages",
+            contentDescription = tr("Derniers messages"),
             tint = Palette.OnAccent,
             modifier = Modifier
                 .size(30.dp)
@@ -486,9 +524,9 @@ internal fun ReaderLoading() {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Rounded.Forum, contentDescription = null, tint = LocalAccent.current.start, modifier = Modifier.size(22.dp))
             Spacer(Modifier.width(10.dp))
-            Text(skinText("Ouverture de la discussion…"), color = Palette.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            Text(skinText(tr("Ouverture de la discussion…")), color = Palette.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
         }
-        Text("Les photos d'un export avec médias sont réduites au passage.", color = Palette.TextSecondary, fontSize = 13.sp)
+        Text(tr("Les photos d'un export avec médias sont réduites au passage."), color = Palette.TextSecondary, fontSize = 13.sp)
     }
 }
 
@@ -500,10 +538,10 @@ internal fun ReaderDemo(modifier: Modifier = Modifier) {
     val loop = rememberInfiniteTransition(label = "readerDemo")
     val t by loop.animateFloat(0f, 1f, infiniteRepeatable(tween(5_200, easing = LinearEasing)), label = "readerDemoT")
     val lines = listOf(
-        Triple(false, 0.55f, "On se voit samedi ?"),
-        Triple(true, 0.40f, "Oui ! 🎉"),
-        Triple(false, 0.70f, "Je ramène le gâteau"),
-        Triple(true, 0.50f, "Parfait, à samedi"),
+        Triple(false, 0.55f, tr("On se voit samedi ?")),
+        Triple(true, 0.40f, tr("Oui ! 🎉")),
+        Triple(false, 0.70f, tr("Je ramène le gâteau")),
+        Triple(true, 0.50f, tr("Parfait, à samedi")),
     )
     Column(
         modifier
@@ -515,9 +553,6 @@ internal fun ReaderDemo(modifier: Modifier = Modifier) {
         lines.forEachIndexed { i, (mine, width, text) ->
             // Each bubble appears at its turn, stays, and everything fades before the loop starts again.
             val start = 0.06f + i * 0.14f
-            val p = ((t - start) / 0.08f).coerceIn(0f, 1f)
-            val out = ((t - 0.9f) / 0.1f).coerceIn(0f, 1f)
-            val shown = p * (1f - out)
             Box(Modifier.fillMaxWidth(), contentAlignment = if (mine) Alignment.CenterEnd else Alignment.CenterStart) {
                 Text(
                     text,
@@ -527,7 +562,9 @@ internal fun ReaderDemo(modifier: Modifier = Modifier) {
                     modifier = Modifier
                         .fillMaxWidth(width)
                         .graphicsLayer {
-                            alpha = shown
+                            val p = ((t - start) / 0.08f).coerceIn(0f, 1f)
+                            val out = ((t - 0.9f) / 0.1f).coerceIn(0f, 1f)
+                            alpha = p * (1f - out)
                             translationX = (1f - p) * (if (mine) 40.dp.toPx() else -40.dp.toPx())
                             val s = 0.8f + 0.2f * p
                             scaleX = s
@@ -546,11 +583,11 @@ internal fun ReaderDemo(modifier: Modifier = Modifier) {
                 )
             }
         }
-        val badge = ((t - 0.66f) / 0.08f).coerceIn(0f, 1f) * (1f - ((t - 0.9f) / 0.1f).coerceIn(0f, 1f))
         Row(
             Modifier
                 .align(Alignment.End)
                 .graphicsLayer {
+                    val badge = ((t - 0.66f) / 0.08f).coerceIn(0f, 1f) * (1f - ((t - 0.9f) / 0.1f).coerceIn(0f, 1f))
                     alpha = badge
                     val s = 0.5f + 0.5f * badge + 0.15f * kotlin.math.sin(badge * Math.PI.toFloat())
                     scaleX = s
@@ -570,9 +607,9 @@ internal fun ReaderDemo(modifier: Modifier = Modifier) {
 internal fun ReaderHowTo(modifier: Modifier = Modifier) {
     val accent = LocalAccent.current
     val steps = listOf(
-        "Dans WhatsApp, ouvre la discussion, puis ⋮ › Plus › Exporter la discussion (iPhone : nom du contact ou du groupe › Exporter).",
-        "« Avec médias » ajoute les photos dans les bulles et dans le PDF ; « Sans médias » est plus rapide.",
-        "Enregistre le fichier (ou envoie-le-toi), puis choisis-le ici.",
+        tr("Dans WhatsApp, ouvre la discussion, puis ⋮ › Plus › Exporter la discussion (iPhone : nom du contact ou du groupe › Exporter)."),
+        tr("« Avec médias » ajoute les photos dans les bulles et dans le PDF ; « Sans médias » est plus rapide."),
+        tr("Enregistre le fichier (ou envoie-le-toi), puis choisis-le ici."),
     )
     Column(
         modifier
@@ -581,7 +618,7 @@ internal fun ReaderHowTo(modifier: Modifier = Modifier) {
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        BlockLabel("Exporter une discussion")
+        BlockLabel(tr("Exporter une discussion"))
         steps.forEachIndexed { i, step ->
             Row(verticalAlignment = Alignment.Top) {
                 Box(
@@ -597,6 +634,6 @@ internal fun ReaderHowTo(modifier: Modifier = Modifier) {
                 Text(step, color = Palette.TextSecondary, fontSize = 13.5.sp, lineHeight = 19.sp, modifier = Modifier.weight(1f))
             }
         }
-        Hint("Tout reste sur le téléphone : rien n'est envoyé, et rien n'est gardé en quittant l'outil (sauf le PDF si tu l'exportes).")
+        Hint(tr("Tout reste sur le téléphone : rien n'est envoyé, et rien n'est gardé en quittant l'outil (sauf le PDF si tu l'exportes)."))
     }
 }

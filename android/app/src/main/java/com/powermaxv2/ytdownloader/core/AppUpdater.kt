@@ -11,6 +11,7 @@ import android.os.SystemClock
 import androidx.core.content.pm.PackageInfoCompat
 import com.powermaxv2.ytdownloader.App
 import com.powermaxv2.ytdownloader.BuildConfig
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -130,7 +131,7 @@ class AppUpdater(private val context: Context, private val prefs: Prefs, private
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Throwable) {
-                _state.value = AppUpdateState.Failed(release, e.message?.takeIf { it.isNotBlank() } ?: "Erreur inconnue.")
+                _state.value = AppUpdateState.Failed(release, e.message?.takeIf { it.isNotBlank() } ?: tr("Erreur inconnue."))
             }
         }
     }
@@ -150,7 +151,7 @@ class AppUpdater(private val context: Context, private val prefs: Prefs, private
             try {
                 install(waiting.release, apk)
             } catch (e: Throwable) {
-                _state.value = AppUpdateState.Failed(waiting.release, e.message ?: "Échec de l'installation.")
+                _state.value = AppUpdateState.Failed(waiting.release, e.message ?: tr("Échec de l'installation."))
             }
         }
     }
@@ -172,13 +173,13 @@ class AppUpdater(private val context: Context, private val prefs: Prefs, private
             else -> return
         }
         val message = when (status) {
-            PackageInstaller.STATUS_FAILURE_ABORTED -> "Installation annulée."
-            PackageInstaller.STATUS_FAILURE_BLOCKED -> "Android a bloqué l'installation."
-            PackageInstaller.STATUS_FAILURE_CONFLICT -> "Conflit avec l'app installée : la mise à jour n'est pas signée de la même façon."
-            PackageInstaller.STATUS_FAILURE_INCOMPATIBLE -> "Cette version n'est pas compatible avec ce téléphone."
-            PackageInstaller.STATUS_FAILURE_STORAGE -> "Espace de stockage insuffisant pour installer la mise à jour."
-            PackageInstaller.STATUS_FAILURE_INVALID -> "Le fichier de mise à jour est invalide."
-            else -> "Échec de l'installation" + (detail?.takeIf { it.isNotBlank() }?.let { " : $it" } ?: ".")
+            PackageInstaller.STATUS_FAILURE_ABORTED -> tr("Installation annulée.")
+            PackageInstaller.STATUS_FAILURE_BLOCKED -> tr("Android a bloqué l'installation.")
+            PackageInstaller.STATUS_FAILURE_CONFLICT -> tr("Conflit avec l'app installée : la mise à jour n'est pas signée de la même façon.")
+            PackageInstaller.STATUS_FAILURE_INCOMPATIBLE -> tr("Cette version n'est pas compatible avec ce téléphone.")
+            PackageInstaller.STATUS_FAILURE_STORAGE -> tr("Espace de stockage insuffisant pour installer la mise à jour.")
+            PackageInstaller.STATUS_FAILURE_INVALID -> tr("Le fichier de mise à jour est invalide.")
+            else -> tr("Échec de l'installation") + (detail?.takeIf { it.isNotBlank() }?.let { " : $it" } ?: ".")
         }
         _state.value = AppUpdateState.Failed(release, message)
     }
@@ -239,8 +240,8 @@ class AppUpdater(private val context: Context, private val prefs: Prefs, private
         if (release.sha256 == null || !release.sha256.equals(sha256, ignoreCase = true)) {
             apk.delete()
             throw IOException(
-                if (release.sha256 == null) "Empreinte SHA-256 absente de la release : mise à jour refusée."
-                else "Le fichier reçu est abîmé (empreinte SHA-256 différente). Réessayez.",
+                if (release.sha256 == null) tr("Empreinte SHA-256 absente de la release : mise à jour refusée.")
+                else tr("Le fichier reçu est abîmé (empreinte SHA-256 différente). Réessayez."),
             )
         }
         withContext(Dispatchers.IO) { checkApk(apk) }
@@ -257,7 +258,7 @@ class AppUpdater(private val context: Context, private val prefs: Prefs, private
             PackageManager.GET_SIGNATURES
         }
         var candidate = pm.getPackageArchiveInfo(apk.path, flags)
-            ?: throw IOException("Le fichier téléchargé n'est pas une app Android valide.")
+            ?: throw IOException(tr("Le fichier téléchargé n'est pas une app Android valide."))
         // Some Android 9 builds give no signing info for an APK file: ask again the old way.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && candidate.signingInfo == null) {
             @Suppress("DEPRECATION")
@@ -265,14 +266,14 @@ class AppUpdater(private val context: Context, private val prefs: Prefs, private
         }
         val installed = pm.getPackageInfo(context.packageName, flags)
         if (candidate.packageName != context.packageName) {
-            throw SecurityException("Ce fichier n'est pas Gulp : mise à jour refusée.")
+            throw SecurityException(tr("Ce fichier n'est pas Gulp : mise à jour refusée."))
         }
         if (PackageInfoCompat.getLongVersionCode(candidate) <= PackageInfoCompat.getLongVersionCode(installed)) {
-            throw IOException("Cette version n'est pas plus récente que celle installée.")
+            throw IOException(tr("Cette version n'est pas plus récente que celle installée."))
         }
         val expected = signers(installed)
         if (expected.isEmpty() || signers(candidate) != expected) {
-            throw SecurityException("Cette mise à jour n'est pas signée comme l'app installée : elle a été refusée.")
+            throw SecurityException(tr("Cette mise à jour n'est pas signée comme l'app installée : elle a été refusée."))
         }
     }
 

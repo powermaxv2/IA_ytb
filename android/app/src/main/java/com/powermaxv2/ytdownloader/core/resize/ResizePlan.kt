@@ -1,6 +1,7 @@
 package com.powermaxv2.ytdownloader.core.resize
 
 import com.powermaxv2.ytdownloader.core.files.SafeNames
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.min
@@ -13,13 +14,13 @@ import kotlin.math.sqrt
 /** How the new size is chosen. */
 enum class ResizeMode(val label: String) {
     /** The longest side is brought down to a number of pixels. */
-    SIDE("Taille"),
+    SIDE(tr("Taille")),
 
     /** Both sides are multiplied by a percentage. */
-    PERCENT("Pourcentage"),
+    PERCENT(tr("Pourcentage")),
 
     /** The copy must weigh less than a size (a form, a site that refuses big photos). */
-    WEIGHT("Poids"),
+    WEIGHT(tr("Poids")),
 }
 
 /** Longest side of the copy, in pixels. */
@@ -27,9 +28,9 @@ enum class SidePreset(val px: Int, val label: String, val detail: String) {
     UHD(3840, "3840", "4K"),
     FULL_HD(1920, "1920", "Full HD"),
     HD(1280, "1280", "HD"),
-    POST(1080, "1080", "Réseaux"),
-    WEB(800, "800", "Web"),
-    SMALL(480, "480", "Mini"),
+    POST(1080, "1080", tr("Réseaux")),
+    WEB(800, "800", tr("Web")),
+    SMALL(480, "480", tr("Mini")),
 }
 
 enum class PercentPreset(val percent: Int) {
@@ -44,16 +45,16 @@ enum class PercentPreset(val percent: Int) {
 
 /** Heaviest copy allowed (decimal units, like the sizes the screen shows). */
 enum class WeightGoal(val bytes: Long, val label: String) {
-    KB100(100_000L, "100 Ko"),
-    KB200(200_000L, "200 Ko"),
-    KB500(500_000L, "500 Ko"),
-    MB1(1_000_000L, "1 Mo"),
-    MB2(2_000_000L, "2 Mo"),
+    KB100(100_000L, tr("100 Ko")),
+    KB200(200_000L, tr("200 Ko")),
+    KB500(500_000L, tr("500 Ko")),
+    MB1(1_000_000L, tr("1 Mo")),
+    MB2(2_000_000L, tr("2 Mo")),
 }
 
 /** A shape the photo is cut to, from its centre. [w] / [h] = 0 = no crop. */
 enum class CropRatio(val w: Int, val h: Int, val label: String) {
-    NONE(0, 0, "Libre"),
+    NONE(0, 0, tr("Libre")),
     SQUARE(1, 1, "1:1"),
     PORTRAIT(4, 5, "4:5"),
     PHOTO(3, 4, "3:4"),
@@ -69,16 +70,16 @@ enum class OutFormat(val label: String, val ext: String, val mime: String) {
 
 /** "Même format" keeps JPG / PNG / WebP; anything else (HEIC, BMP…) becomes JPG. */
 enum class FormatChoice(val label: String, val format: OutFormat?) {
-    SAME("Identique", null),
+    SAME(tr("Identique"), null),
     JPEG("JPG", OutFormat.JPEG),
     PNG("PNG", OutFormat.PNG),
     WEBP("WebP", OutFormat.WEBP),
 }
 
 enum class QualityPreset(val quality: Int, val label: String) {
-    BEST(95, "Max"),
-    HIGH(85, "Haute"),
-    MEDIUM(72, "Moyenne"),
+    BEST(95, tr("Max")),
+    HIGH(85, tr("Haute")),
+    MEDIUM(72, tr("Moyenne")),
 }
 
 data class ResizeSettings(

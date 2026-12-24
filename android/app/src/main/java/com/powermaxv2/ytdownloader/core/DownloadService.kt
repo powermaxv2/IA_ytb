@@ -19,12 +19,14 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import com.powermaxv2.ytdownloader.App
-import com.powermaxv2.ytdownloader.MainActivity
+import com.powermaxv2.ytdownloader.GulpActivity
 import com.powermaxv2.ytdownloader.R
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
@@ -57,17 +59,17 @@ object Notifications {
         val open = PendingIntent.getActivity(
             context,
             UPDATE_ID,
-            Intent().setClassName(context, MainActivity.UPDATE_ENTRY)
-                .setAction(MainActivity.ACTION_APP_UPDATE)
+            Intent().setClassName(context, GulpActivity.UPDATE_ENTRY)
+                .setAction(GulpActivity.ACTION_APP_UPDATE)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         val notes = UpdateNotes.preview(release.notes, maxLines = 6)
         val notification = NotificationCompat.Builder(context, CHANNEL_UPDATES)
             .setSmallIcon(R.drawable.ic_stat_download)
-            .setContentTitle("Mise à jour disponible : ${release.version}")
-            .setContentText("Touchez pour mettre à jour Gulp")
-            .setStyle(NotificationCompat.BigTextStyle().bigText(listOf("Touchez pour mettre à jour Gulp.", notes).filter { it.isNotBlank() }.joinToString("\n")))
+            .setContentTitle(tr("Mise à jour disponible : {0}", release.version))
+            .setContentText(tr("Touchez pour mettre à jour Gulp"))
+            .setStyle(NotificationCompat.BigTextStyle().bigText(listOf(tr("Touchez pour mettre à jour Gulp."), notes).filter { it.isNotBlank() }.joinToString("\n")))
             .setAutoCancel(true)
             .setContentIntent(open)
             .build()
@@ -85,8 +87,8 @@ object Notifications {
         )
         val notification = NotificationCompat.Builder(context, CHANNEL_UPDATES)
             .setSmallIcon(R.drawable.ic_stat_download)
-            .setContentTitle("Mise à jour prête" + (version?.let { " : $it" } ?: ""))
-            .setContentText("Touchez pour installer la nouvelle version")
+            .setContentTitle(tr("Mise à jour prête") + (version?.let { " : $it" } ?: ""))
+            .setContentText(tr("Touchez pour installer la nouvelle version"))
             .setAutoCancel(true)
             .setContentIntent(pending)
             .build()
@@ -97,8 +99,8 @@ object Notifications {
         if (!canPost(context)) return
         val notification = NotificationCompat.Builder(context, CHANNEL_UPDATES)
             .setSmallIcon(R.drawable.ic_stat_download)
-            .setContentTitle("Gulp est à jour")
-            .setContentText("Version $version installée")
+            .setContentTitle(tr("Gulp est à jour"))
+            .setContentText(tr("Version {0} installée", version))
             .setAutoCancel(true)
             .setContentIntent(openAppIntent(context))
             .build()
@@ -117,8 +119,8 @@ object Notifications {
         PendingIntent.getActivity(
             context,
             0,
-            Intent(context, MainActivity::class.java)
-                .setAction(MainActivity.ACTION_SHOW_DOWNLOADS)
+            Intent(context, GulpActivity::class.java)
+                .setAction(GulpActivity.ACTION_SHOW_DOWNLOADS)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
@@ -127,9 +129,9 @@ object Notifications {
         val active = jobs.filter { it.isActive }
         val current = active.firstOrNull { it.state != JobState.QUEUED } ?: active.firstOrNull()
         val title = when {
-            active.size > 1 -> "${active.size} téléchargements en cours"
+            active.size > 1 -> tr("{0} téléchargements en cours", active.size)
             current != null -> current.title
-            else -> "Téléchargements terminés"
+            else -> tr("Téléchargements terminés")
         }
         val builder = NotificationCompat.Builder(context, CHANNEL_PROGRESS)
             .setSmallIcon(R.drawable.ic_stat_download)
@@ -167,7 +169,7 @@ object Notifications {
         }
         val notification = NotificationCompat.Builder(context, CHANNEL_DONE)
             .setSmallIcon(R.drawable.ic_stat_download)
-            .setContentTitle("Téléchargement terminé")
+            .setContentTitle(tr("Téléchargement terminé"))
             .setContentText(job.title)
             .setSubText(output?.location)
             .setAutoCancel(true)
@@ -183,10 +185,12 @@ class DownloadService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var observing = false
     private var lastNotify = 0L
+    private var lastStartId = 0
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        lastStartId = startId
         val downloads = App.instance.downloads
         val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC else 0
         val started = runCatching {
@@ -196,14 +200,20 @@ class DownloadService : Service() {
             stopSelf()
             return START_NOT_STICKY
         }
+        // The download may already be over by the time Android delivers the start.
+        if (downloads.jobs.value.none { it.isActive }) {
+            stopIfIdle()
+            return START_NOT_STICKY
+        }
         if (!observing) {
             observing = true
             scope.launch {
                 downloads.jobs.collectLatest { jobs ->
                     if (jobs.none { it.isActive }) {
-                        ServiceCompat.stopForeground(this@DownloadService, ServiceCompat.STOP_FOREGROUND_REMOVE)
-                        stopSelf()
-                    } else if (canUpdate() && SystemClock.elapsedRealtime() - lastNotify > 500) {
+                        stopIfIdle()
+                    } else if (canUpdate()) {
+                        // At most two updates a second; a newer state replaces the one that is waiting.
+                        delay(lastNotify + 500 - SystemClock.elapsedRealtime())
                         lastNotify = SystemClock.elapsedRealtime()
                         runCatching {
                             NotificationManagerCompat.from(this@DownloadService)
@@ -214,6 +224,15 @@ class DownloadService : Service() {
             }
         }
         return START_NOT_STICKY
+    }
+
+    /**
+     * Stops, unless another start is on its way: a plain `stopSelf()` would destroy the service before that one could
+     * call `startForeground`, which Android punishes with a crash.
+     */
+    private fun stopIfIdle() {
+        ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
+        stopSelfResult(lastStartId)
     }
 
     private fun canUpdate(): Boolean =

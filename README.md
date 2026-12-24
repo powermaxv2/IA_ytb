@@ -103,8 +103,8 @@ nouveautés de chaque version dans [`android/release-notes/`](android/release-no
 ## Partager vers Gulp
 
 Pas besoin d'ouvrir l'app d'abord : depuis YouTube, la Galerie, WhatsApp ou un gestionnaire de fichiers,
-**Partager** propose **Télécharger avec Gulp**, **Convertir avec Gulp**, **Aperçu avec Gulp**,
-**Compresser avec Gulp** et **Analyser avec Gulp** (pour un export WhatsApp). Gulp ouvre directement le bon outil.
+**Partager** propose **Télécharger avec Gulp** pour un lien, et **Gulp** pour les fichiers : un seul ou jusqu'à 100
+d'un coup. Gulp reconnaît ce que c'est et montre les outils qui savent s'en occuper.
 
 ## Installer
 
@@ -157,10 +157,10 @@ Données personnelles : [PRIVACY.md](PRIVACY.md). Signaler une faille : [SECURIT
 | | |
 |---|---|
 | App Android | Kotlin, Jetpack Compose, dans [`android/`](android/) |
-| Vidéo et son | yt-dlp, FFmpeg, Python et QuickJS intégrés à l'APK via [youtubedl-android](https://github.com/JunkFood02/youtubedl-android) |
+| Vidéo et son | yt-dlp et QuickJS dans l'APK, Python et FFmpeg installés au premier outil qui en a besoin (49 Mo, une fois), via [youtubedl-android](https://github.com/JunkFood02/youtubedl-android) |
 | PDF | PdfBox-Android (Assembleur), rendu PDF d'Android (Aperçu, Convertisseur) |
 | QR code | ZXing, CameraX |
-| Polices | Bricolage Grotesque, JetBrains Mono, Archivo Black (licence OFL) |
+| Polices | Bricolage Grotesque, JetBrains Mono, Archivo Black, Pixelify Sans, VT323, Patrick Hand, Righteous, Atkinson Hyperlegible (licence OFL) |
 | Captures | tests Robolectric + Roborazzi, refaites par le CI à chaque push |
 
 Ajouter un outil : une entrée dans `ToolRegistry.tools`

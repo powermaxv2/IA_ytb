@@ -65,6 +65,8 @@ import com.powermaxv2.ytdownloader.core.capture.CapturePhase
 import com.powermaxv2.ytdownloader.core.capture.CapturePlan
 import com.powermaxv2.ytdownloader.core.capture.CaptureSource
 import com.powermaxv2.ytdownloader.core.capture.CaptureUiState
+import com.powermaxv2.ytdownloader.core.i18n.Lang
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.ui.LocalAccent
 import com.powermaxv2.ytdownloader.ui.MainViewModel
 import com.powermaxv2.ytdownloader.ui.Palette
@@ -90,11 +92,10 @@ import com.powermaxv2.ytdownloader.ui.tools.convert.TerminalProgress
 import com.powermaxv2.ytdownloader.ui.tools.convert.toolCard
 import com.powermaxv2.ytdownloader.ui.tools.openSavedFile
 import com.powermaxv2.ytdownloader.ui.tools.shareSavedFiles
-import java.util.Locale
 
-const val CAPTURE_TITLE = "Capture d'image"
+val CAPTURE_TITLE = tr("Capture d'image")
 const val CAPTURE_COMMAND = "grab"
-const val CAPTURE_SUBTITLE = "Choisis l'instant parfait d'une vidéo, image par image, et garde-le en photo nette."
+val CAPTURE_SUBTITLE = tr("Choisis l'instant parfait d'une vidéo, image par image, et garde-le en photo nette.")
 
 /** What the screen can ask for; every callback defaults to nothing (screenshot tests). */
 data class CaptureActions(
@@ -123,14 +124,14 @@ fun CaptureTool(vm: MainViewModel) {
 
     LaunchedEffect(vm.pendingFile) {
         val uri = vm.consumePendingFile(ToolRegistry.FRAME_GRAB) ?: return@LaunchedEffect
-        if (!controller.pick(uri)) vm.toast("Une capture est en cours : attendez-la ou annulez-la.", success = false)
+        if (!controller.pick(uri)) vm.toast(tr("Une capture est en cours : attendez-la ou annulez-la."), success = false)
     }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
-        if (uri != null && !controller.pick(uri)) vm.toast("Une capture est en cours.", success = false)
+        if (uri != null && !controller.pick(uri)) vm.toast(tr("Une capture est en cours."), success = false)
     }
     // Android 9 and older: saving to Pictures needs the storage permission.
     val storage = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) controller.capture() else vm.toast("Gulp a besoin de l'accès au stockage pour enregistrer la photo.", success = false)
+        if (granted) controller.capture() else vm.toast(tr("Gulp a besoin de l'accès au stockage pour enregistrer la photo."), success = false)
     }
     val actions = remember(controller) {
         CaptureActions(
@@ -138,7 +139,7 @@ fun CaptureTool(vm: MainViewModel) {
                 try {
                     picker.launch(arrayOf("video/*"))
                 } catch (e: ActivityNotFoundException) {
-                    vm.toast("Aucun sélecteur de fichiers sur ce téléphone.", success = false)
+                    vm.toast(tr("Aucun sélecteur de fichiers sur ce téléphone."), success = false)
                 }
             },
             onScrub = controller::scrub,
@@ -186,17 +187,17 @@ fun ColumnScope.CaptureContent(state: CaptureUiState, actions: CaptureActions) {
                 CapturePhase.Reading -> ReadingStep()
                 is CapturePhase.Unsupported -> {
                     ToolErrorCard(phase.message)
-                    SideButton("Choisir une autre vidéo", Icons.Rounded.UploadFile, Modifier.fillMaxWidth(), onClick = actions.onChoose)
+                    SideButton(tr("Choisir une autre vidéo"), Icons.Rounded.UploadFile, Modifier.fillMaxWidth(), onClick = actions.onChoose)
                 }
                 CapturePhase.Ready -> current.source?.let { EditStep(current, it, actions) }
                 is CapturePhase.Working -> WorkingStep(current, phase, actions)
                 is CapturePhase.Done -> DoneStep(phase, actions)
                 is CapturePhase.Failed -> {
-                    ToolErrorCard(phase.message, phase.debug, title = "La capture n'a pas abouti")
-                    MainButton("Réessayer", icon = Icons.Rounded.Refresh, onClick = actions.onCapture)
+                    ToolErrorCard(phase.message, phase.debug, title = tr("La capture n'a pas abouti"))
+                    MainButton(tr("Réessayer"), icon = Icons.Rounded.Refresh, onClick = actions.onCapture)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        SideButton("Réglages", Icons.Rounded.Tune, Modifier.weight(1f), onClick = actions.onBackToEdit)
-                        SideButton("Autre vidéo", Icons.Rounded.UploadFile, Modifier.weight(1f), onClick = actions.onReset)
+                        SideButton(tr("Réglages"), Icons.Rounded.Tune, Modifier.weight(1f), onClick = actions.onBackToEdit)
+                        SideButton(tr("Autre vidéo"), Icons.Rounded.UploadFile, Modifier.weight(1f), onClick = actions.onReset)
                     }
                 }
             }
@@ -209,7 +210,7 @@ fun ColumnScope.CaptureContent(state: CaptureUiState, actions: CaptureActions) {
 @Composable
 private fun IdleStep(actions: CaptureActions) {
     FileDropZone(
-        title = "Choisir une vidéo",
+        title = tr("Choisir une vidéo"),
         hint = "MP4, MOV, MKV, WebM, 3GP…",
         icon = Icons.Rounded.CameraRoll,
         onClick = actions.onChoose,
@@ -221,15 +222,15 @@ private fun IdleStep(actions: CaptureActions) {
             .toolCard()
             .padding(16.dp),
     ) {
-        BlockLabel("Comment ça marche")
+        BlockLabel(tr("Comment ça marche"))
         Spacer(Modifier.height(8.dp))
-        HowRow(Icons.Rounded.CameraRoll, "Glisse sur la pellicule", "puis image par image", 0)
-        HowRow(Icons.Rounded.AutoAwesome, "Image la plus nette", "Gulp choisit pour toi", 1)
-        HowRow(Icons.Rounded.PhotoCamera, "Capture", "pleine qualité, JPG ou PNG", 2)
-        HowRow(Icons.Rounded.BurstMode, "Rafale", "${CapturePlan.BURST_COUNT} photos autour", 3)
+        HowRow(Icons.Rounded.CameraRoll, tr("Glisse sur la pellicule"), tr("puis image par image"), 0)
+        HowRow(Icons.Rounded.AutoAwesome, tr("Image la plus nette"), tr("Gulp choisit pour toi"), 1)
+        HowRow(Icons.Rounded.PhotoCamera, tr("Capture"), tr("pleine qualité, JPG ou PNG"), 2)
+        HowRow(Icons.Rounded.BurstMode, tr("Rafale"), tr("{0} photos autour", CapturePlan.BURST_COUNT), 3)
     }
     Hint(
-        "Tout se passe sur le téléphone, hors ligne. La vidéo n'est jamais modifiée : les photos vont dans Images › Gulp.",
+        tr("Tout se passe sur le téléphone, hors ligne. La vidéo n'est jamais modifiée : les photos vont dans Images › Gulp."),
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 8.dp),
@@ -271,7 +272,7 @@ private fun ReadingStep() {
                 .background(Palette.TextPrimary.copy(alpha = 0.08f)),
         )
         Spacer(Modifier.width(14.dp))
-        Text("Lecture de la vidéo…", color = Palette.TextSecondary, fontSize = 13.sp)
+        Text(tr("Lecture de la vidéo…"), color = Palette.TextSecondary, fontSize = 13.sp)
     }
 }
 
@@ -294,7 +295,7 @@ private fun EditStep(state: CaptureUiState, source: CaptureSource, actions: Capt
                 Text(if (terminal) "# $meta" else meta, color = Palette.TextSecondary, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Text(
-                if (terminal) "[CHANGER]" else "Changer",
+                if (terminal) tr("[CHANGER]") else tr("Changer"),
                 color = LocalAccent.current.start,
                 fontSize = 13.5.sp,
                 fontWeight = FontWeight.Bold,
@@ -313,12 +314,12 @@ private fun EditStep(state: CaptureUiState, source: CaptureSource, actions: Capt
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        BlockLabel("Trouve l'instant")
+        BlockLabel(tr("Trouve l'instant"))
         CaptureStrip(state, source, actions)
         StepRow(actions)
         SharpnessGauge(state)
         SideButton(
-            if (state.hunting) "Recherche…" else "Image la plus nette autour",
+            if (state.hunting) tr("Recherche…") else tr("Image la plus nette autour"),
             Icons.Rounded.AutoAwesome,
             Modifier.fillMaxWidth(),
             onClick = actions.onHunt,
@@ -332,13 +333,13 @@ private fun EditStep(state: CaptureUiState, source: CaptureSource, actions: Capt
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        BlockLabel("Je veux")
+        BlockLabel(tr("Je veux"))
         OptionChips(CaptureMode.entries.toList(), state.mode, { it.label }, actions.onMode)
         OptionChips(CaptureFormat.entries.toList(), state.format, { it.label }, actions.onFormat)
         Hint(hint(state, source))
     }
     MainButton(
-        if (state.mode == CaptureMode.BURST) "Capturer la rafale" else "Capturer cette image",
+        if (state.mode == CaptureMode.BURST) tr("Capturer la rafale") else tr("Capturer cette image"),
         subtitle = "${CapturePlan.timecode(state.positionMs)} · ${source.width}×${source.height} · ${state.format.label}",
         icon = Icons.Rounded.PhotoCamera,
         enabled = !state.hunting,
@@ -349,19 +350,19 @@ private fun EditStep(state: CaptureUiState, source: CaptureSource, actions: Capt
 
 private fun hint(state: CaptureUiState, source: CaptureSource): String {
     val what = when (state.format) {
-        CaptureFormat.JPG -> "JPG qualité ${CapturePlan.JPG_QUALITY} : net et léger, idéal à envoyer."
-        CaptureFormat.PNG -> "PNG : aucune perte, plus lourd, idéal à retoucher."
+        CaptureFormat.JPG -> tr("JPG qualité {0} : net et léger, idéal à envoyer.", CapturePlan.JPG_QUALITY)
+        CaptureFormat.PNG -> tr("PNG : aucune perte, plus lourd, idéal à retoucher.")
     }
     return when (state.mode) {
-        CaptureMode.SINGLE -> "La photo garde la taille de la vidéo (${source.width}×${source.height}). $what"
-        CaptureMode.BURST -> "${CapturePlan.BURST_COUNT} photos, ${CapturePlan.BURST_SPACING} images d'écart, centrées sur l'instant choisi : garde la meilleure. $what"
+        CaptureMode.SINGLE -> tr("La photo garde la taille de la vidéo ({0}×{1}). {2}", source.width, source.height, what)
+        CaptureMode.BURST -> tr("{0} photos, {1} images d'écart, centrées sur l'instant choisi : garde la meilleure. {2}", CapturePlan.BURST_COUNT, CapturePlan.BURST_SPACING, what)
     }
 }
 
 private fun meta(source: CaptureSource): String = buildList {
     add(CapturePlan.timecode(source.durationMs).substringBeforeLast('.'))
     add("${minOf(source.width, source.height)}p")
-    add(String.format(Locale.FRANCE, "%.0f im/s", source.fps))
+    add(String.format(Lang.locale, "%.0f im/s", source.fps))
     source.file.size?.let { add(bytes(it)) }
 }.joinToString(" · ")
 
@@ -388,7 +389,7 @@ private fun WorkingStep(state: CaptureUiState, phase: CapturePhase.Working, acti
             textAlign = TextAlign.Center,
         )
     }
-    SideButton("Annuler", null, Modifier.fillMaxWidth(), onClick = actions.onCancel)
+    SideButton(tr("Annuler"), null, Modifier.fillMaxWidth(), onClick = actions.onCancel)
 }
 
 @Composable
@@ -401,7 +402,7 @@ private fun DoneStep(phase: CapturePhase.Done, actions: CaptureActions) {
             .padding(horizontal = 16.dp, vertical = 22.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        DoneHeader(if (count == 1) "Photo enregistrée" else "$count photos enregistrées", "Dans ${phase.saved.firstOrNull()?.location ?: "Pictures/Gulp"}")
+        DoneHeader(if (count == 1) tr("Photo enregistrée") else tr("{0} photos enregistrées", count), tr("Dans {0}", phase.saved.firstOrNull()?.location ?: "Pictures/Gulp"))
         Spacer(Modifier.height(18.dp))
         ShotRow(phase.shots)
         Spacer(Modifier.height(14.dp))
@@ -413,7 +414,7 @@ private fun DoneStep(phase: CapturePhase.Done, actions: CaptureActions) {
                     Text(file.name, color = Palette.TextPrimary, fontSize = 14.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     val total = phase.saved.sumOf { it.size }
                     Text(
-                        "${phase.format.label} · ${bytes(total)}" + if (count > 1) " · $count fichiers" else "",
+                        "${phase.format.label} · ${bytes(total)}" + if (count > 1) tr(" · {0} fichiers", count) else "",
                         color = Palette.TextSecondary,
                         fontSize = 12.5.sp,
                         maxLines = 1,
@@ -423,10 +424,10 @@ private fun DoneStep(phase: CapturePhase.Done, actions: CaptureActions) {
         }
     }
     SendTo(phase.saved)
-    MainButton("Ouvrir", icon = Icons.Rounded.OpenInNew, modifier = Modifier.staggeredEntrance(1, baseDelay = 200)) { phase.saved.firstOrNull()?.let(actions.onOpen) }
+    MainButton(tr("Ouvrir"), icon = Icons.Rounded.OpenInNew, modifier = Modifier.staggeredEntrance(1, baseDelay = 200)) { phase.saved.firstOrNull()?.let(actions.onOpen) }
     Row(Modifier.fillMaxWidth().staggeredEntrance(2, baseDelay = 200), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        SideButton("Partager", Icons.Rounded.Share, Modifier.weight(1f)) { actions.onShare(phase.saved) }
-        SideButton("Autre vidéo", Icons.Rounded.UploadFile, Modifier.weight(1f), onClick = actions.onReset)
+        SideButton(tr("Partager"), Icons.Rounded.Share, Modifier.weight(1f)) { actions.onShare(phase.saved) }
+        SideButton(tr("Autre vidéo"), Icons.Rounded.UploadFile, Modifier.weight(1f), onClick = actions.onReset)
     }
-    SideButton("Capturer un autre instant", Icons.Rounded.PhotoCamera, Modifier.fillMaxWidth().staggeredEntrance(3, baseDelay = 200), onClick = actions.onBackToEdit)
+    SideButton(tr("Capturer un autre instant"), Icons.Rounded.PhotoCamera, Modifier.fillMaxWidth().staggeredEntrance(3, baseDelay = 200), onClick = actions.onBackToEdit)
 }

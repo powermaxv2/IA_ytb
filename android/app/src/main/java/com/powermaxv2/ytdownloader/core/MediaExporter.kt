@@ -10,6 +10,8 @@ import android.provider.MediaStore
 import android.webkit.MimeTypeMap
 import androidx.annotation.RequiresApi
 import com.powermaxv2.ytdownloader.core.files.MimeTypes
+import com.powermaxv2.ytdownloader.core.files.SafeNames
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
@@ -54,11 +56,30 @@ object MediaExporter {
         else -> Kind.OTHER
     }
 
-    /** Characters refused by the shared storage file system. */
-    private fun safeName(name: String): String =
-        name.replace(Regex("""[\\/:*?"<>|\u0000-\u001F]"""), "_").trim().ifEmpty { "media" }
+    /** Characters refused by the shared storage file system (plus bidi controls and leading dots). */
+    internal fun safeName(name: String): String = SafeNames.sanitize(name, fallback = "media")
 
-    suspend fun export(context: Context, file: File): SavedFile = withContext(Dispatchers.IO) {
+    /** "video.mp4" + 2 → "video (2).mp4"; "archive" + 2 → "archive (2)" (never a trailing dot). */
+    internal fun numberedName(name: String, index: Int): String {
+        val base = SafeNames.baseOf(name)
+        val ext = name.substring(base.length)
+        return "$base ($index)$ext"
+    }
+
+    /**
+     * Told of every file saved, with the id of the tool that made it (set by App for "Le ventre de Gulp").
+     * What must leave no trace is refused there, see [com.powermaxv2.ytdownloader.core.history.HistoryRules].
+     */
+    @Volatile
+    var onExported: ((SavedFile, String?) -> Unit)? = null
+
+    /** Reports a [saved] file; a listener that fails never fails the save. */
+    fun report(saved: SavedFile, tool: String?) {
+        runCatching { onExported?.invoke(saved, tool) }
+    }
+
+    /** [tool]: id of the tool saving the file (ToolRegistry), for the history. */
+    suspend fun export(context: Context, file: File, tool: String? = null): SavedFile = withContext(Dispatchers.IO) {
         val name = safeName(file.name)
         val mime = mimeOf(name)
         val kind = kindOf(mime)
@@ -68,7 +89,7 @@ object MediaExporter {
         } else {
             exportLegacy(context, file, name, mime, kind)
         }
-        SavedFile(uri, mime, name, file.length(), location)
+        SavedFile(uri, mime, name, file.length(), location).also { report(it, tool) }
     }
 
     @RequiresApi(Build.VERSION_CODES.Q)
@@ -86,11 +107,11 @@ object MediaExporter {
             put(MediaStore.MediaColumns.RELATIVE_PATH, location)
             put(MediaStore.MediaColumns.IS_PENDING, 1)
         }
-        val uri = resolver.insert(collection, values) ?: throw IOException("Impossible de créer le fichier dans $location")
+        val uri = resolver.insert(collection, values) ?: throw IOException(tr("Impossible de créer le fichier dans {0}", location))
         try {
             resolver.openOutputStream(uri)?.use { output ->
                 file.inputStream().use { it.copyTo(output, 256 * 1024) }
-            } ?: throw IOException("Impossible d'écrire dans $location")
+            } ?: throw IOException(tr("Impossible d'écrire dans {0}", location))
             resolver.update(uri, ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }, null, null)
         } catch (e: Exception) {
             runCatching { resolver.delete(uri, null, null) }
@@ -102,11 +123,11 @@ object MediaExporter {
     @Suppress("DEPRECATION")
     private suspend fun exportLegacy(context: Context, file: File, name: String, mime: String, kind: Kind): Uri {
         val dir = File(Environment.getExternalStoragePublicDirectory(kind.directory), FOLDER)
-        if (!dir.exists() && !dir.mkdirs()) throw IOException("Autorisez l'accès au stockage pour enregistrer les fichiers.")
+        if (!dir.exists() && !dir.mkdirs()) throw IOException(tr("Autorisez l'accès au stockage pour enregistrer les fichiers."))
         var target = File(dir, name)
         var n = 1
         while (target.exists()) {
-            target = File(dir, "${name.substringBeforeLast('.')} ($n).${name.substringAfterLast('.', "")}")
+            target = File(dir, numberedName(name, n))
             n++
         }
         file.copyTo(target)

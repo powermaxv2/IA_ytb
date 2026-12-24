@@ -14,6 +14,7 @@ import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.os.Build
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import java.io.ByteArrayOutputStream
 import kotlin.math.PI
 import kotlin.math.cos
@@ -213,7 +214,7 @@ object StickerArt {
         val out = ByteArrayOutputStream()
         @Suppress("DEPRECATION")
         val format = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) Bitmap.CompressFormat.WEBP_LOSSY else Bitmap.CompressFormat.WEBP
-        check(bitmap.compress(format, quality, out)) { "Encodage WebP impossible" }
+        check(bitmap.compress(format, quality, out)) { tr("Encodage WebP impossible") }
         return out.toByteArray()
     }
 

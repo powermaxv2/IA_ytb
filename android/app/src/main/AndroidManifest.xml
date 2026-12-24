@@ -71,15 +71,11 @@
         tools:targetApi="35">
 
         <activity
-            android:name=".MainActivity"
+            android:name=".GulpActivity"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode|density"
             android:exported="true"
             android:launchMode="singleTask"
             android:windowSoftInputMode="adjustResize">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
             <!-- "Partager" from the YouTube, Instagram, X, TikTok… apps. -->
             <intent-filter android:label="@string/share_label">
                 <action android:name="android.intent.action.SEND" />
@@ -88,31 +84,100 @@
             </intent-filter>
         </activity>
 
-        <!-- "Partager → Convertir avec Gulp": any file, opened in the Convertisseur (MainActivity reads EXTRA_STREAM,
-             content:// only). -->
+        <!-- The icon of the launcher, one entry per interface that has its own; exactly one is enabled (core/AppIcon.kt).
+             The first keeps the name the activity had until 1.18: the icon already on people's home screens is tied to it. -->
         <activity-alias
-            android:name=".ConvertEntry"
+            android:name=".MainActivity"
             android:exported="true"
-            android:label="@string/convert_label"
-            android:targetActivity=".MainActivity">
-            <intent-filter android:label="@string/convert_label">
+            android:targetActivity=".GulpActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- Long press on the icon: Scanner, Enregistrer, Minuteur, QR code. -->
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".IconPixel"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_pixel"
+            android:roundIcon="@mipmap/ic_pixel"
+            android:targetActivity=".GulpActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".IconNotebook"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_notebook"
+            android:roundIcon="@mipmap/ic_notebook"
+            android:targetActivity=".GulpActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".IconNeon"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_neon"
+            android:roundIcon="@mipmap/ic_neon"
+            android:targetActivity=".GulpActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+
+        <!-- "Partager → Gulp": one or many files of any kind, shown on the home screen with the tools that take them
+             (GulpActivity reads EXTRA_STREAM, content:// only). No text/plain for a single file: a second SEND
+             text/plain filter next to GulpActivity's made some phones refuse the APK ("package non valide", 1.10.0),
+             and a link must keep one entry; a shared .txt file goes through GulpActivity's filter instead. -->
+        <activity-alias
+            android:name=".ShareEntry"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:targetActivity=".GulpActivity">
+            <intent-filter android:label="@string/app_name">
                 <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
+                <data android:mimeType="video/*" />
+                <data android:mimeType="audio/*" />
+                <data android:mimeType="application/*" />
+                <data android:mimeType="text/csv" />
+                <data android:mimeType="text/html" />
+                <data android:mimeType="text/markdown" />
+            </intent-filter>
+            <intent-filter android:label="@string/app_name">
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="*/*" />
             </intent-filter>
         </activity-alias>
 
-        <!-- "Partager → Aperçu avec Gulp" and "Ouvrir avec → Gulp": any file, opened in the Aperçu tool. -->
+        <!-- "Ouvrir avec → Gulp": any file, opened in the Aperçu tool. -->
         <activity-alias
             android:name=".PreviewEntry"
             android:exported="true"
-            android:label="@string/preview_label"
-            android:targetActivity=".MainActivity">
-            <intent-filter android:label="@string/preview_label">
-                <action android:name="android.intent.action.SEND" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <data android:mimeType="*/*" />
-            </intent-filter>
+            android:label="@string/app_name"
+            android:targetActivity=".GulpActivity">
             <intent-filter android:label="@string/app_name">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -121,59 +186,113 @@
             </intent-filter>
         </activity-alias>
 
-        <!-- "Exporter la discussion → Analyser avec Gulp" from WhatsApp: the .zip of a discussion, opened in
-             "Vu, répondu" (MainActivity reads EXTRA_STREAM, content:// only). No text/plain here: a second SEND
-             text/plain filter next to MainActivity's made some phones refuse the APK ("package non valide", 1.10.0);
-             a shared .txt file goes through MainActivity's filter instead. -->
-        <activity-alias
-            android:name=".ChatEntry"
-            android:exported="true"
-            android:label="@string/chat_label"
-            android:targetActivity=".MainActivity">
-            <intent-filter android:label="@string/chat_label">
-                <action android:name="android.intent.action.SEND" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <data android:mimeType="application/zip" />
-                <data android:mimeType="application/x-zip-compressed" />
-            </intent-filter>
-        </activity-alias>
-
-        <!-- "Partager → Compresser avec Gulp": a photo, video, sound or PDF, opened in the Compresseur (MainActivity
-             reads EXTRA_STREAM, content:// only). Media and PDF types only: never text/plain (see ChatEntry). -->
-        <activity-alias
-            android:name=".CompressEntry"
-            android:exported="true"
-            android:label="@string/compress_label"
-            android:targetActivity=".MainActivity">
-            <intent-filter android:label="@string/compress_label">
-                <action android:name="android.intent.action.SEND" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <data android:mimeType="image/*" />
-                <data android:mimeType="video/*" />
-                <data android:mimeType="audio/*" />
-                <data android:mimeType="application/pdf" />
-            </intent-filter>
-        </activity-alias>
-
-        <!-- "Partager → Transcrire avec Gulp": a voice note (WhatsApp .opus, a memo, any sound), opened in Vocaux en
-             texte (MainActivity reads EXTRA_STREAM, content:// only). Sound types only: never text/plain (see ChatEntry). -->
-        <activity-alias
-            android:name=".VoiceEntry"
-            android:exported="true"
-            android:label="@string/voice_label"
-            android:targetActivity=".MainActivity">
-            <intent-filter android:label="@string/voice_label">
-                <action android:name="android.intent.action.SEND" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <data android:mimeType="audio/*" />
-            </intent-filter>
-        </activity-alias>
-
         <!-- Entry of the "Mise à jour disponible" notification: not exported, so other apps cannot start an update. -->
         <activity-alias
             android:name=".UpdateEntry"
             android:exported="false"
-            android:targetActivity=".MainActivity" />
+            android:targetActivity=".GulpActivity" />
+
+        <!-- Entry of the "fin de garantie" reminders: not exported, only their own PendingIntents use it. -->
+        <activity-alias
+            android:name=".WarrantyEntry"
+            android:exported="false"
+            android:targetActivity=".GulpActivity" />
+
+        <!-- Opens one tool (shortcut, widget, Quick Settings tile, selected text): not exported, see ToolEntry. -->
+        <activity-alias
+            android:name=".ToolEntry"
+            android:exported="false"
+            android:targetActivity=".GulpActivity" />
+
+        <!-- Invisible relay of the shortcuts and of the selected texts; its own task, so GulpActivity's is never cleared. -->
+        <activity
+            android:name=".EntryActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay" />
+
+        <!-- "Lire / Compter / QR code avec Gulp" in the menu of a text selected in any app. PROCESS_TEXT only: these are
+             not SEND filters (a second SEND text/plain made some phones refuse the APK, see ShareEntry), and
+             android/ci/check-text-filters.sh fails the build if one of them ever takes SEND too. -->
+        <activity-alias
+            android:name=".ReadTextEntry"
+            android:exported="true"
+            android:label="@string/select_read_label"
+            android:targetActivity=".EntryActivity">
+            <intent-filter android:label="@string/select_read_label">
+                <action android:name="android.intent.action.PROCESS_TEXT" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".CountTextEntry"
+            android:exported="true"
+            android:label="@string/select_count_label"
+            android:targetActivity=".EntryActivity">
+            <intent-filter android:label="@string/select_count_label">
+                <action android:name="android.intent.action.PROCESS_TEXT" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".QrTextEntry"
+            android:exported="true"
+            android:label="@string/select_qr_label"
+            android:targetActivity=".EntryActivity">
+            <intent-filter android:label="@string/select_qr_label">
+                <action android:name="android.intent.action.PROCESS_TEXT" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity-alias>
+
+        <!-- Widget "Outils Gulp" and the choice of its tools (started by the launcher; checks that the widget is ours). -->
+        <receiver
+            android:name=".core.widget.ToolsWidget"
+            android:exported="false"
+            android:label="@string/widget_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_tools_info" />
+        </receiver>
+        <activity
+            android:name=".WidgetConfigActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:label="@string/widget_label"
+            android:taskAffinity="">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+
+        <!-- Quick Settings tiles: they open Scanner and the Enregistreur vocal, nothing starts by itself. -->
+        <service
+            android:name=".core.entry.ScannerTile"
+            android:exported="true"
+            android:icon="@drawable/ic_tool_scanner"
+            android:label="@string/quick_scanner"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+        <service
+            android:name=".core.entry.RecorderTile"
+            android:exported="true"
+            android:icon="@drawable/ic_tool_recorder"
+            android:label="@string/quick_recorder"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
 
         <!-- The Scanner hands the camera app a content:// URI of a new file in Gulp's private work folder, so the photo
              never lands in the Gallery. Not exported: the camera app only gets the one URI it is granted. -->
@@ -219,6 +338,31 @@
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
                 <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- Tickets et garanties: the reminder alarm (its own PendingIntent, not exported), set again after a reboot, an
+             update of Gulp, or a change of clock or time zone. -->
+        <receiver
+            android:name=".core.warranty.WarrantyReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- The day a time capsule of the Coffre-fort opens. -->
+        <receiver
+            android:name=".core.vault.CapsuleReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
             </intent-filter>
         </receiver>
 

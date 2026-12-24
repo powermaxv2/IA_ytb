@@ -70,6 +70,7 @@ import com.powermaxv2.ytdownloader.core.Fmt
 import com.powermaxv2.ytdownloader.core.JobState
 import com.powermaxv2.ytdownloader.core.MediaExporter
 import com.powermaxv2.ytdownloader.core.SavedFile
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
 import com.powermaxv2.ytdownloader.ui.skin.LocalTokens
 import com.powermaxv2.ytdownloader.ui.tools.LocalSendTarget
@@ -81,12 +82,12 @@ fun DownloadsScreen(vm: MainViewModel, contentPadding: PaddingValues) {
     val jobs by vm.downloads.jobs.collectAsStateWithLifecycle()
     val active = jobs.count { it.isActive }
     val done = jobs.count { it.state == JobState.DONE }
-    val finishedText = if (done > 1) "$done terminés" else "$done terminé"
+    val finishedText = if (done > 1) tr("{0} terminés", done) else tr("{0} terminé", done)
     val summary = when {
-        active > 0 && done > 0 -> "$active en cours · $finishedText"
-        active > 0 -> "$active en cours"
+        active > 0 && done > 0 -> tr("{0} en cours · {1}", active, finishedText)
+        active > 0 -> tr("{0} en cours", active)
         done > 0 -> finishedText
-        else -> "Rien pour l'instant"
+        else -> tr("Rien pour l'instant")
     }
 
     Column(
@@ -96,11 +97,11 @@ fun DownloadsScreen(vm: MainViewModel, contentPadding: PaddingValues) {
             .padding(horizontal = 18.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
-            ScreenTitle("Téléchargements", summary, Modifier.weight(1f))
+            ScreenTitle(tr("Téléchargements"), summary, Modifier.weight(1f))
             Spacer(Modifier.width(10.dp))
-            IconCircleButton(Icons.Rounded.GridView, contentDescription = "Accueil", onClick = vm::goHome)
+            IconCircleButton(Icons.Rounded.GridView, contentDescription = tr("Accueil"), onClick = vm::goHome)
             Spacer(Modifier.width(8.dp))
-            IconCircleButton(Icons.Rounded.Settings, contentDescription = "Réglages", onClick = vm::openSettings)
+            IconCircleButton(Icons.Rounded.Settings, contentDescription = tr("Réglages"), onClick = vm::openSettings)
         }
         UpdateBanner(vm, Modifier.padding(top = 14.dp))
         AnimatedVisibility(
@@ -115,7 +116,7 @@ fun DownloadsScreen(vm: MainViewModel, contentPadding: PaddingValues) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    "Films, Musique et Images › ${MediaExporter.FOLDER}",
+                    tr("Films, Musique et Images › {0}", MediaExporter.FOLDER),
                     color = Palette.TextTertiary,
                     fontSize = 12.5.sp,
                     maxLines = 1,
@@ -123,7 +124,7 @@ fun DownloadsScreen(vm: MainViewModel, contentPadding: PaddingValues) {
                     modifier = Modifier.weight(1f),
                 )
                 Spacer(Modifier.width(10.dp))
-                TonalButton("Effacer", Icons.Rounded.DeleteOutline, compact = true) { vm.downloads.clearFinished() }
+                TonalButton(tr("Effacer"), Icons.Rounded.DeleteOutline, compact = true) { vm.downloads.clearFinished() }
             }
         }
         AnimatedContent(
@@ -176,10 +177,10 @@ private fun EmptyDownloads(onStart: () -> Unit) {
             )
         }
         Spacer(Modifier.height(18.dp))
-        Text("Aucun téléchargement", color = Palette.TextPrimary, fontSize = 18.sp, fontWeight = FontWeight.Medium)
+        Text(tr("Aucun téléchargement"), color = Palette.TextPrimary, fontSize = 18.sp, fontWeight = FontWeight.Medium)
         Spacer(Modifier.height(6.dp))
         Text(
-            "Les vidéos arrivent dans Films › ${MediaExporter.FOLDER}, la musique dans Musique et les photos dans Images.",
+            tr("Les vidéos arrivent dans Films › {0}, la musique dans Musique et les photos dans Images.", MediaExporter.FOLDER),
             color = Palette.TextSecondary,
             fontSize = 13.5.sp,
             lineHeight = 19.sp,
@@ -187,7 +188,7 @@ private fun EmptyDownloads(onStart: () -> Unit) {
             modifier = Modifier.padding(horizontal = 28.dp),
         )
         Spacer(Modifier.height(22.dp))
-        PrimaryButton("Coller un lien", icon = Icons.Rounded.ContentPaste, onClick = onStart)
+        PrimaryButton(tr("Coller un lien"), icon = Icons.Rounded.ContentPaste, onClick = onStart)
     }
 }
 
@@ -195,10 +196,10 @@ private fun EmptyDownloads(onStart: () -> Unit) {
 private fun SavedFile.place(): String {
     val top = location.substringBefore('/')
     val name = when (top) {
-        "Movies" -> "Films"
-        "Music" -> "Musique"
-        "Pictures" -> "Images"
-        "Download" -> "Téléchargements"
+        "Movies" -> tr("Films")
+        "Music" -> tr("Musique")
+        "Pictures" -> tr("Images")
+        "Download" -> tr("Téléchargements")
         else -> top
     }
     return "$name › ${MediaExporter.FOLDER}"
@@ -207,8 +208,8 @@ private fun SavedFile.place(): String {
 private fun DownloadJob.savedText(): String {
     val first = outputs.firstOrNull() ?: return status
     val size = Fmt.bytes(outputs.sumOf { it.size }.toDouble())
-    val count = if (outputs.size > 1) " · ${outputs.size} fichiers" else ""
-    return "Enregistré dans ${first.place()} · $size$count"
+    val count = if (outputs.size > 1) tr(" · {0} fichiers", outputs.size) else ""
+    return tr("Enregistré dans {0} · {1}{2}", first.place(), size, count)
 }
 
 @Composable
@@ -288,25 +289,25 @@ private fun DownloadRow(job: DownloadJob, vm: MainViewModel, modifier: Modifier 
                 )
                 if (job.isActive) {
                     Spacer(Modifier.width(10.dp))
-                    TonalButton("Annuler", Icons.Rounded.Close, compact = true) { vm.downloads.cancel(job.id) }
+                    TonalButton(tr("Annuler"), Icons.Rounded.Close, compact = true) { vm.downloads.cancel(job.id) }
                 }
             }
             if (job.isFinished) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (job.state == JobState.DONE) {
                         job.outputs.firstOrNull()?.let { first ->
-                            TonalButton("Ouvrir", Icons.Rounded.PlayArrow, compact = true) { openFile(context, first, vm) }
-                            TonalButton("Partager", Icons.Rounded.Share, compact = true) { shareFiles(context, job.outputs, vm) }
+                            TonalButton(tr("Ouvrir"), Icons.Rounded.PlayArrow, compact = true) { openFile(context, first, vm) }
+                            TonalButton(tr("Partager"), Icons.Rounded.Share, compact = true) { shareFiles(context, job.outputs, vm) }
                             IconCircleButton(
                                 Icons.Rounded.AutoAwesome,
                                 size = 36.dp,
                                 shape = RoundedCornerShape(12.dp),
                                 tint = LocalAccent.current.start,
-                                contentDescription = if (sending) "Masquer Envoyer vers" else "Envoyer vers un autre outil",
+                                contentDescription = if (sending) tr("Masquer Envoyer vers") else tr("Envoyer vers un autre outil"),
                             ) { sending = !sending }
                         }
                     } else {
-                        TonalButton("Réessayer", Icons.Rounded.Refresh, compact = true) { vm.downloads.retry(job.id) }
+                        TonalButton(tr("Réessayer"), Icons.Rounded.Refresh, compact = true) { vm.downloads.retry(job.id) }
                     }
                     Spacer(Modifier.weight(1f))
                     IconCircleButton(
@@ -314,7 +315,7 @@ private fun DownloadRow(job: DownloadJob, vm: MainViewModel, modifier: Modifier 
                         size = 36.dp,
                         shape = RoundedCornerShape(12.dp),
                         tint = Palette.TextSecondary,
-                        contentDescription = "Retirer de la liste",
+                        contentDescription = tr("Retirer de la liste"),
                     ) { vm.downloads.remove(job.id) }
                 }
             }
@@ -370,8 +371,8 @@ private fun openFile(context: Context, file: SavedFile, vm: MainViewModel) {
     val intent = Intent(Intent.ACTION_VIEW)
         .setDataAndType(file.uri, file.mime)
         .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-    runCatching { context.startActivity(Intent.createChooser(intent, "Ouvrir avec")) }
-        .onFailure { vm.toast("Aucune app ne peut ouvrir ce fichier", success = false) }
+    runCatching { context.startActivity(Intent.createChooser(intent, tr("Ouvrir avec"))) }
+        .onFailure { vm.toast(tr("Aucune app ne peut ouvrir ce fichier"), success = false) }
 }
 
 private fun shareFiles(context: Context, files: List<SavedFile>, vm: MainViewModel) {
@@ -385,6 +386,6 @@ private fun shareFiles(context: Context, files: List<SavedFile>, vm: MainViewMod
             .putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList<Uri>(files.map { it.uri }))
     }
     intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-    runCatching { context.startActivity(Intent.createChooser(intent, "Partager")) }
-        .onFailure { vm.toast("Partage impossible", success = false) }
+    runCatching { context.startActivity(Intent.createChooser(intent, tr("Partager"))) }
+        .onFailure { vm.toast(tr("Partage impossible"), success = false) }
 }

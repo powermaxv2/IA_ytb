@@ -1,5 +1,13 @@
 package com.powermaxv2.ytdownloader.ui.skin.terminal
 
+import com.powermaxv2.ytdownloader.core.i18n.tr
+import com.powermaxv2.ytdownloader.ui.FitText
+import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.unit.IntOffset
+import com.powermaxv2.ytdownloader.ui.LocalEntranceSkipped
 import com.powermaxv2.ytdownloader.ui.hub.HomeLink
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -96,7 +104,7 @@ import com.powermaxv2.ytdownloader.ui.Tab
 import com.powermaxv2.ytdownloader.ui.bounceClick
 import com.powermaxv2.ytdownloader.ui.brand.GulpColors
 import com.powermaxv2.ytdownloader.ui.brand.GulpMark
-import com.powermaxv2.ytdownloader.ui.brand.GulpStyle
+import com.powermaxv2.ytdownloader.ui.brand.gulpStyle
 import com.powermaxv2.ytdownloader.ui.skin.LocalTokens
 import com.powermaxv2.ytdownloader.ui.skin.classic.SHARE_TIP
 import com.powermaxv2.ytdownloader.ui.skin.classic.guideFeatures
@@ -128,7 +136,9 @@ internal fun rememberBlink(periodMs: Int = 1060): State<Float> {
 @Composable
 internal fun Modifier.blinking(periodMs: Int = 1060): Modifier {
     val phase = rememberBlink(periodMs)
-    return graphicsLayer { alpha = if (phase.value < 0.5f) 1f else 0f }
+    // Derived: the layer is only updated when the cursor flips, not at each frame.
+    val shown by remember(phase) { derivedStateOf { phase.value < 0.5f } }
+    return graphicsLayer { alpha = if (shown) 1f else 0f }
 }
 
 /**
@@ -143,8 +153,10 @@ internal fun rememberTyped(
     maxMs: Int = 1200,
     delayMs: Long = 0L,
 ): State<Int> {
-    val typed = remember(key) { Animatable(0f) }
+    val skipped = LocalEntranceSkipped.current
+    val typed = remember(key) { Animatable(if (Snapshot.withoutReadObservation(skipped)) text.length.toFloat() else 0f) }
     LaunchedEffect(key) {
+        if (typed.value >= text.length) return@LaunchedEffect
         if (delayMs > 0L) delay(delayMs)
         typed.animateTo(text.length.toFloat(), tween((text.length * charMs).coerceIn(1, maxMs), easing = LinearEasing))
     }
@@ -167,7 +179,7 @@ internal fun TermLabel(text: String, modifier: Modifier = Modifier, color: Color
     val count by rememberTyped(text, charMs = 28)
     val typing = typed && count < text.length
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        Text(if (typed) text.take(count) else text, color = color, fontSize = 12.sp, letterSpacing = 1.5.sp, maxLines = 1)
+        Text(if (typed) text.take(count) else text, color = color, fontSize = 12.sp, letterSpacing = 1.5.sp, maxLines = 2)
         if (typing) {
             Text("▌", color = LocalAccent.current.start, fontSize = 12.sp, maxLines = 1)
         }
@@ -227,18 +239,16 @@ internal fun TermButton(
                 }
             } else {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(
+                    FitText(
                         text,
                         color = ink,
                         fontSize = if (big) 19.sp else 14.sp,
                         fontWeight = if (big) FontWeight.Normal else FontWeight.Bold,
                         fontFamily = if (big) tokens.display else tokens.body,
                         letterSpacing = if (big) 0.5.sp else 1.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
                     )
                     subtitle?.let {
-                        Text(it, color = ink.copy(alpha = 0.75f), fontSize = 11.sp, letterSpacing = 0.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        FitText(it, color = ink.copy(alpha = 0.75f), fontSize = 11.sp, letterSpacing = 0.5.sp)
                     }
                 }
             }
@@ -262,56 +272,69 @@ fun TerminalBackground(modifier: Modifier = Modifier) {
     val transition = rememberInfiniteTransition(label = "termScan")
     // Read in the draw phase only: the sweep redraws without recomposing.
     val sweep = transition.animateFloat(0f, 1f, infiniteRepeatable(tween(9000, easing = LinearEasing)), label = "termScanY")
-    Canvas(modifier.fillMaxSize()) {
-        drawRect(base)
-        drawRect(
-            Brush.radialGradient(
-                listOf(accent.copy(alpha = 0.07f), Color.Transparent),
-                center = Offset(size.width * 0.5f, size.height * 0.08f),
-                radius = size.maxDimension * 0.7f,
-            ),
+    Box(modifier.fillMaxSize().clipToBounds()) {
+        // Glows and grid never move: painted once into their own layer, then only composited.
+        Spacer(
+            Modifier
+                .fillMaxSize()
+                .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                .drawWithCache {
+                    val glow = Brush.radialGradient(
+                        listOf(accent.copy(alpha = 0.07f), Color.Transparent),
+                        center = Offset(size.width * 0.5f, size.height * 0.08f),
+                        radius = (size.maxDimension * 0.7f).coerceAtLeast(1f),
+                    )
+                    val embers = Brush.radialGradient(
+                        listOf(ember, Color.Transparent),
+                        center = Offset(size.width * 0.5f, size.height * 1.05f),
+                        radius = (size.maxDimension * 0.6f).coerceAtLeast(1f),
+                    )
+                    val step = 28.dp.toPx()
+                    val stroke = 1.dp.toPx()
+                    onDrawBehind {
+                        drawRect(base)
+                        drawRect(glow)
+                        drawRect(embers)
+                        var x = 0f
+                        while (x <= size.width) {
+                            drawLine(grid, Offset(x, 0f), Offset(x, size.height), stroke)
+                            x += step
+                        }
+                        var y = 0f
+                        while (y <= size.height) {
+                            drawLine(grid, Offset(0f, y), Offset(size.width, y), stroke)
+                            y += step
+                        }
+                    }
+                },
         )
-        drawRect(
-            Brush.radialGradient(
-                listOf(ember, Color.Transparent),
-                center = Offset(size.width * 0.5f, size.height * 1.05f),
-                radius = size.maxDimension * 0.6f,
-            ),
+        // Scanline: a soft band whose bright lower edge travels from above the top to below the bottom. The band is
+        // drawn once and its layer slides.
+        Spacer(
+            Modifier
+                .fillMaxSize()
+                .graphicsLayer { translationY = sweep.value * (size.height + SCAN_BAND.toPx()) - SCAN_BAND.toPx() }
+                .drawWithCache {
+                    val band = SCAN_BAND.toPx()
+                    val fade = Brush.verticalGradient(listOf(Color.Transparent, accent.copy(alpha = 0.045f)), startY = 0f, endY = band)
+                    onDrawBehind {
+                        drawRect(fade, size = Size(size.width, band))
+                        drawLine(accent.copy(alpha = 0.09f), Offset(0f, band), Offset(size.width, band), 1.dp.toPx())
+                    }
+                },
         )
-        val step = 28.dp.toPx()
-        val stroke = 1.dp.toPx()
-        var x = 0f
-        while (x <= size.width) {
-            drawLine(grid, Offset(x, 0f), Offset(x, size.height), stroke)
-            x += step
-        }
-        var y = 0f
-        while (y <= size.height) {
-            drawLine(grid, Offset(0f, y), Offset(size.width, y), stroke)
-            y += step
-        }
-        // Scanline: a soft band whose bright lower edge travels from above the top to below the bottom.
-        val band = 140.dp.toPx()
-        val edge = sweep.value * (size.height + band)
-        drawRect(
-            Brush.verticalGradient(
-                listOf(Color.Transparent, accent.copy(alpha = 0.045f)),
-                startY = edge - band,
-                endY = edge,
-            ),
-            topLeft = Offset(0f, edge - band),
-            size = Size(size.width, band),
-        )
-        drawLine(accent.copy(alpha = 0.09f), Offset(0f, edge), Offset(size.width, edge), stroke)
     }
 }
+
+/** Height of the CRT scanline band. */
+private val SCAN_BAND = 140.dp
 
 // MARK: - Header
 
 private fun terminalTitle(platform: Platform) = when (platform) {
     Platform.YOUTUBE -> "YOUTUBE"
     Platform.INSTAGRAM -> "INSTAGRAM"
-    else -> "AUTRES"
+    else -> tr("AUTRES")
 }
 
 /**
@@ -325,13 +348,14 @@ fun TerminalHeader(platform: Platform, engineState: EngineState, onSettings: () 
     val title = terminalTitle(platform)
     val count by rememberTyped(title, key = platform, charMs = 55)
     val prompt by rememberTyped(PROMPT_USER + PROMPT_PATH, key = Unit, charMs = 32, delayMs = 150L)
-    val markStyle = remember(accent) { GulpStyle.outline(accent) }
+    val markStyle = gulpStyle()
 
     val (dotColor, engineText) = when (engineState) {
         // Short words: the prompt line has to fit next to the menu square on a 360dp screen.
-        EngineState.Ready -> accent to "PRÊT"
-        EngineState.Starting -> Palette.TextSecondary to "DÉMARRAGE"
-        is EngineState.Failed -> Palette.Danger to "ÉCHEC"
+        EngineState.Ready -> accent to tr("PRÊT")
+        EngineState.Starting -> Palette.TextSecondary to tr("DÉMARRAGE")
+        EngineState.Absent -> Palette.TextSecondary to tr("EN VEILLE")
+        is EngineState.Failed -> Palette.Danger to tr("ÉCHEC")
     }
     val dot by animateColorAsState(dotColor, label = "termEngineDot")
     val dotPhase = rememberBlink(900)
@@ -420,7 +444,7 @@ fun TerminalHeader(platform: Platform, engineState: EngineState, onSettings: () 
                 .termPanel(),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(Icons.Rounded.Menu, contentDescription = "Réglages", tint = accent, modifier = Modifier.size(24.dp))
+            Icon(Icons.Rounded.Menu, contentDescription = tr("Réglages"), tint = accent, modifier = Modifier.size(24.dp))
         }
     }
 }
@@ -431,7 +455,7 @@ private val terminalTabs = listOf(
     Tab.YOUTUBE to "YT",
     Tab.INSTAGRAM to "INSTA",
     Tab.OTHER to "WEB",
-    Tab.DOWNLOADS to "FICHIERS",
+    Tab.DOWNLOADS to tr("FICHIERS"),
 )
 
 /**
@@ -477,7 +501,7 @@ fun TerminalBottomBar(
         val markAlpha by animateFloatAsState(if (index >= 0) 1f else 0f, label = "termNavAlpha")
         Box(
             Modifier
-                .offset(x = offset)
+                .offset { IntOffset(offset.roundToPx(), 0) }
                 .width(segment)
                 .fillMaxHeight()
                 .graphicsLayer { alpha = markAlpha }
@@ -491,7 +515,7 @@ fun TerminalBottomBar(
         )
         Box(
             Modifier
-                .offset(x = offset)
+                .offset { IntOffset(offset.roundToPx(), 0) }
                 .width(segment)
                 .height(2.dp)
                 .graphicsLayer { alpha = markAlpha }
@@ -606,7 +630,7 @@ fun TerminalLinkCard(
             .padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        TermLabel("> LIEN")
+        TermLabel(tr("> LIEN"))
         Row(
             Modifier
                 .fillMaxWidth()
@@ -676,11 +700,11 @@ fun TerminalLinkCard(
             label = "termLinkAction",
         ) { blank ->
             if (blank) {
-                TermButton("[ COLLER LE LIEN ]", Modifier.fillMaxWidth(), enabled = enabled, onClick = paste)
+                TermButton(tr("[ COLLER LE LIEN ]"), Modifier.fillMaxWidth(), enabled = enabled, onClick = paste)
             } else {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    TermButton("[ COLLER ]", Modifier.weight(1f), solid = false, onClick = paste)
-                    TermButton("ANALYSER ↵", Modifier.weight(1.4f), enabled = enabled, loading = loading) {
+                    TermButton(tr("[ COLLER ]"), Modifier.weight(1f), solid = false, onClick = paste)
+                    TermButton(tr("ANALYSER ↵"), Modifier.weight(1.4f), enabled = enabled, loading = loading) {
                         focus.clearFocus()
                         onAnalyze()
                     }
@@ -723,7 +747,7 @@ fun TerminalGuide(platform: Platform) {
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            TermLabel("> COMMENT FAIRE")
+            TermLabel(tr("> COMMENT FAIRE"))
             val steps = guideSteps(platform)
             steps.forEachIndexed { index, step ->
                 Row(Modifier.staggeredEntrance(index, key = platform, baseDelay = 80)) {

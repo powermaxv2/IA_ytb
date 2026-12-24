@@ -8,6 +8,7 @@ import com.powermaxv2.ytdownloader.core.files.FileIntake
 import com.powermaxv2.ytdownloader.core.files.FileKind
 import com.powermaxv2.ytdownloader.core.files.FileTooLarge
 import com.powermaxv2.ytdownloader.core.files.WorkDir
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
@@ -115,14 +116,14 @@ object PreviewLoader {
         } catch (e: CancellationException) {
             throw e
         } catch (e: SecurityException) {
-            PreviewPhase.Failed("Android a refusé l'accès à ce fichier. Choisissez-le à nouveau.")
+            PreviewPhase.Failed(tr("Android a refusé l'accès à ce fichier. Choisissez-le à nouveau."))
         } catch (e: OutOfMemoryError) {
-            PreviewPhase.Failed("Fichier trop lourd pour la mémoire du téléphone.")
+            PreviewPhase.Failed(tr("Fichier trop lourd pour la mémoire du téléphone."))
         } catch (e: IOException) {
-            PreviewPhase.Failed(e.message?.takeIf { it.isNotBlank() } ?: "Impossible de lire ce fichier.")
+            PreviewPhase.Failed(e.message?.takeIf { it.isNotBlank() } ?: tr("Impossible de lire ce fichier."))
         } catch (e: Throwable) {
             // StackOverflowError or anything else a parser throws: never let it escape.
-            PreviewPhase.Failed("Gulp n'arrive pas à afficher ce fichier.")
+            PreviewPhase.Failed(tr("Gulp n'arrive pas à afficher ce fichier."))
         }
     }
 
@@ -151,8 +152,8 @@ object PreviewLoader {
                 val pretty = if (cut) null else JsonPretty.format(text)
                 val note = when {
                     pretty != null -> null
-                    cut -> "JSON coupé au premier Mo : affiché tel quel."
-                    else -> "JSON non valide, trop imbriqué ou trop long à mettre en forme : affiché tel quel."
+                    cut -> tr("JSON coupé au premier Mo : affiché tel quel.")
+                    else -> tr("JSON non valide, trop imbriqué ou trop long à mettre en forme : affiché tel quel.")
                 }
                 code(pretty ?: text, CodeLang.JSON, cut, decoded.charset, note)
             }
@@ -160,9 +161,9 @@ object PreviewLoader {
             FileKind.MARKDOWN -> try {
                 PreviewBody.Markdown(MarkdownBlocks.parse(text), cut)
             } catch (e: TooDeep) {
-                PreviewBody.Text(PreviewText.rows(text), cut, decoded.charset, "Markdown trop imbriqué pour être mis en forme : texte brut.")
+                PreviewBody.Text(PreviewText.rows(text), cut, decoded.charset, tr("Markdown trop imbriqué pour être mis en forme : texte brut."))
             } catch (e: StackOverflowError) {
-                PreviewBody.Text(PreviewText.rows(text), cut, decoded.charset, "Markdown trop imbriqué pour être mis en forme : texte brut.")
+                PreviewBody.Text(PreviewText.rows(text), cut, decoded.charset, tr("Markdown trop imbriqué pour être mis en forme : texte brut."))
             }
             FileKind.CSV -> {
                 val table = Csv.parse(text, maxRows = MAX_CSV_ROWS)
@@ -186,7 +187,7 @@ object PreviewLoader {
                 // Stops as soon as the user opens another file (the job is cancelled).
                 FileIntake.copyToWork(context, file.uri, ZipNames.MAX_ARCHIVE_BYTES, dir) { job.ensureActive() }
             } catch (e: FileTooLarge) {
-                return PreviewBody.Notice("Archive trop volumineuse pour l'aperçu : 512 Mo au maximum.")
+                return PreviewBody.Notice(tr("Archive trop volumineuse pour l'aperçu : 512 Mo au maximum."))
             }
             coroutineContext.ensureActive()
             val listing = try {
@@ -198,15 +199,15 @@ object PreviewLoader {
                 ZipNames.tree(read.entries, read.totalEntries, truncated = read.totalEntries > read.entries.size)
                     .copy(refusedByAndroid = true)
             }
-            return listing?.let { PreviewBody.Zip(it) } ?: PreviewBody.Notice("Archive illisible ou abîmée.")
+            return listing?.let { PreviewBody.Zip(it) } ?: PreviewBody.Notice(tr("Archive illisible ou abîmée."))
         } finally {
             WorkDir.delete(context, dir)
         }
     }
 
     /** Shown when Android refused the archive for its names and our own read of the directory failed too. */
-    const val DANGEROUS_ZIP =
-        "Cette archive contient des chemins dangereux (« .. » ou absolus) : Android refuse de la lister. Ne l'extrayez pas."
+    val DANGEROUS_ZIP =
+        tr("Cette archive contient des chemins dangereux (« .. » ou absolus) : Android refuse de la lister. Ne l'extrayez pas.")
 
     /** Android's ZipFile refused an entry name (ZipPathValidator, Android 14 and later). */
     private class DangerousZip : Exception()
@@ -243,7 +244,7 @@ object PreviewLoader {
     suspend fun sha256(context: Context, uri: Uri, size: Long?, onProgress: (Float) -> Unit): String = withContext(Dispatchers.IO) {
         FileIntake.requireContent(uri)
         val digest = MessageDigest.getInstance("SHA-256")
-        val input = context.contentResolver.openInputStream(uri) ?: throw IOException("Impossible de lire ce fichier.")
+        val input = context.contentResolver.openInputStream(uri) ?: throw IOException(tr("Impossible de lire ce fichier."))
         input.use { stream ->
             val buffer = ByteArray(256 * 1024)
             var total = 0L

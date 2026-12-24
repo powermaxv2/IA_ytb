@@ -60,6 +60,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -67,7 +68,10 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.constrainHeight
+import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.powermaxv2.ytdownloader.core.Skin
@@ -79,6 +83,7 @@ import com.powermaxv2.ytdownloader.core.collage.CollageLayout
 import com.powermaxv2.ytdownloader.core.collage.CollageOptions
 import com.powermaxv2.ytdownloader.core.collage.CollagePhoto
 import com.powermaxv2.ytdownloader.core.collage.CollageSpacing
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.ui.LocalAccent
 import com.powermaxv2.ytdownloader.ui.Palette
 import com.powermaxv2.ytdownloader.ui.bounceClick
@@ -219,7 +224,7 @@ private fun PhotoTile(
             .clip(shape)
             .then(if (print) Modifier.background(Color.White) else Modifier)
             .semantics {
-                contentDescription = "Photo ${position + 1}"
+                contentDescription = tr("Photo {0}", position + 1)
                 selected = lifted
                 if (onTouch != null) role = Role.Button
             }
@@ -441,15 +446,20 @@ internal fun CollageDemo(modifier: Modifier = Modifier) {
 
 @Composable
 private fun DemoTile(sky: List<Color>, target: Rect, rotation: Float, print: Boolean) {
-    val density = LocalDensity.current
-    val rect by animateRectAsState(target, spring(dampingRatio = 0.66f, stiffness = 200f), label = "demoRect")
+    val rect = animateRectAsState(target, spring(dampingRatio = 0.66f, stiffness = 200f), label = "demoRect")
     val turn by animateFloatAsState(rotation, spring(dampingRatio = 0.55f, stiffness = 180f), label = "demoTurn")
     val shine = rememberInfiniteTransition(label = "demoShine")
     val sun by shine.animateFloat(0f, 1f, infiniteRepeatable(tween(2400, easing = LinearEasing)), label = "demoSun")
     Box(
         Modifier
-            .offset { IntOffset(rect.left.roundToInt(), rect.top.roundToInt()) }
-            .size(with(density) { rect.width.coerceAtLeast(1f).toDp() }, with(density) { rect.height.coerceAtLeast(1f).toDp() })
+            .layout { measurable, constraints ->
+                // Moves and grows in the layout pass only, without recomposing.
+                val r = rect.value
+                val w = constraints.constrainWidth(r.width.coerceAtLeast(1f).roundToInt())
+                val h = constraints.constrainHeight(r.height.coerceAtLeast(1f).roundToInt())
+                val tile = measurable.measure(Constraints.fixed(w, h))
+                layout(w, h) { tile.place(r.left.roundToInt(), r.top.roundToInt()) }
+            }
             .graphicsLayer { rotationZ = turn }
             .then(if (print) Modifier.shadow(3.dp, RoundedCornerShape(2.dp)) else Modifier)
             .background(if (print) Color.White else Color.Transparent),

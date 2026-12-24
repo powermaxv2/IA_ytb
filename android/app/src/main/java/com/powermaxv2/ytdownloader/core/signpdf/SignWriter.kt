@@ -2,6 +2,7 @@ package com.powermaxv2.ytdownloader.core.signpdf
 
 import android.graphics.Bitmap
 import com.powermaxv2.ytdownloader.core.convert.ConversionError
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.tom_roush.pdfbox.io.MemoryUsageSetting
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.pdmodel.PDPage
@@ -37,13 +38,13 @@ object SignWriter {
             val doc = try {
                 PDDocument.load(source, MemoryUsageSetting.setupMixed(SCRATCH_MEMORY))
             } catch (e: InvalidPasswordException) {
-                throw ConversionError("Ce PDF est protégé par un mot de passe : Gulp ne peut pas le signer.")
+                throw ConversionError(tr("Ce PDF est protégé par un mot de passe : Gulp ne peut pas le signer."))
             }
             doc.use {
                 // A PDF that opens without a password but carries restrictions: the signed copy is saved without them.
                 if (doc.isEncrypted) doc.isAllSecurityToBeRemoved = true
                 val total = doc.numberOfPages
-                if (pageIndex !in 0 until total) throw IOException("Page introuvable.")
+                if (pageIndex !in 0 until total) throw IOException(tr("Page introuvable."))
                 val caption = SignPlan.caption(stamp, today)
                 val image = LosslessFactory.createFromImage(doc, signature)
                 val aspect = signature.width.toFloat() / signature.height.coerceAtLeast(1)

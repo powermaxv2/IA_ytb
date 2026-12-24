@@ -1,6 +1,7 @@
 package com.powermaxv2.ytdownloader.core.split
 
 import com.powermaxv2.ytdownloader.core.files.SafeNames
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.trim.TrimPlan
 import com.powermaxv2.ytdownloader.core.trim.TrimRange
 import java.util.Locale
@@ -49,8 +50,8 @@ object SplitPlan {
 
     /** Why a video of [durationMs] cannot be cut, or null when it can. */
     fun refusal(durationMs: Long, length: SplitLength): String? = when {
-        durationMs <= length.ms -> "Cette vidéo tient déjà dans un seul statut (${TrimPlan.timecode(durationMs).substringBeforeLast('.')}) : pas besoin de la couper."
-        count(durationMs, length) > MAX_PARTS -> "Il faudrait ${count(durationMs, length)} statuts : $MAX_PARTS au plus. Gardez d'abord le passage voulu avec le Découpeur."
+        durationMs <= length.ms -> tr("Cette vidéo tient déjà dans un seul statut ({0}) : pas besoin de la couper.", TrimPlan.timecode(durationMs).substringBeforeLast('.'))
+        count(durationMs, length) > MAX_PARTS -> tr("Il faudrait {0} statuts : {1} au plus. Gardez d'abord le passage voulu avec le Découpeur.", count(durationMs, length), MAX_PARTS)
         else -> null
     }
 
@@ -65,8 +66,8 @@ object SplitPlan {
 
     /** "vacances (statut 1 sur 3).mp4", "vacances (statut 04 sur 12).mp4". */
     fun outputName(sourceName: String, index: Int, count: Int, ext: String): String {
-        val base = SafeNames.baseOf(SafeNames.sanitize(sourceName)).ifBlank { "statut" }
-        val suffix = " (statut ${number(index, count)} sur $count).${ext.lowercase(Locale.ROOT)}"
+        val base = SafeNames.baseOf(SafeNames.sanitize(sourceName)).ifBlank { tr("statut") }
+        val suffix = tr(" (statut {0} sur {1}).{2}", number(index, count), count, ext.lowercase(Locale.ROOT))
         return base.take((SafeNames.MAX_LENGTH - suffix.length).coerceAtLeast(1)) + suffix
     }
 

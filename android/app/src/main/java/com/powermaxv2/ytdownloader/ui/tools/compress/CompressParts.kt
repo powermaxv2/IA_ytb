@@ -50,6 +50,7 @@ import com.powermaxv2.ytdownloader.core.Fmt
 import com.powermaxv2.ytdownloader.core.Skin
 import com.powermaxv2.ytdownloader.core.compress.Media
 import com.powermaxv2.ytdownloader.core.files.FileKind
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.ui.LocalAccent
 import com.powermaxv2.ytdownloader.ui.Palette
 import com.powermaxv2.ytdownloader.ui.bounceClick
@@ -86,9 +87,9 @@ internal fun SizeBars(before: Long?, after: Long?, estimated: Boolean, modifier:
     LaunchedEffect(Unit) { grown.animateTo(1f, tween(650, delayMillis = 150, easing = FastOutSlowInEasing)) }
     val shown by animateFloatAsState(ratio, spring(dampingRatio = 0.7f, stiffness = 180f), label = "afterBar")
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        SizeBar("Avant", before?.let(::bytes) ?: "?", grown.value, old = true)
+        SizeBar(tr("Avant"), before?.let(::bytes) ?: "?", grown.value, old = true)
         SizeBar(
-            "Après",
+            tr("Après"),
             after?.let { (if (estimated) "≈ " else "") + bytes(it) } ?: "…",
             shown * grown.value,
             old = false,
@@ -220,7 +221,7 @@ internal fun ModeSwitch(zip: Boolean, onChange: (Boolean) -> Unit, modifier: Mod
             drawRoundRect(brush, topLeft = Offset(slide * half, 0f), size = Size(half, size.height), cornerRadius = CornerRadius(radius.toPx()))
         }
         Row(Modifier.fillMaxWidth().height(40.dp)) {
-            listOf(false to "Alléger chacun", true to "Un seul ZIP").forEach { (value, label) ->
+            listOf(false to tr("Alléger chacun"), true to tr("Un seul ZIP")).forEach { (value, label) ->
                 val on = value == zip
                 val ink by animateColorAsState(
                     when {
@@ -288,7 +289,7 @@ internal fun FileRow(name: String, size: Long?, media: Media, index: Int, onRemo
                     .bounceClick(pressedScale = 0.85f, onClick = it),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(Icons.Rounded.Close, contentDescription = "Retirer $name", tint = Palette.TextTertiary, modifier = Modifier.size(18.dp))
+                Icon(Icons.Rounded.Close, contentDescription = tr("Retirer {0}", name), tint = Palette.TextTertiary, modifier = Modifier.size(18.dp))
             }
         }
     }

@@ -32,16 +32,25 @@ import androidx.compose.material.icons.rounded.QrCodeScanner
 import androidx.compose.material.icons.rounded.Quickreply
 import androidx.compose.material.icons.rounded.RecordVoiceOver
 import androidx.compose.material.icons.rounded.RingVolume
+import androidx.compose.material.icons.rounded.School
+import androidx.compose.material.icons.rounded.Storefront
 import androidx.compose.material.icons.rounded.Slideshow
 import androidx.compose.material.icons.rounded.SmartDisplay
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material.icons.rounded.TextFormat
 import androidx.compose.material.icons.rounded.Timer
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.FolderCopy
+import androidx.compose.material.icons.rounded.Quiz
+import androidx.compose.material.icons.rounded.Receipt
+import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.Blender
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.powermaxv2.ytdownloader.core.Platform
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.ui.MainViewModel
 import com.powermaxv2.ytdownloader.ui.tools.readaloud.ReadAloudTool
 import com.powermaxv2.ytdownloader.ui.tools.bill.BillTool
@@ -53,6 +62,8 @@ import com.powermaxv2.ytdownloader.ui.tools.collage.CollageTool
 import com.powermaxv2.ytdownloader.ui.tools.colors.ColorPickerTool
 import com.powermaxv2.ytdownloader.ui.tools.compress.CompressorTool
 import com.powermaxv2.ytdownloader.ui.tools.convert.ConverterTool
+import com.powermaxv2.ytdownloader.ui.tools.course.CourseTool
+import com.powermaxv2.ytdownloader.ui.tools.shop.ShopTool
 import com.powermaxv2.ytdownloader.ui.tools.direct.DirectTool
 import com.powermaxv2.ytdownloader.ui.tools.gif.GifTool
 import com.powermaxv2.ytdownloader.ui.tools.level.LevelIcon
@@ -72,6 +83,7 @@ import com.powermaxv2.ytdownloader.ui.tools.rename.RenameIcon
 import com.powermaxv2.ytdownloader.ui.tools.rename.RenameTool
 import com.powermaxv2.ytdownloader.ui.tools.resize.ResizeIcon
 import com.powermaxv2.ytdownloader.ui.tools.resize.ResizeTool
+import com.powermaxv2.ytdownloader.ui.tools.rewind.RewindTool
 import com.powermaxv2.ytdownloader.ui.tools.ringtone.RingtoneTool
 import com.powermaxv2.ytdownloader.ui.tools.scan.ScannerTool
 import com.powermaxv2.ytdownloader.ui.tools.signpdf.SignPdfTool
@@ -94,6 +106,11 @@ import com.powermaxv2.ytdownloader.ui.tools.watermark.WatermarkTool
 import com.powermaxv2.ytdownloader.ui.tools.wipe.EraserIcon
 import com.powermaxv2.ytdownloader.ui.tools.wipe.WipeTool
 import com.powermaxv2.ytdownloader.ui.tools.ytplayer.YouTubePlayerTool
+import com.powermaxv2.ytdownloader.ui.tools.dossier.DossierTool
+import com.powermaxv2.ytdownloader.ui.tools.quiz.QuizTool
+import com.powermaxv2.ytdownloader.ui.tools.warranty.WarrantyTool
+import com.powermaxv2.ytdownloader.ui.tools.history.HistoryTool
+import com.powermaxv2.ytdownloader.ui.tools.recipes.RecipeTool
 
 // Gulp is a hub: the home screen lists the tools, each tool is a full screen of its own.
 // Adding a tool = one entry in ToolRegistry.tools and one composable for its screen.
@@ -120,16 +137,16 @@ class GulpTool(
 object ToolRegistry {
     const val DOWNLOADER = "downloader"
 
-    /** File converter (images, audio, video, documents). Also the target of "Partager → Convertir avec Gulp". */
+    /** File converter (images, audio, video, documents). */
     const val CONVERTER = "converter"
 
-    /** File preview (images, PDF, text, ZIP contents, media info). Also "Partager → Aperçu avec Gulp" / "Ouvrir avec". */
+    /** File preview (images, PDF, text, ZIP contents, media info). Also "Ouvrir avec → Gulp". */
     const val PREVIEW = "preview"
 
     /** "Vu, répondu": who answers fastest in a WhatsApp discussion export. Also reached by sharing the export to Gulp. */
     const val CHAT_STATS = "chat-stats"
 
-    /** File compressor (photos, videos, sounds, PDF, or several files in one ZIP). Also "Partager → Compresser avec Gulp". */
+    /** File compressor (photos, videos, sounds, PDF, or several files in one ZIP). */
     const val COMPRESSOR = "compressor"
 
     /** QR codes: read one (camera or picture), or create one for a link, a text, a Wi-Fi network or a contact. */
@@ -147,7 +164,7 @@ object ToolRegistry {
     /** Assembleur PDF: several PDF and photos in one, pages moved, turned or removed, or a PDF cut in several. */
     const val PDF_JOIN = "pdf-join"
 
-    /** Vocaux en texte: writes down a voice note (WhatsApp, memo), offline. Also "Partager → Transcrire avec Gulp". */
+    /** Vocaux en texte: writes down a voice note (WhatsApp, memo), offline. */
     const val VOICE_TEXT = "voice-text"
 
     /** Nettoyeur WhatsApp: finds WhatsApp's duplicates and big media in its folder, and deletes what the user checks. */
@@ -250,374 +267,462 @@ object ToolRegistry {
     /** Lecteur YouTube: search and watch YouTube videos directly inside Gulp (quality, speed, fullscreen, chapters). */
     const val YT_PLAYER = "yt-player"
 
+    /** Gulp Rewind: Le bilan animé de ton groupe : podium, heures folles et refrains, en story à partager. */
+    const val REWIND = "rewind"
+
+    /** Mon dossier: Photographie, masque, marque et assemble tes papiers en un seul PDF prêt à envoyer. */
+    val DOSSIER = tr("dossier")
+
+    /** Qui a écrit ça ?: Un quiz tiré de vos vrais messages : devine qui a écrit quoi, en se passant le téléphone. */
+    const val CHAT_QUIZ = "chat-quiz"
+
+    /** Tickets et garanties: Garde tes tickets de caisse et sois prévenu avant la fin de chaque garantie. */
+    const val WARRANTIES = "warranties"
+
+    /** Le ventre de Gulp: Tout ce que Gulp a produit, tous outils confondus : retrouve un fichier et refais pareil. */
+    const val HISTORY = "history"
+
+    /** Recettes: Enregistre tes enchaînements d'outils et rejoue-les d'un geste sur tes fichiers. */
+    const val RECIPES = "recipes"
+
+    /** Mes cours en texte: Enregistre un cours, lis-le en texte découpé par moments et garde-le en PDF. */
+    const val COURSE = "course-notes"
+
+    /** Gulp Boutique: Affiche, menu, lien WhatsApp et réponses prêtes pour ta boutique, à ses couleurs. */
+    const val SHOP = "shop"
+
     private fun comingSoon(slot: Int) = GulpTool(
         id = "soon-$slot",
-        name = "Outil n°$slot",
-        tagline = "Un nouvel outil arrive ici.",
+        name = tr("Outil n°{0}", slot),
+        tagline = tr("Un nouvel outil arrive ici."),
     )
 
     val tools: List<GulpTool> = listOf(
         GulpTool(
             id = DOWNLOADER,
-            name = "Téléchargeur vidéo",
-            tagline = "YouTube, Instagram, TikTok, X… en vidéo ou en audio, enregistré dans la Galerie.",
+            name = tr("Téléchargeur vidéo"),
+            tagline = tr("YouTube, Instagram, TikTok, X… en vidéo ou en audio, enregistré dans la Galerie."),
             platforms = listOf(Platform.YOUTUBE, Platform.INSTAGRAM, Platform.TIKTOK, Platform.TWITTER),
-            tags = listOf("Jusqu'à 4K", "MP4 · MP3", "Partager → Gulp"),
+            tags = listOf(tr("Jusqu'à 4K"), "MP4 · MP3", tr("Partager → Gulp")),
             screen = { vm -> DownloaderTool(vm) },
         ),
         GulpTool(
             id = CONVERTER,
-            name = "Convertisseur",
-            tagline = "Change le format d'une photo, d'un son, d'une vidéo ou d'un document, sur le téléphone.",
-            tags = listOf("Photo · Son · Vidéo", "Hors ligne", "Partager → Gulp"),
+            name = tr("Convertisseur"),
+            tagline = tr("Change le format d'une photo, d'un son, d'une vidéo ou d'un document, sur le téléphone."),
+            tags = listOf(tr("Photo · Son · Vidéo"), tr("Hors ligne"), tr("Partager → Gulp")),
             icon = Icons.Rounded.SwapHoriz,
             screen = { vm -> ConverterTool(vm) },
         ),
         GulpTool(
             id = PREVIEW,
-            name = "Aperçu",
-            tagline = "Ouvre une image, un PDF, un texte ou une archive ZIP pour voir ce qu'il y a dedans.",
-            tags = listOf("Image · PDF · Texte", "ZIP", "Ouvrir avec Gulp"),
+            name = tr("Aperçu"),
+            tagline = tr("Ouvre une image, un PDF, un texte ou une archive ZIP pour voir ce qu'il y a dedans."),
+            tags = listOf(tr("Image · PDF · Texte"), "ZIP", tr("Ouvrir avec Gulp")),
             icon = Icons.Rounded.Preview,
             screen = { vm -> PreviewTool(vm) },
         ),
         GulpTool(
             id = CHAT_STATS,
-            name = "Vu, répondu",
-            tagline = "Qui répond le plus vite dans un groupe WhatsApp ? Temps de réponse, podium, messages et refrains.",
-            tags = listOf("WhatsApp", "Temps de réponse", "Partager → Gulp"),
+            name = tr("Vu, répondu"),
+            tagline = tr("Qui répond le plus vite dans un groupe WhatsApp ? Temps de réponse, podium, messages et refrains."),
+            tags = listOf("WhatsApp", tr("Temps de réponse"), tr("Partager → Gulp")),
             icon = Icons.Rounded.DoneAll,
             screen = { vm -> ChatStatsTool(vm) },
         ),
         GulpTool(
             id = COMPRESSOR,
-            name = "Compresseur",
-            tagline = "Rend une photo, une vidéo ou un PDF plus léger pour l'envoyer, ou range plusieurs fichiers dans un ZIP.",
-            tags = listOf("Photo · Vidéo · PDF", "ZIP", "Avant / après"),
+            name = tr("Compresseur"),
+            tagline = tr("Rend une photo, une vidéo ou un PDF plus léger pour l'envoyer, ou range plusieurs fichiers dans un ZIP."),
+            tags = listOf(tr("Photo · Vidéo · PDF"), "ZIP", tr("Avant / après")),
             icon = Icons.Rounded.Compress,
             screen = { vm -> CompressorTool(vm) },
         ),
         GulpTool(
             id = QR_CODE,
-            name = "QR code",
-            tagline = "Scanne un QR code ou un code-barres, ou crée le tien : lien, texte, Wi-Fi ou contact.",
-            tags = listOf("Scanner", "Créer", "Wi-Fi · Lien"),
+            name = tr("QR code"),
+            tagline = tr("Scanne un QR code ou un code-barres, ou crée le tien : lien, texte, Wi-Fi ou contact."),
+            tags = listOf(tr("Scanner"), tr("Créer"), tr("Wi-Fi · Lien")),
             icon = Icons.Rounded.QrCodeScanner,
             screen = { vm -> QrTool(vm) },
         ),
         GulpTool(
             id = SCANNER,
-            name = "Scanner",
-            tagline = "Photographie des pages, Gulp les recadre, les redresse et les nettoie, puis en fait un seul PDF.",
-            tags = listOf("Photo → PDF", "Recadrage auto", "Hors ligne"),
+            name = tr("Scanner"),
+            tagline = tr("Photographie des pages, Gulp les recadre, les redresse et les nettoie, puis en fait un seul PDF."),
+            tags = listOf(tr("Photo → PDF"), tr("Recadrage auto"), tr("Hors ligne")),
             icon = Icons.Rounded.DocumentScanner,
             screen = { vm -> ScannerTool(vm) },
         ),
         GulpTool(
             id = TRIMMER,
-            name = "Découpeur",
-            tagline = "Garde juste le bon moment d'une vidéo ou d'un son, ou tires-en le son, une sonnerie ou un GIF.",
-            tags = listOf("Vidéo · Son", "Sonnerie · GIF", "Sans réencodage"),
+            name = tr("Découpeur"),
+            tagline = tr("Garde juste le bon moment d'une vidéo ou d'un son, ou tires-en le son, une sonnerie ou un GIF."),
+            tags = listOf(tr("Vidéo · Son"), tr("Sonnerie · GIF"), tr("Sans réencodage")),
             icon = Icons.Rounded.ContentCut,
             screen = { vm -> TrimTool(vm) },
         ),
         GulpTool(
             id = WIPER,
-            name = "Gomme",
-            tagline = "Efface ce que tes photos disent de toi (lieu, téléphone, nom) avant de les envoyer.",
-            tags = listOf("Lieu · Téléphone · Nom", "Hors ligne", "Image intacte"),
+            name = tr("Gomme"),
+            tagline = tr("Efface ce que tes photos disent de toi (lieu, téléphone, nom) avant de les envoyer."),
+            tags = listOf(tr("Lieu · Téléphone · Nom"), tr("Hors ligne"), tr("Image intacte")),
             icon = EraserIcon,
             screen = { vm -> WipeTool(vm) },
         ),
         GulpTool(
             id = PDF_JOIN,
-            name = "Assembleur PDF",
-            tagline = "Colle plusieurs PDF et photos en un seul, change l'ordre, tourne ou retire des pages, ou sépare un PDF.",
-            tags = listOf("PDF · Photos", "Ordre · Rotation", "Séparer"),
+            name = tr("Assembleur PDF"),
+            tagline = tr("Colle plusieurs PDF et photos en un seul, change l'ordre, tourne ou retire des pages, ou sépare un PDF."),
+            tags = listOf(tr("PDF · Photos"), tr("Ordre · Rotation"), tr("Séparer")),
             icon = Icons.Rounded.PictureAsPdf,
             screen = { vm -> PdfJoinTool(vm) },
         ),
         GulpTool(
             id = VOICE_TEXT,
-            name = "Vocaux en texte",
-            tagline = "Lis un vocal WhatsApp au lieu de l'écouter : Gulp l'écrit mot à mot, sur le téléphone, sans rien envoyer.",
-            tags = listOf("WhatsApp", "Hors ligne", "Partager → Gulp"),
+            name = tr("Vocaux en texte"),
+            tagline = tr("Lis un vocal WhatsApp au lieu de l'écouter : Gulp l'écrit mot à mot, sur le téléphone, sans rien envoyer."),
+            tags = listOf("WhatsApp", tr("Hors ligne"), tr("Partager → Gulp")),
             icon = Icons.Rounded.RecordVoiceOver,
             screen = { vm -> VoiceTool(vm) },
         ),
         GulpTool(
             id = CLEANER,
-            name = "Nettoyeur WhatsApp",
-            tagline = "Trouve les doublons et les gros médias de WhatsApp, et libère de la place en quelques touchers.",
-            tags = listOf("WhatsApp", "Doublons", "Hors ligne"),
+            name = tr("Nettoyeur WhatsApp"),
+            tagline = tr("Trouve les doublons et les gros médias de WhatsApp, et libère de la place en quelques touchers."),
+            tags = listOf("WhatsApp", tr("Doublons"), tr("Hors ligne")),
             icon = Icons.Rounded.CleaningServices,
             screen = { vm -> CleanerTool(vm) },
         ),
         GulpTool(
             id = STICKERS,
-            name = "Stickers",
-            tagline = "Transforme une photo, une vidéo ou un GIF en stickers WhatsApp et ajoute le pack direct dans WhatsApp.",
-            tags = listOf("WhatsApp", "Photo · Vidéo · GIF", "Fond effacé"),
+            name = tr("Stickers"),
+            tagline = tr("Transforme une photo, une vidéo ou un GIF en stickers WhatsApp et ajoute le pack direct dans WhatsApp."),
+            tags = listOf("WhatsApp", tr("Photo · Vidéo · GIF"), tr("Fond effacé")),
             icon = StickerIcon,
             screen = { vm -> StickerTool(vm) },
         ),
         GulpTool(
             id = STYLED_TEXT,
-            name = "Texte stylé",
-            tagline = "Écris une fois, colle-le en gras, barré, gothique ou en bulles dans WhatsApp.",
-            tags = listOf("WhatsApp", "24 styles", "Copier · Envoyer"),
+            name = tr("Texte stylé"),
+            tagline = tr("Écris une fois, colle-le en gras, barré, gothique ou en bulles dans WhatsApp."),
+            tags = listOf("WhatsApp", tr("24 styles"), tr("Copier · Envoyer")),
             icon = Icons.Rounded.TextFormat,
             screen = { vm -> StyledTextTool(vm) },
         ),
         GulpTool(
             id = STATUSES,
-            name = "Statuts",
-            tagline = "Garde les photos et vidéos des statuts WhatsApp de tes contacts avant qu'ils disparaissent.",
-            tags = listOf("WhatsApp", "Photo · Vidéo", "Hors ligne"),
+            name = tr("Statuts"),
+            tagline = tr("Garde les photos et vidéos des statuts WhatsApp de tes contacts avant qu'ils disparaissent."),
+            tags = listOf("WhatsApp", tr("Photo · Vidéo"), tr("Hors ligne")),
             icon = StatusIcon,
             screen = { vm -> StatusTool(vm) },
         ),
         GulpTool(
             id = STATUS_SPLIT,
-            name = "Découpe statut",
-            tagline = "Coupe une longue vidéo en morceaux d'une minute, prêts à poster à la suite en statut WhatsApp.",
-            tags = listOf("WhatsApp", "30 s · 1 min", "Sans réencodage"),
+            name = tr("Découpe statut"),
+            tagline = tr("Coupe une longue vidéo en morceaux d'une minute, prêts à poster à la suite en statut WhatsApp."),
+            tags = listOf("WhatsApp", "30 s · 1 min", tr("Sans réencodage")),
             icon = Icons.Rounded.DonutLarge,
             screen = { vm -> SplitTool(vm) },
         ),
         GulpTool(
             id = DIRECT_CHAT,
-            name = "Écrire sans enregistrer",
-            tagline = "Écris sur WhatsApp à un numéro sans l'ajouter à tes contacts : colle-le, la discussion s'ouvre.",
-            tags = listOf("WhatsApp", "Message prêt", "Sans contact"),
+            name = tr("Écrire sans enregistrer"),
+            tagline = tr("Écris sur WhatsApp à un numéro sans l'ajouter à tes contacts : colle-le, la discussion s'ouvre."),
+            tags = listOf("WhatsApp", tr("Message prêt"), tr("Sans contact")),
             icon = Icons.Rounded.Dialpad,
             screen = { vm -> DirectTool(vm) },
         ),
         GulpTool(
             id = CHAT_READER,
-            name = "Lecteur de discussion",
-            tagline = "Relis une discussion WhatsApp exportée en bulles, comme dans l'appli, cherche dedans et garde-la en PDF.",
-            tags = listOf("WhatsApp", "Recherche", "Export PDF"),
+            name = tr("Lecteur de discussion"),
+            tagline = tr("Relis une discussion WhatsApp exportée en bulles, comme dans l'appli, cherche dedans et garde-la en PDF."),
+            tags = listOf("WhatsApp", tr("Recherche"), tr("Export PDF")),
             icon = Icons.Rounded.Forum,
             screen = { vm -> ReaderTool(vm) },
         ),
         GulpTool(
             id = QUICK_REPLIES,
-            name = "Réponses rapides",
-            tagline = "Tes messages tout faits, avec l'heure ou un prénom glissés dedans, copiés ou envoyés dans WhatsApp en un geste.",
-            tags = listOf("WhatsApp", "{heure} · {prénom}", "Copier · Envoyer"),
+            name = tr("Réponses rapides"),
+            tagline = tr("Tes messages tout faits, avec l'heure ou un prénom glissés dedans, copiés ou envoyés dans WhatsApp en un geste."),
+            tags = listOf("WhatsApp", tr("{heure} · {prénom}"), tr("Copier · Envoyer")),
             icon = Icons.Rounded.Quickreply,
             screen = { vm -> QuickReplyTool(vm) },
         ),
         GulpTool(
             id = PROFILE_FIT,
-            name = "Photo de profil entière",
-            tagline = "Mets toute ta photo dans le rond WhatsApp, sans tête ni ami coupé, sur un fond flou ou de sa couleur.",
-            tags = listOf("WhatsApp", "Fond flou", "Hors ligne"),
+            name = tr("Photo de profil entière"),
+            tagline = tr("Mets toute ta photo dans le rond WhatsApp, sans tête ni ami coupé, sur un fond flou ou de sa couleur."),
+            tags = listOf("WhatsApp", tr("Fond flou"), tr("Hors ligne")),
             icon = Icons.Rounded.AccountCircle,
             screen = { vm -> ProfileFitTool(vm) },
         ),
         GulpTool(
             id = SIGN_PDF,
-            name = "Signature PDF",
-            tagline = "Dessine ta signature une fois avec le doigt, pose-la sur n'importe quel PDF et enregistre-le signé.",
-            tags = listOf("PDF", "Au doigt", "Date · Initiales"),
+            name = tr("Signature PDF"),
+            tagline = tr("Dessine ta signature une fois avec le doigt, pose-la sur n'importe quel PDF et enregistre-le signé."),
+            tags = listOf("PDF", tr("Au doigt"), tr("Date · Initiales")),
             icon = Icons.Rounded.Draw,
             screen = { vm -> SignPdfTool(vm) },
         ),
         GulpTool(
             id = WATERMARK,
-            name = "Filigrane",
-            tagline = "Écris « Copie pour location » en travers d'une image ou d'un PDF avant de l'envoyer, pour qu'il ne serve qu'à ça.",
-            tags = listOf("Image · PDF", "Texte + date", "Hors ligne"),
+            name = tr("Filigrane"),
+            tagline = tr("Écris « Copie pour location » en travers d'une image ou d'un PDF avant de l'envoyer, pour qu'il ne serve qu'à ça."),
+            tags = listOf(tr("Image · PDF"), tr("Texte + date"), tr("Hors ligne")),
             icon = Icons.Rounded.BrandingWatermark,
             screen = { vm -> WatermarkTool(vm) },
         ),
         GulpTool(
             id = IMAGE_RESIZER,
-            name = "Redimensionneur",
-            tagline = "Réduis ou recadre plusieurs photos d'un coup : taille en pixels, poids maximum, carré ou 16:9, JPG ou WebP.",
-            tags = listOf("Lot de photos", "Poids cible", "1:1 · 4:5 · 16:9"),
+            name = tr("Redimensionneur"),
+            tagline = tr("Réduis ou recadre plusieurs photos d'un coup : taille en pixels, poids maximum, carré ou 16:9, JPG ou WebP."),
+            tags = listOf(tr("Lot de photos"), tr("Poids cible"), "1:1 · 4:5 · 16:9"),
             icon = ResizeIcon,
             screen = { vm -> ResizeTool(vm) },
         ),
         GulpTool(
             id = PHOTO_DUPLICATES,
-            name = "Doublons photos",
-            tagline = "Repère les photos en double ou presque pareilles dans la galerie, garde la meilleure et libère de la place.",
-            tags = listOf("Galerie", "Identiques · Ressemblantes", "Hors ligne"),
+            name = tr("Doublons photos"),
+            tagline = tr("Repère les photos en double ou presque pareilles dans la galerie, garde la meilleure et libère de la place."),
+            tags = listOf(tr("Galerie"), tr("Identiques · Ressemblantes"), tr("Hors ligne")),
             icon = Icons.Rounded.PhotoLibrary,
             screen = { vm -> PhotoDupTool(vm) },
         ),
         GulpTool(
             id = SLIDESHOW,
-            name = "Diaporama",
-            tagline = "Transforme quelques photos en petite vidéo, avec transitions, effet Ken Burns et ta musique.",
-            tags = listOf("Photos → vidéo", "Fondu · Zoom", "Musique"),
+            name = tr("Diaporama"),
+            tagline = tr("Transforme quelques photos en petite vidéo, avec transitions, effet Ken Burns et ta musique."),
+            tags = listOf(tr("Photos → vidéo"), tr("Fondu · Zoom"), tr("Musique")),
             icon = Icons.Rounded.Slideshow,
             screen = { vm -> SlideshowTool(vm) },
         ),
         GulpTool(
             id = MY_LINK,
-            name = "Mon lien WhatsApp",
-            tagline = "Ton lien wa.me et son QR code, avec un message prêt : à copier, partager ou imprimer.",
-            tags = listOf("WhatsApp", "QR code", "Carte à imprimer"),
+            name = tr("Mon lien WhatsApp"),
+            tagline = tr("Ton lien wa.me et son QR code, avec un message prêt : à copier, partager ou imprimer."),
+            tags = listOf("WhatsApp", tr("QR code"), tr("Carte à imprimer")),
             icon = Icons.Rounded.QrCode2,
             screen = { vm -> MyLinkTool(vm) },
         ),
         GulpTool(
             id = RENAMER,
-            name = "Renommeur",
-            tagline = "Renomme plein de fichiers d'un coup avec un compteur, une date ou un texte remplacé, et vois le résultat avant.",
-            tags = listOf("Plusieurs fichiers", "Date · Compteur", "Annulable"),
+            name = tr("Renommeur"),
+            tagline = tr("Renomme plein de fichiers d'un coup avec un compteur, une date ou un texte remplacé, et vois le résultat avant."),
+            tags = listOf(tr("Plusieurs fichiers"), tr("Date · Compteur"), tr("Annulable")),
             icon = RenameIcon,
             screen = { vm -> RenameTool(vm) },
         ),
         GulpTool(
             id = VAULT,
-            name = "Coffre-fort",
-            tagline = "Cache tes photos et fichiers dans un coffre chiffré, ouvert par ton code ou ton empreinte.",
-            tags = listOf("Chiffré AES-256", "Code · Empreinte", "Hors ligne"),
+            name = tr("Coffre-fort"),
+            tagline = tr("Cache tes photos et fichiers dans un coffre chiffré, ouvert par ton code ou ton empreinte."),
+            tags = listOf(tr("Chiffré AES-256"), tr("Code · Empreinte"), tr("Hors ligne")),
             icon = Icons.Rounded.Lock,
             screen = { vm -> VaultTool(vm) },
         ),
         GulpTool(
             id = VOICE_RECORDER,
-            name = "Enregistreur vocal",
-            tagline = "Enregistre un mémo d'un toucher, réécoute-le plus vite ou au bon moment, donne-lui un nom et partage-le.",
-            tags = listOf("Mémo audio", "Pause · Vitesse", "Partager"),
+            name = tr("Enregistreur vocal"),
+            tagline = tr("Enregistre un mémo d'un toucher, réécoute-le plus vite ou au bon moment, donne-lui un nom et partage-le."),
+            tags = listOf(tr("Mémo audio"), tr("Pause · Vitesse"), tr("Partager")),
             icon = Icons.Rounded.Mic,
             screen = { vm -> RecorderTool(vm) },
         ),
         GulpTool(
             id = BILL_SPLIT,
-            name = "Partage d'addition",
-            tagline = "Divise la note du resto entre amis : pourboire, parts différentes, commandes perso, et qui doit combien à qui.",
-            tags = listOf("Pourboire · Arrondi", "Parts au choix", "Récap texte"),
+            name = tr("Partage d'addition"),
+            tagline = tr("Divise la note du resto entre amis : pourboire, parts différentes, commandes perso, et qui doit combien à qui."),
+            tags = listOf(tr("Pourboire · Arrondi"), tr("Parts au choix"), tr("Récap texte")),
             icon = Icons.AutoMirrored.Rounded.ReceiptLong,
             screen = { vm -> BillTool(vm) },
         ),
         GulpTool(
             id = UNIT_CONVERTER,
-            name = "Convertisseur d'unités",
-            tagline = "Kilomètres en miles, °C en °F, tasse de farine en grammes : tape un nombre, tout se convertit en direct.",
-            tags = listOf("9 grandeurs", "Cuisine", "Hors ligne"),
+            name = tr("Convertisseur d'unités"),
+            tagline = tr("Kilomètres en miles, °C en °F, tasse de farine en grammes : tape un nombre, tout se convertit en direct."),
+            tags = listOf(tr("9 grandeurs"), tr("Cuisine"), tr("Hors ligne")),
             icon = UnitsIcon,
             screen = { vm -> UnitsTool(vm) },
         ),
         GulpTool(
             id = LEVEL,
-            name = "Niveau à bulle",
-            tagline = "Pose le téléphone sur une étagère ou contre un cadre : la bulle te dit si c'est bien droit, en degrés et en mm par mètre.",
-            tags = listOf("À plat · Tranche", "Calibrage", "Écran allumé"),
+            name = tr("Niveau à bulle"),
+            tagline = tr("Pose le téléphone sur une étagère ou contre un cadre : la bulle te dit si c'est bien droit, en degrés et en mm par mètre."),
+            tags = listOf(tr("À plat · Tranche"), tr("Calibrage"), tr("Écran allumé")),
             icon = LevelIcon,
             screen = { vm -> LevelTool(vm) },
         ),
         GulpTool(
             id = TEXT_COUNTER,
-            name = "Compteur de texte",
-            tagline = "Compte les mots, les caractères et le temps de lecture d'un texte, et change sa casse d'un toucher.",
-            tags = listOf("Mots · Caractères", "SMS · X · Insta", "MAJ · min"),
+            name = tr("Compteur de texte"),
+            tagline = tr("Compte les mots, les caractères et le temps de lecture d'un texte, et change sa casse d'un toucher."),
+            tags = listOf(tr("Mots · Caractères"), "SMS · X · Insta", tr("MAJ · min")),
             icon = Icons.Rounded.FormatSize,
             screen = { vm -> TextCountTool(vm) },
         ),
         GulpTool(
             id = PASSWORDS,
-            name = "Mots de passe",
-            tagline = "Crée un mot de passe solide ou facile à retenir, vois sa force sur la jauge, ou teste le tien.",
-            tags = listOf("Aléatoire sûr", "Texte · Phrase · PIN", "Hors ligne"),
+            name = tr("Mots de passe"),
+            tagline = tr("Crée un mot de passe solide ou facile à retenir, vois sa force sur la jauge, ou teste le tien."),
+            tags = listOf(tr("Aléatoire sûr"), tr("Texte · Phrase · PIN"), tr("Hors ligne")),
             icon = Icons.Rounded.Password,
             screen = { vm -> PasswordTool(vm) },
         ),
         GulpTool(
             id = VIDEO_SPEED,
-            name = "Vitesse vidéo",
-            tagline = "Passe une vidéo au ralenti ou en accéléré, de ×0,25 à ×8, avec ou sans le son.",
-            tags = listOf("Ralenti · Accéléré", "Voix naturelle", "Hors ligne"),
+            name = tr("Vitesse vidéo"),
+            tagline = tr("Passe une vidéo au ralenti ou en accéléré, de ×0,25 à ×8, avec ou sans le son."),
+            tags = listOf(tr("Ralenti · Accéléré"), tr("Voix naturelle"), tr("Hors ligne")),
             icon = Icons.Rounded.Speed,
             screen = { vm -> SpeedTool(vm) },
         ),
         GulpTool(
             id = RINGTONES,
-            name = "Sonneries",
-            tagline = "Coupe le refrain d'une musique et fais-en ta sonnerie, ta notification ou ton réveil, réglé en un geste.",
-            tags = listOf("Sonnerie · Réveil", "Refrain repéré", "Fondu"),
+            name = tr("Sonneries"),
+            tagline = tr("Coupe le refrain d'une musique et fais-en ta sonnerie, ta notification ou ton réveil, réglé en un geste."),
+            tags = listOf(tr("Sonnerie · Réveil"), tr("Refrain repéré"), tr("Fondu")),
             icon = Icons.Rounded.RingVolume,
             screen = { vm -> RingtoneTool(vm) },
         ),
         GulpTool(
             id = FRAME_GRAB,
-            name = "Capture d'image",
-            tagline = "Fige l'instant parfait d'une vidéo, image par image, et garde-le en photo nette, en pleine qualité.",
-            tags = listOf("Vidéo → photo", "Image par image", "La plus nette"),
+            name = tr("Capture d'image"),
+            tagline = tr("Fige l'instant parfait d'une vidéo, image par image, et garde-le en photo nette, en pleine qualité."),
+            tags = listOf(tr("Vidéo → photo"), tr("Image par image"), tr("La plus nette")),
             icon = Icons.Rounded.CameraRoll,
             screen = { vm -> CaptureTool(vm) },
         ),
         GulpTool(
             id = PHOTO_BLUR,
-            name = "Flouter une photo",
-            tagline = "Floute ou pixelise un visage, une plaque ou une adresse au doigt avant d'envoyer la photo.",
-            tags = listOf("Flou · Pixels · Noir", "Visages trouvés", "Hors ligne"),
+            name = tr("Flouter une photo"),
+            tagline = tr("Floute ou pixelise un visage, une plaque ou une adresse au doigt avant d'envoyer la photo."),
+            tags = listOf(tr("Flou · Pixels · Noir"), tr("Visages trouvés"), tr("Hors ligne")),
             icon = Icons.Rounded.BlurOn,
             screen = { vm -> BlurTool(vm) },
         ),
         GulpTool(
             id = COLOR_PICKER,
-            name = "Pipette",
-            tagline = "Touche une photo pour récupérer une couleur et son code, et sors toute la palette de l'image.",
-            tags = listOf("HEX · RVB · TSL", "Palette auto", "Hors ligne"),
+            name = tr("Pipette"),
+            tagline = tr("Touche une photo pour récupérer une couleur et son code, et sors toute la palette de l'image."),
+            tags = listOf(tr("HEX · RVB · TSL"), tr("Palette auto"), tr("Hors ligne")),
             icon = Icons.Rounded.Colorize,
             screen = { vm -> ColorPickerTool(vm) },
         ),
         GulpTool(
             id = GIF_MAKER,
-            name = "Créateur de GIF",
-            tagline = "Transforme un bout de vidéo ou quelques photos en GIF animé léger, en boomerang, au ralenti ou avec une légende.",
-            tags = listOf("Vidéo · Photos", "Boomerang · Légende", "Poids estimé"),
+            name = tr("Créateur de GIF"),
+            tagline = tr("Transforme un bout de vidéo ou quelques photos en GIF animé léger, en boomerang, au ralenti ou avec une légende."),
+            tags = listOf(tr("Vidéo · Photos"), tr("Boomerang · Légende"), tr("Poids estimé")),
             icon = Icons.Rounded.Gif,
             screen = { vm -> GifTool(vm) },
         ),
         GulpTool(
             id = PDF_IMAGES,
-            name = "PDF en images",
-            tagline = "Sors chaque page d'un PDF en image JPG ou PNG, ou récupère les images qu'il contient.",
-            tags = listOf("PDF → JPG · PNG", "Pages choisies", "Images d'origine"),
+            name = tr("PDF en images"),
+            tagline = tr("Sors chaque page d'un PDF en image JPG ou PNG, ou récupère les images qu'il contient."),
+            tags = listOf("PDF → JPG · PNG", tr("Pages choisies"), tr("Images d'origine")),
             icon = Icons.Rounded.Collections,
             screen = { vm -> PdfImagesTool(vm) },
         ),
         GulpTool(
             id = COLLAGE,
-            name = "Collage photos",
-            tagline = "Assemble plusieurs photos en une seule, en grille, une grande et des petites ou en pêle-mêle, prête à envoyer.",
-            tags = listOf("2 à 9 photos", "Grille · Pêle-mêle", "Carré · Story"),
+            name = tr("Collage photos"),
+            tagline = tr("Assemble plusieurs photos en une seule, en grille, une grande et des petites ou en pêle-mêle, prête à envoyer."),
+            tags = listOf(tr("2 à 9 photos"), tr("Grille · Pêle-mêle"), tr("Carré · Story")),
             icon = Icons.Rounded.AutoAwesomeMosaic,
             screen = { vm -> CollageTool(vm) },
         ),
         GulpTool(
             id = READ_ALOUD,
-            name = "Lecture à voix haute",
-            tagline = "Colle un texte ou ouvre un PDF, un Word ou un livre : ton téléphone te le lit et l'enregistre en MP3.",
-            tags = listOf("Texte · PDF · EPUB", "Mot à mot", "Export MP3"),
+            name = tr("Lecture à voix haute"),
+            tagline = tr("Colle un texte ou ouvre un PDF, un Word ou un livre : ton téléphone te le lit et l'enregistre en MP3."),
+            tags = listOf(tr("Texte · PDF · EPUB"), tr("Mot à mot"), tr("Export MP3")),
             icon = Icons.Rounded.Headphones,
             screen = { vm -> ReadAloudTool(vm) },
         ),
         GulpTool(
             id = TIMER,
-            name = "Minuteur et chrono",
-            tagline = "Lance plusieurs minuteurs avec un nom et un chronomètre avec des tours, qui sonnent même écran éteint.",
-            tags = listOf("Plusieurs minuteurs", "Tours", "Écran éteint"),
+            name = tr("Minuteur et chrono"),
+            tagline = tr("Lance plusieurs minuteurs avec un nom et un chronomètre avec des tours, qui sonnent même écran éteint."),
+            tags = listOf(tr("Plusieurs minuteurs"), tr("Tours"), tr("Écran éteint")),
             icon = Icons.Rounded.Timer,
             screen = { vm -> TimerTool(vm) },
         ),
         GulpTool(
             id = YT_PLAYER,
-            name = "Lecteur YouTube",
-            tagline = "Cherche et regarde des vidéos YouTube directement dans Gulp : qualité au choix, vitesse, plein écran et chapitres.",
-            tags = listOf("YouTube", "Sans compte", "Plein écran"),
+            name = tr("Lecteur YouTube"),
+            tagline = tr("Cherche et regarde des vidéos YouTube directement dans Gulp : qualité au choix, vitesse, plein écran et chapitres."),
+            tags = listOf("YouTube", tr("Sans compte"), tr("Plein écran")),
             icon = Icons.Rounded.SmartDisplay,
             screen = { vm -> YouTubePlayerTool(vm) },
         ),
-        comingSoon(46),
+        GulpTool(
+            id = REWIND,
+            name = "Gulp Rewind",
+            tagline = tr("Ton année en stories à partager : WhatsApp, TikTok, Instagram, Spotify, YouTube, Snapchat et Discord."),
+            tags = listOf(tr("7 applis"), tr("Image ou vidéo"), tr("Prénoms masquables")),
+            icon = Icons.Rounded.AutoAwesome,
+            screen = { vm -> RewindTool(vm) },
+        ),
+        GulpTool(
+            id = DOSSIER,
+            name = tr("Mon dossier"),
+            tagline = tr("Photographie, masque, marque et assemble tes papiers en un seul PDF prêt à envoyer."),
+            tags = listOf(tr("Location · École · Emploi"), tr("Pas à pas"), tr("Hors ligne")),
+            icon = Icons.Rounded.FolderCopy,
+            screen = { vm -> DossierTool(vm) },
+        ),
+        GulpTool(
+            id = CHAT_QUIZ,
+            name = tr("Qui a écrit ça ?"),
+            tagline = tr("Un quiz tiré de vos vrais messages : devine qui a écrit quoi, en se passant le téléphone."),
+            tags = listOf(tr("Jeu à plusieurs"), tr("Vos messages"), tr("Hors ligne")),
+            icon = Icons.Rounded.Quiz,
+            screen = { vm -> QuizTool(vm) },
+        ),
+        GulpTool(
+            id = WARRANTIES,
+            name = tr("Tickets et garanties"),
+            tagline = tr("Garde tes tickets de caisse et sois prévenu avant la fin de chaque garantie."),
+            tags = listOf(tr("Photo du ticket"), tr("Rappel"), tr("Hors ligne")),
+            icon = Icons.Rounded.Receipt,
+            screen = { vm -> WarrantyTool(vm) },
+        ),
+        GulpTool(
+            id = HISTORY,
+            name = tr("Le ventre de Gulp"),
+            tagline = tr("Tout ce que Gulp a produit, tous outils confondus : retrouve un fichier et refais pareil."),
+            tags = listOf(tr("Recherche"), tr("Tous les outils"), tr("Refaire pareil")),
+            icon = Icons.Rounded.History,
+            screen = { vm -> HistoryTool(vm) },
+        ),
+        GulpTool(
+            id = RECIPES,
+            name = tr("Recettes"),
+            tagline = tr("Enregistre tes enchaînements d'outils et rejoue-les d'un geste sur tes fichiers."),
+            tags = listOf(tr("En chaîne"), tr("Plusieurs fichiers"), tr("Hors ligne")),
+            icon = Icons.Rounded.Blender,
+            screen = { vm -> RecipeTool(vm) },
+        ),
+        GulpTool(
+            id = COURSE,
+            name = tr("Mes cours en texte"),
+            tagline = tr("Enregistre un cours, lis-le en texte découpé par moments et garde-le en PDF."),
+            tags = listOf(tr("Micro ou fichier"), tr("Moments"), "PDF"),
+            icon = Icons.Rounded.School,
+            screen = { vm -> CourseTool(vm) },
+        ),
+        GulpTool(
+            id = SHOP,
+            name = tr("Gulp Boutique"),
+            tagline = tr("Affiche, menu, lien WhatsApp et réponses prêtes pour ta boutique, à ses couleurs."),
+            tags = listOf(tr("Affiche"), tr("Menu"), tr("QR code")),
+            icon = Icons.Rounded.Storefront,
+            screen = { vm -> ShopTool(vm) },
+        ),
+        comingSoon(54),
     )
 
     val available: List<GulpTool> get() = tools.filter { it.available }

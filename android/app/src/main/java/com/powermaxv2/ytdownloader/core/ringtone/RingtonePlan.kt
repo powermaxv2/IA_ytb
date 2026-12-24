@@ -2,6 +2,8 @@ package com.powermaxv2.ytdownloader.core.ringtone
 
 import com.powermaxv2.ytdownloader.core.convert.FfmpegArgs
 import com.powermaxv2.ytdownloader.core.files.SafeNames
+import com.powermaxv2.ytdownloader.core.i18n.Lang
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import java.util.Locale
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
@@ -20,16 +22,16 @@ enum class RingtoneUse(
     /** "sonnerie" in "titre (sonnerie).mp3". */
     val tag: String,
 ) {
-    RINGTONE("Sonnerie", "Ringtones", 30_000L, 40_000L, "sonnerie"),
-    NOTIFICATION("Notification", "Notifications", 3_000L, 8_000L, "notification"),
-    ALARM("Réveil", "Alarms", 40_000L, 60_000L, "réveil"),
+    RINGTONE(tr("Sonnerie"), "Ringtones", 30_000L, 40_000L, tr("sonnerie")),
+    NOTIFICATION(tr("Notification"), tr("Notifications"), 3_000L, 8_000L, tr("notification")),
+    ALARM(tr("Réveil"), "Alarms", 40_000L, 60_000L, tr("réveil")),
 }
 
 /** How the sound comes in and goes out. */
 enum class RingtoneFade(val label: String, val inMs: Long, val outMs: Long) {
-    NONE("Sec", 0L, 0L),
-    SOFT("Doux", 400L, 1_200L),
-    LONG("Long", 2_000L, 3_000L),
+    NONE(tr("Sec"), 0L, 0L),
+    SOFT(tr("Doux"), 400L, 1_200L),
+    LONG(tr("Long"), 2_000L, 3_000L),
 }
 
 /** The kept passage, in milliseconds from the start of the file. */
@@ -173,7 +175,7 @@ object RingtonePlan {
 
     /** "Bohemian Rhapsody (sonnerie).mp3". */
     fun outputName(sourceName: String, use: RingtoneUse): String {
-        val base = SafeNames.baseOf(SafeNames.sanitize(sourceName)).ifBlank { "son" }
+        val base = SafeNames.baseOf(SafeNames.sanitize(sourceName)).ifBlank { tr("son") }
         val suffix = " (${use.tag}).mp3"
         return base.take((SafeNames.MAX_LENGTH - suffix.length).coerceAtLeast(1)) + suffix
     }
@@ -197,6 +199,6 @@ object RingtonePlan {
     fun length(ms: Long): String {
         val tenths = (ms.coerceAtLeast(0L) / 100.0).roundToLong()
         if (tenths >= 600 && tenths % 600 == 0L) return "${tenths / 600} min"
-        return if (tenths % 10 == 0L) "${tenths / 10} s" else "${tenths / 10},${tenths % 10} s"
+        return if (tenths % 10 == 0L) "${tenths / 10} s" else "${tenths / 10}${Lang.decimal}${tenths % 10} s"
     }
 }

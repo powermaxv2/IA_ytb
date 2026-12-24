@@ -51,6 +51,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.powermaxv2.ytdownloader.core.SavedFile
 import com.powermaxv2.ytdownloader.core.Skin
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.profilefit.FitMargin
 import com.powermaxv2.ytdownloader.core.profilefit.FitOptions
 import com.powermaxv2.ytdownloader.core.profilefit.FitPhase
@@ -60,6 +61,7 @@ import com.powermaxv2.ytdownloader.core.profilefit.ProfileFit
 import com.powermaxv2.ytdownloader.core.profilefit.ProfileFitHolder
 import com.powermaxv2.ytdownloader.ui.MainViewModel
 import com.powermaxv2.ytdownloader.ui.Palette
+import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
 import com.powermaxv2.ytdownloader.ui.shimmer
 import com.powermaxv2.ytdownloader.ui.skin.LocalSkin
 import com.powermaxv2.ytdownloader.ui.staggeredEntrance
@@ -76,9 +78,9 @@ import com.powermaxv2.ytdownloader.ui.tools.convert.toolCard
 import com.powermaxv2.ytdownloader.ui.tools.openSavedFile
 import com.powermaxv2.ytdownloader.ui.tools.shareSavedFiles
 
-const val PROFILE_FIT_TITLE = "Photo de profil"
+val PROFILE_FIT_TITLE = tr("Photo de profil")
 const val PROFILE_FIT_COMMAND = "profile"
-const val PROFILE_FIT_SUBTITLE = "Ta photo en entier dans le rond WhatsApp, sur un fond flou ou uni."
+val PROFILE_FIT_SUBTITLE = tr("Ta photo en entier dans le rond WhatsApp, sur un fond flou ou uni.")
 
 /** What the screen can ask for; every callback defaults to nothing (screenshot tests). */
 data class FitActions(
@@ -102,12 +104,17 @@ fun ProfileFitTool(vm: MainViewModel) {
     val controller = remember { ProfileFitHolder.get(context) }
     val state by controller.state.collectAsStateWithLifecycle()
 
+    // A file imported on the home screen.
+    LaunchedEffect(vm.pendingFile) {
+        val uri = vm.consumePendingFile(ToolRegistry.PROFILE_FIT) ?: return@LaunchedEffect
+        if (!controller.pick(uri)) vm.toast(tr("Un enregistrement est en cours."), success = false)
+    }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null && !controller.pick(uri)) vm.toast("Un enregistrement est en cours.", success = false)
+        if (uri != null && !controller.pick(uri)) vm.toast(tr("Un enregistrement est en cours."), success = false)
     }
     // Android 9 and older: saving to Pictures needs the storage permission.
     val storage = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) controller.save() else vm.toast("Gulp a besoin de l'accès au stockage pour enregistrer la photo.", success = false)
+        if (granted) controller.save() else vm.toast(tr("Gulp a besoin de l'accès au stockage pour enregistrer la photo."), success = false)
     }
 
     val actions = FitActions(
@@ -115,7 +122,7 @@ fun ProfileFitTool(vm: MainViewModel) {
             try {
                 picker.launch(MIME_TYPES)
             } catch (e: ActivityNotFoundException) {
-                vm.toast("Aucun sélecteur de fichiers sur ce téléphone.", success = false)
+                vm.toast(tr("Aucun sélecteur de fichiers sur ce téléphone."), success = false)
             }
         },
         onOptions = controller::setOptions,
@@ -160,16 +167,16 @@ fun ColumnScope.ProfileFitContent(state: FitUiState, actions: FitActions) {
                 FitPhase.Reading -> ReadingStep()
                 is FitPhase.Unsupported -> {
                     ToolErrorCard(phase.message)
-                    SideButton("Choisir une autre photo", Icons.Rounded.AccountCircle, Modifier.fillMaxWidth(), onClick = actions.onChoose)
+                    SideButton(tr("Choisir une autre photo"), Icons.Rounded.AccountCircle, Modifier.fillMaxWidth(), onClick = actions.onChoose)
                 }
                 FitPhase.Ready, FitPhase.Saving -> ReadyStep(current, actions)
                 is FitPhase.Done -> DoneStep(current, phase, actions)
                 is FitPhase.Failed -> {
-                    ToolErrorCard(phase.message, phase.debug, title = "La photo n'a pas été enregistrée")
-                    MainButton("Réessayer", icon = Icons.Rounded.Refresh, onClick = actions.onSave)
+                    ToolErrorCard(phase.message, phase.debug, title = tr("La photo n'a pas été enregistrée"))
+                    MainButton(tr("Réessayer"), icon = Icons.Rounded.Refresh, onClick = actions.onSave)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        SideButton("Réglages", Icons.Rounded.Tune, Modifier.weight(1f), onClick = actions.onBack)
-                        SideButton("Autre photo", Icons.Rounded.AccountCircle, Modifier.weight(1f), onClick = actions.onReset)
+                        SideButton(tr("Réglages"), Icons.Rounded.Tune, Modifier.weight(1f), onClick = actions.onBack)
+                        SideButton(tr("Autre photo"), Icons.Rounded.AccountCircle, Modifier.weight(1f), onClick = actions.onReset)
                     }
                 }
             }
@@ -182,8 +189,8 @@ fun ColumnScope.ProfileFitContent(state: FitUiState, actions: FitActions) {
 @Composable
 private fun IdleStep(actions: FitActions) {
     FileDropZone(
-        title = "Choisir une photo",
-        hint = "Portrait, groupe, paysage : elle rentre en entier dans le rond",
+        title = tr("Choisir une photo"),
+        hint = tr("Portrait, groupe, paysage : elle rentre en entier dans le rond"),
         icon = Icons.Rounded.AccountCircle,
         onClick = actions.onChoose,
     )
@@ -194,19 +201,19 @@ private fun IdleStep(actions: FitActions) {
             .toolCard()
             .padding(16.dp),
     ) {
-        BlockLabel("Pourquoi ta photo est coupée")
+        BlockLabel(tr("Pourquoi ta photo est coupée"))
         Spacer(Modifier.height(12.dp))
         FitDemo()
         Spacer(Modifier.height(10.dp))
         Text(
-            terminalize("WhatsApp garde le carré du milieu et le montre dans un rond : les côtés et les coins disparaissent. Gulp réduit la photo pour qu'elle tienne en entier."),
+            terminalize(tr("WhatsApp garde le carré du milieu et le montre dans un rond : les côtés et les coins disparaissent. Gulp réduit la photo pour qu'elle tienne en entier.")),
             color = Palette.TextSecondary,
             fontSize = 13.sp,
             lineHeight = 18.sp,
         )
     }
     Hint(
-        "Tout se passe sur le téléphone, hors ligne. La photo d'origine n'est pas modifiée.",
+        tr("Tout se passe sur le téléphone, hors ligne. La photo d'origine n'est pas modifiée."),
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 8.dp),
@@ -231,7 +238,7 @@ private fun ReadingStep() {
                     .background(Palette.TextPrimary.copy(alpha = 0.08f)),
             )
             Spacer(Modifier.height(12.dp))
-            Text(terminalize("Lecture de la photo…"), color = Palette.TextSecondary, fontSize = 13.sp)
+            Text(terminalize(tr("Lecture de la photo…")), color = Palette.TextSecondary, fontSize = 13.sp)
         }
     }
 }
@@ -265,27 +272,27 @@ private fun ReadyStep(state: FitUiState, actions: FitActions) {
             .toolCard()
             .padding(16.dp),
     ) {
-        BlockLabel("Fond")
+        BlockLabel(tr("Fond"))
         Spacer(Modifier.height(10.dp))
         BackdropSwatches(photo, options.backdrop, { actions.onOptions(options.copy(backdrop = it)) })
         Spacer(Modifier.height(16.dp))
-        BlockLabel("La photo tient")
+        BlockLabel(tr("La photo tient"))
         Spacer(Modifier.height(8.dp))
         OptionChips(FitShape.entries, options.shape, { it.label }, { actions.onOptions(options.copy(shape = it)) })
         Spacer(Modifier.height(16.dp))
-        BlockLabel("Marge")
+        BlockLabel(tr("Marge"))
         Spacer(Modifier.height(8.dp))
         OptionChips(FitMargin.entries, options.margin, { it.label }, { actions.onOptions(options.copy(margin = it)) })
     }
     MainButton(
-        if (saving) "Enregistrement…" else "Enregistrer dans la Galerie",
-        subtitle = "Carré ${ProfileFit.OUTPUT_SIDE} × ${ProfileFit.OUTPUT_SIDE}, en JPG",
+        if (saving) tr("Enregistrement…") else tr("Enregistrer dans la Galerie"),
+        subtitle = tr("Carré {0} × {1}, en JPG", ProfileFit.OUTPUT_SIDE, ProfileFit.OUTPUT_SIDE),
         icon = Icons.Rounded.Download,
         enabled = !saving,
         modifier = Modifier.staggeredEntrance(2, baseDelay = 120),
         onClick = actions.onSave,
     )
-    SideButton("Une autre photo", Icons.Rounded.AccountCircle, Modifier.fillMaxWidth().staggeredEntrance(3, baseDelay = 120), onClick = actions.onReset)
+    SideButton(tr("Une autre photo"), Icons.Rounded.AccountCircle, Modifier.fillMaxWidth().staggeredEntrance(3, baseDelay = 120), onClick = actions.onReset)
 }
 
 @Composable
@@ -297,7 +304,7 @@ private fun DoneStep(state: FitUiState, phase: FitPhase.Done, actions: FitAction
             .padding(horizontal = 16.dp, vertical = 22.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        DoneHeader("Photo de profil prête", "Enregistrée dans Galerie › Gulp")
+        DoneHeader(tr("Photo de profil prête"), tr("Enregistrée dans Galerie › Gulp"))
         Spacer(Modifier.height(16.dp))
         ProfileStage(state.preview, maxSide = 220.dp)
     }
@@ -309,21 +316,21 @@ private fun DoneStep(state: FitUiState, phase: FitPhase.Done, actions: FitAction
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        BlockLabel("Dans WhatsApp")
+        BlockLabel(tr("Dans WhatsApp"))
         listOf(
-            "Ouvre Réglages, puis touche ta photo.",
-            "Touche l'appareil photo, puis Galerie.",
-            "Choisis « ${phase.saved.name} » dans l'album Gulp et valide sans recadrer.",
+            tr("Ouvre Réglages, puis touche ta photo."),
+            tr("Touche l'appareil photo, puis Galerie."),
+            tr("Choisis « {0} » dans l'album Gulp et valide sans recadrer.", phase.saved.name),
         ).forEachIndexed { index, line -> StepLine(index + 1, line) }
     }
     MainButton(
-        "Partager la photo",
+        tr("Partager la photo"),
         icon = Icons.Rounded.Share,
         modifier = Modifier.staggeredEntrance(2, baseDelay = 200),
     ) { actions.onShare(phase.saved) }
     Row(Modifier.fillMaxWidth().staggeredEntrance(3, baseDelay = 200), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        SideButton("Retoucher", Icons.Rounded.Tune, Modifier.weight(1f), onClick = actions.onBack)
-        SideButton("Galerie", Icons.Rounded.Image, Modifier.weight(1f)) { actions.onOpen(phase.saved) }
+        SideButton(tr("Retoucher"), Icons.Rounded.Tune, Modifier.weight(1f), onClick = actions.onBack)
+        SideButton(tr("Galerie"), Icons.Rounded.Image, Modifier.weight(1f)) { actions.onOpen(phase.saved) }
     }
 }
 

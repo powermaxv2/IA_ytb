@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Icon of the Pixel interface for Android 7 (no adaptive icons). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FF16291A"
+        android:pathData="M28,4h52a24,24 0,0 1,24 24v52a24,24 0,0 1,-24 24h-52a24,24 0,0 1,-24 -24v-52a24,24 0,0 1,24 -24z" />
+    <path
+        android:fillColor="#FF35502F"
+        android:pathData="M20,24h3v3h-3zM82,30h3v3h-3zM28,82h3v3h-3zM76,78h3v3h-3z" />
+    <path
+        android:fillColor="#FFD5DDAF"
+        android:pathData="M39,29h30v5h-30zM39,34h30v5h-30zM44,39h20v5h-20zM44,44h20v5h-20zM49,49h10v5h-10z" />
+    <path
+        android:fillColor="#FF8FA85A"
+        android:pathData="M34,64h5v5h-5zM69,64h5v5h-5zM39,69h30v5h-30z" />
+</vector>

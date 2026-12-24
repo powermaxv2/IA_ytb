@@ -1,6 +1,8 @@
 package com.powermaxv2.ytdownloader.core.voice
 
 import com.powermaxv2.ytdownloader.core.files.SafeNames
+import com.powermaxv2.ytdownloader.core.i18n.Lang
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import java.util.Locale
 
 /** One recognised word, with its place in the sound (milliseconds) and how sure the model is (0..1). */
@@ -111,25 +113,25 @@ object VoiceText {
     }
 
     /** "12 mots", "1 mot". */
-    fun words(count: Int): String = if (count <= 1) "$count mot" else "$count mots"
+    fun words(count: Int): String = if (count <= 1) tr("{0} mot", count) else tr("{0} mots", count)
 
     /** How much faster than the sound it went: "× 3,4" (null when too short to say). */
     fun speed(soundMs: Long, tookMs: Long): String? {
         if (soundMs < 1_000 || tookMs <= 0) return null
         val x = soundMs.toDouble() / tookMs
-        return "× " + String.format(Locale.FRENCH, "%.1f", x)
+        return "× " + String.format(Lang.locale, "%.1f", x)
     }
 
     /** Name of the saved text: "PTT-20261011-WA0003.opus" → "PTT-20261011-WA0003 (texte).txt". */
     fun outputName(sourceName: String): String {
-        val base = SafeNames.baseOf(sourceName).ifBlank { "vocal" }
-        return SafeNames.withExtension("$base (texte).txt", "txt")
+        val base = SafeNames.baseOf(sourceName).ifBlank { tr("vocal") }
+        return SafeNames.withExtension(tr("{0} (texte).txt", base), "txt")
     }
 
     /** Text of the saved .txt: a short header (file, length) and the transcript. */
     fun fileText(sourceName: String, durationMs: Long, sentences: List<VoiceSentence>): String = buildString {
-        append("Vocal : ").append(sourceName).append(" (").append(clock(durationMs)).append(")\n")
-        append("Transcrit hors ligne par Gulp. Relis-le : la reconnaissance peut se tromper.\n\n")
+        append(tr("Vocal : ")).append(sourceName).append(" (").append(clock(durationMs)).append(")\n")
+        append(tr("Transcrit hors ligne par Gulp. Relis-le : la reconnaissance peut se tromper.\n\n"))
         append(plainText(sentences)).append('\n')
     }
 

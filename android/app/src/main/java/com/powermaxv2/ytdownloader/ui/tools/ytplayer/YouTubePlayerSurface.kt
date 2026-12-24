@@ -98,6 +98,7 @@ import androidx.media3.ui.PlayerView
 import coil.compose.AsyncImage
 import com.powermaxv2.ytdownloader.core.Fmt
 import com.powermaxv2.ytdownloader.core.Skin
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.ytplayer.StreamKind
 import com.powermaxv2.ytdownloader.core.ytplayer.StreamOption
 import com.powermaxv2.ytdownloader.core.ytplayer.WatchableVideo
@@ -197,8 +198,8 @@ internal fun rememberYouTubePlayerBridge(
                     PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS,
                     PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED,
                     PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT,
-                    -> "Le flux vidéo a été interrompu ou a expiré. Recharge le flux pour continuer."
-                    else -> "Lecture impossible pour cette qualité (${error.errorCodeName}). Essaie une autre qualité ou recharge le flux."
+                    -> tr("Le flux vidéo a été interrompu ou a expiré. Recharge le flux pour continuer.")
+                    else -> tr("Lecture impossible pour cette qualité ({0}). Essaie une autre qualité ou recharge le flux.", error.errorCodeName)
                 }
             }
         }
@@ -231,7 +232,7 @@ internal fun rememberYouTubePlayerBridge(
         val source = buildMediaSource(stream)
         if (source == null) {
             bridge.isBuffering = false
-            bridge.playerError = "Flux invalide pour cette qualité."
+            bridge.playerError = tr("Flux invalide pour cette qualité.")
             return@LaunchedEffect
         }
         bridge.player.setMediaSource(source, video.initialPositionMs)
@@ -330,7 +331,7 @@ internal fun LiveYouTubePlayerSurface(
             )
         } else {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text("Lecture en plein écran…", color = Color.White.copy(alpha = 0.7f), fontSize = 13.sp)
+                Text(tr("Lecture en plein écran…"), color = Color.White.copy(alpha = 0.7f), fontSize = 13.sp)
             }
         }
     }
@@ -493,7 +494,7 @@ private fun PlayerCanvas(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         Icon(Icons.Rounded.Refresh, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
-                        Text("Recharger le flux", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                        Text(tr("Recharger le flux"), color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -574,7 +575,7 @@ private fun AudioOnlyBackdrop(video: WatchableVideo) {
             horizontalArrangement = Arrangement.spacedBy(5.dp),
         ) {
             Icon(Icons.Rounded.Headphones, contentDescription = null, tint = Color.White, modifier = Modifier.size(14.dp))
-            Text("Audio seul", color = Color.White, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
+            Text(tr("Audio seul"), color = Color.White, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
         }
     }
 }
@@ -668,7 +669,7 @@ internal fun PlayerOverlayControls(
             ) {
                 OverlayIconCircle(
                     icon = Icons.Rounded.Replay10,
-                    contentDescription = "Reculer de 10 secondes",
+                    contentDescription = tr("Reculer de 10 secondes"),
                     size = 42.dp,
                     onClick = onRewind,
                 )
@@ -689,7 +690,7 @@ internal fun PlayerOverlayControls(
                     } else {
                         Icon(
                             if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                            contentDescription = if (isPlaying) "Pause" else "Lire",
+                            contentDescription = if (isPlaying) tr("Pause") else tr("Lire"),
                             tint = Palette.OnAccent,
                             modifier = Modifier.size(32.dp),
                         )
@@ -697,7 +698,7 @@ internal fun PlayerOverlayControls(
                 }
                 OverlayIconCircle(
                     icon = Icons.Rounded.Forward10,
-                    contentDescription = "Avancer de 10 secondes",
+                    contentDescription = tr("Avancer de 10 secondes"),
                     size = 42.dp,
                     onClick = onForward,
                 )
@@ -740,7 +741,7 @@ internal fun PlayerOverlayControls(
                     ) {
                         Icon(
                             if (muted) Icons.AutoMirrored.Rounded.VolumeOff else Icons.AutoMirrored.Rounded.VolumeUp,
-                            contentDescription = if (muted) "Rétablir le son" else "Couper le son",
+                            contentDescription = if (muted) tr("Rétablir le son") else tr("Couper le son"),
                             tint = Color.White,
                             modifier = Modifier.size(20.dp),
                         )
@@ -755,7 +756,7 @@ internal fun PlayerOverlayControls(
                     ) {
                         Icon(
                             if (fullscreen) Icons.Rounded.FullscreenExit else Icons.Rounded.Fullscreen,
-                            contentDescription = if (fullscreen) "Quitter le plein écran" else "Plein écran",
+                            contentDescription = if (fullscreen) tr("Quitter le plein écran") else tr("Plein écran"),
                             tint = Color.White,
                             modifier = Modifier.size(22.dp),
                         )

@@ -16,6 +16,9 @@ val appVersionCode = appVersionName.split(".").map { it.toInt() }.let { (major, 
 // so that new versions install over old ones. Otherwise the debug key is used.
 val keystorePath: String? = System.getenv("ANDROID_KEYSTORE_PATH")?.takeIf { it.isNotBlank() && file(it).exists() }
 
+// The libraries whose engines are fetched on the phone (core/engine/EnginePack.kt), as published.
+val engineLibraries: Configuration by configurations.creating { isTransitive = false }
+
 android {
     namespace = "com.powermaxv2.ytdownloader"
     compileSdk = 35
@@ -74,12 +77,21 @@ android {
         buildConfig = true
     }
 
+    lint {
+        // False alarm: every producer here does assign its value, some of them after a withContext.
+        disable += "ProduceStateDoesNotAssignValue"
+    }
+
     testOptions {
         unitTests {
             isIncludeAndroidResources = true
             // Robolectric downloads its Android jars itself, outside Gradle's cache, and Maven Central sometimes
             // refuses the CI runners: take them from Google's mirror of Maven Central.
             all {
+                // EnginePackTest reads the libraries themselves.
+                it.jvmArgumentProviders += CommandLineArgumentProvider { listOf("-Dgulp.engines=${engineLibraries.asPath}") }
+                // The tests read French texts; -PtestLang=ENGLISH or SPANISH shows the screens of another language.
+                it.systemProperty("gulp.lang", providers.gradleProperty("testLang").getOrElse("FRENCH"))
                 it.systemProperty("robolectric.dependency.repo.id", "google-maven-central-mirror")
                 it.systemProperty(
                     "robolectric.dependency.repo.url",
@@ -91,7 +103,20 @@ android {
 
     packaging {
         // Python, FFmpeg and QuickJS are shipped as native libraries and must be extracted on install.
-        jniLibs { useLegacyPackaging = true }
+        jniLibs {
+            useLegacyPackaging = true
+            // The Java bridges of the Tesseract packages: Gulp calls Tesseract's C interface itself.
+            excludes += listOf("**/libjnitesseract.so", "**/libjnileptonica.so")
+            // Python's and FFmpeg's libraries, two thirds of the APK: installed by core/engine/EnginePacks.kt the first
+            // time a tool needs them.
+            excludes += listOf("**/libpython.zip.so", "**/libffmpeg.zip.so")
+        }
+        // Headers and build files that come with those packages.
+        resources {
+            // PdfBox brings Bouncy Castle; the tables of its post-quantum ciphers serve no PDF.
+            excludes += listOf("org/bouncycastle/pqc/**")
+            excludes += listOf("lib/arm64-v8a/**", "lib/x86_64/**", "META-INF/native-image/**", "META-INF/maven/org.bytedeco/**")
+        }
     }
 }
 
@@ -107,6 +132,8 @@ dependencies {
 
     implementation("androidx.core:core-ktx:1.15.0")
     implementation("androidx.activity:activity-compose:1.9.3")
+    // Installs src/main/baseline-prof.txt (and the libraries' own profiles) for an APK that does not come from a store.
+    implementation("androidx.profileinstaller:profileinstaller:1.4.1")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
@@ -126,9 +153,24 @@ dependencies {
     // Vocaux en texte: offline speech recognition (Vosk / Kaldi, Apache-2.0; pulls JNA 5.18.1, Apache-2.0).
     implementation("com.alphacephei:vosk-android:0.3.75")
 
-    // yt-dlp + Python + FFmpeg + QuickJS packaged for Android.
-    implementation("io.github.junkfood02.youtubedl-android:library:0.18.1")
-    implementation("io.github.junkfood02.youtubedl-android:ffmpeg:0.18.1")
+    // Scanner: offline text recognition (Tesseract 5 and Leptonica, Apache-2.0 / BSD-2-Clause), only the native libraries,
+    // called through JNA (already here for Vosk). Built for 64-bit processors only, 16 KB pages included: the function is
+    // hidden on the others.
+    val tesseract = "org.bytedeco:tesseract:5.5.3-1.5.14"
+    val leptonica = "org.bytedeco:leptonica:1.87.0-1.5.14"
+    listOf("android-arm64", "android-x86_64").forEach { abi ->
+        implementation("$tesseract:$abi@jar")
+        implementation("$leptonica:$abi@jar")
+    }
+
+    // yt-dlp + Python + FFmpeg + QuickJS packaged for Android. With another version, core/engine/EnginePack.kt changes
+    // too (EnginePackTest says so).
+    // Its unzipping, links included, and its notes of what is installed (core/engine/EnginePacks.kt).
+    implementation("io.github.junkfood02.youtubedl-android:common:0.18.1")
+    listOf("library", "ffmpeg").forEach { part ->
+        implementation("io.github.junkfood02.youtubedl-android:$part:0.18.1")
+        engineLibraries("io.github.junkfood02.youtubedl-android:$part:0.18.1@aar")
+    }
 
     // Lecteur YouTube: native video player with adaptive stream merging and HLS support (Apache-2.0).
     val media3 = "1.5.1"
@@ -144,5 +186,9 @@ dependencies {
     testImplementation("io.github.takahirom.roborazzi:roborazzi-junit-rule:1.32.2")
     testImplementation(composeBom)
     testImplementation("androidx.compose.ui:ui-test-junit4")
+    // The same text recognition for the computer running the tests: TesseractReaderTest reads a real page.
+    testImplementation("$tesseract:linux-x86_64@jar")
+    testImplementation("$leptonica:linux-x86_64@jar")
+    testImplementation("net.java.dev.jna:jna:5.18.1@jar")
     debugImplementation("androidx.compose.ui:ui-test-manifest")
 }

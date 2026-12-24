@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.powermaxv2.ytdownloader.core.Skin
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.ui.LocalAccent
 import com.powermaxv2.ytdownloader.ui.LocalHaptics
 import com.powermaxv2.ytdownloader.ui.Palette
@@ -94,11 +95,18 @@ fun FavoriteStar(starred: Boolean, toolName: String, onToggle: () -> Unit, modif
         }
     }
     // A starred tool's star glints now and then (classic and paper): a slow breath of its size.
-    val transition = rememberInfiniteTransition(label = "star")
-    val glint by transition.animateFloat(
-        1f, 1.08f, infiniteRepeatable(tween(1400, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "starGlint",
-    )
-    val label = if (starred) "Retirer $toolName des favoris" else "Ajouter $toolName aux favoris"
+    // On the home screen, reuse LocalBobClock so 44 stars don't spawn 44 infinite animators.
+    val needsGlint = starred && skin != Skin.TERMINAL
+    val sharedClock = LocalBobClock.current
+    val ownGlint = if (needsGlint && sharedClock == null) {
+        val transition = rememberInfiniteTransition(label = "star")
+        transition.animateFloat(
+            1f, 1.08f, infiniteRepeatable(tween(1400, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "starGlint",
+        )
+    } else {
+        null
+    }
+    val label = if (starred) tr("Retirer {0} des favoris", toolName) else tr("Ajouter {0} aux favoris", toolName)
     Box(
         modifier
             .size(size + 8.dp)
@@ -133,7 +141,12 @@ fun FavoriteStar(starred: Boolean, toolName: String, onToggle: () -> Unit, modif
             }
         }
         val layer = Modifier.graphicsLayer {
-            val s = pop.value * (if (starred && skin != Skin.TERMINAL) glint else 1f)
+            val glintScale = when {
+                !needsGlint -> 1f
+                sharedClock != null -> 1f + 0.04f * (1f + sin(sharedClock.value * 2f * PI.toFloat()))
+                else -> ownGlint?.value ?: 1f
+            }
+            val s = pop.value * glintScale
             scaleX = s
             scaleY = s
             rotationZ = spin.value

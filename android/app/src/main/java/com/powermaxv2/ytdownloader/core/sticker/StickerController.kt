@@ -20,6 +20,8 @@ import com.powermaxv2.ytdownloader.core.files.FileTooLarge
 import com.powermaxv2.ytdownloader.core.files.LocalFile
 import com.powermaxv2.ytdownloader.core.files.UnsupportedSource
 import com.powermaxv2.ytdownloader.core.files.WorkDir
+import com.powermaxv2.ytdownloader.core.i18n.tr
+import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -149,11 +151,11 @@ class StickerController(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: SecurityException) {
-                Picked.Refused("Android a refusé l'accès : choisis le fichier à nouveau.")
+                Picked.Refused(tr("Android a refusé l'accès : choisis le fichier à nouveau."))
             } catch (e: OutOfMemoryError) {
-                Picked.Refused("Pas assez de mémoire pour ces images.")
+                Picked.Refused(tr("Pas assez de mémoire pour ces images."))
             } catch (e: Exception) {
-                Picked.Refused(e.message ?: "Impossible de lire ce fichier.")
+                Picked.Refused(e.message ?: tr("Impossible de lire ce fichier."))
             }
             _state.update { current ->
                 if (current.phase is StickerPhase.Working) return@update current
@@ -185,15 +187,15 @@ class StickerController(
         }
         val moving = infos.filter { (_, head, kind) -> kind == FileKind.VIDEO || isGif(head) }
         if (moving.isNotEmpty()) {
-            if (infos.size > 1 || keep.isNotEmpty()) return Picked.Refused("Une vidéo ou un GIF se transforme seul : un pack est soit tout fixe, soit tout animé.")
+            if (infos.size > 1 || keep.isNotEmpty()) return Picked.Refused(tr("Une vidéo ou un GIF se transforme seul : un pack est soit tout fixe, soit tout animé."))
             return readMotion(moving.first().first, moving.first().second)
         }
         val photos = infos.filter { it.third == FileKind.IMAGE }
         if (photos.isEmpty()) {
             val name = infos.firstOrNull()?.first?.name
-            return Picked.Refused((if (name != null) "« $name » n'est ni une photo ni une vidéo. " else "") + "Les stickers se font à partir de photos, d'une vidéo ou d'un GIF.")
+            return Picked.Refused((if (name != null) tr("« {0} » n'est ni une photo ni une vidéo. ", name) else "") + tr("Les stickers se font à partir de photos, d'une vidéo ou d'un GIF."))
         }
-        if (keep.size + photos.size > StickerRules.MAX_STICKERS) return Picked.Refused("Un pack WhatsApp a ${StickerRules.MAX_STICKERS} stickers au plus.")
+        if (keep.size + photos.size > StickerRules.MAX_STICKERS) return Picked.Refused(tr("Un pack WhatsApp a {0} stickers au plus.", StickerRules.MAX_STICKERS))
         val dir = WorkDir.create(context)
         try {
             val read = photos.map { (info, _, _) ->
@@ -216,8 +218,8 @@ class StickerController(
             val dir = WorkDir.create(context)
             try {
                 val copy = FileIntake.copyToWork(context, info.uri, GIF_MAX_BYTES, dir) { }
-                val gif = GifInfo.read(copy.readBytes()) ?: return Picked.Refused("Ce GIF est abîmé ou vide.")
-                val first = BitmapFactory.decodeFile(copy.absolutePath) ?: return Picked.Refused("Ce GIF ne s'ouvre pas sur ce téléphone.")
+                val gif = GifInfo.read(copy.readBytes()) ?: return Picked.Refused(tr("Ce GIF est abîmé ou vide."))
+                val first = BitmapFactory.decodeFile(copy.absolutePath) ?: return Picked.Refused(tr("Ce GIF ne s'ouvre pas sur ce téléphone."))
                 val square = StickerArt.square(first).also { first.recycle() }
                 return Picked.Motion(StickerMotion(info, gif.durationMs.coerceAtLeast(100), gif = true, square = square))
             } finally {
@@ -229,14 +231,14 @@ class StickerController(
         try {
             retriever.setDataSource(context, info.uri)
             val duration = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull()?.takeIf { it > 0 }
-                ?: return Picked.Refused("Gulp ne trouve pas la durée de cette vidéo : elle est peut-être abîmée.")
-            if (retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_HAS_VIDEO) != "yes") return Picked.Refused("Ce fichier n'a pas d'image.")
+                ?: return Picked.Refused(tr("Gulp ne trouve pas la durée de cette vidéo : elle est peut-être abîmée."))
+            if (retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_HAS_VIDEO) != "yes") return Picked.Refused(tr("Ce fichier n'a pas d'image."))
             val frame = retriever.getFrameAtTime(0, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
-                ?: return Picked.Refused("Gulp ne sait pas lire cette vidéo sur ce téléphone.")
+                ?: return Picked.Refused(tr("Gulp ne sait pas lire cette vidéo sur ce téléphone."))
             val square = StickerArt.square(frame).also { frame.recycle() }
             return Picked.Motion(StickerMotion(info, duration, gif = false, square = square))
         } catch (e: RuntimeException) {
-            return Picked.Refused("Gulp ne sait pas lire cette vidéo sur ce téléphone.")
+            return Picked.Refused(tr("Gulp ne sait pas lire cette vidéo sur ce téléphone."))
         } finally {
             runCatching { retriever.release() }
         }
@@ -385,19 +387,19 @@ class StickerController(
         val current = _state.value
         if (busy || current.phase !is StickerPhase.Ready && current.phase !is StickerPhase.Failed || current.count == 0) return
         val token = generation.incrementAndGet()
-        _state.update { it.copy(phase = StickerPhase.Working(0f, "Préparation…")) }
+        _state.update { it.copy(phase = StickerPhase.Working(0f, tr("Préparation…"))) }
         val previous = workJob
         workJob = scope.launch(Dispatchers.IO) {
             previous?.cancelAndJoin()
             val dir = try {
                 WorkDir.create(context)
             } catch (e: IOException) {
-                fail(token, e.message ?: "Impossible de préparer les stickers.")
+                fail(token, e.message ?: tr("Impossible de préparer les stickers."))
                 return@launch
             }
             try {
                 val made = if (current.motion != null) animated(token, current, current.motion, dir) else stills(token, current)
-                progress(token, -1f, "Rangement du pack…")
+                progress(token, -1f, tr("Rangement du pack…"))
                 val pack = StickerStore.save(context, current.name, current.motion != null, made.map { it.bytes }, made.first().tray, current.emoji)
                 update(token) { it.copy(phase = StickerPhase.Done(pack, made.map { m -> m.thumb }, made.map { m -> m.bytes.size })) }
                 refreshPacks()
@@ -406,17 +408,17 @@ class StickerController(
             } catch (e: ConversionError) {
                 fail(token, e.message ?: FfmpegErrors.GENERIC, e.debug)
             } catch (e: FileTooLarge) {
-                fail(token, e.message ?: "Fichier trop volumineux.")
+                fail(token, e.message ?: tr("Fichier trop volumineux."))
             } catch (e: UnsupportedSource) {
-                fail(token, e.message ?: "Ce fichier ne peut pas être ouvert.")
+                fail(token, e.message ?: tr("Ce fichier ne peut pas être ouvert."))
             } catch (e: SecurityException) {
-                fail(token, "Android a refusé l'accès : choisis le fichier à nouveau.", e.toString())
+                fail(token, tr("Android a refusé l'accès : choisis le fichier à nouveau."), e.toString())
             } catch (e: IOException) {
-                fail(token, "Lecture ou écriture impossible : vérifie l'espace libre et réessaie.", e.toString())
+                fail(token, tr("Lecture ou écriture impossible : vérifie l'espace libre et réessaie."), e.toString())
             } catch (e: OutOfMemoryError) {
-                fail(token, "Pas assez de mémoire pour faire ces stickers.", e.toString())
+                fail(token, tr("Pas assez de mémoire pour faire ces stickers."), e.toString())
             } catch (e: Throwable) {
-                fail(token, "Les stickers n'ont pas pu être faits.", e.toString())
+                fail(token, tr("Les stickers n'ont pas pu être faits."), e.toString())
             } finally {
                 withContext(NonCancellable) { WorkDir.delete(context, dir) }
             }
@@ -429,11 +431,11 @@ class StickerController(
         val plan = s.plan
         return plan.mapIndexed { i, (source, variant) ->
             coroutineContext.ensureActive()
-            progress(token, i.toFloat() / plan.size, "Sticker ${i + 1}/${plan.size}…")
+            progress(token, i.toFloat() / plan.size, tr("Sticker {0}/{1}…", i + 1, plan.size))
             val sticker = StickerArt.render(s.photos[source].square, s.style, variant, s.seeds[source].orEmpty())
             try {
                 val bytes = StickerArt.encodeStill(sticker)
-                if (!StickerRules.fits(bytes.size, animated = false)) throw ConversionError("Un sticker reste trop lourd pour WhatsApp, même très compressé.")
+                if (!StickerRules.fits(bytes.size, animated = false)) throw ConversionError(tr("Un sticker reste trop lourd pour WhatsApp, même très compressé."))
                 Made(bytes, StickerArt.scaled(sticker, THUMB), if (i == 0) StickerArt.tray(sticker) else ByteArray(0))
             } finally {
                 sticker.recycle()
@@ -442,37 +444,37 @@ class StickerController(
     }
 
     private suspend fun animated(token: Int, s: StickerUiState, motion: StickerMotion, dir: File): List<Made> {
-        progress(token, -1f, "Copie du fichier…")
+        progress(token, -1f, tr("Copie du fichier…"))
         val job = coroutineContext
         val copy = FileIntake.copyToWork(context, motion.file.uri, if (motion.gif) GIF_MAX_BYTES else FileIntake.MEDIA_MAX_BYTES, dir) { job.ensureActive() }
         val head = copy.inputStream().use { input -> ByteArray(FileKind.HEAD_SIZE).let { b -> b.copyOf(maxOf(0, input.read(b))) } }
         val ext = if (motion.gif) "gif" else FfmpegInput.workExt(head, motion.file.name)
         val input = File(dir, "input.$ext")
-        if (!copy.renameTo(input)) throw ConversionError("Impossible de préparer le fichier.")
+        if (!copy.renameTo(input)) throw ConversionError(tr("Impossible de préparer le fichier."))
         val framesDir = File(dir, "frames").apply { mkdirs() }
         val clip = StickerRules.clamp(s.clip, motion.durationMs)
         val args = frameArgs(WorkDir.root(context).absolutePath, input.absolutePath, File(framesDir, "f%03d.png").absolutePath, clip)
-        progress(token, 0f, "Lecture des images…")
-        FfmpegRunner(context, engine).run(args, File(framesDir, "f001.png"), null, clip.lengthMs / 1000.0) { progress(token, it * 0.3f, "Lecture des images…") }
+        progress(token, 0f, tr("Lecture des images…"))
+        FfmpegRunner(context, engine).run(args, File(framesDir, "f001.png"), null, clip.lengthMs / 1000.0) { progress(token, it * 0.3f, tr("Lecture des images…")) }
         input.delete()
         val frameFiles = framesDir.listFiles { f -> f.name.endsWith(".png") }?.sortedBy { it.name }.orEmpty().take(MAX_FRAMES)
-        if (frameFiles.isEmpty()) throw ConversionError("Aucune image n'a pu être lue dans ce passage.")
+        if (frameFiles.isEmpty()) throw ConversionError(tr("Aucune image n'a pu être lue dans ce passage."))
         val plan = s.plan
         return plan.mapIndexed { i, (_, variant) ->
             coroutineContext.ensureActive()
             val base = 0.3f + 0.7f * i / plan.size
             val span = 0.7f / plan.size
-            progress(token, base, "Sticker ${i + 1}/${plan.size} : dessin…")
+            progress(token, base, tr("Sticker {0}/{1} : dessin…", i + 1, plan.size))
             // REVERSE is the normal drawing played backwards.
             val drawVariant = if (variant == StickerVariant.REVERSE) StickerVariant.NORMAL else variant
             val drawn = frameFiles.map { f ->
                 coroutineContext.ensureActive()
-                val raw = BitmapFactory.decodeFile(f.absolutePath) ?: throw ConversionError("Une image du passage est illisible.")
+                val raw = BitmapFactory.decodeFile(f.absolutePath) ?: throw ConversionError(tr("Une image du passage est illisible."))
                 val square = StickerArt.square(raw).also { raw.recycle() }
                 StickerArt.render(square, s.style, drawVariant).also { square.recycle() }
             }
             try {
-                progress(token, base + span * 0.4f, "Sticker ${i + 1}/${plan.size} : compression…")
+                progress(token, base + span * 0.4f, tr("Sticker {0}/{1} : compression…", i + 1, plan.size))
                 val bytes = encodeAnimated(drawn, clip.boomerang, variant == StickerVariant.REVERSE)
                 Made(bytes, StickerArt.scaled(drawn.first(), THUMB), if (i == 0) StickerArt.tray(drawn.first()) else ByteArray(0))
             } finally {
@@ -495,7 +497,7 @@ class StickerController(
             val file = AnimatedWebp.assemble(bytes, List(order.size) { frameMs }, StickerRules.SIZE, StickerRules.SIZE)
             if (StickerRules.fits(file.size, animated = true)) return file
         }
-        throw ConversionError("Ce passage reste trop lourd pour WhatsApp (500 Ko) : choisis un passage plus court ou sans aller-retour.")
+        throw ConversionError(tr("Ce passage reste trop lourd pour WhatsApp (500 Ko) : choisis un passage plus court ou sans aller-retour."))
     }
 
     /** Saves the stickers of the shown pack in Galerie › Gulp as .webp files. */
@@ -509,7 +511,7 @@ class StickerController(
                     val source = StickerStore.asset(context, done.pack.id, name) ?: return@mapIndexedNotNull null
                     val out = File(dir, "${safe(done.pack.name)} ${i + 1}.webp")
                     source.copyTo(out, overwrite = true)
-                    MediaExporter.export(context, out).also { out.delete() }
+                    MediaExporter.export(context, out, ToolRegistry.STICKERS).also { out.delete() }
                 }
                 _state.update { s -> (s.phase as? StickerPhase.Done)?.takeIf { it.pack.id == done.pack.id }?.let { s.copy(phase = it.copy(saved = saved)) } ?: s }
             } catch (e: Exception) {

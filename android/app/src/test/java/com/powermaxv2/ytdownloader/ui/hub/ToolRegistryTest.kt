@@ -65,6 +65,13 @@ class ToolRegistryTest {
         assertEquals("read-aloud", ToolRegistry.READ_ALOUD)
         assertEquals("gif-maker", ToolRegistry.GIF_MAKER)
         assertEquals("yt-player", ToolRegistry.YT_PLAYER)
+        assertEquals("rewind", ToolRegistry.REWIND)
+        assertEquals("dossier", ToolRegistry.DOSSIER)
+        assertEquals("chat-quiz", ToolRegistry.CHAT_QUIZ)
+        assertEquals("warranties", ToolRegistry.WARRANTIES)
+        assertEquals("history", ToolRegistry.HISTORY)
+        assertEquals("recipes", ToolRegistry.RECIPES)
+        assertEquals("course-notes", ToolRegistry.COURSE)
         listOf(ToolRegistry.CONVERTER, ToolRegistry.PREVIEW, ToolRegistry.CHAT_STATS, ToolRegistry.COMPRESSOR, ToolRegistry.QR_CODE, ToolRegistry.SCANNER, ToolRegistry.TRIMMER, ToolRegistry.WIPER, ToolRegistry.PDF_JOIN, ToolRegistry.VOICE_TEXT, ToolRegistry.CLEANER, ToolRegistry.STICKERS, ToolRegistry.STYLED_TEXT, ToolRegistry.STATUSES, ToolRegistry.STATUS_SPLIT, ToolRegistry.DIRECT_CHAT, ToolRegistry.CHAT_READER, ToolRegistry.QUICK_REPLIES, ToolRegistry.PROFILE_FIT, ToolRegistry.SIGN_PDF, ToolRegistry.WATERMARK, ToolRegistry.IMAGE_RESIZER, ToolRegistry.PHOTO_DUPLICATES, ToolRegistry.SLIDESHOW, ToolRegistry.MY_LINK, ToolRegistry.RENAMER, ToolRegistry.VAULT, ToolRegistry.VOICE_RECORDER, ToolRegistry.BILL_SPLIT, ToolRegistry.UNIT_CONVERTER, ToolRegistry.LEVEL, ToolRegistry.TEXT_COUNTER, ToolRegistry.PASSWORDS, ToolRegistry.VIDEO_SPEED, ToolRegistry.RINGTONES, ToolRegistry.FRAME_GRAB, ToolRegistry.PHOTO_BLUR, ToolRegistry.COLOR_PICKER, ToolRegistry.GIF_MAKER, ToolRegistry.PDF_IMAGES, ToolRegistry.COLLAGE, ToolRegistry.READ_ALOUD, ToolRegistry.TIMER, ToolRegistry.YT_PLAYER).forEach { id ->
             val tool = ToolRegistry.find(id)
             assertNotNull(id, tool)
@@ -119,8 +126,8 @@ class ToolRegistryTest {
     }
 
     @Test fun oneSlotStaysComingSoon() {
-        assertEquals(listOf("soon-46"), ToolRegistry.upcoming.map { it.id })
-        assertEquals(45, ToolRegistry.available.size)
+        assertEquals(listOf("soon-54"), ToolRegistry.upcoming.map { it.id })
+        assertEquals(53, ToolRegistry.available.size)
     }
 
     @Test fun honestWording() {
@@ -156,7 +163,7 @@ class ToolRegistryTest {
         assertEquals(ToolRegistry.DOWNLOADER, featuredTool(ready, null).id)
         // A tool removed in a later version (or an "À venir" id) falls back to the downloader too.
         assertEquals(ToolRegistry.DOWNLOADER, featuredTool(ready, "gone").id)
-        assertEquals(ToolRegistry.DOWNLOADER, featuredTool(ready, "soon-46").id)
+        assertEquals(ToolRegistry.DOWNLOADER, featuredTool(ready, "soon-54").id)
     }
 
     @Test fun lastUsedToolIsFeatured() {
@@ -204,7 +211,7 @@ class ToolRegistryTest {
         assertTrue(ToolRegistry.PDF_JOIN in found("pdf"))
         assertTrue(ToolRegistry.SCANNER in found("pdf"))
         assertTrue(ToolRegistry.PDF_IMAGES in found("pdf jpg"))
-        assertEquals(listOf(ToolRegistry.CHAT_STATS, ToolRegistry.QUICK_REPLIES), found("whatsapp réponse"))
+        assertEquals(listOf(ToolRegistry.CHAT_STATS, ToolRegistry.QUICK_REPLIES, ToolRegistry.SHOP), found("whatsapp réponse"))
         assertEquals(listOf(ToolRegistry.QUICK_REPLIES), found("message tout fait"))
         assertEquals(listOf(ToolRegistry.DIRECT_CHAT), found("numéro"))
         assertTrue(ToolRegistry.CHAT_READER in found("relire pdf"))
@@ -220,6 +227,23 @@ class ToolRegistryTest {
         assertTrue(ToolRegistry.YT_PLAYER in found("regarder youtube"))
         assertEquals(listOf(ToolRegistry.BILL_SPLIT), found("resto pourboire"))
         assertEquals(ToolRegistry.available.size, found("  ").size)
+    }
+
+    @Test fun everyToolHasExplicitCategoryAndKeywords() {
+        ToolRegistry.available.forEach { tool ->
+            assertTrue("${tool.id} missing from ToolCategories.byId", ToolCategories.hasCategory(tool.id))
+            assertTrue("${tool.id} missing from ToolCategories.keywords", !ToolCategories.keywords[tool.id].isNullOrBlank())
+        }
+    }
+
+    @Test fun searchFindsAllWhatsAppAndUtilitySynonyms() {
+        fun found(q: String) = ToolRegistry.available.filter { ToolCategories.matches(it, q) }.map { it.id }
+        assertTrue(ToolRegistry.VOICE_TEXT in found("transcrire"))
+        assertTrue(ToolRegistry.CLEANER in found("menage stockage"))
+        assertTrue(ToolRegistry.STICKERS in found("autocollant"))
+        assertTrue(ToolRegistry.STATUSES in found("story"))
+        assertTrue(ToolRegistry.STYLED_TEXT in found("gothique police"))
+        assertTrue(ToolRegistry.STATUS_SPLIT in found("tronconner 30s"))
     }
 
     @Test fun resultsWording() {

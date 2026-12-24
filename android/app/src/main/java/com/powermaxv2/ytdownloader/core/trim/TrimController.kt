@@ -20,7 +20,9 @@ import com.powermaxv2.ytdownloader.core.files.LocalFile
 import com.powermaxv2.ytdownloader.core.files.SafeNames
 import com.powermaxv2.ytdownloader.core.files.UnsupportedSource
 import com.powermaxv2.ytdownloader.core.files.WorkDir
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.preview.WaveformDecoder
+import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -120,9 +122,9 @@ class TrimController(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: SecurityException) {
-                TrimUiState(phase = TrimPhase.Unsupported("Android a refusé l'accès : choisissez le fichier à nouveau."))
+                TrimUiState(phase = TrimPhase.Unsupported(tr("Android a refusé l'accès : choisissez le fichier à nouveau.")))
             } catch (e: Exception) {
-                TrimUiState(phase = TrimPhase.Unsupported(e.message ?: "Impossible de lire ce fichier."))
+                TrimUiState(phase = TrimPhase.Unsupported(e.message ?: tr("Impossible de lire ce fichier.")))
             }
             _state.update { current -> if (current.phase is TrimPhase.Working) current else next }
             val source = next.source ?: return@launch
@@ -139,14 +141,14 @@ class TrimController(
         val head = runCatching { FileIntake.readHead(context, uri) }.getOrDefault(ByteArray(0))
         val kind = FileKind.detect(info.name, info.mime, head)
         if (kind != FileKind.VIDEO && kind != FileKind.AUDIO) {
-            return TrimUiState(phase = TrimPhase.Unsupported("Le Découpeur prend une vidéo ou un son. « ${info.name} » n'en est pas un."))
+            return TrimUiState(phase = TrimPhase.Unsupported(tr("Le Découpeur prend une vidéo ou un son. « {0} » n'en est pas un.", info.name)))
         }
         FfmpegInput.refusal(head)?.let { return TrimUiState(phase = TrimPhase.Unsupported(it)) }
         val retriever = MediaMetadataRetriever()
         try {
             retriever.setDataSource(context, uri)
             val duration = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull()?.takeIf { it > 0 }
-                ?: return TrimUiState(phase = TrimPhase.Unsupported("Gulp ne trouve pas la durée de ce fichier : il est peut-être abîmé."))
+                ?: return TrimUiState(phase = TrimPhase.Unsupported(tr("Gulp ne trouve pas la durée de ce fichier : il est peut-être abîmé.")))
             val hasVideo = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_HAS_VIDEO) == "yes"
             var w = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)?.toIntOrNull()
             var h = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)?.toIntOrNull()
@@ -157,7 +159,7 @@ class TrimController(
             val output = previous.output.takeIf { it in TrimPlan.outputs(hasVideo) } ?: TrimPlan.outputs(hasVideo).first()
             return TrimUiState(TrimPhase.Ready, source, TrimPlan.initial(duration, output), output, previous.exact)
         } catch (e: RuntimeException) {
-            return TrimUiState(phase = TrimPhase.Unsupported("Gulp ne sait pas lire ce fichier sur ce téléphone."))
+            return TrimUiState(phase = TrimPhase.Unsupported(tr("Gulp ne sait pas lire ce fichier sur ce téléphone.")))
         } finally {
             runCatching { retriever.release() }
         }
@@ -273,14 +275,14 @@ class TrimController(
         val token = generation.incrementAndGet()
         val output = current.output
         val exact = current.exact
-        _state.update { it.copy(phase = TrimPhase.Working(-1f, "Copie du fichier…")) }
+        _state.update { it.copy(phase = TrimPhase.Working(-1f, tr("Copie du fichier…"))) }
         val previous = workJob
         workJob = scope.launch(Dispatchers.IO) {
             previous?.cancelAndJoin()
             val dir = try {
                 WorkDir.create(context)
             } catch (e: IOException) {
-                fail(token, e.message ?: "Impossible de préparer la coupe.")
+                fail(token, e.message ?: tr("Impossible de préparer la coupe."))
                 return@launch
             }
             try {
@@ -290,7 +292,7 @@ class TrimController(
                 FfmpegInput.refusal(head)?.let { throw ConversionError(it) }
                 val workExt = FfmpegInput.workExt(head, source.file.name)
                 val input = File(dir, "input.$workExt")
-                if (!copy.renameTo(input)) throw ConversionError("Impossible de préparer le fichier.")
+                if (!copy.renameTo(input)) throw ConversionError(tr("Impossible de préparer le fichier."))
                 // The extension the bytes call for decides the copy (a ".mp4" that is really a MKV stays MKV).
                 val ext = TrimPlan.outputExt(output, workExt, source.hasVideo, exact)
                 val work = File(dir, "output.$ext")
@@ -300,24 +302,24 @@ class TrimController(
                 FfmpegRunner(context, engine).run(args, work, target(output, ext), range.durationMs / 1000.0) { progress(token, it, step(output, copied)) }
                 input.delete()
                 coroutineContext.ensureActive()
-                progress(token, -1f, "Enregistrement…")
+                progress(token, -1f, tr("Enregistrement…"))
                 val named = FileIntake.uniqueFile(File(dir, "out").apply { mkdirs() }, TrimPlan.outputName(source.file.name, range, output, ext))
                 named.delete()
-                if (!work.renameTo(named)) throw ConversionError("Impossible d'enregistrer le passage.")
-                val saved = MediaExporter.export(context, named)
+                if (!work.renameTo(named)) throw ConversionError(tr("Impossible d'enregistrer le passage."))
+                val saved = MediaExporter.export(context, named, ToolRegistry.TRIMMER)
                 update(token) { it.copy(phase = TrimPhase.Done(saved, source.file.size, output, range.durationMs, copied)) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: ConversionError) {
                 fail(token, e.message ?: FfmpegErrors.GENERIC, e.debug)
             } catch (e: FileTooLarge) {
-                fail(token, e.message ?: "Fichier trop volumineux.")
+                fail(token, e.message ?: tr("Fichier trop volumineux."))
             } catch (e: UnsupportedSource) {
-                fail(token, e.message ?: "Ce fichier ne peut pas être ouvert.")
+                fail(token, e.message ?: tr("Ce fichier ne peut pas être ouvert."))
             } catch (e: SecurityException) {
-                fail(token, "Android a refusé l'accès : choisissez le fichier à nouveau, ou autorisez le stockage.", e.toString())
+                fail(token, tr("Android a refusé l'accès : choisissez le fichier à nouveau, ou autorisez le stockage."), e.toString())
             } catch (e: IOException) {
-                fail(token, "Lecture ou écriture impossible : vérifiez l'espace libre et réessayez.", e.toString())
+                fail(token, tr("Lecture ou écriture impossible : vérifiez l'espace libre et réessayez."), e.toString())
             } catch (e: Throwable) {
                 fail(token, FfmpegErrors.GENERIC, e.toString())
             } finally {
@@ -327,10 +329,10 @@ class TrimController(
     }
 
     private fun step(output: TrimOutput, copied: Boolean): String = when (output) {
-        TrimOutput.VIDEO -> if (copied) "Découpe sans réencodage…" else "Découpe à l'image près…"
-        TrimOutput.AUDIO -> "Extraction du son…"
-        TrimOutput.RINGTONE -> "Création de la sonnerie…"
-        TrimOutput.GIF -> "Création du GIF…"
+        TrimOutput.VIDEO -> if (copied) tr("Découpe sans réencodage…") else tr("Découpe à l'image près…")
+        TrimOutput.AUDIO -> tr("Extraction du son…")
+        TrimOutput.RINGTONE -> tr("Création de la sonnerie…")
+        TrimOutput.GIF -> tr("Création du GIF…")
     }
 
     private fun target(output: TrimOutput, ext: String): Target = when (output) {

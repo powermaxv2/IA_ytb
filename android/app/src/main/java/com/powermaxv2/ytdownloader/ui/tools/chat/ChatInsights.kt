@@ -46,12 +46,15 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.powermaxv2.ytdownloader.core.Skin
 import com.powermaxv2.ytdownloader.core.chat.ChatStats
 import com.powermaxv2.ytdownloader.core.chat.ReplyStats
 import com.powermaxv2.ytdownloader.core.chat.duration
+import com.powermaxv2.ytdownloader.core.i18n.Lang
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.ui.LocalAccent
 import com.powermaxv2.ytdownloader.ui.Palette
 import com.powermaxv2.ytdownloader.ui.skin.LocalSkin
@@ -60,14 +63,13 @@ import com.powermaxv2.ytdownloader.ui.staggeredEntrance
 import kotlinx.coroutines.delay
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
-import java.util.Locale
 import kotlin.math.max
 
 // The cards added in 1.14 that need no media: the two precision switches, who answers whom, the records, the
 // calendar (one square per day, appearing in a diagonal wave), the evolution (bars growing, then the answer
 // time line drawing itself) and everyone's favourite words and shared sites.
 
-private val RecordDay = DateTimeFormatter.ofPattern("d MMM", Locale.FRENCH)
+private val RecordDay = DateTimeFormatter.ofPattern("d MMM", Lang.locale)
 
 private fun clockDay(clock: Long): String = LocalDate.ofEpochDay(Math.floorDiv(clock, 86_400L)).format(RecordDay)
 
@@ -79,7 +81,7 @@ internal fun ToggleRow(title: String, sub: String, checked: Boolean, onToggle: (
     val skin = LocalSkin.current
     val accent = LocalAccent.current.start
     val track by animateColorAsState(if (checked) accent else Palette.Surface2, tween(220), label = "track")
-    val knobX by animateDpAsState(if (checked) 20.dp else 2.dp, spring(dampingRatio = 0.55f, stiffness = 500f), label = "knob")
+    val knobX = animateDpAsState(if (checked) 20.dp else 2.dp, spring(dampingRatio = 0.55f, stiffness = 500f), label = "knob")
     val radius = if (skin == Skin.TERMINAL) 3.dp else 12.dp
     Row(
         Modifier
@@ -98,7 +100,7 @@ internal fun ToggleRow(title: String, sub: String, checked: Boolean, onToggle: (
         ) {
             Box(
                 Modifier
-                    .offset(x = knobX, y = 2.dp)
+                    .offset { IntOffset(knobX.value.roundToPx(), 2.dp.roundToPx()) }
                     .size(20.dp)
                     .clip(if (skin == Skin.TERMINAL) RoundedCornerShape(2.dp) else CircleShape)
                     .background(if (checked) Palette.OnAccent else Palette.TextTertiary),
@@ -121,7 +123,7 @@ internal fun Duos(replies: ReplyStats, key: Any?) {
     val accent = LocalAccent.current.start
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         if (fastest.isEmpty()) {
-            Text("Pas assez de réponses entre deux personnes (au moins 3).", color = Palette.TextSecondary, fontSize = 14.sp)
+            Text(tr("Pas assez de réponses entre deux personnes (au moins 3)."), color = Palette.TextSecondary, fontSize = 14.sp)
         }
         fastest.forEachIndexed { i, pair ->
             Row(
@@ -134,14 +136,14 @@ internal fun Duos(replies: ReplyStats, key: Any?) {
                 Spacer(Modifier.width(8.dp))
                 Column(Modifier.weight(1f)) {
                     Text(
-                        "${pair.to.name} répond à ${pair.from.name}",
+                        tr("{0} répond à {1}", pair.to.name, pair.from.name),
                         color = Palette.TextPrimary,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    Text("${count(pair.count)} réponses · médiane ${duration(pair.median)}", color = Palette.TextTertiary, fontSize = 11.5.sp)
+                    Text(tr("{0} réponses · médiane {1}", count(pair.count), duration(pair.median)), color = Palette.TextTertiary, fontSize = 11.5.sp)
                 }
                 CountUpText(
                     pair.average,
@@ -154,7 +156,7 @@ internal fun Duos(replies: ReplyStats, key: Any?) {
         val talk = replies.talkativePairs.take(3)
         if (talk.isNotEmpty() && replies.rows.size > 2) {
             Text(
-                if (terminal) "> CEUX QUI SE PARLENT LE PLUS" else "Ceux qui se parlent le plus",
+                if (terminal) tr("> CEUX QUI SE PARLENT LE PLUS") else tr("Ceux qui se parlent le plus"),
                 color = Palette.TextSecondary,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Bold,
@@ -168,7 +170,7 @@ internal fun Duos(replies: ReplyStats, key: Any?) {
                         Box(Modifier.offset(x = (-3).dp)) { Dot(personColor(two.second.colorIndex)) }
                         Spacer(Modifier.width(6.dp))
                         Text("${two.first.name} & ${two.second.name}", color = Palette.TextPrimary, fontSize = 14.sp, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text("${count(n)} échanges", color = Palette.TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                        Text(tr("{0} échanges", count(n)), color = Palette.TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                     }
                     StatBar(n.toFloat() / most, personColor(two.first.colorIndex), delayMs = 600 + i * 80, height = 8.dp)
                 }
@@ -197,12 +199,12 @@ private fun Avatar(name: String, color: Color, sizeDp: Int) {
 internal fun Records(stats: ChatStats, replies: ReplyStats, key: Any?) {
     val asker = replies.rows.filter { it.unanswered > 0 }.maxByOrNull { it.unanswered }
     val rows = listOfNotNull(
-        replies.fastest?.let { Triple("⚡", duration(it.seconds), "Réponse la plus rapide · ${it.person} à ${it.to}, ${clockDay(it.clock)}") },
-        replies.slowest?.let { Triple("🐢", duration(it.seconds), "Plus longue attente avant une réponse · ${it.person} à ${it.to}") },
-        stats.longestMonologue?.let { Triple("🗣️", "${count(it.value)} messages", "Plus long monologue · ${it.person}, ${clockDay(it.clock)}") },
-        stats.longestMessage?.let { Triple("📜", "${count(it.value)} mots", "Plus long message · ${it.person} : « ${it.excerpt.orEmpty().take(48)}… »") },
+        replies.fastest?.let { Triple("⚡", duration(it.seconds), tr("Réponse la plus rapide · {0} à {1}, {2}", it.person, it.to, clockDay(it.clock))) },
+        replies.slowest?.let { Triple("🐢", duration(it.seconds), tr("Plus longue attente avant une réponse · {0} à {1}", it.person, it.to)) },
+        stats.longestMonologue?.let { Triple("🗣️", tr("{0} messages", count(it.value)), tr("Plus long monologue · {0}, {1}", it.person, clockDay(it.clock))) },
+        stats.longestMessage?.let { Triple("📜", tr("{0} mots", count(it.value)), tr("Plus long message · {0} : « {1}… »", it.person, it.excerpt.orEmpty().take(48))) },
         if (replies.unanswered > 0) {
-            Triple("👻", "${count(replies.unanswered)} questions", "Restées sans réponse" + (asker?.let { " · ${it.person.name} en a posé ${count(it.unanswered)}" } ?: ""))
+            Triple("👻", tr("{0} questions", count(replies.unanswered)), tr("Restées sans réponse") + (asker?.let { tr(" · {0} en a posé {1}", it.person.name, count(it.unanswered)) } ?: ""))
         } else {
             null
         },
@@ -288,9 +290,9 @@ internal fun Calendar(stats: ChatStats, key: Any?) {
         val best = stats.busiestDay
         Text(
             listOfNotNull(
-                "${count(stats.activeDays)} jours actifs sur ${count(stats.days)}",
-                "${count(stats.longestDayStreak)} jours d'affilée au plus",
-                best?.let { "record le ${LocalDate.ofEpochDay(it.epochDay).format(RecordDay)} (${count(it.messages)})" },
+                tr("{0} jours actifs sur {1}", count(stats.activeDays), count(stats.days)),
+                tr("{0} jours d'affilée au plus", count(stats.longestDayStreak)),
+                best?.let { tr("record le {0} ({1})", LocalDate.ofEpochDay(it.epochDay).format(RecordDay), count(it.messages)) },
             ).joinToString(" · "),
             color = Palette.TextTertiary,
             fontSize = 12.sp,
@@ -362,9 +364,9 @@ internal fun Evolution(stats: ChatStats, replies: ReplyStats, key: Any?) {
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(10.dp).clip(RoundedCornerShape(2.dp)).background(accent.copy(alpha = 0.6f)))
-            Text(" messages   ", color = Palette.TextTertiary, fontSize = 11.sp)
+            Text(tr(" messages   "), color = Palette.TextTertiary, fontSize = 11.sp)
             Box(Modifier.size(width = 14.dp, height = 3.dp).background(line))
-            Text(" temps de réponse moyen", color = Palette.TextTertiary, fontSize = 11.sp)
+            Text(tr(" temps de réponse moyen"), color = Palette.TextTertiary, fontSize = 11.sp)
         }
         val known = periods.indices.filter { answers.getOrNull(it) != null }
         if (known.size >= 2) {
@@ -372,7 +374,7 @@ internal fun Evolution(stats: ChatStats, replies: ReplyStats, key: Any?) {
             val b = answers[known.last()]
             val faster = b != null && a != null && b < a
             Text(
-                "On répond ${if (faster) "plus vite" else "moins vite"} qu'avant : ${duration(a)} ${if (stats.weekly) "la semaine du" else "en"} ${periods[known.first()].label} → ${duration(b)} ${if (stats.weekly) "la semaine du" else "en"} ${periods[known.last()].label}.",
+                tr("On répond {0} qu'avant : {1} {2} {3} → {4} {5} {6}.", if (faster) tr("plus vite") else tr("moins vite"), duration(a), if (stats.weekly) tr("la semaine du") else "en", periods[known.first()].label, duration(b), if (stats.weekly) tr("la semaine du") else "en", periods[known.last()].label),
                 color = Palette.TextPrimary,
                 fontSize = 13.sp,
                 lineHeight = 18.sp,
@@ -391,7 +393,7 @@ internal fun Words(stats: ChatStats, key: Any?) {
     val people = stats.people.filter { it.topWords.isNotEmpty() }.take(6)
     val shape = RoundedCornerShape(if (terminal) 3.dp else 14.dp)
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        if (people.isEmpty()) Text("Pas assez de messages écrits.", color = Palette.TextSecondary, fontSize = 14.sp)
+        if (people.isEmpty()) Text(tr("Pas assez de messages écrits."), color = Palette.TextSecondary, fontSize = 14.sp)
         people.forEachIndexed { i, p ->
             val color = personColor(p.colorIndex)
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -419,7 +421,7 @@ internal fun Words(stats: ChatStats, key: Any?) {
         }
         if (stats.sites.isNotEmpty()) {
             Text(
-                if (terminal) "> LIENS PARTAGÉS" else "Liens partagés",
+                if (terminal) tr("> LIENS PARTAGÉS") else tr("Liens partagés"),
                 color = Palette.TextSecondary,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Bold,

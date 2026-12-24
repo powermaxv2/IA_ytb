@@ -32,6 +32,7 @@ import com.powermaxv2.ytdownloader.core.EngineState
 import com.powermaxv2.ytdownloader.core.MediaInfo
 import com.powermaxv2.ytdownloader.core.Platform
 import com.powermaxv2.ytdownloader.core.Settings
+import com.powermaxv2.ytdownloader.core.Look
 import com.powermaxv2.ytdownloader.core.Skin
 import com.powermaxv2.ytdownloader.core.VideoFormat
 import com.powermaxv2.ytdownloader.core.VideoInfo
@@ -39,6 +40,7 @@ import com.powermaxv2.ytdownloader.ui.skin.SkinBackground
 import com.powermaxv2.ytdownloader.ui.hub.HomeContent
 import com.powermaxv2.ytdownloader.ui.hub.ToolCategory
 import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
+import com.powermaxv2.ytdownloader.ui.hub.WeeklyTool
 import com.powermaxv2.ytdownloader.ui.tools.FileDropZone
 import com.powermaxv2.ytdownloader.ui.tools.ToolScaffold
 import androidx.compose.material.icons.Icons
@@ -99,6 +101,12 @@ class SkinScreenshotTest {
     @Test fun classicHomeCategory() = homeFiltered(Skin.CLASSIC, "classic_home_category", category = ToolCategory.FILES)
     @Test fun paperHomeCategory() = homeFiltered(Skin.PAPER, "paper_home_category", category = ToolCategory.FILES)
     @Test fun terminalHomeCategory() = homeFiltered(Skin.TERMINAL, "terminal_home_category", category = ToolCategory.FILES)
+    @Test fun classicHomeWish() = homeFiltered(Skin.CLASSIC, "classic_home_wish", query = "ma vidéo est trop lourde pour Discord")
+    @Test fun paperHomeWish() = homeFiltered(Skin.PAPER, "paper_home_wish", query = "sonne dans 10 minutes")
+    @Test fun terminalHomeWish() = homeFiltered(Skin.TERMINAL, "terminal_home_wish", query = "accélère ma vidéo x4")
+    @Test fun classicHomeWeekly() = homeFiltered(Skin.CLASSIC, "classic_home_weekly", weekly = WeeklyTool(ToolRegistry.COLLAGE, photos = 4))
+    @Test fun paperHomeWeekly() = homeFiltered(Skin.PAPER, "paper_home_weekly", weekly = WeeklyTool(ToolRegistry.COLLAGE, photos = 4))
+    @Test fun terminalHomeWeekly() = homeFiltered(Skin.TERMINAL, "terminal_home_weekly", weekly = WeeklyTool(ToolRegistry.COLLAGE, photos = 4))
     @Test fun classicHomeEmpty() = homeFiltered(Skin.CLASSIC, "classic_home_empty", query = "karaoké")
     @Test fun paperHomeEmpty() = homeFiltered(Skin.PAPER, "paper_home_empty", query = "karaoké")
     @Test fun terminalHomeEmpty() = homeFiltered(Skin.TERMINAL, "terminal_home_empty", query = "karaoké")
@@ -165,7 +173,7 @@ class SkinScreenshotTest {
         }
         composeRule.setContent {
             Screen(skin, pane) {
-                SkinVideoCard(sampleVideo, SAMPLE_URL, Settings(skin = skin)) { _, _, _, _ -> }
+                SkinVideoCard(sampleVideo, SAMPLE_URL, Settings(look = Look.of(skin))) { _, _, _, _ -> }
             }
         }
         capture("${name}_youtube_video")
@@ -232,7 +240,7 @@ class SkinScreenshotTest {
     }
 
     /** Home screen with a search typed in and/or a category picked. */
-    private fun homeFiltered(skin: Skin, fileName: String, query: String = "", category: ToolCategory? = null) {
+    private fun homeFiltered(skin: Skin, fileName: String, query: String = "", category: ToolCategory? = null, weekly: WeeklyTool? = null) {
         composeRule.setContent {
             AppTheme(Platform.YOUTUBE, skin) {
                 Box(Modifier.fillMaxSize()) {
@@ -245,6 +253,7 @@ class SkinScreenshotTest {
                         contentPadding = PaddingValues(top = 16.dp, bottom = 32.dp),
                         initialQuery = query,
                         initialCategory = category,
+                        weekly = weekly,
                     )
                 }
             }
@@ -287,7 +296,7 @@ class SkinScreenshotTest {
                         Modifier.padding(horizontal = 18.dp, vertical = 24.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        SettingsInterfaceSection(skin) {}
+                        SettingsInterfaceSection(Settings(look = Look.of(skin))) {}
                     }
                 }
             }

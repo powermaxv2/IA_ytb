@@ -36,11 +36,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import com.powermaxv2.ytdownloader.core.entry.SelectedText
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.textcount.CaseChanger
 import com.powermaxv2.ytdownloader.core.textcount.CaseKind
 import com.powermaxv2.ytdownloader.core.textcount.TextCounter
 import com.powermaxv2.ytdownloader.ui.MainViewModel
+import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
 import com.powermaxv2.ytdownloader.ui.staggeredEntrance
+import com.powermaxv2.ytdownloader.ui.tools.SelectionCut
 import com.powermaxv2.ytdownloader.ui.tools.ToolScaffold
 import com.powermaxv2.ytdownloader.ui.tools.compress.Hint
 import com.powermaxv2.ytdownloader.ui.tools.convert.BlockLabel
@@ -49,9 +53,9 @@ import com.powermaxv2.ytdownloader.ui.tools.qr.QrField
 import com.powermaxv2.ytdownloader.ui.tools.styled.MiniAction
 import kotlinx.coroutines.delay
 
-const val TEXT_COUNT_TITLE = "Compteur de texte"
+val TEXT_COUNT_TITLE = tr("Compteur de texte")
 const val TEXT_COUNT_COMMAND = "wc"
-const val TEXT_COUNT_SUBTITLE = "Mots, caractères, temps de lecture, et la casse changée d'un toucher."
+val TEXT_COUNT_SUBTITLE = tr("Mots, caractères, temps de lecture, et la casse changée d'un toucher.")
 
 /** What the screen can ask for; every callback defaults to nothing (screenshot tests). */
 data class TextCountActions(
@@ -94,8 +98,19 @@ fun TextCountTool(vm: MainViewModel) {
         }
     }
 
+    // A text selected in another app ("Compter avec Gulp"); "Annuler" brings back the one it replaces.
+    var cut by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(vm.pendingText) {
+        val received = vm.consumePendingText(ToolRegistry.TEXT_COUNTER) ?: return@LaunchedEffect
+        cut = received.length > TextCounter.MAX_LENGTH
+        before = text.takeIf { it.isNotBlank() }
+        text = SelectedText.cut(received, TextCounter.MAX_LENGTH)
+        lastCase = null
+    }
+
     val actions = TextCountActions(
         onText = {
+            cut = false
             text = it.take(TextCounter.MAX_LENGTH)
             before = null
             lastCase = null
@@ -103,8 +118,9 @@ fun TextCountTool(vm: MainViewModel) {
         onPaste = {
             val pasted = paste(context)
             if (pasted.isNullOrEmpty()) {
-                vm.toast("Rien à coller", success = false)
+                vm.toast(tr("Rien à coller"), success = false)
             } else {
+                cut = false
                 text = pasted.take(TextCounter.MAX_LENGTH)
                 before = null
                 lastCase = null
@@ -112,17 +128,17 @@ fun TextCountTool(vm: MainViewModel) {
         },
         onCopy = {
             if (text.isEmpty()) {
-                vm.toast("Rien à copier", success = false)
+                vm.toast(tr("Rien à copier"), success = false)
             } else {
                 copy(context, text)
                 copied = true
                 copies++
-                if (Build.VERSION.SDK_INT < 33) vm.toast("Texte copié")
+                if (Build.VERSION.SDK_INT < 33) vm.toast(tr("Texte copié"))
             }
         },
         onCase = { kind ->
             if (text.isBlank()) {
-                vm.toast("Écris ou colle d'abord un texte", success = false)
+                vm.toast(tr("Écris ou colle d'abord un texte"), success = false)
             } else {
                 val changed = CaseChanger.apply(text, kind)
                 if (changed != text) before = text
@@ -140,6 +156,7 @@ fun TextCountTool(vm: MainViewModel) {
 
     val scroll = rememberScrollState()
     ToolScaffold(vm, title = TEXT_COUNT_TITLE, command = TEXT_COUNT_COMMAND, subtitle = TEXT_COUNT_SUBTITLE, scrollState = scroll) {
+        if (cut) SelectionCut(text.length, tr("le compteur s'arrête là."))
         TextCountContent(TextCountUiState(text, lastCase, caseTaps, before != null, copied), actions)
     }
 }
@@ -164,20 +181,20 @@ fun ColumnScope.TextCountContent(state: TextCountUiState, actions: TextCountActi
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         QrField(
-            label = "Ton texte",
+            label = tr("Ton texte"),
             value = state.text,
             onChange = actions.onText,
             singleLine = false,
-            placeholder = "Écris ou colle un texte, tout se compte en direct.",
+            placeholder = tr("Écris ou colle un texte, tout se compte en direct."),
             maxLength = TextCounter.MAX_LENGTH,
         )
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            MiniAction("Coller", Icons.Rounded.ContentPaste, onClick = actions.onPaste)
+            MiniAction(tr("Coller"), Icons.Rounded.ContentPaste, onClick = actions.onPaste)
             AnimatedVisibility(!sample, enter = fadeIn() + scaleIn(spring(dampingRatio = 0.5f)), exit = fadeOut() + scaleOut()) {
-                MiniAction(if (state.copied) "Copié" else "Copier", if (state.copied) Icons.Rounded.Check else Icons.Rounded.ContentCopy, onClick = actions.onCopy)
+                MiniAction(if (state.copied) tr("Copié") else tr("Copier"), if (state.copied) Icons.Rounded.Check else Icons.Rounded.ContentCopy, onClick = actions.onCopy)
             }
             AnimatedVisibility(!sample, enter = fadeIn() + scaleIn(spring(dampingRatio = 0.5f)), exit = fadeOut() + scaleOut()) {
-                MiniAction("Effacer", Icons.Rounded.Close) { actions.onText("") }
+                MiniAction(tr("Effacer"), Icons.Rounded.Close) { actions.onText("") }
             }
             Spacer(Modifier.weight(1f))
         }
@@ -185,7 +202,7 @@ fun ColumnScope.TextCountContent(state: TextCountUiState, actions: TextCountActi
 
     if (sample) {
         Hint(
-            "Exemple avec une petite invitation : écris ou colle ton texte au-dessus, les chiffres bougent en direct.",
+            tr("Exemple avec une petite invitation : écris ou colle ton texte au-dessus, les chiffres bougent en direct."),
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 8.dp)
@@ -196,7 +213,7 @@ fun ColumnScope.TextCountContent(state: TextCountUiState, actions: TextCountActi
     HeroCount(stats, Modifier.staggeredEntrance(1, baseDelay = 60))
     StatGrid(stats, Modifier.staggeredEntrance(2, baseDelay = 60))
 
-    BlockLabel("Changer la casse", Modifier.padding(start = 4.dp, top = 4.dp).staggeredEntrance(3, baseDelay = 60))
+    BlockLabel(tr("Changer la casse"), Modifier.padding(start = 4.dp, top = 4.dp).staggeredEntrance(3, baseDelay = 60))
     CaseChips(
         text = state.text,
         last = state.lastCase,
@@ -213,24 +230,24 @@ fun ColumnScope.TextCountContent(state: TextCountUiState, actions: TextCountActi
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Hint(
-            if (sample) "Écris d'abord ton texte : un toucher sur une casse le change en entier." else "Un toucher change tout le texte. Les accents et les emoji restent.",
+            if (sample) tr("Écris d'abord ton texte : un toucher sur une casse le change en entier.") else tr("Un toucher change tout le texte. Les accents et les emoji restent."),
             modifier = Modifier.weight(1f),
         )
         AnimatedVisibility(state.canUndo, enter = fadeIn() + scaleIn(spring(dampingRatio = 0.45f)), exit = fadeOut() + scaleOut()) {
-            MiniAction("Annuler", Icons.AutoMirrored.Rounded.Undo, onClick = actions.onUndo)
+            MiniAction(tr("Annuler"), Icons.AutoMirrored.Rounded.Undo, onClick = actions.onUndo)
         }
     }
 
-    BlockLabel("Ça rentre ?", Modifier.padding(start = 4.dp, top = 4.dp).staggeredEntrance(6, baseDelay = 60))
+    BlockLabel(tr("Ça rentre ?"), Modifier.padding(start = 4.dp, top = 4.dp).staggeredEntrance(6, baseDelay = 60))
     LimitsCard(fits, sms, Modifier.staggeredEntrance(7, baseDelay = 60))
 
     if (stats.topWords.isNotEmpty() || stats.longestWord.isNotEmpty()) {
-        BlockLabel("Les mots", Modifier.padding(start = 4.dp, top = 4.dp).staggeredEntrance(8, baseDelay = 60))
+        BlockLabel(tr("Les mots"), Modifier.padding(start = 4.dp, top = 4.dp).staggeredEntrance(8, baseDelay = 60))
         WordsCard(stats, Modifier.staggeredEntrance(9, baseDelay = 60))
     }
 
     Hint(
-        "Tout se compte sur le téléphone, hors ligne : rien n'est envoyé. Un emoji compte pour un caractère ; le temps de lecture suppose 230 mots par minute, à voix haute 150.",
+        tr("Tout se compte sur le téléphone, hors ligne : rien n'est envoyé. Un emoji compte pour un caractère ; le temps de lecture suppose 230 mots par minute, à voix haute 150."),
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 8.dp),

@@ -12,12 +12,15 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
+import com.powermaxv2.ytdownloader.core.Look
 import com.powermaxv2.ytdownloader.core.Platform
 import com.powermaxv2.ytdownloader.core.Skin
+import com.powermaxv2.ytdownloader.ui.skin.LocalLook
 import com.powermaxv2.ytdownloader.ui.skin.LocalSkin
 import com.powermaxv2.ytdownloader.ui.skin.LocalTokens
 import com.powermaxv2.ytdownloader.ui.skin.tokensFor
@@ -89,37 +92,44 @@ private fun Typography.withFamily(family: FontFamily): Typography {
 }
 
 @Composable
-fun AppTheme(platform: Platform, skin: Skin = Skin.CLASSIC, content: @Composable () -> Unit) {
-    val tokens = tokensFor(skin)
+fun AppTheme(platform: Platform, skin: Skin = Skin.CLASSIC, content: @Composable () -> Unit) = AppTheme(platform, Look.of(skin), content)
+
+@Composable
+fun AppTheme(platform: Platform, look: Look, content: @Composable () -> Unit) {
+    val skin = look.skin
+    val tokens = tokensFor(look)
     val target = tokens.accentFor(platform)
     val start by animateColorAsState(target.start, tween(600), label = "accentStart")
     val end by animateColorAsState(target.end, tween(600), label = "accentEnd")
-    val scheme = if (tokens.isLight) {
-        lightColorScheme(
-            primary = start,
-            secondary = end,
-            background = tokens.background,
-            surface = tokens.surface,
-            onPrimary = tokens.onAccent,
-            onBackground = tokens.textPrimary,
-            onSurface = tokens.textPrimary,
-        )
-    } else {
-        darkColorScheme(
-            primary = start,
-            secondary = end,
-            background = tokens.background,
-            surface = tokens.surface,
-            onPrimary = tokens.onAccent,
-            onBackground = tokens.textPrimary,
-            onSurface = tokens.textPrimary,
-        )
+    val scheme = remember(tokens, start, end) {
+        if (tokens.isLight) {
+            lightColorScheme(
+                primary = start,
+                secondary = end,
+                background = tokens.background,
+                surface = tokens.surface,
+                onPrimary = tokens.onAccent,
+                onBackground = tokens.textPrimary,
+                onSurface = tokens.textPrimary,
+            )
+        } else {
+            darkColorScheme(
+                primary = start,
+                secondary = end,
+                background = tokens.background,
+                surface = tokens.surface,
+                onPrimary = tokens.onAccent,
+                onBackground = tokens.textPrimary,
+                onSurface = tokens.textPrimary,
+            )
+        }
     }
     // Classique keeps Material's default typography untouched; the other skins swap the font family.
-    val typography = if (skin == Skin.CLASSIC) Typography() else Typography().withFamily(tokens.body)
+    val typography = remember(skin, tokens) { if (skin == Skin.CLASSIC) Typography() else Typography().withFamily(tokens.body) }
     MaterialTheme(colorScheme = scheme, typography = typography) {
         CompositionLocalProvider(
             LocalSkin provides skin,
+            LocalLook provides look,
             LocalTokens provides tokens,
             LocalAccent provides Accent(start, end),
         ) {

@@ -6,6 +6,7 @@ import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Path
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import java.io.File
 import java.io.IOException
 
@@ -40,23 +41,23 @@ class SignatureStore(context: Context) {
      */
     fun save(strokes: List<List<SignPoint>>, padAspect: Float, ink: Int): SavedSignature {
         val clean = strokes.map { SignPlan.simplify(it) }.filter { it.isNotEmpty() }
-        val trim = SignPlan.trim(clean, padAspect, STROKE, MAX_SIDE) ?: throw IOException("Aucun trait à enregistrer.")
+        val trim = SignPlan.trim(clean, padAspect, STROKE, MAX_SIDE) ?: throw IOException(tr("Aucun trait à enregistrer."))
         val bitmap = Bitmap.createBitmap(trim.width, trim.height, Bitmap.Config.ARGB_8888)
         try {
             draw(Canvas(bitmap), clean, trim, ink)
             dir.mkdirs()
             val tmp = File(dir, "$NAME.tmp")
             tmp.outputStream().use { out ->
-                if (!bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)) throw IOException("Signature non enregistrée.")
+                if (!bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)) throw IOException(tr("Signature non enregistrée."))
             }
             if (!tmp.renameTo(file)) {
                 file.delete()
-                if (!tmp.renameTo(file)) throw IOException("Signature non enregistrée.")
+                if (!tmp.renameTo(file)) throw IOException(tr("Signature non enregistrée."))
             }
         } finally {
             bitmap.recycle()
         }
-        return current() ?: throw IOException("Signature non enregistrée.")
+        return current() ?: throw IOException(tr("Signature non enregistrée."))
     }
 
     fun delete() {

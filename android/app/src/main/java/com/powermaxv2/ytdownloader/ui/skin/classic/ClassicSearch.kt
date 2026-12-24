@@ -42,10 +42,16 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.ui.LocalAccent
 import com.powermaxv2.ytdownloader.ui.Palette
 import com.powermaxv2.ytdownloader.ui.bounceClick
@@ -67,14 +73,24 @@ import kotlin.math.sin
  * the brand gradient starts running around the outline.
  */
 @Composable
-fun ClassicSearchBar(query: String, onQueryChange: (String) -> Unit, suggestions: List<String>) {
+fun ClassicSearchBar(query: String, onQueryChange: (String) -> Unit, suggestions: List<String>, onSubmit: () -> Unit = {}) {
     val accent = LocalAccent.current
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.focusedState()
-    val ring by animateFloatAsState(if (focused || query.isNotEmpty()) 1f else 0f, tween(320), label = "searchRing")
-    val transition = rememberInfiniteTransition(label = "classicSearch")
-    val angle by transition.animateFloat(0f, 360f, infiniteRepeatable(tween(4200, easing = LinearEasing)), label = "searchAngle")
-    val sway by transition.animateFloat(0f, 1f, infiniteRepeatable(tween(3200, easing = LinearEasing)), label = "searchSway")
+    val active = focused || query.isNotEmpty()
+    val ring by animateFloatAsState(if (active) 1f else 0f, tween(320), label = "searchRing")
+    val angle = if (active || ring > 0f) {
+        val transition = rememberInfiniteTransition(label = "classicSearchRing")
+        transition.animateFloat(0f, 360f, infiniteRepeatable(tween(4200, easing = LinearEasing)), label = "searchAngle")
+    } else {
+        null
+    }
+    val sway = if (query.isEmpty()) {
+        val transition = rememberInfiniteTransition(label = "classicSearchSway")
+        transition.animateFloat(0f, 1f, infiniteRepeatable(tween(3200, easing = LinearEasing)), label = "searchSway")
+    } else {
+        null
+    }
     val shape = CircleShape
     Row(
         Modifier
@@ -86,7 +102,7 @@ fun ClassicSearchBar(query: String, onQueryChange: (String) -> Unit, suggestions
             .drawBehind {
                 // Running gradient outline, faded in with the focus.
                 if (ring > 0f) {
-                    rotate(angle) {
+                    rotate(angle?.value ?: 0f) {
                         drawCircle(
                             Brush.sweepGradient(listOf(accent.start, accent.end, Color.Transparent, accent.start)),
                             radius = size.maxDimension,
@@ -106,7 +122,7 @@ fun ClassicSearchBar(query: String, onQueryChange: (String) -> Unit, suggestions
                 .size(40.dp)
                 .graphicsLayer {
                     // Looks left and right now and then, as if searching.
-                    val s = if (query.isEmpty()) sin(sway * 2f * PI.toFloat()) else 0f
+                    val s = sway?.let { sin(it.value * 2f * PI.toFloat()) } ?: 0f
                     rotationZ = s * 14f
                     translationX = s * 1.5.dp.toPx()
                 }
@@ -118,8 +134,8 @@ fun ClassicSearchBar(query: String, onQueryChange: (String) -> Unit, suggestions
         }
         Spacer(Modifier.width(12.dp))
         val style = TextStyle(color = Palette.TextPrimary, fontSize = 16.sp, fontFamily = LocalTokens.current.body)
-        SearchField(query, onQueryChange, style, accent.start, interaction, Modifier.weight(1f)) {
-            RollingHint("Chercher ", suggestions, style.copy(color = Palette.TextTertiary), Palette.TextTertiary)
+        SearchField(query, onQueryChange, style, accent.start, interaction, Modifier.weight(1f), onSubmit = onSubmit) {
+            RollingHint(tr("Chercher "), suggestions, style.copy(color = Palette.TextTertiary), Palette.TextTertiary)
         }
         ClearPop(query.isNotEmpty()) {
             Box(
@@ -130,7 +146,7 @@ fun ClassicSearchBar(query: String, onQueryChange: (String) -> Unit, suggestions
                     .background(Palette.Surface2),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(Icons.Rounded.Close, contentDescription = "Effacer", tint = Palette.TextSecondary, modifier = Modifier.size(18.dp))
+                Icon(Icons.Rounded.Close, contentDescription = tr("Effacer"), tint = Palette.TextSecondary, modifier = Modifier.size(18.dp))
             }
         }
     }
@@ -153,7 +169,7 @@ fun ClassicCategoryChips(
             .padding(horizontal = 4.dp, vertical = 3.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        ClassicChip("Tout", AllToolsIcon, total, selected == null, order = 0) { onSelect(null) }
+        ClassicChip(tr("Tout"), AllToolsIcon, total, selected == null, order = 0) { onSelect(null) }
         categories.forEachIndexed { i, c ->
             ClassicChip(c.label, c.icon, counts[c] ?: 0, selected == c, order = i + 1) { onSelect(if (selected == c) null else c) }
         }
@@ -165,11 +181,20 @@ private fun ClassicChip(label: String, icon: ImageVector, count: Int, picked: Bo
     val accent = LocalAccent.current
     val fill by animateFloatAsState(if (picked) 1f else 0f, spring(dampingRatio = 0.6f, stiffness = 380f), label = "chipFill")
     val text by animateColorAsState(if (picked) Palette.OnAccent else Palette.TextSecondary, tween(220), label = "chipText")
-    val transition = rememberInfiniteTransition(label = "chipGlow")
-    val glow by transition.animateFloat(0.85f, 1f, infiniteRepeatable(tween(1300, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "chipGlowA")
+    val glow = if (picked) {
+        val transition = rememberInfiniteTransition(label = "chipGlow")
+        transition.animateFloat(0.85f, 1f, infiniteRepeatable(tween(1300, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "chipGlowA")
+    } else {
+        null
+    }
     Row(
         Modifier
             .staggeredEntrance(order, baseDelay = 240)
+            .semantics(mergeDescendants = true) {
+                role = Role.Tab
+                selected = picked
+                contentDescription = tr("{0}, {1} outils", label, count)
+            }
             .bounceClick(pressedScale = 0.9f, onClick = onClick)
             .graphicsLayer {
                 // Picked: a little bigger, overshooting on the spring.
@@ -181,7 +206,7 @@ private fun ClassicChip(label: String, icon: ImageVector, count: Int, picked: Bo
             .clip(RoundedCornerShape(50))
             .background(Palette.Surface)
             .drawBehind {
-                if (fill > 0f) drawRect(accent.horizontal(), alpha = (fill * glow).coerceIn(0f, 1f))
+                if (fill > 0f) drawRect(accent.horizontal(), alpha = (fill * (glow?.value ?: 1f)).coerceIn(0f, 1f))
             }
             .padding(start = 12.dp, end = 6.dp),
         verticalAlignment = Alignment.CenterVertically,

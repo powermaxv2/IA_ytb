@@ -1,5 +1,7 @@
 package com.powermaxv2.ytdownloader.ui.skin.classic
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
@@ -9,6 +11,11 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -49,6 +56,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.ui.FeatureChip
 import com.powermaxv2.ytdownloader.ui.IconCircleButton
 import com.powermaxv2.ytdownloader.ui.LocalAccent
@@ -57,12 +65,13 @@ import com.powermaxv2.ytdownloader.ui.PlatformGlyph
 import com.powermaxv2.ytdownloader.ui.bounceClick
 import com.powermaxv2.ytdownloader.ui.brand.GulpLockup
 import com.powermaxv2.ytdownloader.ui.brand.GulpMark
+import com.powermaxv2.ytdownloader.ui.hub.DocLook
 import com.powermaxv2.ytdownloader.ui.hub.FavoriteStar
 import com.powermaxv2.ytdownloader.ui.hub.GulpTool
 import com.powermaxv2.ytdownloader.ui.hub.bob
+import com.powermaxv2.ytdownloader.ui.hub.homeCountText
 import com.powermaxv2.ytdownloader.ui.hub.nudgeRight
-import com.powermaxv2.ytdownloader.ui.hub.readyText
-import com.powermaxv2.ytdownloader.ui.hub.upcomingText
+import com.powermaxv2.ytdownloader.ui.rememberEntrance
 import com.powermaxv2.ytdownloader.ui.shimmer
 import com.powermaxv2.ytdownloader.ui.skin.LocalTokens
 import com.powermaxv2.ytdownloader.ui.staggeredEntrance
@@ -72,18 +81,29 @@ import kotlinx.coroutines.delay
 
 /** Big lockup, "Tes outils" rising word by word, and the count of tools. */
 @Composable
-fun ClassicHomeHeader(ready: Int, upcoming: Int, onSettings: () -> Unit) {
+fun ClassicHomeHeader(ready: Int, upcoming: Int, onSettings: () -> Unit, doc: DocLook? = null) {
     Column(Modifier.padding(top = 4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             GulpLockup(markSize = 34.dp, textColor = Palette.TextPrimary)
             Spacer(Modifier.weight(1f))
-            IconCircleButton(Icons.Rounded.Settings, contentDescription = "Réglages", onClick = onSettings)
+            IconCircleButton(Icons.Rounded.Settings, contentDescription = tr("Réglages"), onClick = onSettings)
         }
         Spacer(Modifier.height(22.dp))
-        Row {
-            listOf("Tes", "outils").forEachIndexed { i, word ->
-                RisingWord(word, i, if (i == 1) LocalAccent.current.horizontal() else null)
-                if (i == 0) Spacer(Modifier.width(10.dp))
+        // The title rolls: the old words leave by the top, the new ones spring up from below ([RisingWord]).
+        AnimatedContent(
+            targetState = doc,
+            contentKey = { it?.word },
+            transitionSpec = {
+                fadeIn(tween(1)) togetherWith slideOutVertically(tween(260)) { -it } + fadeOut(tween(200)) using SizeTransform(clip = false)
+            },
+            label = "homeTitle",
+        ) { shown ->
+            Row {
+                listOf(if (shown == null) tr("Tes") else tr("Outils"), shown?.word ?: tr("outils")).forEachIndexed { i, word ->
+                    val paint = shown?.let { Brush.horizontalGradient(listOf(it.color, it.color.copy(alpha = 0.72f))) } ?: LocalAccent.current.horizontal()
+                    RisingWord(word, i, if (i == 1) paint else null)
+                    if (i == 0) Spacer(Modifier.width(10.dp))
+                }
             }
         }
         Spacer(Modifier.height(6.dp))
@@ -91,7 +111,7 @@ fun ClassicHomeHeader(ready: Int, upcoming: Int, onSettings: () -> Unit) {
             LiveDot(Palette.Success)
             Spacer(Modifier.width(8.dp))
             Text(
-                "${readyText(ready)} · ${upcomingText(upcoming)}",
+                homeCountText(ready, upcoming, doc),
                 color = Palette.TextSecondary,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Medium,
@@ -103,7 +123,7 @@ fun ClassicHomeHeader(ready: Int, upcoming: Int, onSettings: () -> Unit) {
 /** A word that springs up from below the line, [index] × 90 ms after the screen appears; [brush] paints it. */
 @Composable
 private fun RisingWord(word: String, index: Int, brush: Brush?) {
-    val rise = remember { Animatable(0f) }
+    val rise = rememberEntrance()
     LaunchedEffect(Unit) {
         delay(80L + index * 90L)
         rise.animateTo(1f, spring(dampingRatio = 0.62f, stiffness = 260f))
@@ -247,7 +267,7 @@ fun ClassicToolCard(tool: GulpTool, index: Int, starred: Boolean = false, onStar
             Row(verticalAlignment = Alignment.CenterVertically) {
                 LiveDot(Palette.Success)
                 Spacer(Modifier.width(8.dp))
-                Text("Prêt", color = Palette.Success, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                Text(tr("Prêt"), color = Palette.Success, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.weight(1f))
                 if (onStar != null) {
                     FavoriteStar(starred, tool.name, onStar)
@@ -260,7 +280,7 @@ fun ClassicToolCard(tool: GulpTool, index: Int, starred: Boolean = false, onStar
                         .padding(start = 20.dp, end = 16.dp, top = 11.dp, bottom = 11.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text("Ouvrir", color = Palette.OnAccent, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                    Text(tr("Ouvrir"), color = Palette.OnAccent, fontSize = 15.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.width(8.dp))
                     Icon(
                         Icons.AutoMirrored.Rounded.ArrowForward,
@@ -284,7 +304,7 @@ fun ClassicComingSoon(tools: List<GulpTool>, firstNumber: Int) {
                 .padding(top = 8.dp)
                 .staggeredEntrance(firstNumber, baseDelay = 300),
         ) {
-            Text("À venir", color = Palette.TextPrimary, fontSize = 18.sp, fontWeight = FontWeight.Bold, fontFamily = LocalTokens.current.display)
+            Text(tr("À venir"), color = Palette.TextPrimary, fontSize = 18.sp, fontWeight = FontWeight.Bold, fontFamily = LocalTokens.current.display)
             Spacer(Modifier.width(10.dp))
             Box(Modifier.weight(1f).height(1.dp).background(Palette.Stroke))
         }
@@ -297,7 +317,7 @@ fun ClassicComingSoon(tools: List<GulpTool>, firstNumber: Int) {
             }
         }
         Text(
-            "D'autres outils arriveront avec les mises à jour.",
+            tr("D'autres outils arriveront avec les mises à jour."),
             color = Palette.TextTertiary,
             fontSize = 12.5.sp,
             modifier = Modifier
@@ -351,7 +371,7 @@ private fun ClassicSoonCard(tool: GulpTool, number: Int, modifier: Modifier = Mo
         Text(tool.name, color = Palette.TextPrimary.copy(alpha = 0.8f), fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1)
         Spacer(Modifier.height(8.dp))
         Text(
-            "Bientôt",
+            tr("Bientôt"),
             color = Palette.TextSecondary,
             fontSize = 11.5.sp,
             fontWeight = FontWeight.Bold,
@@ -449,7 +469,7 @@ fun ClassicToolBubble(
         Row(verticalAlignment = Alignment.CenterVertically) {
             LiveDot(Palette.Success)
             Spacer(Modifier.width(6.dp))
-            Text("Prêt", color = Palette.Success, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            Text(tr("Prêt"), color = Palette.Success, fontSize = 12.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.weight(1f))
             if (onStar != null) FavoriteStar(starred, tool.name, onStar, size = 28.dp)
             Box(
@@ -461,7 +481,7 @@ fun ClassicToolBubble(
             ) {
                 Icon(
                     Icons.AutoMirrored.Rounded.ArrowForward,
-                    contentDescription = "Ouvrir",
+                    contentDescription = tr("Ouvrir"),
                     tint = Palette.OnAccent,
                     modifier = Modifier.size(17.dp).nudgeRight(3.dp, periodMs = 2200 + order * 180),
                 )

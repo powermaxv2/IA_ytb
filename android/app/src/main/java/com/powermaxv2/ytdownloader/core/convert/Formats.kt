@@ -2,15 +2,16 @@ package com.powermaxv2.ytdownloader.core.convert
 
 import com.powermaxv2.ytdownloader.core.files.FileKind
 import com.powermaxv2.ytdownloader.core.files.SafeNames
+import com.powermaxv2.ytdownloader.core.i18n.tr
 
 // What the Convertisseur turns into what, and the exact FFmpeg command of each conversion. Pure (no Android
 // types): unit tested in FormatsTest / FfmpegArgsTest.
 
 /** What the user gave the converter, as far as conversions go. */
 enum class Category(val label: String) {
-    VIDEO("Vidéo"),
-    AUDIO("Son"),
-    IMAGE("Photo"),
+    VIDEO(tr("Vidéo")),
+    AUDIO(tr("Son")),
+    IMAGE(tr("Photo")),
     PDF("PDF"),
     MARKDOWN("Markdown"),
     CSV("CSV"),
@@ -34,10 +35,10 @@ enum class Category(val label: String) {
 
 /** Groups of target tiles on screen. */
 enum class Family(val label: String) {
-    VIDEO("Vidéo"),
-    AUDIO("Audio"),
-    IMAGE("Image"),
-    DOCUMENT("Document"),
+    VIDEO(tr("Vidéo")),
+    AUDIO(tr("Audio")),
+    IMAGE(tr("Image")),
+    DOCUMENT(tr("Document")),
 }
 
 /** An output format. [ext] is the saved file's extension. */
@@ -47,22 +48,22 @@ enum class Target(val ext: String, val label: String, val family: Family, val de
     WEBM("webm", "WebM", Family.VIDEO, "VP9 · Opus"),
     MOV("mov", "MOV", Family.VIDEO, "H.264 · AAC"),
     AVI("avi", "AVI", Family.VIDEO, "MPEG-4 · MP3"),
-    GIF("gif", "GIF", Family.VIDEO, "Animé, muet, 30 s"),
-    MP3("mp3", "MP3", Family.AUDIO, "Lu partout"),
+    GIF("gif", "GIF", Family.VIDEO, tr("Animé, muet, 30 s")),
+    MP3("mp3", "MP3", Family.AUDIO, tr("Lu partout")),
     M4A("m4a", "M4A", Family.AUDIO, "AAC"),
-    OPUS("opus", "Opus", Family.AUDIO, "Très léger"),
+    OPUS("opus", "Opus", Family.AUDIO, tr("Très léger")),
     OGG("ogg", "OGG", Family.AUDIO, "Vorbis"),
-    FLAC("flac", "FLAC", Family.AUDIO, "Sans perte"),
-    WAV("wav", "WAV", Family.AUDIO, "Non compressé"),
-    JPG("jpg", "JPG", Family.IMAGE, "Photo"),
-    PNG("png", "PNG", Family.IMAGE, "Sans perte"),
-    WEBP("webp", "WebP", Family.IMAGE, "Léger"),
-    BMP("bmp", "BMP", Family.IMAGE, "Non compressé"),
-    TIFF("tiff", "TIFF", Family.IMAGE, "Impression"),
-    PDF("pdf", "PDF", Family.DOCUMENT, "Page A4"),
-    HTML("html", "HTML", Family.DOCUMENT, "Page web"),
-    JSON("json", "JSON", Family.DOCUMENT, "Liste d'objets"),
-    CSV("csv", "CSV", Family.DOCUMENT, "Tableur"),
+    FLAC("flac", "FLAC", Family.AUDIO, tr("Sans perte")),
+    WAV("wav", "WAV", Family.AUDIO, tr("Non compressé")),
+    JPG("jpg", "JPG", Family.IMAGE, tr("Photo")),
+    PNG("png", "PNG", Family.IMAGE, tr("Sans perte")),
+    WEBP("webp", "WebP", Family.IMAGE, tr("Léger")),
+    BMP("bmp", "BMP", Family.IMAGE, tr("Non compressé")),
+    TIFF("tiff", "TIFF", Family.IMAGE, tr("Impression")),
+    PDF("pdf", "PDF", Family.DOCUMENT, tr("Page A4")),
+    HTML("html", "HTML", Family.DOCUMENT, tr("Page web")),
+    JSON("json", "JSON", Family.DOCUMENT, tr("Liste d'objets")),
+    CSV("csv", "CSV", Family.DOCUMENT, tr("Tableur")),
 }
 
 /** How a conversion is done. */
@@ -88,7 +89,7 @@ enum class Method {
 
 /** Video size: the short side is brought down to [height] pixels (never up). */
 enum class Resolution(val label: String, val height: Int?) {
-    ORIGINAL("Originale", null),
+    ORIGINAL(tr("Originale"), null),
     P2160("2160p", 2160),
     P1080("1080p", 1080),
     P720("720p", 720),
@@ -112,9 +113,9 @@ enum class Quality(
     /** JPG / WebP quality (0..100). */
     val imageQuality: Int,
 ) {
-    HIGH("Haute", x264Crf = 18, x265Crf = 22, vp9Crf = 28, mpeg4Q = 3, gifFps = 15, gifSide = 640, imageQuality = 92),
-    MEDIUM("Moyenne", x264Crf = 23, x265Crf = 26, vp9Crf = 33, mpeg4Q = 5, gifFps = 12, gifSide = 480, imageQuality = 82),
-    LIGHT("Légère", x264Crf = 28, x265Crf = 30, vp9Crf = 38, mpeg4Q = 8, gifFps = 10, gifSide = 360, imageQuality = 68),
+    HIGH(tr("Haute"), x264Crf = 18, x265Crf = 22, vp9Crf = 28, mpeg4Q = 3, gifFps = 15, gifSide = 640, imageQuality = 92),
+    MEDIUM(tr("Moyenne"), x264Crf = 23, x265Crf = 26, vp9Crf = 33, mpeg4Q = 5, gifFps = 12, gifSide = 480, imageQuality = 82),
+    LIGHT(tr("Légère"), x264Crf = 28, x265Crf = 30, vp9Crf = 38, mpeg4Q = 8, gifFps = 10, gifSide = 360, imageQuality = 68),
 }
 
 /** Bitrate of the lossy audio codecs (MP3, AAC, Opus, Vorbis), alone or in a video. */
@@ -187,7 +188,7 @@ object Formats {
             Target.JPG, Target.PNG, Target.WEBP -> Method.BITMAP
             Target.BMP, Target.TIFF -> Method.BITMAP_FFMPEG
             Target.PDF -> Method.IMAGES_TO_PDF
-            else -> throw IllegalArgumentException("$target depuis une image")
+            else -> throw IllegalArgumentException(tr("{0} depuis une image", target))
         }
         Category.PDF -> Method.PDF_TO_IMAGES
         Category.MARKDOWN -> Method.MARKDOWN_TO_HTML
@@ -197,8 +198,8 @@ object Formats {
 
     /** Short line under a tile; a few depend on the source ("Une image par page" from a PDF). */
     fun detail(category: Category, target: Target, multiple: Boolean = false): String = when {
-        category == Category.PDF -> "Une image par page"
-        category == Category.IMAGE && target == Target.PDF -> if (multiple) "$MAX_PDF_PHOTOS photos au plus" else "Page A4"
+        category == Category.PDF -> tr("Une image par page")
+        category == Category.IMAGE && target == Target.PDF -> if (multiple) tr("{0} photos au plus", MAX_PDF_PHOTOS) else tr("Page A4")
         else -> target.detail
     }
 
@@ -222,9 +223,9 @@ object Formats {
     /** One-line summary of the options that apply ("1080p · Moyenne · 192 kbps"), or null when none does. */
     fun summary(category: Category, target: Target, options: ConvertOptions): String? {
         val parts = buildList {
-            if (allowsCopy(target) && options.copyStreams) add("Copie rapide")
+            if (allowsCopy(target) && options.copyStreams) add(tr("Copie rapide"))
             if (usesResolution(target, options)) add(options.resolution.label)
-            if (usesQuality(category, target, options)) add("Qualité ${options.quality.label.lowercase()}")
+            if (usesQuality(category, target, options)) add(tr("Qualité {0}", options.quality.label.lowercase()))
             if (usesAudioBitrate(target, options)) add(options.audioBitrate.label)
         }
         return parts.takeIf { it.isNotEmpty() }?.joinToString(" · ")
@@ -242,15 +243,15 @@ object Formats {
     fun refusal(kind: FileKind, name: String): String? {
         val ext = SafeNames.extensionOf(name)
         return when {
-            ext in wordExt -> "Les documents Word ne se convertissent pas dans Gulp : il faudrait embarquer une suite bureautique entière."
-            ext in excelExt -> "Les classeurs Excel ne se convertissent pas dans Gulp : il faudrait embarquer une suite bureautique entière."
-            ext in powerPointExt -> "Les présentations PowerPoint ne se convertissent pas dans Gulp : il faudrait embarquer une suite bureautique entière."
-            ext in rawExt -> "Les photos RAW ne se convertissent pas dans Gulp : leur développement demande un logiciel spécialisé."
-            ext == "epub" -> "Les livres numériques (EPUB) ne se convertissent pas dans Gulp."
+            ext in wordExt -> tr("Les documents Word ne se convertissent pas dans Gulp : il faudrait embarquer une suite bureautique entière.")
+            ext in excelExt -> tr("Les classeurs Excel ne se convertissent pas dans Gulp : il faudrait embarquer une suite bureautique entière.")
+            ext in powerPointExt -> tr("Les présentations PowerPoint ne se convertissent pas dans Gulp : il faudrait embarquer une suite bureautique entière.")
+            ext in rawExt -> tr("Les photos RAW ne se convertissent pas dans Gulp : leur développement demande un logiciel spécialisé.")
+            ext == "epub" -> tr("Les livres numériques (EPUB) ne se convertissent pas dans Gulp.")
             Category.of(kind) != null -> null
-            kind == FileKind.ZIP -> "Les archives ne se convertissent pas : Aperçu peut afficher ce qu'elles contiennent."
-            kind == FileKind.TEXT || kind == FileKind.CODE -> "Ce texte n'a pas de conversion dans Gulp : Aperçu peut l'afficher."
-            else -> "Gulp ne sait pas convertir ce type de fichier."
+            kind == FileKind.ZIP -> tr("Les archives ne se convertissent pas : Aperçu peut afficher ce qu'elles contiennent.")
+            kind == FileKind.TEXT || kind == FileKind.CODE -> tr("Ce texte n'a pas de conversion dans Gulp : Aperçu peut l'afficher.")
+            else -> tr("Gulp ne sait pas convertir ce type de fichier.")
         }
     }
 
@@ -262,7 +263,7 @@ object Formats {
      * within [SafeNames.MAX_LENGTH] and the page number is never cut.
      */
     fun pageName(base: String, number: String, ext: String): String {
-        val suffix = " - page $number.$ext"
+        val suffix = tr(" - page {0}.{1}", number, ext)
         val room = (SafeNames.MAX_LENGTH - suffix.length).coerceAtLeast(1)
         return base.take(room).trimEnd('.', ' ').ifEmpty { "page" } + suffix
     }
@@ -277,14 +278,14 @@ object Formats {
  * SDP, DASH / IMF XML), and FFmpeg's demuxers for those open every file they list. Pure, unit tested.
  */
 object FfmpegInput {
-    const val TEXT_REFUSED = "Ce fichier n'est pas un son ni une vidéo (texte ou liste de lecture) : Gulp ne le convertit pas."
+    val TEXT_REFUSED = tr("Ce fichier n'est pas un son ni une vidéo (texte ou liste de lecture) : Gulp ne le convertit pas.")
 
     /** Starts of playlists and manifests, checked after a byte order mark and blanks, whatever the rest looks like. */
     private val textMarkers = listOf("#EXT", "ffconcat", "v=0", "<?xml", "<MPD", "<smil", "[playlist]")
 
     /** French reason to refuse [head] (the first [FileKind.HEAD_SIZE] bytes of the work copy), or null when it may go to FFmpeg. */
     fun refusal(head: ByteArray): String? {
-        if (head.isEmpty()) return "Ce fichier est vide."
+        if (head.isEmpty()) return tr("Ce fichier est vide.")
         if (FileKind.sniff(head)?.let { it.kind == FileKind.AUDIO || it.kind == FileKind.VIDEO } == true) return null
         if (FileKind.looksLikeText(head) || startsWithMarker(head)) return TEXT_REFUSED
         return null

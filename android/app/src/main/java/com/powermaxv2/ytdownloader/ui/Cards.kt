@@ -70,6 +70,7 @@ import com.powermaxv2.ytdownloader.core.PlaylistInfo
 import com.powermaxv2.ytdownloader.core.PlaylistQuality
 import com.powermaxv2.ytdownloader.core.VideoContainer
 import com.powermaxv2.ytdownloader.core.VideoInfo
+import com.powermaxv2.ytdownloader.core.i18n.tr
 
 internal fun modeIcon(mode: MediaMode) = if (mode == MediaMode.VIDEO) Icons.Rounded.Movie else Icons.Rounded.MusicNote
 
@@ -118,7 +119,7 @@ fun PlaylistCard(playlist: PlaylistInfo, vm: MainViewModel) {
             Column(Modifier.weight(1f)) {
                 Text(playlist.title, color = Palette.TextPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text(
-                    listOfNotNull("${playlist.entries.size} vidéos", playlist.uploader).joinToString(" · "),
+                    listOfNotNull(tr("{0} vidéos", playlist.entries.size), playlist.uploader).joinToString(" · "),
                     color = Palette.TextSecondary,
                     fontSize = 13.sp,
                     maxLines = 1,
@@ -130,25 +131,25 @@ fun PlaylistCard(playlist: PlaylistInfo, vm: MainViewModel) {
         AnimatedContent(targetState = mode, label = "playlistMode") { current ->
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (current == MediaMode.VIDEO) {
-                    SectionTitle("Qualité maximale")
+                    SectionTitle(tr("Qualité maximale"))
                     ChoiceChips(PlaylistQuality.ladder, quality, { it.title }, { quality = it })
-                    SectionTitle("Format", Modifier.padding(top = 4.dp))
+                    SectionTitle(tr("Format"), Modifier.padding(top = 4.dp))
                     ChoiceChips(VideoContainer.entries, container, { it.title }, { container = it })
                 } else {
-                    SectionTitle("Format audio")
+                    SectionTitle(tr("Format audio"))
                     ChoiceChips(AudioFormat.entries, audioFormat, { "${it.title} · ${it.badge}" }, { audioFormat = it })
                 }
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                "${selected.size} / ${available.size} sélectionnées",
+                tr("{0} / {1} sélectionnées", selected.size, available.size),
                 color = Palette.TextSecondary,
                 fontSize = 13.sp,
                 modifier = Modifier.weight(1f),
             )
             val all = selected.size == available.size
-            TonalButton(if (all) "Aucune" else "Toutes", null, compact = true) {
+            TonalButton(if (all) tr("Aucune") else tr("Toutes"), null, compact = true) {
                 selected = if (all) emptySet() else available.map { it.id }.toSet()
             }
         }
@@ -165,18 +166,18 @@ fun PlaylistCard(playlist: PlaylistInfo, vm: MainViewModel) {
             }
         }
         if (!expanded && playlist.entries.size > preview) {
-            TonalButton("Afficher les ${playlist.entries.size - preview} autres", Icons.Rounded.ExpandMore, Modifier.fillMaxWidth()) {
+            TonalButton(tr("Afficher les {0} autres", playlist.entries.size - preview), Icons.Rounded.ExpandMore, Modifier.fillMaxWidth()) {
                 expanded = true
             }
         }
         val count = selected.size
         val what = when {
-            mode == MediaMode.AUDIO -> if (count > 1) "pistes audio" else "piste audio"
-            count > 1 -> "vidéos"
-            else -> "vidéo"
+            mode == MediaMode.AUDIO -> if (count > 1) tr("pistes audio") else tr("piste audio")
+            count > 1 -> tr("vidéos")
+            else -> tr("vidéo")
         }
         PrimaryButton(
-            "Télécharger $count $what",
+            tr("Télécharger {0} {1}", count, what),
             Modifier.fillMaxWidth(),
             icon = Icons.Rounded.Download,
             subtitle = if (mode == MediaMode.VIDEO) "${quality.summaryLabel} · ${container.title}" else "Audio · ${audioFormat.title}",
@@ -271,7 +272,7 @@ fun PhotosCard(post: InstagramPost, vm: MainViewModel) {
             }
             if (post.items.size > 1) {
                 val all = selected.size == post.items.size
-                TonalButton(if (all) "Aucun" else "Tout", null, compact = true) {
+                TonalButton(if (all) tr("Aucun") else tr("Tout"), null, compact = true) {
                     selected = if (all) emptySet() else post.items.indices.toSet()
                 }
             }
@@ -292,10 +293,10 @@ fun PhotosCard(post: InstagramPost, vm: MainViewModel) {
         }
         val chosen = post.items.filterIndexed { index, _ -> index in selected }
         PrimaryButton(
-            if (chosen.size > 1) "Télécharger ${chosen.size} éléments" else "Télécharger",
+            if (chosen.size > 1) tr("Télécharger {0} éléments", chosen.size) else tr("Télécharger"),
             Modifier.fillMaxWidth(),
             icon = Icons.Rounded.Download,
-            subtitle = if (chosen.isEmpty()) "Touchez les images à garder" else countLabel(chosen.count { !it.isVideo }, chosen.count { it.isVideo }),
+            subtitle = if (chosen.isEmpty()) tr("Touchez les images à garder") else countLabel(chosen.count { !it.isVideo }, chosen.count { it.isVideo }),
             enabled = chosen.isNotEmpty(),
         ) {
             gate { vm.downloadPhotos(post, selected.toList()) }
@@ -304,8 +305,8 @@ fun PhotosCard(post: InstagramPost, vm: MainViewModel) {
 }
 
 private fun countLabel(photos: Int, videos: Int): String = listOfNotNull(
-    photos.takeIf { it > 0 }?.let { if (it > 1) "$it photos" else "1 photo" },
-    videos.takeIf { it > 0 }?.let { if (it > 1) "$it vidéos" else "1 vidéo" },
+    photos.takeIf { it > 0 }?.let { if (it > 1) tr("{0} photos", it) else tr("1 photo") },
+    videos.takeIf { it > 0 }?.let { if (it > 1) tr("{0} vidéos", it) else tr("1 vidéo") },
 ).joinToString(" · ")
 
 @Composable

@@ -1,6 +1,7 @@
 package com.powermaxv2.ytdownloader.core.photodup
 
 import com.powermaxv2.ytdownloader.core.Fmt
+import com.powermaxv2.ytdownloader.core.i18n.tr
 
 // Doublons photos' pure part: the picture fingerprint (dHash), which photos are the same or look the same, which
 // one to keep, what is pre-checked, and the sentences the screen shows. No Android here (unit tested).
@@ -22,10 +23,10 @@ data class Photo(
 /** How alike the photos of a group are. */
 enum class DupKind(val label: String) {
     /** Byte for byte the same file. */
-    EXACT("Identiques"),
+    EXACT(tr("Identiques")),
 
     /** The same picture, saved twice (resized, recompressed, sent back by WhatsApp) or shot in a burst. */
-    SIMILAR("Ressemblantes"),
+    SIMILAR(tr("Ressemblantes")),
 }
 
 /** Photos that are copies of each other: [keep] is the one suggested to stay, [others] can go. */
@@ -184,32 +185,32 @@ object PhotoDupFacts {
 
     /** Why the photo kept in a group is the one to keep. */
     fun keepReason(group: DupGroup): String = when {
-        group.kind == DupKind.EXACT -> "La plus ancienne"
-        group.others.any { it.pixels < group.keep.pixels } -> "La plus nette"
-        else -> "La plus lourde"
+        group.kind == DupKind.EXACT -> tr("La plus ancienne")
+        group.others.any { it.pixels < group.keep.pixels } -> tr("La plus nette")
+        else -> tr("La plus lourde")
     }
 
     fun bytes(value: Long): String = Fmt.bytes(value.toDouble())
 
-    fun photos(count: Int): String = if (count > 1) "$count photos" else "$count photo"
+    fun photos(count: Int): String = if (count > 1) tr("{0} photos", count) else tr("{0} photo", count)
 
     /** "4 032 × 3 024" (empty when unknown). */
     fun dimensions(photo: Photo): String = if (photo.width > 0 && photo.height > 0) "${photo.width} × ${photo.height}" else ""
 
     /** Main button: "Supprimer 12 photos · 48 Mo". */
     fun deleteLabel(bytes: Long, count: Int): String =
-        if (count == 0) "Coche les photos à supprimer" else "Supprimer ${photos(count)} · ${bytes(bytes)}"
+        if (count == 0) tr("Coche les photos à supprimer") else tr("Supprimer {0} · {1}", photos(count), bytes(bytes))
 
     /** Body of the confirmation, when Android will ask once more ([toTrash] = into the gallery's bin). */
     fun confirmText(count: Int, bytes: Long, toTrash: Boolean, keptGroups: Int): String {
-        val what = if (count > 1) "Ces $count photos" else "Cette photo"
+        val what = if (count > 1) tr("Ces {0} photos", count) else tr("Cette photo")
         val how = if (toTrash) {
-            "${if (count > 1) "iront" else "ira"} dans la corbeille d'Android : elle la garde 30 jours, puis l'efface. La place (${bytes(bytes)}) revient alors."
+            tr("{0} dans la corbeille d'Android : elle la garde 30 jours, puis l'efface. La place ({1}) revient alors.", if (count > 1) tr("iront") else tr("ira"), bytes(bytes))
         } else {
-            "${if (count > 1) "seront supprimées" else "sera supprimée"} du téléphone pour de bon, et ${bytes(bytes)} libérés tout de suite."
+            tr("{0} du téléphone pour de bon, et {1} libérés tout de suite.", if (count > 1) tr("seront supprimées") else tr("sera supprimée"), bytes(bytes))
         }
-        val keep = if (keptGroups > 0) " Dans chaque groupe, au moins une photo reste." else ""
-        return "$what $how Android te demande de confirmer.$keep"
+        val keep = if (keptGroups > 0) tr(" Dans chaque groupe, au moins une photo reste.") else ""
+        return tr("{0} {1} Android te demande de confirmer.{2}", what, how, keep)
     }
 
     /** True when the user checked every photo of a group: nothing of that picture would stay. */
@@ -225,11 +226,11 @@ object PhotoDupFacts {
         }
         if (before > 0 && !toTrash) {
             val ratio = freed * 100.0 / before
-            val percent = if (freed > 0 && ratio < 0.5) "moins de 1" else Math.round(ratio).toString()
-            lines += "La galerie passe de ${bytes(before)} à ${bytes((before - freed).coerceAtLeast(0))} ($percent % de moins)"
+            val percent = if (freed > 0 && ratio < 0.5) tr("moins de 1") else Math.round(ratio).toString()
+            lines += tr("La galerie passe de {0} à {1} ({2} % de moins)", bytes(before), bytes((before - freed).coerceAtLeast(0)), percent)
         }
-        if (toTrash) lines += "Elles sont dans la corbeille d'Android 30 jours, le temps de changer d'avis"
-        if (failed > 0) lines += if (failed > 1) "$failed photos n'ont pas pu être supprimées" else "1 photo n'a pas pu être supprimée"
+        if (toTrash) lines += tr("Elles sont dans la corbeille d'Android 30 jours, le temps de changer d'avis")
+        if (failed > 0) lines += if (failed > 1) tr("{0} photos n'ont pas pu être supprimées", failed) else tr("1 photo n'a pas pu être supprimée")
         return lines
     }
 }

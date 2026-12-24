@@ -1,5 +1,8 @@
 package com.powermaxv2.ytdownloader.core.vault
 
+import com.powermaxv2.ytdownloader.core.i18n.Lang
+import com.powermaxv2.ytdownloader.core.i18n.tr
+
 /** Steps of choosing a code (a new vault, or a new code for the open one). */
 enum class CodeStep { WARNING, CODE, CONFIRM }
 
@@ -43,6 +46,18 @@ data class VaultUiState(
     val fingerprintAvailable: Boolean = false,
     val fingerprintOn: Boolean = false,
     val usedBytes: Long = 0L,
+    /** The capsules, those not opened yet without what they hold. */
+    val capsules: List<Capsule> = emptyList(),
+    /** The time the capsules believe ([CapsuleClock]). */
+    val now: Long = 0L,
+    val clockJumped: Boolean = false,
+    /** The capsule being written, on its own screen. */
+    val draft: CapsuleDraft? = null,
+    /** The opened capsule on screen; [capsuleFresh] when it was opened just now. */
+    val capsuleShown: String? = null,
+    val capsuleFresh: Boolean = false,
+    /** The capsule whose deletion waits for a yes. */
+    val capsuleToDelete: String? = null,
 ) {
     /** Newest first, then the [filter]. */
     val shown: List<VaultItem> get() = items.sortedByDescending { it.addedAt }.filter { filter == null || it.kind == filter }
@@ -56,13 +71,13 @@ data class VaultUiState(
 }
 
 object VaultWords {
-    fun files(n: Int) = if (n <= 1) "$n fichier" else "$n fichiers"
+    fun files(n: Int) = if (n <= 1) tr("{0} fichier", n) else tr("{0} fichiers", n)
 
     /** "1,4 Mo", "820 Ko". */
     fun size(bytes: Long): String = when {
-        bytes >= 1_000_000_000L -> "%.1f Go".format(java.util.Locale.FRANCE, bytes / 1e9)
-        bytes >= 1_000_000L -> "%.1f Mo".format(java.util.Locale.FRANCE, bytes / 1e6)
-        bytes >= 1_000L -> "${bytes / 1_000} Ko"
+        bytes >= 1_000_000_000L -> tr("%.1f Go").format(Lang.locale, bytes / 1e9)
+        bytes >= 1_000_000L -> tr("%.1f Mo").format(Lang.locale, bytes / 1e6)
+        bytes >= 1_000L -> tr("{0} Ko", bytes / 1_000)
         else -> "$bytes o"
     }
 

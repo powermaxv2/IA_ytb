@@ -22,6 +22,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.core.qr.QrCodec
 import com.powermaxv2.ytdownloader.core.qr.ScanResult
 import java.util.concurrent.Executors
@@ -88,7 +89,7 @@ internal fun QrCameraPreview(torch: Boolean, onResult: (ScanResult) -> Unit, onE
                 cameras.unbindAll()
                 camera = cameras.bindToLifecycle(owner, CameraSelector.DEFAULT_BACK_CAMERA, preview, analysis)
             } catch (e: Exception) {
-                fail("L'appareil photo ne s'ouvre pas. Il est peut-être utilisé par une autre app : réessayez, ou lisez le code depuis une image.")
+                fail(tr("L'appareil photo ne s'ouvre pas. Il est peut-être utilisé par une autre app : réessayez, ou lisez le code depuis une image."))
             }
         }, main)
         onDispose {

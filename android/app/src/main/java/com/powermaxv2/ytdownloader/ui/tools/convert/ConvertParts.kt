@@ -1,5 +1,7 @@
 package com.powermaxv2.ytdownloader.ui.tools.convert
 
+import com.powermaxv2.ytdownloader.core.i18n.tr
+import com.powermaxv2.ytdownloader.ui.FitText
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -35,6 +37,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -57,6 +60,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -126,7 +131,7 @@ internal fun BlockLabel(text: String, modifier: Modifier = Modifier) {
             color = Palette.TextSecondary,
             fontSize = 13.sp,
             fontWeight = FontWeight.SemiBold,
-            maxLines = 1,
+            maxLines = 2,
         )
         Skin.PAPER -> Text(
             text.uppercase(),
@@ -135,7 +140,7 @@ internal fun BlockLabel(text: String, modifier: Modifier = Modifier) {
             fontSize = 11.sp,
             fontWeight = FontWeight.ExtraBold,
             letterSpacing = 2.sp,
-            maxLines = 1,
+            maxLines = 2,
         )
         Skin.TERMINAL -> TermLabel("> ${text.uppercase()}", modifier)
     }
@@ -153,7 +158,7 @@ internal fun MainButton(
 ) {
     val m = modifier.fillMaxWidth()
     when (LocalSkin.current) {
-        Skin.CLASSIC -> PrimaryButton(text, m.height(64.dp), icon = icon, subtitle = subtitle, enabled = enabled, onClick = onClick)
+        Skin.CLASSIC -> PrimaryButton(text, m.heightIn(min = 64.dp), icon = icon, subtitle = subtitle, enabled = enabled, onClick = onClick)
         Skin.PAPER -> PaperButton(text, m, icon = icon, subtitle = subtitle, enabled = enabled, onClick = onClick)
         Skin.TERMINAL -> TermButton(text.uppercase(), m, enabled = enabled, big = true, subtitle = subtitle?.uppercase(), onClick = onClick)
     }
@@ -175,7 +180,7 @@ internal fun SideButton(text: String, icon: ImageVector?, modifier: Modifier = M
             verticalAlignment = Alignment.CenterVertically,
         ) {
             icon?.let { Icon(it, contentDescription = null, tint = LocalAccent.current.start, modifier = Modifier.size(19.dp)) }
-            Text(text, color = Palette.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            FitText(text, color = Palette.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
         }
         else -> TonalButton(text, icon, modifier, onClick = onClick)
     }
@@ -532,18 +537,11 @@ internal fun ProgressRing(progress: Float, modifier: Modifier = Modifier, size: 
 internal fun TerminalProgress(progress: Float, modifier: Modifier = Modifier) {
     val accent = LocalAccent.current.start
     val indeterminate = progress < 0f
-    val animated by animateFloatAsState(progress.coerceIn(0f, 1f), tween(500), label = "termBar")
-    val transition = rememberInfiniteTransition(label = "termSpin")
-    val tick by transition.animateFloat(0f, 1f, infiniteRepeatable(tween(900, easing = LinearEasing)), label = "termSpinTick")
-    val spinner = "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏"
+    val animated = animateFloatAsState(progress.coerceIn(0f, 1f), tween(500), label = "termBar")
+    val tick = rememberInfiniteTransition(label = "termSpin").animateFloat(0f, 1f, infiniteRepeatable(tween(900, easing = LinearEasing)), label = "termSpinTick")
     Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                spinner[(tick * spinner.length).toInt().coerceIn(0, spinner.length - 1)].toString(),
-                color = accent,
-                fontSize = 30.sp,
-                modifier = Modifier.padding(end = 10.dp),
-            )
+            TerminalSpinner(tick, accent)
             if (indeterminate) {
                 Text("···", color = Palette.TextPrimary, fontSize = 54.sp, fontFamily = LocalTokens.current.display)
             } else {
@@ -554,8 +552,8 @@ internal fun TerminalProgress(progress: Float, modifier: Modifier = Modifier) {
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             // As many cells as fit the width at 13sp mono (≈ 8dp each), between the brackets.
             val cells = ((maxWidth.value - 24f) / 8.2f).toInt().coerceIn(10, 60)
-            val filled = if (indeterminate) 0 else (animated * cells).roundToInt()
-            val sweep = (tick * cells).toInt()
+            val filled by remember(indeterminate, cells) { derivedStateOf { if (indeterminate) 0 else (animated.value * cells).roundToInt() } }
+            val sweep by remember(indeterminate, cells) { derivedStateOf { if (indeterminate) (tick.value * cells).toInt() else 0 } }
             val bar = buildString {
                 for (i in 0 until cells) {
                     append(
@@ -575,6 +573,15 @@ internal fun TerminalProgress(progress: Float, modifier: Modifier = Modifier) {
         }
     }
 }
+
+/** The braille wheel of [TerminalProgress], alone in its scope: ten small steps per turn, nothing else recomposed. */
+@Composable
+private fun TerminalSpinner(tick: State<Float>, color: Color) {
+    val frame by remember(tick) { derivedStateOf { (tick.value * SPINNER.length).toInt().coerceIn(0, SPINNER.length - 1) } }
+    Text(SPINNER[frame].toString(), color = color, fontSize = 30.sp, modifier = Modifier.padding(end = 10.dp))
+}
+
+private const val SPINNER = "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏"
 
 /** "MKV → MP4": the source badge, an arrow nudging right, the target badge breathing. */
 @Composable
@@ -646,9 +653,9 @@ private fun FormatBadge(text: String, target: Boolean, modifier: Modifier = Modi
 private data class Limit(val title: String, val why: String)
 
 private val limits = listOf(
-    Limit("Word, Excel, PowerPoint ⇄ PDF", "Il faudrait embarquer une suite bureautique entière, des centaines de Mo."),
-    Limit("Fichiers protégés (DRM)", "Films et musiques loués ou achetés restent verrouillés : Gulp ne contourne pas les protections."),
-    Limit("Photos RAW", "Leur développement demande un logiciel photo spécialisé, bien trop lourd pour Gulp."),
+    Limit("Word, Excel, PowerPoint ⇄ PDF", tr("Il faudrait embarquer une suite bureautique entière, des centaines de Mo.")),
+    Limit(tr("Fichiers protégés (DRM)"), tr("Films et musiques loués ou achetés restent verrouillés : Gulp ne contourne pas les protections.")),
+    Limit(tr("Photos RAW"), tr("Leur développement demande un logiciel photo spécialisé, bien trop lourd pour Gulp.")),
 )
 
 /** Collapsible, honest card: what the converter does not do, and why. */
@@ -670,7 +677,7 @@ internal fun LimitsCard(modifier: Modifier = Modifier, initiallyOpen: Boolean = 
             Icon(Icons.Rounded.Info, contentDescription = null, tint = accent.start, modifier = Modifier.size(20.dp))
             Spacer(Modifier.width(10.dp))
             Text(
-                if (skin == Skin.TERMINAL) "CE QUE GULP NE CONVERTIT PAS" else "Ce que Gulp ne convertit pas",
+                if (skin == Skin.TERMINAL) tr("CE QUE GULP NE CONVERTIT PAS") else tr("Ce que Gulp ne convertit pas"),
                 color = Palette.TextPrimary,
                 fontSize = if (skin == Skin.TERMINAL) 13.sp else 15.sp,
                 fontWeight = FontWeight.Bold,
@@ -678,7 +685,7 @@ internal fun LimitsCard(modifier: Modifier = Modifier, initiallyOpen: Boolean = 
             )
             Icon(
                 Icons.Rounded.ExpandMore,
-                contentDescription = if (open) "Replier" else "Déplier",
+                contentDescription = if (open) tr("Replier") else tr("Déplier"),
                 tint = Palette.TextSecondary,
                 modifier = Modifier
                     .size(22.dp)
@@ -707,7 +714,7 @@ internal fun LimitsCard(modifier: Modifier = Modifier, initiallyOpen: Boolean = 
                     }
                 }
                 Text(
-                    "Gulp reste léger : il convertit ce que FFmpeg et Android, déjà présents dans l'app, savent faire.",
+                    tr("Gulp reste léger : il convertit ce que FFmpeg et Android, déjà présents dans l'app, savent faire."),
                     color = Palette.TextTertiary,
                     fontSize = 12.sp,
                     lineHeight = 16.sp,
@@ -721,12 +728,12 @@ internal fun LimitsCard(modifier: Modifier = Modifier, initiallyOpen: Boolean = 
 @Composable
 internal fun SupportedCard(modifier: Modifier = Modifier) {
     val rows = listOf(
-        Triple(FileKind.VIDEO, "Vidéo", "MP4 · MKV · WebM · MOV · AVI · GIF · le son seul"),
-        Triple(FileKind.AUDIO, "Son", "MP3 · M4A · Opus · OGG · FLAC · WAV"),
-        Triple(FileKind.IMAGE, "Photo", "JPG · PNG · WebP · BMP · TIFF · PDF"),
-        Triple(FileKind.PDF, "PDF", "Une image JPG ou PNG par page"),
-        Triple(FileKind.MARKDOWN, "Markdown", "Page HTML"),
-        Triple(FileKind.CSV, "CSV ⇄ JSON", "Tableaux et listes d'objets"),
+        Triple(FileKind.VIDEO, tr("Vidéo"), tr("MP4 · MKV · WebM · MOV · AVI · GIF · le son seul")),
+        Triple(FileKind.AUDIO, tr("Son"), "MP3 · M4A · Opus · OGG · FLAC · WAV"),
+        Triple(FileKind.IMAGE, tr("Photo"), "JPG · PNG · WebP · BMP · TIFF · PDF"),
+        Triple(FileKind.PDF, "PDF", tr("Une image JPG ou PNG par page")),
+        Triple(FileKind.MARKDOWN, "Markdown", tr("Page HTML")),
+        Triple(FileKind.CSV, "CSV ⇄ JSON", tr("Tableaux et listes d'objets")),
     )
     val skin = LocalSkin.current
     Column(
@@ -737,7 +744,7 @@ internal fun SupportedCard(modifier: Modifier = Modifier) {
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        BlockLabel("Ce que Gulp convertit")
+        BlockLabel(tr("Ce que Gulp convertit"))
         rows.forEachIndexed { index, (kind, title, targets) ->
             Row(
                 Modifier.staggeredEntrance(index, baseDelay = 260),

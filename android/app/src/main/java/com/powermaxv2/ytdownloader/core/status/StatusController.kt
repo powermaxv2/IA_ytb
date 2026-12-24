@@ -9,6 +9,8 @@ import com.powermaxv2.ytdownloader.core.MediaExporter
 import com.powermaxv2.ytdownloader.core.SavedFile
 import com.powermaxv2.ytdownloader.core.files.FileIntake
 import com.powermaxv2.ytdownloader.core.files.WorkDir
+import com.powermaxv2.ytdownloader.core.i18n.tr
+import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -131,12 +133,12 @@ class StatusController(private val context: Context, private val scope: Coroutin
                 throw e
             } catch (e: SecurityException) {
                 forgetFolder(app)
-                settle { it.copy(phase = StatusPhase.NeedsFolder, items = emptyList(), message = "Android a retiré l'accès au dossier : autorise-le à nouveau.") }
+                settle { it.copy(phase = StatusPhase.NeedsFolder, items = emptyList(), message = tr("Android a retiré l'accès au dossier : autorise-le à nouveau.")) }
             } catch (e: FileNotFoundException) {
                 forgetFolder(app)
-                settle { it.copy(phase = StatusPhase.NeedsFolder, items = emptyList(), message = "Le dossier des statuts a disparu : autorise-le à nouveau.") }
+                settle { it.copy(phase = StatusPhase.NeedsFolder, items = emptyList(), message = tr("Le dossier des statuts a disparu : autorise-le à nouveau.")) }
             } catch (e: Exception) {
-                settle { it.copy(phase = StatusPhase.Failed("Impossible de lire les statuts.", e.toString())) }
+                settle { it.copy(phase = StatusPhase.Failed(tr("Impossible de lire les statuts."), e.toString())) }
             }
         }
     }
@@ -164,8 +166,8 @@ class StatusController(private val context: Context, private val scope: Coroutin
                 _state.update {
                     it.copy(
                         phase = StatusPhase.WrongFolder(
-                            "Ce n'est pas le dossier des statuts. Laisse Android ouvrir le dossier proposé (.Statuses) " +
-                                "et touche « Utiliser ce dossier », puis « Autoriser ».",
+                            tr("Ce n'est pas le dossier des statuts. Laisse Android ouvrir le dossier proposé (.Statuses) " +
+                                "et touche « Utiliser ce dossier », puis « Autoriser »."),
                         ),
                     )
                 }
@@ -208,7 +210,7 @@ class StatusController(private val context: Context, private val scope: Coroutin
             val dir = try {
                 WorkDir.create(context)
             } catch (e: IOException) {
-                _state.update { it.copy(saving = it.saving - item.key, message = "Impossible de préparer la copie.") }
+                _state.update { it.copy(saving = it.saving - item.key, message = tr("Impossible de préparer la copie.")) }
                 return@launch
             }
             try {
@@ -234,7 +236,7 @@ class StatusController(private val context: Context, private val scope: Coroutin
             val dir = try {
                 WorkDir.create(context)
             } catch (e: IOException) {
-                _state.update { it.copy(phase = StatusPhase.Failed(e.message ?: "Impossible de préparer la copie.")) }
+                _state.update { it.copy(phase = StatusPhase.Failed(e.message ?: tr("Impossible de préparer la copie."))) }
                 return@launch
             }
             val kept = ArrayList<StatusKept>()
@@ -257,11 +259,11 @@ class StatusController(private val context: Context, private val scope: Coroutin
     }
 
     private fun failure(e: Throwable): String = when (e) {
-        is SecurityException -> "Android a refusé l'accès au statut : autorise le dossier à nouveau."
-        is FileNotFoundException -> "Ce statut vient de disparaître de WhatsApp."
-        is IOException -> "Copie impossible : vérifie l'espace libre et réessaie."
-        is OutOfMemoryError -> "Pas assez de mémoire pour ce statut."
-        else -> "La copie du statut a échoué."
+        is SecurityException -> tr("Android a refusé l'accès au statut : autorise le dossier à nouveau.")
+        is FileNotFoundException -> tr("Ce statut vient de disparaître de WhatsApp.")
+        is IOException -> tr("Copie impossible : vérifie l'espace libre et réessaie.")
+        is OutOfMemoryError -> tr("Pas assez de mémoire pour ce statut.")
+        else -> tr("La copie du statut a échoué.")
     }
 
     /** Copies [item] as a new file of the gallery, named by [keptName]; remembers it as kept. */
@@ -270,7 +272,7 @@ class StatusController(private val context: Context, private val scope: Coroutin
         val file = FileIntake.uniqueFile(dir, keptName(item.name, item.modifiedAt))
         val input = context.contentResolver.openInputStream(item.uri) ?: throw FileNotFoundException(item.name)
         input.use { source -> file.outputStream().use { FileIntake.copyCapped(source, it, MAX_BYTES) { job.ensureActive() } } }
-        val saved = MediaExporter.export(context, file)
+        val saved = MediaExporter.export(context, file, ToolRegistry.STATUSES)
         file.delete()
         remember(item.key)
         return saved

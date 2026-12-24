@@ -2,6 +2,8 @@ package com.powermaxv2.ytdownloader.core.speed
 
 import com.powermaxv2.ytdownloader.core.convert.FfmpegArgs
 import com.powermaxv2.ytdownloader.core.files.SafeNames
+import com.powermaxv2.ytdownloader.core.i18n.Lang
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.ln
@@ -14,13 +16,13 @@ import kotlin.math.roundToLong
 /** What happens to the sound of the video. */
 enum class SpeedSound(val label: String, val detail: String) {
     /** The sound follows the speed but keeps its pitch (atempo): voices stay natural. */
-    NATURAL("Voix normale", "le son suit, même ton"),
+    NATURAL(tr("Voix normale"), tr("le son suit, même ton")),
 
     /** The sound is played faster or slower like a tape (asetrate): higher when sped up, deeper when slowed. */
-    TAPE("Voix déformée", "aiguë ou grave"),
+    TAPE(tr("Voix déformée"), tr("aiguë ou grave")),
 
     /** No sound at all. */
-    MUTE("Sans le son", "vidéo muette"),
+    MUTE(tr("Sans le son"), tr("vidéo muette")),
 }
 
 object SpeedPlan {
@@ -66,13 +68,13 @@ object SpeedPlan {
         val rest = hundredths % 100
         return when {
             rest == 0L -> "$whole"
-            rest % 10 == 0L -> "$whole,${rest / 10}"
+            rest % 10 == 0L -> "$whole${Lang.decimal}${rest / 10}"
             else -> String.format(Locale.ROOT, "%d,%02d", whole, rest)
         }
     }
 
     /** "Ralenti" or "Accéléré". */
-    fun mood(speed: Double): String = if (isSlow(speed)) "Ralenti" else "Accéléré"
+    fun mood(speed: Double): String = if (isSlow(speed)) tr("Ralenti") else tr("Accéléré")
 
     /** Length of the result for a source of [durationMs]. */
     fun outputMs(durationMs: Long, speed: Double): Long = (durationMs.coerceAtLeast(0L) / speed).roundToLong()

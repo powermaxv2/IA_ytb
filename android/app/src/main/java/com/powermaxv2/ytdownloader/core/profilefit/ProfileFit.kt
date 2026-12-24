@@ -1,6 +1,7 @@
 package com.powermaxv2.ytdownloader.core.profilefit
 
 import com.powermaxv2.ytdownloader.core.files.SafeNames
+import com.powermaxv2.ytdownloader.core.i18n.tr
 import kotlin.math.PI
 import kotlin.math.max
 import kotlin.math.min
@@ -15,25 +16,25 @@ import kotlin.math.sqrt
 /** Where the whole photo has to fit. */
 enum class FitShape(val label: String) {
     /** Inside the circle WhatsApp shows: nothing of the photo is ever hidden. */
-    CIRCLE("Dans le rond"),
+    CIRCLE(tr("Dans le rond")),
 
     /** Inside the square file: bigger, the round only nibbles the photo's corners. */
-    SQUARE("Dans le carré"),
+    SQUARE(tr("Dans le carré")),
 }
 
 /** What fills the space around the photo. */
 enum class Backdrop(val label: String) {
-    BLUR("Flou"),
-    COLOR("Sa couleur"),
-    WHITE("Blanc"),
-    BLACK("Noir"),
+    BLUR(tr("Flou")),
+    COLOR(tr("Sa couleur")),
+    WHITE(tr("Blanc")),
+    BLACK(tr("Noir")),
 }
 
 /** Breathing room between the photo and the edge of the round (or of the square), in % of the side. */
 enum class FitMargin(val label: String, val percent: Int) {
-    TIGHT("Serré", 0),
-    NORMAL("Normal", 4),
-    WIDE("Large", 10),
+    TIGHT(tr("Serré"), 0),
+    NORMAL(tr("Normal"), 4),
+    WIDE(tr("Large"), 10),
 }
 
 data class FitOptions(
@@ -188,6 +189,6 @@ object ProfileFit {
     /** Name of the saved photo: "vacances.heic" → "vacances-profil.jpg". */
     fun outputName(source: String): String {
         val base = SafeNames.baseOf(SafeNames.sanitize(source, "photo")).ifBlank { "photo" }
-        return SafeNames.sanitize("$base-profil.jpg", "photo-profil.jpg")
+        return SafeNames.sanitize(tr("{0}-profil.jpg", base), "photo-profil.jpg")
     }
 }
