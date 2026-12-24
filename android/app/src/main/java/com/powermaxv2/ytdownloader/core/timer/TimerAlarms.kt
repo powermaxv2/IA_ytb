@@ -18,7 +18,7 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
-import com.powermaxv2.ytdownloader.MainActivity
+import com.powermaxv2.ytdownloader.GulpActivity
 import com.powermaxv2.ytdownloader.R
 
 // Minuteur et chrono, the Android part: the timers live in their own preferences (read by the screen and by the
@@ -183,8 +183,8 @@ object TimerAlarms {
     private fun openIntent(context: Context, code: Int): PendingIntent = PendingIntent.getActivity(
         context,
         10_000 + code,
-        Intent(context, MainActivity::class.java)
-            .setAction(MainActivity.ACTION_OPEN_TIMERS)
+        Intent(context, GulpActivity::class.java)
+            .setAction(GulpActivity.ACTION_OPEN_TIMERS)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
     )

@@ -23,17 +23,17 @@ import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
 import com.powermaxv2.ytdownloader.ui.skin.tokensFor
 import kotlinx.coroutines.launch
 
-class MainActivity : ComponentActivity() {
+class GulpActivity : ComponentActivity() {
     private val viewModel: MainViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        applySystemBars(tokensFor(App.instance.prefs.settings.value.skin).isLight)
+        applySystemBars(tokensFor(App.instance.prefs.settings.value.look).isLight)
         super.onCreate(savedInstanceState)
         if (savedInstanceState == null) handleIntent(intent)
         setContent {
             // Status / navigation bar icons follow the skin: dark on Papier, light on the dark skins.
             val settings by viewModel.prefs.settings.collectAsStateWithLifecycle()
-            val light = tokensFor(settings.skin).isLight
+            val light = tokensFor(settings.look).isLight
             LaunchedEffect(light) { applySystemBars(light) }
             AppRoot(viewModel)
         }
@@ -92,7 +92,7 @@ class MainActivity : ComponentActivity() {
         when (intent?.action) {
             Intent.ACTION_SEND -> intent.getStringExtra(Intent.EXTRA_TEXT)?.let(viewModel::onSharedText)
             ACTION_SHOW_DOWNLOADS -> viewModel.showInDownloader(Tab.DOWNLOADS)
-            // Only from our own notification (non-exported alias): MainActivity is exported for the launcher and Partager.
+            // Only from our own notification (non-exported alias): GulpActivity is exported for the launcher and Partager.
             ACTION_APP_UPDATE -> if (intent.component?.className == UPDATE_ENTRY) viewModel.startAppUpdate()
             // From a Minuteur et chrono notification: only opens the tool.
             ACTION_OPEN_TIMERS -> viewModel.openTool(ToolRegistry.TIMER)

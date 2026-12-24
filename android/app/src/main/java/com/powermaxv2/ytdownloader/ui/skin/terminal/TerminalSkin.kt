@@ -103,7 +103,7 @@ import com.powermaxv2.ytdownloader.ui.Tab
 import com.powermaxv2.ytdownloader.ui.bounceClick
 import com.powermaxv2.ytdownloader.ui.brand.GulpColors
 import com.powermaxv2.ytdownloader.ui.brand.GulpMark
-import com.powermaxv2.ytdownloader.ui.brand.GulpStyle
+import com.powermaxv2.ytdownloader.ui.brand.gulpStyle
 import com.powermaxv2.ytdownloader.ui.skin.LocalTokens
 import com.powermaxv2.ytdownloader.ui.skin.classic.SHARE_TIP
 import com.powermaxv2.ytdownloader.ui.skin.classic.guideFeatures
@@ -347,7 +347,7 @@ fun TerminalHeader(platform: Platform, engineState: EngineState, onSettings: () 
     val title = terminalTitle(platform)
     val count by rememberTyped(title, key = platform, charMs = 55)
     val prompt by rememberTyped(PROMPT_USER + PROMPT_PATH, key = Unit, charMs = 32, delayMs = 150L)
-    val markStyle = remember(accent) { GulpStyle.outline(accent) }
+    val markStyle = gulpStyle()
 
     val (dotColor, engineText) = when (engineState) {
         // Short words: the prompt line has to fit next to the menu square on a 360dp screen.

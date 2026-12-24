@@ -2,7 +2,7 @@
 # Usage: check-text-filters.sh <output of "aapt dump xmltree app.apk AndroidManifest.xml">
 #
 # Gulp 1.10.0 was refused by some phones ("package non valide"): its manifest had a second SEND text/plain filter next
-# to MainActivity's. Exactly one filter may take text/plain, except those whose only action is PROCESS_TEXT (the menu
+# to GulpActivity's. Exactly one filter may take text/plain, except those whose only action is PROCESS_TEXT (the menu
 # of a selected text), which are not share targets. Any other action (SEND, SEND_MULTIPLE, VIEW…), alone or next to
 # PROCESS_TEXT, counts. No filter found at all is a failure too: the dump could not be read.
 set -euo pipefail

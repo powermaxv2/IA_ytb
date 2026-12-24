@@ -9,7 +9,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.lifecycle.ViewModelProvider
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.powermaxv2.ytdownloader.App
-import com.powermaxv2.ytdownloader.MainActivity
+import com.powermaxv2.ytdownloader.GulpActivity
 import com.powermaxv2.ytdownloader.core.entry.QuickTool
 import com.powermaxv2.ytdownloader.core.entry.SelectedText
 import com.powermaxv2.ytdownloader.core.entry.ToolEntry
@@ -87,13 +87,13 @@ class PendingTextTest {
     @Test fun mainActivityOnlyListensToItsOwnEntry() {
         val app = RuntimeEnvironment.getApplication()
         fun opened(intent: Intent): Pair<Place, String> {
-            val activity = Robolectric.buildActivity(MainActivity::class.java, intent).create().get()
+            val activity = Robolectric.buildActivity(GulpActivity::class.java, intent).create().get()
             return ViewModelProvider(activity)[MainViewModel::class.java].let { it.place to it.toolId }
         }
         val good = ToolEntry.intent(app, ToolRequest(QuickTool.TIMER))
         assertEquals(Place.TOOL to ToolRegistry.TIMER, opened(good))
         // The same intent aimed at the exported activity by another app.
-        assertEquals(Place.HOME, opened(Intent(good).setComponent(ComponentName(app, MainActivity::class.java))).first)
+        assertEquals(Place.HOME, opened(Intent(good).setComponent(ComponentName(app, GulpActivity::class.java))).first)
         assertEquals(Place.HOME, opened(Intent(good).putExtra(ToolEntry.EXTRA_TOOL, "nope")).first)
         assertEquals(Place.HOME, opened(Intent(good).apply { removeExtra(ToolEntry.EXTRA_TOOL) }).first)
     }

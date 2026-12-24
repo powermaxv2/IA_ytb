@@ -54,6 +54,8 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.powermaxv2.ytdownloader.ui.skin.BricolageFamily
+import com.powermaxv2.ytdownloader.ui.skin.LocalLook
+import com.powermaxv2.ytdownloader.ui.skin.LocalTokens
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -77,6 +79,7 @@ data class GulpStyle(
     val tileOutline: Color? = null,
     val drop: Color = Color.White,
     val mouth: Color = GulpColors.Ink,
+    val way: GulpWay = GulpWay.DROP,
 ) {
     companion object {
         val Brand = GulpStyle()
@@ -126,6 +129,12 @@ private class GulpPose(phase: Float) {
 
 /** Paints the mark in a square of side [side] at the origin, one gulp at [phase] (0..1). */
 fun DrawScope.drawGulpMark(side: Float, phase: Float, style: GulpStyle = GulpStyle.Brand) {
+    when (style.way) {
+        GulpWay.DROP -> Unit
+        GulpWay.PIXEL -> return drawPixelMark(side, phase, style)
+        GulpWay.PEN -> return drawPenMark(side, phase, style)
+        GulpWay.TUBE -> return drawTubeMark(side, phase, style)
+    }
     val u = side / 512f
     val pose = GulpPose(phase)
     style.tile?.let { drawRoundRect(it, size = Size(side, side), cornerRadius = CornerRadius(116 * u)) }
@@ -168,7 +177,7 @@ fun DrawScope.drawGulpMark(side: Float, phase: Float, style: GulpStyle = GulpSty
 fun GulpMark(
     size: Dp,
     modifier: Modifier = Modifier,
-    style: GulpStyle = GulpStyle.Brand,
+    style: GulpStyle = gulpStyle(),
     loop: Boolean = true,
     gulpKey: Any? = LocalGulpPulse.current,
 ) {
@@ -204,13 +213,15 @@ fun GulpMark(
 /** "gulp" in the brand typeface, lowercase, tight. */
 @Composable
 fun GulpWord(color: Color, fontSize: TextUnit, modifier: Modifier = Modifier) {
+    // The interfaces to collect write the name their own way.
+    val collected = LocalLook.current.hasIcon
     Text(
         "gulp",
         color = color,
         fontSize = fontSize,
-        fontFamily = BricolageFamily,
-        fontWeight = FontWeight.ExtraBold,
-        letterSpacing = (-0.04f * fontSize.value).sp,
+        fontFamily = if (collected) LocalTokens.current.display else BricolageFamily,
+        fontWeight = if (collected) FontWeight.Normal else FontWeight.ExtraBold,
+        letterSpacing = if (collected) 0.sp else (-0.04f * fontSize.value).sp,
         modifier = modifier,
     )
 }
@@ -221,7 +232,7 @@ fun GulpLockup(
     markSize: Dp,
     textColor: Color,
     modifier: Modifier = Modifier,
-    style: GulpStyle = GulpStyle.Brand,
+    style: GulpStyle = gulpStyle(),
     fontSize: TextUnit = (markSize.value * 0.82f).sp,
 ) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
@@ -243,6 +254,9 @@ fun GulpIntro(background: Color, textColor: Color, onFinished: () -> Unit, modif
     val gulp = remember { Animatable(0f) }
     val letters = remember { List(4) { Animatable(0f) } }
     val exit = remember { Animatable(0f) }
+    val style = gulpStyle()
+    val collected = LocalLook.current.hasIcon
+    val display = LocalTokens.current.display
     LaunchedEffect(Unit) {
         launch { pop.animateTo(1f, spring(dampingRatio = 0.48f, stiffness = 320f)) }
         delay(160)
@@ -293,7 +307,7 @@ fun GulpIntro(background: Color, textColor: Color, onFinished: () -> Unit, modif
                         alpha = p.coerceIn(0f, 1f)
                     },
             ) {
-                drawGulpMark(size.minDimension, gulp.value)
+                drawGulpMark(size.minDimension, gulp.value, style)
             }
             Spacer(Modifier.height(22.dp))
             Row {
@@ -302,8 +316,8 @@ fun GulpIntro(background: Color, textColor: Color, onFinished: () -> Unit, modif
                         c.toString(),
                         color = textColor,
                         fontSize = 46.sp,
-                        fontFamily = BricolageFamily,
-                        fontWeight = FontWeight.ExtraBold,
+                        fontFamily = if (collected) display else BricolageFamily,
+                        fontWeight = if (collected) FontWeight.Normal else FontWeight.ExtraBold,
                         modifier = Modifier.graphicsLayer {
                             val p = letters[i].value
                             alpha = p.coerceIn(0f, 1f)

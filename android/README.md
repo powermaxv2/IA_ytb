@@ -246,7 +246,7 @@ Limites :
 
 ```
 android/app/src/main/java/com/powermaxv2/ytdownloader/
-├── App.kt, MainActivity.kt   démarrage, liens partagés
+├── App.kt, GulpActivity.kt   démarrage, liens partagés
 ├── core/                     moteur yt-dlp, file de téléchargements, Instagram, mises à jour, export Galerie
 │   ├── files/                lecture sûre des fichiers reçus, dossier de travail, détection de type
 │   ├── convert/              Convertisseur (FFmpeg, images, PDF, Markdown, CSV/JSON)

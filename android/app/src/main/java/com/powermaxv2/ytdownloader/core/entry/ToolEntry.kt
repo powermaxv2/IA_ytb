@@ -36,7 +36,7 @@ data class ToolRequest(val tool: QuickTool, val text: String? = null)
 
 /**
  * The ways into a tool from outside Gulp. The intents come from other apps: nothing in them is trusted. They lead to
- * [ENTRY], an alias of MainActivity that is not exported, so only Gulp's own shortcuts, widget and tiles (and the text
+ * [ENTRY], an alias of GulpActivity that is not exported, so only Gulp's own shortcuts, widget and tiles (and the text
  * relayed by EntryActivity) can use it. Opening is all it does: recording, photographing or reading aloud stays a touch
  * in the app.
  */
@@ -45,7 +45,7 @@ object ToolEntry {
     const val EXTRA_TOOL = "tool"
     private const val EXTRA_TEXT = "text"
 
-    /** Non-exported activity-alias of MainActivity. */
+    /** Non-exported activity-alias of GulpActivity. */
     const val ENTRY = "com.powermaxv2.ytdownloader.ToolEntry"
 
     /** Exported activity-aliases of EntryActivity: "Lire / Compter / QR code avec Gulp" on a selected text. */
@@ -55,7 +55,7 @@ object ToolEntry {
         "com.powermaxv2.ytdownloader.QrTextEntry" to QuickTool.QR,
     )
 
-    /** Opens [request] in Gulp's one MainActivity, whatever task the caller is in. */
+    /** Opens [request] in Gulp's one GulpActivity, whatever task the caller is in. */
     fun intent(context: Context, request: ToolRequest): Intent = Intent(ACTION_OPEN_TOOL)
         .setComponent(ComponentName(context.packageName, ENTRY))
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -83,7 +83,7 @@ object ToolEntry {
         }
     }
 
-    /** What MainActivity was asked for through [ENTRY]; null for an unknown tool. */
+    /** What GulpActivity was asked for through [ENTRY]; null for an unknown tool. */
     fun opened(intent: Intent): ToolRequest? {
         if (intent.action != ACTION_OPEN_TOOL) return null
         // Reopened from the recent apps with its old intent: that was already done.

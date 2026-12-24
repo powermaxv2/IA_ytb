@@ -13,11 +13,17 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.style.TextAlign
+import com.powermaxv2.ytdownloader.core.AppIcon
+import com.powermaxv2.ytdownloader.core.Look
+import com.powermaxv2.ytdownloader.core.Settings
 import com.powermaxv2.ytdownloader.core.Skin
 import com.powermaxv2.ytdownloader.ui.brand.GulpMarkStatic
-import com.powermaxv2.ytdownloader.ui.brand.GulpStyle
+import com.powermaxv2.ytdownloader.ui.brand.GulpMark
+import com.powermaxv2.ytdownloader.ui.brand.gulpStyleOf
+import com.powermaxv2.ytdownloader.ui.simple.SimpleSetup
 import com.powermaxv2.ytdownloader.ui.skin.LocalTokens
 import com.powermaxv2.ytdownloader.ui.skin.tokensFor
 import androidx.compose.animation.expandVertically
@@ -98,7 +104,11 @@ fun SettingsScreen(vm: MainViewModel, contentPadding: PaddingValues) {
         }
         UpdateBanner(vm)
 
-        SettingsInterfaceSection(settings.skin) { s -> vm.prefs.update { it.copy(skin = s) } }
+        val context = LocalContext.current
+        SettingsInterfaceSection(settings) { next ->
+            vm.prefs.update { next }
+            AppIcon.apply(context, next)
+        }
 
         GroupTitle("Formats par défaut", 1)
         ListCard(1) {
@@ -389,30 +399,34 @@ private fun Bullet(text: String) {
 
 // MARK: - Interface (skins)
 
-/** "Interface" group of the settings: title and skin picker (stateless, also used by the screenshot tests). */
+/** "Interface" group of the settings: the looks, the matching icon and the big buttons (stateless, also used by the screenshot tests). */
 @Composable
-internal fun SettingsInterfaceSection(current: Skin, onSelect: (Skin) -> Unit) {
+internal fun SettingsInterfaceSection(settings: Settings, onChange: (Settings) -> Unit) {
     GroupTitle("Interface", 0)
-    SkinPicker(current, onSelect)
+    LookPicker(settings.look) { onChange(settings.copy(look = it)) }
+    if (settings.look.hasIcon || settings.matchIcon) {
+        ListCard(0) {
+            SwitchRow("Icône assortie", "Sur l'écran d'accueil du téléphone, en quelques secondes. Un raccourci déjà posé peut être à remettre.", settings.matchIcon) { onChange(settings.copy(matchIcon = it)) }
+        }
+    }
+    if (settings.look == Look.SIMPLE) SimpleSetup(settings, onChange)
 }
 
-/** The three skins side by side, each drawn as a miniature of its own look. */
+/** The looks three by three, each drawn as a miniature of itself. */
 @Composable
-private fun SkinPicker(current: Skin, onSelect: (Skin) -> Unit) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .staggeredEntrance(0),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Skin.entries.forEach { skin ->
-            SkinOption(skin, skin == current, Modifier.weight(1f)) { onSelect(skin) }
+private fun LookPicker(current: Look, onSelect: (Look) -> Unit) {
+    Column(Modifier.fillMaxWidth().staggeredEntrance(0), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Look.entries.chunked(3).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                row.forEach { look -> LookOption(look, look == current, Modifier.weight(1f)) { onSelect(look) } }
+                repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+            }
         }
     }
 }
 
 @Composable
-private fun SkinOption(skin: Skin, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+private fun LookOption(look: Look, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val accent = LocalAccent.current
     val view = LocalView.current
     val haptics = LocalHaptics.current
@@ -439,7 +453,7 @@ private fun SkinOption(skin: Skin, selected: Boolean, modifier: Modifier = Modif
                 }
                 .border(outlineWidth, outline, shape),
         ) {
-            SkinPreview(skin, Modifier.fillMaxSize())
+            LookPreview(look, selected, Modifier.fillMaxSize())
             Box(
                 Modifier
                     .align(Alignment.TopEnd)
@@ -459,14 +473,14 @@ private fun SkinOption(skin: Skin, selected: Boolean, modifier: Modifier = Modif
         }
         Spacer(Modifier.height(8.dp))
         Text(
-            skin.title,
+            look.title,
             color = if (selected) Palette.TextPrimary else Palette.TextSecondary,
             fontSize = 14.sp,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
             maxLines = 1,
         )
         Text(
-            skin.subtitle,
+            look.subtitle,
             color = Palette.TextTertiary,
             fontSize = 11.sp,
             lineHeight = 14.sp,
@@ -477,23 +491,24 @@ private fun SkinOption(skin: Skin, selected: Boolean, modifier: Modifier = Modif
 }
 
 /**
- * Miniature of a skin with its own colours and fonts: the Gulp mark as that skin draws it, a title, a card and a
- * button in its YouTube accent.
+ * Miniature of a look with its own colours and fonts: the Gulp mark as it draws it (swallowing its own way while
+ * [playing]), a title, a card and a button in its YouTube accent.
  */
 @Composable
-private fun SkinPreview(skin: Skin, modifier: Modifier = Modifier) {
-    val tokens = tokensFor(skin)
+private fun LookPreview(look: Look, playing: Boolean, modifier: Modifier = Modifier) {
+    val tokens = tokensFor(look)
     val accent = tokens.youtubeAccent
     val cardShape = RoundedCornerShape(minOf(tokens.cardRadius, 10.dp))
-    // Brand tile on Gulp and Papier, orange outline on Terminal.
-    val markStyle = if (skin == Skin.TERMINAL) GulpStyle.outline(accent.start) else GulpStyle.Brand
+    val markStyle = gulpStyleOf(look, accent.start)
+    // One weight only in these fonts: asking for a bolder one would fake it.
+    val single = look == Look.TERMINAL || look == Look.NOTEBOOK || look == Look.NEON
     val glow = accent.start.copy(alpha = 0.3f)
     Column(
         modifier
             .background(tokens.background)
             .drawBehind {
-                // Gulp: the warm glow of its background.
-                if (skin == Skin.CLASSIC) {
+                // Gulp, Néon: the glow of their background.
+                if (look.skin == Skin.CLASSIC) {
                     drawRect(Brush.radialGradient(listOf(glow, Color.Transparent), Offset(size.width * 0.3f, 0f), size.width))
                 }
             }
@@ -501,15 +516,18 @@ private fun SkinPreview(skin: Skin, modifier: Modifier = Modifier) {
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-            GulpMarkStatic(17.dp, style = markStyle)
+            if (playing) GulpMark(24.dp, style = markStyle) else GulpMarkStatic(24.dp, style = markStyle)
             Text(
-                if (skin == Skin.TERMINAL) "YT_" else "Aa",
+                when (look) {
+                    Look.TERMINAL -> "YT_"
+                    Look.SIMPLE -> "Oui"
+                    else -> "Aa"
+                },
                 color = tokens.textPrimary,
                 fontSize = 18.sp,
                 lineHeight = 20.sp,
                 fontFamily = tokens.display,
-                // Archivo Black has a single weight: asking for a bolder one would fake-bold it.
-                fontWeight = if (skin == Skin.TERMINAL) FontWeight.Normal else FontWeight.ExtraBold,
+                fontWeight = if (single) FontWeight.Normal else FontWeight.ExtraBold,
                 maxLines = 1,
             )
         }

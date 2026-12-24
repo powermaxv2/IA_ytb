@@ -1,12 +1,12 @@
 # Compiled ahead of time at install (androidx.profileinstaller), so the first launches and scrolls do not run
 # interpreted: the start of the app, the home screen, the three interfaces and what every tool shares.
 HSPLcom/powermaxv2/ytdownloader/App;->**(**)**
-HSPLcom/powermaxv2/ytdownloader/MainActivity;->**(**)**
+HSPLcom/powermaxv2/ytdownloader/GulpActivity;->**(**)**
 HSPLcom/powermaxv2/ytdownloader/ui/*;->**(**)**
 HSPLcom/powermaxv2/ytdownloader/ui/brand/**;->**(**)**
 HSPLcom/powermaxv2/ytdownloader/ui/hub/**;->**(**)**
 HSPLcom/powermaxv2/ytdownloader/ui/skin/**;->**(**)**
 HSPLcom/powermaxv2/ytdownloader/ui/tools/*;->**(**)**
 Lcom/powermaxv2/ytdownloader/App;
-Lcom/powermaxv2/ytdownloader/MainActivity;
+Lcom/powermaxv2/ytdownloader/GulpActivity;
 Lcom/powermaxv2/ytdownloader/ui/**;

@@ -6,7 +6,7 @@ import android.net.Uri
 import android.os.Looper
 import androidx.lifecycle.ViewModelProvider
 import com.powermaxv2.ytdownloader.App
-import com.powermaxv2.ytdownloader.MainActivity
+import com.powermaxv2.ytdownloader.GulpActivity
 import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -34,13 +34,13 @@ class ShareEntryTest {
             assertEquals(type, listOf("ShareEntry"), entries(Intent.ACTION_SEND, type))
         }
         // Two SEND text/plain filters made some phones refuse the APK.
-        assertEquals(listOf("MainActivity"), entries(Intent.ACTION_SEND, "text/plain"))
+        assertEquals(listOf("GulpActivity"), entries(Intent.ACTION_SEND, "text/plain"))
         assertEquals(listOf("ShareEntry"), entries(Intent.ACTION_SEND_MULTIPLE, "image/*"))
     }
 
     private fun open(intent: Intent, entry: String): MainViewModel {
         intent.component = ComponentName(app, entry)
-        val activity = Robolectric.buildActivity(MainActivity::class.java, intent).create().get()
+        val activity = Robolectric.buildActivity(GulpActivity::class.java, intent).create().get()
         return ViewModelProvider(activity)[MainViewModel::class.java]
     }
 
@@ -58,7 +58,7 @@ class ShareEntryTest {
 
     @Test fun filesComeToTheHomeScreen() {
         val both = arrayListOf(file("a.pdf"), file("b.pdf"))
-        val vm = open(Intent(Intent.ACTION_SEND_MULTIPLE).putParcelableArrayListExtra(Intent.EXTRA_STREAM, both), MainActivity.SHARE_ENTRY)
+        val vm = open(Intent(Intent.ACTION_SEND_MULTIPLE).putParcelableArrayListExtra(Intent.EXTRA_STREAM, both), GulpActivity.SHARE_ENTRY)
         vm.read()
         assertEquals(Place.HOME, vm.place)
         assertEquals(both, vm.imported!!.all.map { it.file.uri })
@@ -66,13 +66,13 @@ class ShareEntryTest {
 
     @Test fun aPathOfThePhoneIsRefused() {
         val intent = Intent(Intent.ACTION_SEND).putExtra(Intent.EXTRA_STREAM, Uri.parse("file:///data/data/x/secret"))
-        val vm = open(intent, MainActivity.SHARE_ENTRY)
+        val vm = open(intent, GulpActivity.SHARE_ENTRY)
         vm.read()
         assertNull(vm.imported)
     }
 
     @Test fun aLinkStillGoesToTheDownloader() {
-        val vm = open(Intent(Intent.ACTION_SEND).putExtra(Intent.EXTRA_TEXT, "https://youtu.be/dQw4w9WgXcQ"), MainActivity::class.java.name)
+        val vm = open(Intent(Intent.ACTION_SEND).putExtra(Intent.EXTRA_TEXT, "https://youtu.be/dQw4w9WgXcQ"), GulpActivity::class.java.name)
         assertEquals(ToolRegistry.DOWNLOADER, vm.toolId)
         assertEquals(Place.TOOL, vm.place)
         assertNull(vm.imported)

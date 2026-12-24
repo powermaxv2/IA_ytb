@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
@@ -128,5 +129,17 @@ class CourseScreenshotTest {
         composeRule.mainClock.autoAdvance = false
         composeRule.mainClock.advanceTimeBy(3_300)
         composeRule.onRoot().captureRoboImage("build/outputs/roborazzi/$name.png")
+    }
+
+    companion object {
+        /** A lesson to write, as an example of a tool screen for the other looks. */
+        @Composable
+        fun Sample() {
+            val wave = List(180) { (0.25f + 0.6f * abs(sin(it * 0.7f) * sin(it * 0.13f))).coerceIn(0f, 1f) }
+            val info = CourseInfo("bbbbbbbb", "Histoire : la Renaissance", 1_766_400_000_000, 92 * 60_000L, wave = wave, hasAudio = true, heardMs = 40 * 60_000L)
+            ToolScaffold(COURSE_TITLE, COURSE_COMMAND, COURSE_SUBTITLE, onHome = {}, contentPadding = PaddingValues(16.dp)) {
+                CourseContent(CourseUiState(loaded = true, courses = listOf(info), open = CourseOpen(info.id)), mutableStateOf(CourseTick()), CoursePlayback(false, mutableLongStateOf(0)), false, CourseActions())
+            }
+        }
     }
 }

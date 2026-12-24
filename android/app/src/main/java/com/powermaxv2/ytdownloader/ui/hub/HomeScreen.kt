@@ -73,7 +73,7 @@ import com.powermaxv2.ytdownloader.ui.Palette
 import com.powermaxv2.ytdownloader.ui.TonalButton
 import com.powermaxv2.ytdownloader.ui.UpdateBanner
 import com.powermaxv2.ytdownloader.ui.brand.GulpMark
-import com.powermaxv2.ytdownloader.ui.brand.GulpStyle
+import com.powermaxv2.ytdownloader.ui.brand.gulpStyle
 import com.powermaxv2.ytdownloader.ui.brand.LocalGulpPulse
 import com.powermaxv2.ytdownloader.ui.skin.LocalSkin
 import com.powermaxv2.ytdownloader.ui.skin.LocalTokens
@@ -458,7 +458,7 @@ private fun LazyListScope.bubbles(
 private fun WishAnswer(wish: Wish) {
     val terminal = LocalSkin.current == Skin.TERMINAL
     Row(Modifier.fillMaxWidth().staggeredEntrance(0), verticalAlignment = Alignment.CenterVertically) {
-        GulpMark(34.dp, loop = false, gulpKey = wish, style = if (terminal) GulpStyle.outline(LocalAccent.current.start) else GulpStyle.Brand)
+        GulpMark(34.dp, loop = false, gulpKey = wish, style = gulpStyle())
         Spacer(Modifier.width(11.dp))
         Text(
             listOfNotNull(wish.answer, wish.setup?.words).joinToString(" "),

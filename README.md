@@ -160,7 +160,7 @@ Données personnelles : [PRIVACY.md](PRIVACY.md). Signaler une faille : [SECURIT
 | Vidéo et son | yt-dlp, FFmpeg, Python et QuickJS intégrés à l'APK via [youtubedl-android](https://github.com/JunkFood02/youtubedl-android) |
 | PDF | PdfBox-Android (Assembleur), rendu PDF d'Android (Aperçu, Convertisseur) |
 | QR code | ZXing, CameraX |
-| Polices | Bricolage Grotesque, JetBrains Mono, Archivo Black (licence OFL) |
+| Polices | Bricolage Grotesque, JetBrains Mono, Archivo Black, Pixelify Sans, VT323, Patrick Hand, Righteous, Atkinson Hyperlegible (licence OFL) |
 | Captures | tests Robolectric + Roborazzi, refaites par le CI à chaque push |
 
 Ajouter un outil : une entrée dans `ToolRegistry.tools`

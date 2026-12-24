@@ -5,8 +5,8 @@ import android.os.Bundle
 import com.powermaxv2.ytdownloader.core.entry.ToolEntry
 
 /**
- * Invisible step between the outside and MainActivity, gone at once. It opens the tool of a shortcut (Android clears
- * the task of a static shortcut's activity first: MainActivity would restart and lose what is on screen) and of a
+ * Invisible step between the outside and GulpActivity, gone at once. It opens the tool of a shortcut (Android clears
+ * the task of a static shortcut's activity first: GulpActivity would restart and lose what is on screen) and of a
  * selected text (the other app starts it inside its own task). See [ToolEntry] for what is accepted.
  */
 class EntryActivity : Activity() {

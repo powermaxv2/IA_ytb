@@ -80,7 +80,7 @@ import com.powermaxv2.ytdownloader.ui.Palette
 import com.powermaxv2.ytdownloader.ui.bounceClick
 import com.powermaxv2.ytdownloader.ui.brand.GulpLockup
 import com.powermaxv2.ytdownloader.ui.brand.GulpMark
-import com.powermaxv2.ytdownloader.ui.brand.GulpStyle
+import com.powermaxv2.ytdownloader.ui.brand.gulpStyle
 import com.powermaxv2.ytdownloader.ui.hub.HomeLink
 import com.powermaxv2.ytdownloader.ui.hub.bob
 import com.powermaxv2.ytdownloader.ui.skin.LocalSkin
@@ -286,7 +286,7 @@ private fun TerminalToolTopBar(title: String, command: String, subtitle: String?
     val tokens = LocalTokens.current
     val line = "gulp $command"
     val typed by rememberTyped(line, key = line, charMs = 40, delayMs = 150L)
-    val markStyle = remember(accent) { GulpStyle.outline(accent) }
+    val markStyle = gulpStyle()
     Column(Modifier.padding(top = 4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             HomeLink(onHome, accent, chevron = 18.dp) { GulpMark(18.dp, style = markStyle) }

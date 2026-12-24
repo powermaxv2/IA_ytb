@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createComposeRule
 import com.powermaxv2.ytdownloader.App
 import com.powermaxv2.ytdownloader.core.Platform
+import com.powermaxv2.ytdownloader.core.Look
 import com.powermaxv2.ytdownloader.core.Skin
 import com.powermaxv2.ytdownloader.ui.hub.HomeScreen
 import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
@@ -45,10 +46,14 @@ class IdleRecompositionTest {
     @Test fun classic() = check(Skin.CLASSIC)
     @Test fun paper() = check(Skin.PAPER)
     @Test fun terminal() = check(Skin.TERMINAL)
+    @Test fun pixel() = check(Look.PIXEL, listOf(HOME, ToolRegistry.COMPRESSOR))
+    @Test fun notebook() = check(Look.NOTEBOOK, listOf(HOME, ToolRegistry.COMPRESSOR))
+    @Test fun neon() = check(Look.NEON, listOf(HOME, ToolRegistry.COMPRESSOR))
 
-    private fun check(skin: Skin) {
+    private fun check(skin: Skin) = check(Look.of(skin), listOf(HOME) + ToolRegistry.tools.filter { it.screen != null }.map { it.id })
+
+    private fun check(skin: Look, screens: List<String>) {
         val vm = MainViewModel(RuntimeEnvironment.getApplication())
-        val screens = listOf(HOME) + ToolRegistry.tools.filter { it.screen != null }.map { it.id }
         var shown by mutableStateOf(HOME)
         composeRule.mainClock.autoAdvance = false
         composeRule.setContent {

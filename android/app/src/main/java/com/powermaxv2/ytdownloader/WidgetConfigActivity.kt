@@ -30,7 +30,7 @@ import com.powermaxv2.ytdownloader.ui.widget.WidgetConfigScreen
  */
 class WidgetConfigActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
-        val skin = App.instance.prefs.settings.value.skin
+        val skin = App.instance.prefs.settings.value.look
         val bars = if (tokensFor(skin).isLight) SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT) else SystemBarStyle.dark(Color.TRANSPARENT)
         enableEdgeToEdge(bars, bars)
         super.onCreate(savedInstanceState)

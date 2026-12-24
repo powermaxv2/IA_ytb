@@ -32,6 +32,11 @@ auteurs et leurs licences, comme ces licences le demandent. Les textes complets 
 | Bricolage Grotesque | | SIL OFL 1.1 | Copyright 2022 The Bricolage Grotesque Project Authors (https://github.com/ateliertriay/bricolage) |
 | JetBrains Mono | | SIL OFL 1.1 | Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono) |
 | Archivo Black | | SIL OFL 1.1 | Copyright 2017 The Archivo Black Project Authors (https://github.com/Omnibus-Type/ArchivoBlack) |
+| Pixelify Sans (graisse 700, jeu latin) | | SIL OFL 1.1 | Copyright 2021 The Pixelify Sans Project Authors (https://github.com/eifetx/Pixelify-Sans) |
+| VT323 (jeu latin, agrandie) | | SIL OFL 1.1 | Copyright 2011, The VT323 Project Authors (peter.hull@oikoi.com) |
+| Patrick Hand (jeu latin) | | SIL OFL 1.1 | Copyright (c) 2010-2012 Patrick Wagesreiter (mail@patrickwagesreiter.at) |
+| Righteous | | SIL OFL 1.1 | Copyright (c) 2011 by Brian J. Bonislawsky DBA Astigmatic (AOETI), with Reserved Font Names "Righteous" |
+| Atkinson Hyperlegible (jeu latin) | | SIL OFL 1.1 | Copyright 2020 Braille Institute of America, Inc. |
 
 ### Code source des binaires embarqués
 

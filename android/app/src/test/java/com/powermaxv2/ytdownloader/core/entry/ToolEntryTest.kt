@@ -7,7 +7,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import com.powermaxv2.ytdownloader.EntryActivity
-import com.powermaxv2.ytdownloader.MainActivity
+import com.powermaxv2.ytdownloader.GulpActivity
 import com.powermaxv2.ytdownloader.R
 import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
 import org.junit.Assert.assertEquals
@@ -87,7 +87,7 @@ class ToolEntryTest {
         assertNull(ToolEntry.relayed(Intent()))
     }
 
-    @Test fun relayOpensMainActivityOnceAndLeaves() {
+    @Test fun relayOpensGulpActivityOnceAndLeaves() {
         val activity = Robolectric.buildActivity(EntryActivity::class.java, selection("CountTextEntry", "Salut")).create().get()
         assertTrue(activity.isFinishing)
         val started = shadowOf(activity).nextStartedActivity
@@ -130,7 +130,7 @@ class ToolEntryTest {
         val pm = context.packageManager
         val entry = pm.getActivityInfo(ComponentName(pkg, ToolEntry.ENTRY), 0)
         assertFalse(entry.exported)
-        assertEquals(MainActivity::class.java.name, entry.targetActivity)
+        assertEquals(GulpActivity::class.java.name, entry.targetActivity)
         assertFalse(pm.getActivityInfo(ComponentName(context, EntryActivity::class.java), 0).exported)
         listOf(ScannerTile::class.java, RecorderTile::class.java).forEach {
             assertEquals("android.permission.BIND_QUICK_SETTINGS_TILE", pm.getServiceInfo(ComponentName(context, it), 0).permission)
@@ -174,7 +174,7 @@ class ToolEntryTest {
     }
 
     @Test fun aSharedLinkStillGoesToTheDownloaderOnly() {
-        val send = Intent(Intent.ACTION_SEND).setType("text/plain").setClassName(pkg, MainActivity::class.java.name)
+        val send = Intent(Intent.ACTION_SEND).setType("text/plain").setClassName(pkg, GulpActivity::class.java.name)
             .putExtra(Intent.EXTRA_TEXT, "https://youtu.be/x").setData(Uri.EMPTY)
         assertNull(ToolEntry.opened(send))
     }

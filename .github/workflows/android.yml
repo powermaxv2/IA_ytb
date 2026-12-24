@@ -120,7 +120,7 @@ jobs:
           [ -f "dist/YT-Downloader-$VERSION-universal.apk" ] || { echo "::error::APK universel absent."; exit 1; }
           (cd dist && sha256sum -- *.apk > SHA256SUMS.txt && cat SHA256SUMS.txt)
 
-      # The manifest must stay installable: aapt reads it like the phone's installer does, and only MainActivity may
+      # The manifest must stay installable: aapt reads it like the phone's installer does, and only GulpActivity may
       # take a shared text/plain (a second SEND text/plain filter made some phones refuse 1.10.0). The entries of the
       # text selection menu (PROCESS_TEXT) also name text/plain: ci/check-text-filters.sh sets aside the filters whose
       # only action is PROCESS_TEXT, and still fails on anything but one single other text/plain filter.

@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Icon of the Néon interface: the mark, inside the 66dp safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:pathData="M40,34 L68,34 L54,58 Z"
+        android:strokeWidth="14"
+        android:strokeColor="#1AFF4FA3"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M40,34 L68,34 L54,58 Z"
+        android:strokeWidth="9"
+        android:strokeColor="#38FF4FA3"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M40,34 L68,34 L54,58 Z"
+        android:strokeWidth="4.6"
+        android:strokeColor="#FFFF4FA3"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M40,34 L68,34 L54,58 Z"
+        android:strokeWidth="1.5"
+        android:strokeColor="#CCFFFFFF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M36.5,68 Q54,82 71.5,68"
+        android:strokeWidth="14"
+        android:strokeColor="#1A38D6FF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M36.5,68 Q54,82 71.5,68"
+        android:strokeWidth="9"
+        android:strokeColor="#3838D6FF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M36.5,68 Q54,82 71.5,68"
+        android:strokeWidth="4.6"
+        android:strokeColor="#FF38D6FF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M36.5,68 Q54,82 71.5,68"
+        android:strokeWidth="1.5"
+        android:strokeColor="#CCFFFFFF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>

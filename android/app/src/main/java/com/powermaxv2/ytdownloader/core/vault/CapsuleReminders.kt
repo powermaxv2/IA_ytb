@@ -15,7 +15,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.powermaxv2.ytdownloader.App
-import com.powermaxv2.ytdownloader.MainActivity
+import com.powermaxv2.ytdownloader.GulpActivity
 import com.powermaxv2.ytdownloader.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -103,8 +103,8 @@ object CapsuleReminders {
         val open = PendingIntent.getActivity(
             context,
             ALARM_CODE,
-            Intent(context, MainActivity::class.java)
-                .setAction(MainActivity.ACTION_OPEN_VAULT)
+            Intent(context, GulpActivity::class.java)
+                .setAction(GulpActivity.ACTION_OPEN_VAULT)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )

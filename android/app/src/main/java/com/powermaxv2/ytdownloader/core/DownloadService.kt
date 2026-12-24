@@ -19,7 +19,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import com.powermaxv2.ytdownloader.App
-import com.powermaxv2.ytdownloader.MainActivity
+import com.powermaxv2.ytdownloader.GulpActivity
 import com.powermaxv2.ytdownloader.R
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -58,8 +58,8 @@ object Notifications {
         val open = PendingIntent.getActivity(
             context,
             UPDATE_ID,
-            Intent().setClassName(context, MainActivity.UPDATE_ENTRY)
-                .setAction(MainActivity.ACTION_APP_UPDATE)
+            Intent().setClassName(context, GulpActivity.UPDATE_ENTRY)
+                .setAction(GulpActivity.ACTION_APP_UPDATE)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
@@ -118,8 +118,8 @@ object Notifications {
         PendingIntent.getActivity(
             context,
             0,
-            Intent(context, MainActivity::class.java)
-                .setAction(MainActivity.ACTION_SHOW_DOWNLOADS)
+            Intent(context, GulpActivity::class.java)
+                .setAction(GulpActivity.ACTION_SHOW_DOWNLOADS)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )

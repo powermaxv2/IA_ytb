@@ -16,7 +16,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.powermaxv2.ytdownloader.App
-import com.powermaxv2.ytdownloader.MainActivity
+import com.powermaxv2.ytdownloader.GulpActivity
 import com.powermaxv2.ytdownloader.R
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -106,8 +106,8 @@ object WarrantyReminders {
         val open = PendingIntent.getActivity(
             context,
             w.id.hashCode(),
-            Intent().setClassName(context, MainActivity.WARRANTY_ENTRY)
-                .setAction(MainActivity.ACTION_OPEN_WARRANTY)
+            Intent().setClassName(context, GulpActivity.WARRANTY_ENTRY)
+                .setAction(GulpActivity.ACTION_OPEN_WARRANTY)
                 // In the data, not the extras: each card gets its own PendingIntent.
                 .setData(Uri.fromParts("gulp-warranty", w.id, null))
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),

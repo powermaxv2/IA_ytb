@@ -9,6 +9,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.powermaxv2.ytdownloader.core.AudioFormat
 import com.powermaxv2.ytdownloader.core.EngineState
+import com.powermaxv2.ytdownloader.core.Look
 import com.powermaxv2.ytdownloader.core.MediaMode
 import com.powermaxv2.ytdownloader.core.Platform
 import com.powermaxv2.ytdownloader.core.QualityOption
@@ -69,10 +70,14 @@ import com.powermaxv2.ytdownloader.ui.skin.terminal.TerminalVideoCard
 /** Full-screen background, drawn behind every tab. */
 @Composable
 fun SkinBackground(modifier: Modifier = Modifier) {
-    when (LocalSkin.current) {
-        Skin.CLASSIC -> ClassicBackground(modifier)
-        Skin.PAPER -> PaperBackground(modifier)
-        Skin.TERMINAL -> TerminalBackground(modifier)
+    when (LocalLook.current) {
+        Look.CLASSIC -> ClassicBackground(modifier)
+        Look.PAPER -> PaperBackground(modifier)
+        Look.TERMINAL -> TerminalBackground(modifier)
+        Look.PIXEL -> PixelBackground(modifier)
+        Look.NOTEBOOK -> NotebookBackground(modifier)
+        Look.NEON -> NeonBackground(modifier)
+        Look.SIMPLE -> PlainBackground(modifier)
     }
 }
 

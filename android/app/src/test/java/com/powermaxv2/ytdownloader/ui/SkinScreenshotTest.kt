@@ -32,6 +32,7 @@ import com.powermaxv2.ytdownloader.core.EngineState
 import com.powermaxv2.ytdownloader.core.MediaInfo
 import com.powermaxv2.ytdownloader.core.Platform
 import com.powermaxv2.ytdownloader.core.Settings
+import com.powermaxv2.ytdownloader.core.Look
 import com.powermaxv2.ytdownloader.core.Skin
 import com.powermaxv2.ytdownloader.core.VideoFormat
 import com.powermaxv2.ytdownloader.core.VideoInfo
@@ -172,7 +173,7 @@ class SkinScreenshotTest {
         }
         composeRule.setContent {
             Screen(skin, pane) {
-                SkinVideoCard(sampleVideo, SAMPLE_URL, Settings(skin = skin)) { _, _, _, _ -> }
+                SkinVideoCard(sampleVideo, SAMPLE_URL, Settings(look = Look.of(skin))) { _, _, _, _ -> }
             }
         }
         capture("${name}_youtube_video")
@@ -295,7 +296,7 @@ class SkinScreenshotTest {
                         Modifier.padding(horizontal = 18.dp, vertical = 24.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        SettingsInterfaceSection(skin) {}
+                        SettingsInterfaceSection(Settings(look = Look.of(skin))) {}
                     }
                 }
             }

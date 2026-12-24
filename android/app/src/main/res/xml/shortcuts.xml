@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Long press on Gulp's icon. Each one goes through EntryActivity (Android clears the running task before a static shortcut:
-     it must not be MainActivity's). "tool" is an id of ToolRegistry, checked by ToolEntry. -->
+     it must not be GulpActivity's). "tool" is an id of ToolRegistry, checked by ToolEntry. -->
 <shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
     <shortcut
         android:enabled="true"

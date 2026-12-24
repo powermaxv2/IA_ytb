@@ -13,6 +13,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeRight
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.powermaxv2.ytdownloader.App
+import com.powermaxv2.ytdownloader.core.Look
 import com.powermaxv2.ytdownloader.core.Skin
 import com.powermaxv2.ytdownloader.core.files.DocType
 import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
@@ -39,7 +40,7 @@ class ImportHomeTest {
 
     private fun start(skin: Skin = Skin.CLASSIC): MainViewModel {
         val app = RuntimeEnvironment.getApplication() as App
-        app.prefs.update { it.copy(skin = skin, launchIntro = false) }
+        app.prefs.update { it.copy(look = Look.of(skin), launchIntro = false) }
         composeRule.mainClock.autoAdvance = false
         val vm = MainViewModel(app)
         composeRule.setContent { AppRoot(vm) }

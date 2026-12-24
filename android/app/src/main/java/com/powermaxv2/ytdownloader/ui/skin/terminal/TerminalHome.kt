@@ -47,7 +47,7 @@ import com.powermaxv2.ytdownloader.ui.Palette
 import com.powermaxv2.ytdownloader.ui.PlatformGlyph
 import com.powermaxv2.ytdownloader.ui.bounceClick
 import com.powermaxv2.ytdownloader.ui.brand.GulpMark
-import com.powermaxv2.ytdownloader.ui.brand.GulpStyle
+import com.powermaxv2.ytdownloader.ui.brand.gulpStyle
 import com.powermaxv2.ytdownloader.ui.hub.DocLook
 import com.powermaxv2.ytdownloader.ui.hub.FavoriteStar
 import com.powermaxv2.ytdownloader.ui.hub.GulpTool
@@ -70,7 +70,7 @@ fun TerminalHomeHeader(ready: Int, upcoming: Int, onSettings: () -> Unit, doc: D
     // With a file the title is typed again: "VIDÉO_".
     val title = doc?.word?.uppercase() ?: "OUTILS"
     val count by rememberTyped(title, key = title, charMs = 70, delayMs = if (doc == null) 700L else 120L)
-    val markStyle = remember(accent) { GulpStyle.outline(accent) }
+    val markStyle = gulpStyle()
     Row(
         Modifier
             .fillMaxWidth()

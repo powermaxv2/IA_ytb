@@ -71,19 +71,11 @@
         tools:targetApi="35">
 
         <activity
-            android:name=".MainActivity"
+            android:name=".GulpActivity"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode|density"
             android:exported="true"
             android:launchMode="singleTask"
             android:windowSoftInputMode="adjustResize">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-            <!-- Long press on the icon: Scanner, Enregistrer, Minuteur, QR code. -->
-            <meta-data
-                android:name="android.app.shortcuts"
-                android:resource="@xml/shortcuts" />
             <!-- "Partager" from the YouTube, Instagram, X, TikTok… apps. -->
             <intent-filter android:label="@string/share_label">
                 <action android:name="android.intent.action.SEND" />
@@ -92,15 +84,76 @@
             </intent-filter>
         </activity>
 
+        <!-- The icon of the launcher, one entry per interface that has its own; exactly one is enabled (core/AppIcon.kt).
+             The first keeps the name the activity had until 1.18: the icon already on people's home screens is tied to it. -->
+        <activity-alias
+            android:name=".MainActivity"
+            android:exported="true"
+            android:targetActivity=".GulpActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- Long press on the icon: Scanner, Enregistrer, Minuteur, QR code. -->
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".IconPixel"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_pixel"
+            android:roundIcon="@mipmap/ic_pixel"
+            android:targetActivity=".GulpActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".IconNotebook"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_notebook"
+            android:roundIcon="@mipmap/ic_notebook"
+            android:targetActivity=".GulpActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".IconNeon"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_neon"
+            android:roundIcon="@mipmap/ic_neon"
+            android:targetActivity=".GulpActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+
         <!-- "Partager → Gulp": one or many files of any kind, shown on the home screen with the tools that take them
-             (MainActivity reads EXTRA_STREAM, content:// only). No text/plain for a single file: a second SEND
-             text/plain filter next to MainActivity's made some phones refuse the APK ("package non valide", 1.10.0),
-             and a link must keep one entry; a shared .txt file goes through MainActivity's filter instead. -->
+             (GulpActivity reads EXTRA_STREAM, content:// only). No text/plain for a single file: a second SEND
+             text/plain filter next to GulpActivity's made some phones refuse the APK ("package non valide", 1.10.0),
+             and a link must keep one entry; a shared .txt file goes through GulpActivity's filter instead. -->
         <activity-alias
             android:name=".ShareEntry"
             android:exported="true"
             android:label="@string/app_name"
-            android:targetActivity=".MainActivity">
+            android:targetActivity=".GulpActivity">
             <intent-filter android:label="@string/app_name">
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -124,7 +177,7 @@
             android:name=".PreviewEntry"
             android:exported="true"
             android:label="@string/app_name"
-            android:targetActivity=".MainActivity">
+            android:targetActivity=".GulpActivity">
             <intent-filter android:label="@string/app_name">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -137,21 +190,21 @@
         <activity-alias
             android:name=".UpdateEntry"
             android:exported="false"
-            android:targetActivity=".MainActivity" />
+            android:targetActivity=".GulpActivity" />
 
         <!-- Entry of the "fin de garantie" reminders: not exported, only their own PendingIntents use it. -->
         <activity-alias
             android:name=".WarrantyEntry"
             android:exported="false"
-            android:targetActivity=".MainActivity" />
+            android:targetActivity=".GulpActivity" />
 
         <!-- Opens one tool (shortcut, widget, Quick Settings tile, selected text): not exported, see ToolEntry. -->
         <activity-alias
             android:name=".ToolEntry"
             android:exported="false"
-            android:targetActivity=".MainActivity" />
+            android:targetActivity=".GulpActivity" />
 
-        <!-- Invisible relay of the shortcuts and of the selected texts; its own task, so MainActivity's is never cleared. -->
+        <!-- Invisible relay of the shortcuts and of the selected texts; its own task, so GulpActivity's is never cleared. -->
         <activity
             android:name=".EntryActivity"
             android:excludeFromRecents="true"

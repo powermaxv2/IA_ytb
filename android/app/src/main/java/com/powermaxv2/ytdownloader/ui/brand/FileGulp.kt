@@ -25,8 +25,7 @@ import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
-import com.powermaxv2.ytdownloader.core.Skin
-import com.powermaxv2.ytdownloader.ui.skin.LocalSkin
+import com.powermaxv2.ytdownloader.ui.skin.LocalLook
 import com.powermaxv2.ytdownloader.ui.Palette
 import kotlin.math.PI
 import kotlin.math.sin
@@ -46,7 +45,7 @@ fun FileGulp(modifier: Modifier, color: Color, done: @Composable BoxScope.() -> 
         time.animateTo(1f, tween(GULP_MS, easing = LinearEasing))
         swallowed = true
     }
-    val style = if (LocalSkin.current == Skin.TERMINAL) GulpStyle.outline(color) else GulpStyle.Brand
+    val style = gulpStyleOf(LocalLook.current, color)
     val sheet = Palette.TextTertiary
     val line = Palette.Surface
     Box(modifier, contentAlignment = Alignment.Center) {

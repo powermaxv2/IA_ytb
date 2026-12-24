@@ -17,8 +17,10 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
+import com.powermaxv2.ytdownloader.core.Look
 import com.powermaxv2.ytdownloader.core.Platform
 import com.powermaxv2.ytdownloader.core.Skin
+import com.powermaxv2.ytdownloader.ui.skin.LocalLook
 import com.powermaxv2.ytdownloader.ui.skin.LocalSkin
 import com.powermaxv2.ytdownloader.ui.skin.LocalTokens
 import com.powermaxv2.ytdownloader.ui.skin.tokensFor
@@ -90,8 +92,12 @@ private fun Typography.withFamily(family: FontFamily): Typography {
 }
 
 @Composable
-fun AppTheme(platform: Platform, skin: Skin = Skin.CLASSIC, content: @Composable () -> Unit) {
-    val tokens = tokensFor(skin)
+fun AppTheme(platform: Platform, skin: Skin = Skin.CLASSIC, content: @Composable () -> Unit) = AppTheme(platform, Look.of(skin), content)
+
+@Composable
+fun AppTheme(platform: Platform, look: Look, content: @Composable () -> Unit) {
+    val skin = look.skin
+    val tokens = tokensFor(look)
     val target = tokens.accentFor(platform)
     val start by animateColorAsState(target.start, tween(600), label = "accentStart")
     val end by animateColorAsState(target.end, tween(600), label = "accentEnd")
@@ -123,6 +129,7 @@ fun AppTheme(platform: Platform, skin: Skin = Skin.CLASSIC, content: @Composable
     MaterialTheme(colorScheme = scheme, typography = typography) {
         CompositionLocalProvider(
             LocalSkin provides skin,
+            LocalLook provides look,
             LocalTokens provides tokens,
             LocalAccent provides Accent(start, end),
         ) {
