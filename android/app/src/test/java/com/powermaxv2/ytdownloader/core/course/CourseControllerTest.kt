@@ -32,6 +32,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.io.File
 import java.time.LocalDateTime
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 /** The controller on a real folder, with a pretend microphone, sound and recogniser. */
 @RunWith(RobolectricTestRunner::class)
@@ -111,6 +113,33 @@ class CourseControllerTest {
         now += 200_000
         c.stop()
         return c.wait { it.open != null }.open!!.id
+    }
+
+    /** A save that was already on its way when the recording ends must not put its own length back. */
+    @Test fun aLateSaveDoesNotUndoTheStop() {
+        val me = Thread.currentThread()
+        val late = CountDownLatch(1)
+        val asked = CountDownLatch(1)
+        val c = CourseController(context, scope, CourseStore(root), mic, sound, ear, main = Dispatchers.Unconfined, clock = {
+            if (Thread.currentThread() != me) {
+                asked.countDown()
+                late.await(5, TimeUnit.SECONDS)
+            }
+            now
+        })
+        c.wait { it.loaded }
+        c.record()
+        c.wait { it.rec != null }
+        now += 200_000
+        c.mark()
+        c.nameMark(0, "La cellule")
+        assertTrue(asked.await(5, TimeUnit.SECONDS))
+        Thread.sleep(1_000)
+        c.stop()
+        now += 50_000
+        late.countDown()
+        Thread.sleep(300)
+        assertEquals(200_000L, c.state.value.current!!.durationMs)
     }
 
     @Test fun recordsThenWrites() {

@@ -291,7 +291,11 @@ class CourseController(
         val rec = _state.value.rec ?: return
         val ms = elapsed()
         val bars = wave.toList()
-        change(rec.id) { it.copy(durationMs = ms, wave = bars, marks = rec.marks) }
+        // Ended meanwhile: [stop] wrote the final length, this one is late.
+        _state.update { s ->
+            if (s.rec?.id != rec.id) s else s.copy(courses = s.courses.map { if (it.id == rec.id) it.copy(durationMs = ms, wave = bars, marks = s.rec.marks) else it })
+        }
+        scope.launch(disk) { persist(rec.id) }
     }
 
     /** Ends the current file; [resume] opens the next one. */

@@ -84,10 +84,11 @@ class ScanTextTest {
                 generateSequence { zip.nextEntry }.filter { !it.isDirectory && ".so" in it.name && "jni" !in it.name.substringAfterLast('/') }.forEach { e -> File(dir, e.name.substringAfterLast('/')).writeBytes(zip.readBytes()) }
             }
         }
-        val libs = dir.listFiles()!!.sortedBy { if ("leptonica" in it.name || "lept" in it.name) 0 else 1 }
-        System.load(libs.first().absolutePath)
+        // By name: the order of a folder's files changes from one computer to the next, and libgomp is in there too.
+        val libs = dir.listFiles()!!.associateBy { it.name.substringBefore(".so") }
+        System.load(libs.getValue("libleptonica").absolutePath)
         NativeLibrary.addSearchPath("tesseract", dir.absolutePath)
-        val api = Native.load(libs.last().absolutePath, TesseractApi::class.java)
+        val api = Native.load(libs.getValue("libtesseract").absolutePath, TesseractApi::class.java)
         return TesseractReader(api, File("src/main/assets/${TesseractReader.MODEL_ASSET}").readBytes())
     }
 
