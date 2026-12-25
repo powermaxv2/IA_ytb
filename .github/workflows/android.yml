@@ -204,3 +204,19 @@ jobs:
           files: |
             android/dist/*.apk
             android/dist/SHA256SUMS.txt
+
+      # The phones look for new versions in the public repository gulp-releases (core/AppUpdater.kt, ReleaseFeed), which
+      # only holds the APKs: this repository can then be private. RELEASES_TOKEN: a fine-grained token limited to
+      # gulp-releases, "Contents: read and write". The release above still serves the phones that have 1.19 or older.
+      - name: Publish release to gulp-releases
+        if: env.IS_RELEASE == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::warning::Secret RELEASES_TOKEN absent : cette version n'est pas publiée dans gulp-releases."
+            exit 0
+          fi
+          gh release create "$GITHUB_REF_NAME" dist/*.apk dist/SHA256SUMS.txt --repo powermaxv2/gulp-releases \
+            --title "Gulp Android $VERSION" --notes-file "$RUNNER_TEMP/notes.md"

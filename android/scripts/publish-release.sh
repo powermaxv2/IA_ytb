@@ -12,6 +12,8 @@ notes=${1:?"Usage : $0 NOTES.md"}
 [ -s "$notes" ] || { echo "Notes vides : $notes" >&2; exit 1; }
 
 repo=powermaxv2/IA_ytb
+# Public repository that only holds the APKs: where the phones look first (core/AppUpdater.kt, ReleaseFeed).
+releases=powermaxv2/gulp-releases
 version=$(tr -d '[:space:]' < VERSION)
 tag="android-v$version"
 apks=app/build/outputs/apk/release
@@ -50,3 +52,5 @@ git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push or
 gh release create "$tag" "$dist"/* --repo "$repo" --target "$(git rev-parse HEAD)" \
   --title "YT Downloader Android $version" --notes-file "$notes" --latest=false
 echo "Publié : https://github.com/$repo/releases/tag/$tag"
+gh release create "$tag" "$dist"/* --repo "$releases" --title "Gulp Android $version" --notes-file "$notes"
+echo "Publié : https://github.com/$releases/releases/tag/$tag"
