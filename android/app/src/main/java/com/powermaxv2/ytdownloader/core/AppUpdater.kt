@@ -39,6 +39,61 @@ data class AppRelease(
     val sha256: String?,
 )
 
+/**
+ * Where the versions are published: a repository that only holds the APKs, so that the code can live in a private one.
+ * Until something is published there, and for as long as it is public, the repository of the code is read instead.
+ */
+object ReleaseFeed {
+    val repositories = listOf("powermaxv2/gulp-releases", "powermaxv2/IA_ytb")
+
+    private val tagRegex = Regex("""android-v(\d+\.\d+\.\d+)""")
+
+    /**
+     * The newest version for a phone with these [abis], from the first of [repositories] that has one; null when none
+     * does. [fetch] reads a page. A repository that cannot be read (missing, made private) is skipped, but when no
+     * repository answers, the last failure is thrown.
+     */
+    fun newest(abis: List<String>, fetch: (String) -> String): AppRelease? {
+        var answered = false
+        var failure: IOException? = null
+        for (repository in repositories) {
+            val body = try {
+                fetch("https://api.github.com/repos/$repository/releases?per_page=30")
+            } catch (e: IOException) {
+                failure = e
+                continue
+            }
+            answered = true
+            parse(body, repository, abis).maxWithOrNull { a, b -> Engine.compareVersions(a.version, b.version) }?.let { return it }
+        }
+        if (!answered) failure?.let { throw it }
+        return null
+    }
+
+    private fun parse(body: String, repository: String, abis: List<String>): List<AppRelease> {
+        val prefix = "https://github.com/$repository/releases/download/"
+        val found = mutableListOf<AppRelease>()
+        JSONArray(body).forEachObject { _, release ->
+            if (release.optBoolean("draft") || release.optBoolean("prerelease")) return@forEachObject
+            val version = tagRegex.matchEntire(release.str("tag_name").orEmpty())?.groupValues?.get(1) ?: return@forEachObject
+            val assets = buildMap<String, JSONObject> {
+                release.optJSONArray("assets")?.forEachObject { _, asset -> asset.str("name")?.let { put(it, asset) } }
+            }
+            // The APK for this phone's processor, or the universal one.
+            val asset = (abis + "universal").firstNotNullOfOrNull { abi -> assets["YT-Downloader-$version-$abi.apk"] } ?: return@forEachObject
+            val url = asset.str("browser_download_url")?.takeIf { it.startsWith(prefix) } ?: return@forEachObject
+            found += AppRelease(
+                version = version,
+                notes = release.str("body").orEmpty().trim(),
+                apkUrl = url,
+                apkSize = asset.num("size")?.toLong() ?: 0L,
+                sha256 = asset.str("digest")?.takeIf { it.startsWith("sha256:") }?.removePrefix("sha256:")?.lowercase(),
+            )
+        }
+        return found
+    }
+}
+
 /** Release notes are written in Markdown on GitHub: plain lines for the app and the notification. */
 object UpdateNotes {
     private val bullet = Regex("""^[-*+]\s+""")
@@ -63,7 +118,7 @@ sealed interface AppUpdateState {
 }
 
 /**
- * Updates the app from the GitHub releases of the project: finds a newer version, downloads the APK for this phone,
+ * Updates the app from its GitHub releases ([ReleaseFeed]): finds a newer version, downloads the APK for this phone,
  * checks its SHA-256 and that it is signed like the installed app, then installs it with Android's package installer.
  */
 class AppUpdater(private val context: Context, private val prefs: Prefs, private val scope: CoroutineScope) {
@@ -192,28 +247,8 @@ class AppUpdater(private val context: Context, private val prefs: Prefs, private
     // MARK: - GitHub
 
     private fun fetchNewest(): AppRelease? {
-        val body = Http.getText(RELEASES_API, mapOf("Accept" to "application/vnd.github+json"))
-        val candidates = mutableListOf<AppRelease>()
-        JSONArray(body).forEachObject { _, release ->
-            if (release.optBoolean("draft") || release.optBoolean("prerelease")) return@forEachObject
-            val version = tagRegex.matchEntire(release.str("tag_name").orEmpty())?.groupValues?.get(1) ?: return@forEachObject
-            val assets = buildMap<String, JSONObject> {
-                release.optJSONArray("assets")?.forEachObject { _, asset -> asset.str("name")?.let { put(it, asset) } }
-            }
-            // The APK for this phone's processor, or the universal one.
-            val asset = (Build.SUPPORTED_ABIS.toList() + "universal")
-                .firstNotNullOfOrNull { abi -> assets["YT-Downloader-$version-$abi.apk"] } ?: return@forEachObject
-            val url = asset.str("browser_download_url")?.takeIf { it.startsWith(DOWNLOAD_PREFIX) } ?: return@forEachObject
-            candidates += AppRelease(
-                version = version,
-                notes = release.str("body").orEmpty().trim(),
-                apkUrl = url,
-                apkSize = asset.num("size")?.toLong() ?: 0L,
-                sha256 = asset.str("digest")?.takeIf { it.startsWith("sha256:") }?.removePrefix("sha256:")?.lowercase(),
-            )
-        }
-        val newest = candidates.maxWithOrNull { a, b -> Engine.compareVersions(a.version, b.version) } ?: return null
-        return newest.takeIf { Engine.compareVersions(it.version, currentVersion) > 0 }
+        val newest = ReleaseFeed.newest(Build.SUPPORTED_ABIS.toList()) { url -> Http.getText(url, mapOf("Accept" to "application/vnd.github+json")) }
+        return newest?.takeIf { Engine.compareVersions(it.version, currentVersion) > 0 }
     }
 
     // MARK: - Download and checks
@@ -327,12 +362,9 @@ class AppUpdater(private val context: Context, private val prefs: Prefs, private
     }
 
     companion object {
-        private const val RELEASES_API = "https://api.github.com/repos/powermaxv2/IA_ytb/releases?per_page=30"
-        private const val DOWNLOAD_PREFIX = "https://github.com/powermaxv2/IA_ytb/releases/download/"
         private const val UPDATE_DIR = "update"
 
         /** At most one check every 5 min when the app comes to the screen (the background job runs every 6 h). */
         private const val FOREGROUND_INTERVAL = 5 * 60 * 1000L
-        private val tagRegex = Regex("""android-v(\d+\.\d+\.\d+)""")
     }
 }

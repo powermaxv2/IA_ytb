@@ -58,6 +58,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.powermaxv2.ytdownloader.core.Edition
 import com.powermaxv2.ytdownloader.ui.brand.GulpIntro
 import com.powermaxv2.ytdownloader.ui.brand.LocalGulpPulse
 import com.powermaxv2.ytdownloader.ui.skin.LocalTokens
@@ -144,16 +145,18 @@ fun AppRoot(vm: MainViewModel) {
             }
         }
         // A tool waits for an engine that is not installed yet: the card shows over any screen.
-        val installing by vm.engine.packs.state.collectAsStateWithLifecycle()
-        AppTheme(vm.accentPlatform, settings.look) {
-            EngineCardHost(
-                installing,
-                onAccept = vm.engine.packs::accept,
-                onLater = vm.engine.packs::later,
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(start = 14.dp, end = 14.dp, bottom = insets.calculateBottomPadding() + 14.dp),
-            )
+        if (!Edition.STORE) {
+            val installing by vm.engine.packs.state.collectAsStateWithLifecycle()
+            AppTheme(vm.accentPlatform, settings.look) {
+                EngineCardHost(
+                    installing,
+                    onAccept = vm.engine.packs::accept,
+                    onLater = vm.engine.packs::later,
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(start = 14.dp, end = 14.dp, bottom = insets.calculateBottomPadding() + 14.dp),
+                )
+            }
         }
         // Outside the crossfade: a single collector of the one-shot toasts, so none shows twice during a skin switch.
         val toastModifier = Modifier

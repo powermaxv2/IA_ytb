@@ -100,8 +100,10 @@ class CourseControllerTest {
 
     private fun recorded(c: CourseController): String {
         c.wait { it.loaded }
-        c.record()
-        c.wait { it.rec != null }
+        // Not "rec != null": it shows just before the controller reads the clock, on another thread here.
+        val recording = CountDownLatch(1)
+        c.record { recording.countDown() }
+        assertTrue(recording.await(10, TimeUnit.SECONDS))
         now += 200_000
         c.mark()
         c.mark()

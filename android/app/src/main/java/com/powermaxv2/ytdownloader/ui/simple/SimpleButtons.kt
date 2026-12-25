@@ -1,5 +1,6 @@
 package com.powermaxv2.ytdownloader.ui.simple
 
+import com.powermaxv2.ytdownloader.core.Edition
 import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.ui.hub.ToolRegistry
 
@@ -10,7 +11,7 @@ class SimpleButton(val toolId: String, val sentence: String, val help: String)
 object SimpleButtons {
     const val COUNT = 6
 
-    val choices = listOf(
+    val choices = listOfNotNull(
         SimpleButton(ToolRegistry.VOICE_TEXT, tr("Lire un message vocal"), tr("Le vocal s'écrit en toutes lettres.")),
         SimpleButton(ToolRegistry.READ_ALOUD, tr("Écouter un texte"), tr("Le téléphone lit à voix haute.")),
         SimpleButton(ToolRegistry.SCANNER, tr("Photographier un papier"), tr("Le papier devient un document propre.")),
@@ -19,7 +20,7 @@ object SimpleButtons {
         SimpleButton(ToolRegistry.VOICE_RECORDER, tr("Enregistrer ma voix"), tr("Pour un souvenir ou un message.")),
         SimpleButton(ToolRegistry.SLIDESHOW, tr("Faire un film avec mes photos"), tr("Les photos défilent en musique.")),
         SimpleButton(ToolRegistry.COLLAGE, tr("Mettre des photos ensemble"), tr("Plusieurs photos sur une seule image.")),
-        SimpleButton(ToolRegistry.YT_PLAYER, tr("Regarder une vidéo"), tr("Cherche une chanson, une recette, un film.")),
+        if (Edition.STORE) null else SimpleButton(ToolRegistry.YT_PLAYER, tr("Regarder une vidéo"), tr("Cherche une chanson, une recette, un film.")),
         SimpleButton(ToolRegistry.COMPRESSOR, tr("Envoyer un fichier trop lourd"), tr("Il devient plus léger, il passe partout.")),
         SimpleButton(ToolRegistry.QR_CODE, tr("Lire un code carré"), tr("Celui des menus et des affiches.")),
         SimpleButton(ToolRegistry.UNIT_CONVERTER, tr("Convertir des grammes ou des mètres"), tr("Pratique pour les recettes.")),

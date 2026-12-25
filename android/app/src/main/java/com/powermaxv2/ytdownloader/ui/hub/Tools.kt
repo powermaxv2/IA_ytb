@@ -53,6 +53,7 @@ import androidx.compose.material.icons.rounded.TrackChanges
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.vector.ImageVector
+import com.powermaxv2.ytdownloader.core.Edition
 import com.powermaxv2.ytdownloader.core.Platform
 import com.powermaxv2.ytdownloader.core.i18n.tr
 import com.powermaxv2.ytdownloader.ui.MainViewModel
@@ -317,8 +318,9 @@ object ToolRegistry {
         tagline = tr("Un nouvel outil arrive ici."),
     )
 
-    val tools: List<GulpTool> = listOf(
-        GulpTool(
+    /** The Google Play edition ([Edition]) goes without the tools marked "null". */
+    val tools: List<GulpTool> = listOfNotNull(
+        if (Edition.STORE) null else GulpTool(
             id = DOWNLOADER,
             name = tr("Téléchargeur vidéo"),
             tagline = tr("YouTube, Instagram, TikTok, X… en vidéo ou en audio, enregistré dans la Galerie."),
@@ -502,7 +504,7 @@ object ToolRegistry {
             icon = ResizeIcon,
             screen = { vm -> ResizeTool(vm) },
         ),
-        GulpTool(
+        if (Edition.STORE) null else GulpTool(
             id = PHOTO_DUPLICATES,
             name = tr("Doublons photos"),
             tagline = tr("Repère les photos en double ou presque pareilles dans la galerie, garde la meilleure et libère de la place."),
@@ -670,7 +672,7 @@ object ToolRegistry {
             icon = Icons.Rounded.Timer,
             screen = { vm -> TimerTool(vm) },
         ),
-        GulpTool(
+        if (Edition.STORE) null else GulpTool(
             id = YT_PLAYER,
             name = tr("Lecteur YouTube"),
             tagline = tr("Cherche et regarde des vidéos YouTube directement dans Gulp : qualité au choix, vitesse, plein écran et chapitres."),

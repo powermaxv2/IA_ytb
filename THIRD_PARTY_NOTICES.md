@@ -39,6 +39,10 @@ auteurs et leurs licences, comme ces licences le demandent. Les textes complets 
 | Righteous | | SIL OFL 1.1 | Copyright (c) 2011 by Brian J. Bonislawsky DBA Astigmatic (AOETI), with Reserved Font Names "Righteous" |
 | Atkinson Hyperlegible (jeu latin) | | SIL OFL 1.1 | Copyright 2020 Braille Institute of America, Inc. |
 
+L'édition Google Play ne contient ni youtubedl-android, ni yt-dlp, ni Python, ni QuickJS, ni Media3, ni le FFmpeg sous GPL.
+Elle contient FFmpeg 8.0.1 sous LGPL-3.0 (paquet Bytedeco) ; sa liste complète et les textes des licences sont dans
+[`android/app/src/play/assets/licences`](android/app/src/play/assets/licences), et dans les Réglages de cette édition.
+
 ### Code source des binaires embarqués
 
 L'APK contient des binaires compilés (QuickJS, lanceurs de Python et de FFmpeg) fournis par youtubedl-android. Les

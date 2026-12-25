@@ -116,6 +116,7 @@ object Wishes {
         // "1h30", "90s": a duration written in one piece still reads as minutes.
         val words = if (duration(typed) != null) typed + "minutes" else typed
         return rules
+            .filter { ToolRegistry.find(it.tool) != null }
             .mapNotNull { rule -> score(rule, words)?.let { rule to it } }
             .sortedByDescending { it.second }
             .distinctBy { it.first.tool }

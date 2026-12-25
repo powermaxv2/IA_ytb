@@ -15,6 +15,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.core.content.IntentCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.powermaxv2.ytdownloader.core.Edition
 import com.powermaxv2.ytdownloader.core.entry.ToolEntry
 import com.powermaxv2.ytdownloader.core.i18n.Lang
 import com.powermaxv2.ytdownloader.core.i18n.LanguageSwitch
@@ -67,6 +68,7 @@ class GulpActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        if (Edition.STORE) return
         val updater = App.instance.updater
         // Back from "Installer des applis inconnues": the waiting update installs if it is now allowed.
         updater.resumeInstall()
@@ -98,9 +100,9 @@ class GulpActivity : ComponentActivity() {
         }
         when (intent?.action) {
             Intent.ACTION_SEND -> intent.getStringExtra(Intent.EXTRA_TEXT)?.let(viewModel::onSharedText)
-            ACTION_SHOW_DOWNLOADS -> viewModel.showInDownloader(Tab.DOWNLOADS)
+            ACTION_SHOW_DOWNLOADS -> if (!Edition.STORE) viewModel.showInDownloader(Tab.DOWNLOADS)
             // Only from our own notification (non-exported alias): GulpActivity is exported for the launcher and Partager.
-            ACTION_APP_UPDATE -> if (intent.component?.className == UPDATE_ENTRY) viewModel.startAppUpdate()
+            ACTION_APP_UPDATE -> if (!Edition.STORE && intent.component?.className == UPDATE_ENTRY) viewModel.startAppUpdate()
             // From a Minuteur et chrono notification: only opens the tool.
             ACTION_OPEN_TIMERS -> viewModel.openTool(ToolRegistry.TIMER)
             // From a capsule's reminder: only opens the tool, on its keypad.

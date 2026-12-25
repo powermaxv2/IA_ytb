@@ -1,6 +1,7 @@
 package com.powermaxv2.ytdownloader.ui
 
 import android.app.Activity
+import android.content.res.AssetManager
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
@@ -8,10 +9,17 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material3.Icon
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -20,6 +28,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.style.TextAlign
 import com.powermaxv2.ytdownloader.core.AppIcon
+import com.powermaxv2.ytdownloader.core.Edition
 import com.powermaxv2.ytdownloader.core.Look
 import com.powermaxv2.ytdownloader.core.Settings
 import com.powermaxv2.ytdownloader.core.Skin
@@ -87,13 +96,12 @@ import com.powermaxv2.ytdownloader.core.AudioFormat
 import com.powermaxv2.ytdownloader.core.Fmt
 import com.powermaxv2.ytdownloader.core.MediaExporter
 import com.powermaxv2.ytdownloader.core.VideoContainer
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 @Composable
 fun SettingsScreen(vm: MainViewModel, contentPadding: PaddingValues) {
     val settings by vm.prefs.settings.collectAsStateWithLifecycle()
-    val version by vm.engine.version.collectAsStateWithLifecycle()
-    val updating by vm.engine.updating.collectAsStateWithLifecycle()
-    val checking by vm.updater.checking.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { vm.refreshCacheSize() }
 
     Column(
@@ -121,66 +129,19 @@ fun SettingsScreen(vm: MainViewModel, contentPadding: PaddingValues) {
             when {
                 activity == null -> Unit
                 // The process stops: the downloads would too.
-                vm.downloads.jobs.value.any { it.isActive } -> vm.toast(tr("Un téléchargement est en cours : change de langue quand il sera fini."), success = false)
+                !Edition.STORE && vm.downloads.jobs.value.any { it.isActive } -> vm.toast(tr("Un téléchargement est en cours : change de langue quand il sera fini."), success = false)
                 else -> LanguageSwitch.choose(activity, language)
             }
         }
 
-        GroupTitle(tr("Formats par défaut"), 1)
-        ListCard(1) {
-            ChoiceRow(Icons.Rounded.Movie, tr("Vidéo"), settings.container.subtitle) {
-                ChoiceChips(VideoContainer.entries, settings.container, { it.title }, { c -> vm.prefs.update { it.copy(container = c) } })
-            }
-            RowDivider()
-            ChoiceRow(Icons.Rounded.MusicNote, tr("Audio"), settings.audioFormat.subtitle) {
-                ChoiceChips(AudioFormat.entries, settings.audioFormat, { it.title }, { f -> vm.prefs.update { it.copy(audioFormat = f) } })
-            }
-        }
-
-        GroupTitle(tr("Fichiers téléchargés"), 2)
-        ListCard(2) {
-            SwitchRow(tr("Miniature dans le fichier"), tr("Pochette visible dans la Galerie et les lecteurs"), settings.embedThumbnail) { v ->
-                vm.prefs.update { it.copy(embedThumbnail = v) }
-            }
-            RowDivider()
-            SwitchRow(tr("Titre, artiste et date"), tr("Lus par les apps de musique et de vidéo"), settings.embedMetadata) { v ->
-                vm.prefs.update { it.copy(embedMetadata = v) }
-            }
-            RowDivider()
-            SwitchRow(tr("Chapitres YouTube"), null, settings.embedChapters) { v -> vm.prefs.update { it.copy(embedChapters = v) } }
-            RowDivider()
-            SwitchRow(tr("Sous-titres intégrés"), tr("Quand la vidéo en propose"), settings.subtitles) { v -> vm.prefs.update { it.copy(subtitles = v) } }
-            AnimatedVisibility(
-                visible = settings.subtitles,
-                enter = expandVertically() + fadeIn(),
-                exit = shrinkVertically() + fadeOut(),
-            ) {
-                Row(
-                    Modifier
-                        .padding(start = 16.dp, end = 16.dp, bottom = 14.dp)
-                        .fillMaxWidth()
-                        .panel(RoundedCornerShape(14.dp), Palette.Surface2)
-                        .padding(horizontal = 14.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(tr("Langues"), color = Palette.TextSecondary, fontSize = 14.sp)
-                    Spacer(Modifier.width(12.dp))
-                    BasicTextField(
-                        value = settings.subtitleLangs,
-                        onValueChange = { v -> vm.prefs.update { it.copy(subtitleLangs = v.take(40)) } },
-                        singleLine = true,
-                        textStyle = TextStyle(color = Palette.TextPrimary, fontSize = 15.sp, fontFamily = LocalTokens.current.body),
-                        cursorBrush = SolidColor(LocalAccent.current.start),
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-            }
-        }
+        if (!Edition.STORE) DownloadSettings(vm, settings)
 
         GroupTitle(tr("Application"), 3)
         ListCard(3) {
-            SwitchRow(tr("Notification à la fin"), null, settings.notify) { v -> vm.prefs.update { it.copy(notify = v) } }
-            RowDivider()
+            if (!Edition.STORE) {
+                SwitchRow(tr("Notification à la fin"), null, settings.notify) { v -> vm.prefs.update { it.copy(notify = v) } }
+                RowDivider()
+            }
             SwitchRow(tr("Vibrations"), tr("Petit retour quand vous touchez un bouton"), settings.haptics) { v -> vm.prefs.update { it.copy(haptics = v) } }
             RowDivider()
             SwitchRow(tr("Animation au lancement"), tr("Logo Gulp à l'ouverture (touchez l'écran pour la passer)"), settings.launchIntro) { v ->
@@ -188,33 +149,7 @@ fun SettingsScreen(vm: MainViewModel, contentPadding: PaddingValues) {
             }
         }
 
-        GroupTitle(tr("Moteur yt-dlp"), 4)
-        ListCard(4) {
-            ValueRow(tr("Version installée"), version ?: "…")
-            RowDivider()
-            SwitchRow(tr("Mise à jour automatique"), tr("Toutes les 12 h, fichier vérifié avant l'installation"), settings.autoUpdateYtDlp) { v ->
-                vm.prefs.update { it.copy(autoUpdateYtDlp = v) }
-            }
-            RowDivider()
-            ActionArea(
-                button = { TonalButton(tr("Mettre à jour yt-dlp"), Icons.Rounded.SystemUpdate, Modifier.fillMaxWidth(), loading = updating) { vm.updateYtDlp() } },
-                message = vm.updateMessage,
-                hint = tr("En cas d'erreur soudaine (403, « not a bot »…), mettez yt-dlp à jour : les sites changent souvent."),
-            )
-        }
-
-        GroupTitle(tr("Mises à jour de l'app"), 5)
-        ListCard(5) {
-            ValueRow(tr("Version installée"), BuildConfig.VERSION_NAME)
-            RowDivider()
-            SwitchRow(tr("Chercher les nouvelles versions"), tr("Une notification quand une version sort"), settings.autoCheckAppUpdates, vm::setAutoCheckAppUpdates)
-            RowDivider()
-            ActionArea(
-                button = { TonalButton(tr("Rechercher une mise à jour"), Icons.Rounded.Refresh, Modifier.fillMaxWidth(), loading = checking) { vm.checkAppUpdate() } },
-                message = vm.appUpdateMessage,
-                hint = tr("Les versions viennent du projet GitHub de l'app ; chaque fichier est vérifié (empreinte et signature) avant l'installation."),
-            )
-        }
+        if (!Edition.STORE) UpdateSettings(vm, settings)
 
         GroupTitle(tr("Où sont les fichiers"), 6)
         ListCard(6) {
@@ -248,35 +183,189 @@ fun SettingsScreen(vm: MainViewModel, contentPadding: PaddingValues) {
             )
         }
 
-        GroupTitle(tr("Sécurité"), 7)
-        ListCard(7) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                listOf(
-                    tr("Aucune connexion à un compte (Instagram ou autre) : l'app ne lit que les contenus publics."),
-                    tr("yt-dlp vient de sa page GitHub officielle et doit correspondre à l'empreinte SHA-256 publiée."),
-                    tr("Contrôle à chaque lancement : un yt-dlp modifié est supprimé et remplacé par l'original."),
-                    tr("yt-dlp isolé : aucun fichier de configuration ni plugin externe."),
-                    tr("Seuls les liens https:// sont acceptés ; rien n'est envoyé ailleurs qu'au site du lien."),
-                    tr("Une mise à jour de l'app est refusée si son empreinte ou sa signature ne correspond pas."),
-                ).forEach { Bullet(it) }
-            }
-        }
+        if (Edition.STORE) StoreAbout() else FullAbout()
+        Spacer(Modifier.height(8.dp))
+    }
+}
 
-        GroupTitle(tr("À propos"), 8)
-        ListCard(8) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(tr("Gulp {0} pour Android", BuildConfig.VERSION_NAME), color = Palette.TextPrimary, fontSize = 15.sp)
-                Text(
-                    tr("Téléchargez uniquement des contenus dont vous détenez les droits ou dont le téléchargement est autorisé, " +
-                        "et respectez les conditions d'utilisation de YouTube, d'Instagram et des autres sites."),
-                    color = Palette.TextTertiary,
-                    fontSize = 12.5.sp,
-                    lineHeight = 17.sp,
+/** What the downloader writes, and how. */
+@Composable
+private fun DownloadSettings(vm: MainViewModel, settings: Settings) {
+    GroupTitle(tr("Formats par défaut"), 1)
+    ListCard(1) {
+        ChoiceRow(Icons.Rounded.Movie, tr("Vidéo"), settings.container.subtitle) {
+            ChoiceChips(VideoContainer.entries, settings.container, { it.title }, { c -> vm.prefs.update { it.copy(container = c) } })
+        }
+        RowDivider()
+        ChoiceRow(Icons.Rounded.MusicNote, tr("Audio"), settings.audioFormat.subtitle) {
+            ChoiceChips(AudioFormat.entries, settings.audioFormat, { it.title }, { f -> vm.prefs.update { it.copy(audioFormat = f) } })
+        }
+    }
+
+    GroupTitle(tr("Fichiers téléchargés"), 2)
+    ListCard(2) {
+        SwitchRow(tr("Miniature dans le fichier"), tr("Pochette visible dans la Galerie et les lecteurs"), settings.embedThumbnail) { v ->
+            vm.prefs.update { it.copy(embedThumbnail = v) }
+        }
+        RowDivider()
+        SwitchRow(tr("Titre, artiste et date"), tr("Lus par les apps de musique et de vidéo"), settings.embedMetadata) { v ->
+            vm.prefs.update { it.copy(embedMetadata = v) }
+        }
+        RowDivider()
+        SwitchRow(tr("Chapitres YouTube"), null, settings.embedChapters) { v -> vm.prefs.update { it.copy(embedChapters = v) } }
+        RowDivider()
+        SwitchRow(tr("Sous-titres intégrés"), tr("Quand la vidéo en propose"), settings.subtitles) { v -> vm.prefs.update { it.copy(subtitles = v) } }
+        AnimatedVisibility(
+            visible = settings.subtitles,
+            enter = expandVertically() + fadeIn(),
+            exit = shrinkVertically() + fadeOut(),
+        ) {
+            Row(
+                Modifier
+                    .padding(start = 16.dp, end = 16.dp, bottom = 14.dp)
+                    .fillMaxWidth()
+                    .panel(RoundedCornerShape(14.dp), Palette.Surface2)
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(tr("Langues"), color = Palette.TextSecondary, fontSize = 14.sp)
+                Spacer(Modifier.width(12.dp))
+                BasicTextField(
+                    value = settings.subtitleLangs,
+                    onValueChange = { v -> vm.prefs.update { it.copy(subtitleLangs = v.take(40)) } },
+                    singleLine = true,
+                    textStyle = TextStyle(color = Palette.TextPrimary, fontSize = 15.sp, fontFamily = LocalTokens.current.body),
+                    cursorBrush = SolidColor(LocalAccent.current.start),
+                    modifier = Modifier.weight(1f),
                 )
             }
         }
-        Spacer(Modifier.height(8.dp))
     }
+}
+
+/** The updates of yt-dlp, and of Gulp itself. */
+@Composable
+private fun UpdateSettings(vm: MainViewModel, settings: Settings) {
+    val version by vm.engine.version.collectAsStateWithLifecycle()
+    val updating by vm.engine.updating.collectAsStateWithLifecycle()
+    val checking by vm.updater.checking.collectAsStateWithLifecycle()
+    GroupTitle(tr("Moteur yt-dlp"), 4)
+    ListCard(4) {
+        ValueRow(tr("Version installée"), version ?: "…")
+        RowDivider()
+        SwitchRow(tr("Mise à jour automatique"), tr("Toutes les 12 h, fichier vérifié avant l'installation"), settings.autoUpdateYtDlp) { v ->
+            vm.prefs.update { it.copy(autoUpdateYtDlp = v) }
+        }
+        RowDivider()
+        ActionArea(
+            button = { TonalButton(tr("Mettre à jour yt-dlp"), Icons.Rounded.SystemUpdate, Modifier.fillMaxWidth(), loading = updating) { vm.updateYtDlp() } },
+            message = vm.updateMessage,
+            hint = tr("En cas d'erreur soudaine (403, « not a bot »…), mettez yt-dlp à jour : les sites changent souvent."),
+        )
+    }
+
+    GroupTitle(tr("Mises à jour de l'app"), 5)
+    ListCard(5) {
+        ValueRow(tr("Version installée"), BuildConfig.VERSION_NAME)
+        RowDivider()
+        SwitchRow(tr("Chercher les nouvelles versions"), tr("Une notification quand une version sort"), settings.autoCheckAppUpdates, vm::setAutoCheckAppUpdates)
+        RowDivider()
+        ActionArea(
+            button = { TonalButton(tr("Rechercher une mise à jour"), Icons.Rounded.Refresh, Modifier.fillMaxWidth(), loading = checking) { vm.checkAppUpdate() } },
+            message = vm.appUpdateMessage,
+            hint = tr("Les versions viennent du projet GitHub de l'app ; chaque fichier est vérifié (empreinte et signature) avant l'installation."),
+        )
+    }
+}
+
+@Composable
+private fun FullAbout() {
+    GroupTitle(tr("Sécurité"), 7)
+    ListCard(7) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            listOf(
+                tr("Aucune connexion à un compte (Instagram ou autre) : l'app ne lit que les contenus publics."),
+                tr("yt-dlp vient de sa page GitHub officielle et doit correspondre à l'empreinte SHA-256 publiée."),
+                tr("Contrôle à chaque lancement : un yt-dlp modifié est supprimé et remplacé par l'original."),
+                tr("yt-dlp isolé : aucun fichier de configuration ni plugin externe."),
+                tr("Seuls les liens https:// sont acceptés ; rien n'est envoyé ailleurs qu'au site du lien."),
+                tr("Une mise à jour de l'app est refusée si son empreinte ou sa signature ne correspond pas."),
+            ).forEach { Bullet(it) }
+        }
+    }
+
+    GroupTitle(tr("À propos"), 8)
+    ListCard(8) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(tr("Gulp {0} pour Android", BuildConfig.VERSION_NAME), color = Palette.TextPrimary, fontSize = 15.sp)
+            Text(
+                tr("Téléchargez uniquement des contenus dont vous détenez les droits ou dont le téléchargement est autorisé, " +
+                    "et respectez les conditions d'utilisation de YouTube, d'Instagram et des autres sites."),
+                color = Palette.TextTertiary,
+                fontSize = 12.5.sp,
+                lineHeight = 17.sp,
+            )
+        }
+    }
+}
+
+/** Google Play edition: what leaves the phone, the version, and the licences of the parts made by others. */
+@Composable
+internal fun StoreAbout() {
+    GroupTitle(tr("Vie privée"), 7)
+    ListCard(7) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            listOf(
+                tr("Tes fichiers sont traités sur ton téléphone : ils ne sont envoyés nulle part."),
+                tr("Pas de compte, pas de publicité, pas de mesure d'audience."),
+                tr("Une seule chose se télécharge, si tu la demandes : le modèle qui écrit les vocaux et les cours."),
+            ).forEach { Bullet(it) }
+        }
+    }
+
+    GroupTitle(tr("À propos"), 8)
+    ListCard(8) {
+        val context = LocalContext.current
+        var open by rememberSaveable { mutableStateOf(false) }
+        ValueRow(tr("Version installée"), BuildConfig.VERSION_NAME)
+        RowDivider()
+        ActionArea(
+            button = {
+                TonalButton(if (open) tr("Cacher les licences") else tr("Licences des composants"), Icons.Rounded.Description, Modifier.fillMaxWidth()) { open = !open }
+            },
+            message = null,
+            hint = tr("Gulp utilise des logiciels libres, dont FFmpeg sous licence LGPL."),
+        )
+        AnimatedVisibility(visible = open, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
+            val notices by produceState(emptyList<String>()) {
+                value = withContext(Dispatchers.IO) { runCatching { StoreNotices.read(context.assets) }.getOrDefault(emptyList()) }
+            }
+            // The full texts are long: a list of its own, that only draws the paragraphs on screen.
+            LazyColumn(
+                Modifier
+                    .padding(horizontal = 16.dp)
+                    .padding(bottom = 16.dp)
+                    .fillMaxWidth()
+                    .heightIn(max = 420.dp)
+                    .panel(RoundedCornerShape(14.dp), Palette.Surface2),
+                contentPadding = PaddingValues(14.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                items(notices) { Text(it, color = Palette.TextSecondary, fontSize = 12.sp, lineHeight = 16.sp) }
+            }
+        }
+    }
+}
+
+/** The licences shown in the Google Play edition (src/play/assets/licences). */
+internal object StoreNotices {
+    private const val FOLDER = "licences"
+
+    /** The notice first, then the full text of each licence, cut in paragraphs. */
+    fun read(assets: AssetManager): List<String> = assets.list(FOLDER).orEmpty().sorted()
+        .flatMap { name -> assets.open("$FOLDER/$name").bufferedReader().use { it.readText() }.split(Regex("\n\\s*\n")) }
+        .map { paragraph -> paragraph.lines().joinToString("\n") { it.trim() }.trim() }
+        .filter { it.isNotEmpty() }
 }
 
 @Composable

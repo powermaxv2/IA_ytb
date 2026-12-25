@@ -101,7 +101,7 @@ fun WidgetConfigScreen(tools: List<QuickTool>, onToggle: (QuickTool) -> Unit, on
             if (full) tr("C'est complet : retire un outil pour en mettre un autre.") else tr("Un widget réduit montre les premiers. Étire-le pour voir les autres."),
             modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
         )
-        QuickTool.entries.chunked(2).forEachIndexed { i, pair ->
+        QuickTool.offered.chunked(2).forEachIndexed { i, pair ->
             Row(Modifier.fillMaxWidth().staggeredEntrance(2 + i, baseDelay = 40), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 pair.forEach { tool -> ToolChoice(tool, tools.indexOf(tool), full, Modifier.weight(1f)) { onToggle(tool) } }
             }

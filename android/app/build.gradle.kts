@@ -1,3 +1,5 @@
+import com.android.build.api.variant.ApplicationAndroidComponentsExtension
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -19,9 +21,19 @@ val keystorePath: String? = System.getenv("ANDROID_KEYSTORE_PATH")?.takeIf { it.
 // The libraries whose engines are fetched on the phone (core/engine/EnginePack.kt), as published.
 val engineLibraries: Configuration by configurations.creating { isTransitive = false }
 
+// FFmpeg of the Google Play edition: an LGPL build, for 64-bit processors only (core/convert/StoreFfmpeg.kt).
+val playFfmpeg: Configuration by configurations.creating { isTransitive = false }
+
+// The same one for the computer running the tests: StoreFfmpegRunTest makes real files with it.
+val playFfmpegForTests: Configuration by configurations.creating { isTransitive = false }
+
+// "One APK per processor" and "only these processors" cannot live in the same build: ask for the tasks of the Google Play
+// edition (bundlePlay, assemblePlay) on their own.
+val buildsPlay = gradle.startParameter.taskNames.any { "play" in it.lowercase() }
+
 android {
     namespace = "com.powermaxv2.ytdownloader"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.powermaxv2.ytdownloader"
@@ -29,6 +41,8 @@ android {
         targetSdk = 35
         versionCode = appVersionCode
         versionName = appVersionName
+        // core/Edition.kt
+        buildConfigField("boolean", "STORE", "false")
     }
 
     signingConfigs {
@@ -46,15 +60,25 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
-            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro", "proguard-full.pro")
             signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
+        }
+        // The Google Play edition: PLAY_STORE.md. Its manifest, texts and licences are in src/play.
+        create("play") {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro", "proguard-play.pro")
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
+            matchingFallbacks += "release"
+            buildConfigField("boolean", "STORE", "true")
+            if (buildsPlay) ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
         }
     }
 
     // One APK per processor type (smaller) plus a universal one that works everywhere.
     splits {
         abi {
-            isEnable = true
+            isEnable = !buildsPlay
             reset()
             include("arm64-v8a", "armeabi-v7a", "x86_64", "x86")
             isUniversalApk = true
@@ -88,8 +112,10 @@ android {
             // Robolectric downloads its Android jars itself, outside Gradle's cache, and Maven Central sometimes
             // refuses the CI runners: take them from Google's mirror of Maven Central.
             all {
+                // The CI log is all that is left of a failed run: it must say why.
+                it.testLogging { exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
                 // EnginePackTest reads the libraries themselves.
-                it.jvmArgumentProviders += CommandLineArgumentProvider { listOf("-Dgulp.engines=${engineLibraries.asPath}") }
+                it.jvmArgumentProviders += CommandLineArgumentProvider { listOf("-Dgulp.engines=${engineLibraries.asPath}", "-Dgulp.ffmpeg=${playFfmpegForTests.asPath}") }
                 // The tests read French texts; -PtestLang=ENGLISH or SPANISH shows the screens of another language.
                 it.systemProperty("gulp.lang", providers.gradleProperty("testLang").getOrElse("FRENCH"))
                 it.systemProperty("robolectric.dependency.repo.id", "google-maven-central-mirror")
@@ -118,6 +144,74 @@ android {
             excludes += listOf("lib/arm64-v8a/**", "lib/x86_64/**", "META-INF/native-image/**", "META-INF/maven/org.bytedeco/**")
         }
     }
+}
+
+/** The programs of [ffmpeg], as Android installs them: FFmpeg's libraries, and its program under a library's name. */
+abstract class PlayFfmpegTask : DefaultTask() {
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.NAME_ONLY)
+    abstract val ffmpeg: ConfigurableFileCollection
+
+    @get:OutputDirectory
+    abstract val output: DirectoryProperty
+
+    @get:Inject
+    abstract val archives: ArchiveOperations
+
+    @get:Inject
+    abstract val files: FileSystemOperations
+
+    @TaskAction
+    fun run() {
+        files.sync {
+            ffmpeg.forEach { jar -> from(archives.zipTree(jar)) }
+            include("lib/*/ffmpeg", "lib/*/lib*.so")
+            // The Java bridges: Gulp runs the program.
+            exclude("lib/*/libjni*.so")
+            eachFile { path = path.removePrefix("lib/").replace(Regex("/ffmpeg$"), "/libgulpffmpeg.so") }
+            includeEmptyDirs = false
+            into(output)
+        }
+    }
+}
+
+/** The translations without the lines about the downloader and the YouTube player. */
+abstract class PlayTextsTask : DefaultTask() {
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.NAME_ONLY)
+    abstract val catalogs: ConfigurableFileCollection
+
+    @get:OutputDirectory
+    abstract val output: DirectoryProperty
+
+    @TaskAction
+    fun run() {
+        val gone = Regex("yt-dlp|(vidéos? |lien |lecteur |moteur |recherche )(sur )?youtube|youtube(,| impossible| demande| illisible)|téléchargeur", RegexOption.IGNORE_CASE)
+        val kept = Regex("Gulp Rewind|WhatsApp|vidéos sur YouTube|YouTube ne donne pas")
+        catalogs.forEach { file ->
+            val lines = file.readLines().filterNot { line -> line.substringBefore('¦').let { gone.containsMatchIn(it) && !kept.containsMatchIn(it) } }
+            output.file("i18n/${file.name}").get().asFile.apply { parentFile.mkdirs() }.writeText(lines.joinToString("\n", postfix = "\n"))
+        }
+    }
+}
+
+extensions.configure<ApplicationAndroidComponentsExtension> {
+    beforeVariants(selector().withBuildType("play")) { it.targetSdk = 36 }
+    onVariants(selector().withBuildType("play")) { variant ->
+        // Kept for ever once the first version is on Google Play.
+        variant.applicationId.set("com.powermaxv2.gulp")
+        val programs = tasks.register<PlayFfmpegTask>("extractPlayFfmpeg") { ffmpeg.from(playFfmpeg) }
+        variant.sources.jniLibs?.addGeneratedSourceDirectory(programs, PlayFfmpegTask::output)
+        val texts = tasks.register<PlayTextsTask>("filterPlayTexts") { catalogs.from(fileTree("src/main/assets/i18n")) }
+        variant.sources.assets?.addGeneratedSourceDirectory(texts, PlayTextsTask::output)
+    }
+}
+
+// Not one file of the downloader or of the YouTube player goes into the Google Play edition: R8 cuts the code that calls
+// them (core/Edition.kt), and the libraries themselves are left out.
+configurations.matching { it.name == "playRuntimeClasspath" }.configureEach {
+    exclude(group = "io.github.junkfood02.youtubedl-android")
+    exclude(group = "androidx.media3")
 }
 
 dependencies {
@@ -171,6 +265,9 @@ dependencies {
         implementation("io.github.junkfood02.youtubedl-android:$part:0.18.1")
         engineLibraries("io.github.junkfood02.youtubedl-android:$part:0.18.1@aar")
     }
+
+    listOf("android-arm64", "android-x86_64").forEach { abi -> playFfmpeg("org.bytedeco:ffmpeg:8.0.1-1.5.13:$abi@jar") }
+    playFfmpegForTests("org.bytedeco:ffmpeg:8.0.1-1.5.13:linux-x86_64@jar")
 
     // Lecteur YouTube: native video player with adaptive stream merging and HLS support (Apache-2.0).
     val media3 = "1.5.1"

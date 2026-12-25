@@ -44,6 +44,17 @@ class CompressPlanTest {
         assertNull(CompressPlan.video(info.copy(width = 1280, height = 720), v).maxHeight)
     }
 
+    @Test fun theGooglePlayEditionCompressesByBitrate() {
+        val info = MediaInfo(durationSec = 100.0, width = 1920, height = 1080)
+        val plans = Level.entries.map { CompressPlan.video(info, CompressSettings(level = it), size = 100_000_000, byRate = true) }
+        assertTrue(plans.all { it.crf == null })
+        // LIGHT, BALANCED, STRONG: 8,000 kbit/s to begin with.
+        assertEquals(listOf(5_200, 2_800, 666), plans.map { it.videoKbps })
+        // Already light (800 kbit/s): lighter still.
+        assertEquals(320, CompressPlan.video(info, CompressSettings(), size = 10_000_000, byRate = true).videoKbps)
+        assertEquals(28, CompressPlan.video(info, CompressSettings(), size = 10_000_000, byRate = false).crf)
+    }
+
     @Test fun sizeGoalSetsTheBitrate() {
         val info = MediaInfo(durationSec = 60.0, width = 1920, height = 1080)
         val plan = CompressPlan.video(info, CompressSettings(goal = SizeGoal.EMAIL))

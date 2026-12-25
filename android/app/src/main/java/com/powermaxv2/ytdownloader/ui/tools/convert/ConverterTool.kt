@@ -65,6 +65,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.powermaxv2.ytdownloader.App
+import com.powermaxv2.ytdownloader.core.Edition
 import com.powermaxv2.ytdownloader.core.Fmt
 import com.powermaxv2.ytdownloader.core.SavedFile
 import com.powermaxv2.ytdownloader.core.Skin
@@ -619,7 +620,7 @@ private fun OptionsCard(input: ConvertInput, target: Target, options: ConvertOpt
                 OptionChips(
                     listOf(false, true),
                     options.copyStreams,
-                    { if (it) tr("Copie rapide") else tr("Réencoder en H.265") },
+                    { if (it) tr("Copie rapide") else if (Edition.STORE) tr("Réencoder en H.264") else tr("Réencoder en H.265") },
                     { onOptions(options.copy(copyStreams = it)) },
                 )
                 if (options.copyStreams) {

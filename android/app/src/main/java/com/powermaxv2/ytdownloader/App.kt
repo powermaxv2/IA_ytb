@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context
 import com.powermaxv2.ytdownloader.core.AppUpdater
 import com.powermaxv2.ytdownloader.core.DownloadManager
+import com.powermaxv2.ytdownloader.core.Edition
 import com.powermaxv2.ytdownloader.core.Engine
 import com.powermaxv2.ytdownloader.core.Instagram
 import com.powermaxv2.ytdownloader.core.MediaExporter
@@ -49,6 +50,8 @@ class App : Application() {
         private set
     lateinit var engine: Engine
         private set
+
+    /** Not in the Google Play edition ([Edition]), like [updater] and [ytPlayer]. */
     lateinit var downloads: DownloadManager
         private set
     lateinit var updater: AppUpdater
@@ -102,7 +105,9 @@ class App : Application() {
     val slideshow: SlideController by lazy { SlideController(this, scope, engine) }
 
     /** The Lecteur YouTube's search results, resolved streams and watch history, kept across screens. */
-    val ytPlayer: YouTubePlayerController by lazy { YouTubePlayerController(this, scope, engine) }
+    val ytPlayer: YouTubePlayerController by lazy {
+        if (Edition.STORE) error("Not in this edition") else YouTubePlayerController(this, scope, engine)
+    }
 
     /** Mon dossier's draft and work, kept the same way (the draft itself is also on disk). */
     val dossier: DossierController by lazy { DossierController(this, scope) }
@@ -138,17 +143,19 @@ class App : Application() {
         scope.launch(Dispatchers.IO) {
             LaunchSweep.delete(trash)
             // The Instagram login is gone (1.4.0): the session it stored on the phone is deleted.
-            Instagram.purgeAccountData(this@App)
+            if (!Edition.STORE) Instagram.purgeAccountData(this@App)
         }
 
         prefs = Prefs(this)
         MediaExporter.onExported = { saved, tool -> history.record(saved, tool) }
         engine = Engine(this, prefs, scope)
-        downloads = DownloadManager(this, scope, engine, prefs)
-        updater = AppUpdater(this, prefs, scope)
-        Notifications.createChannels(this)
-        UpdateCheckJob.schedule(this, prefs.settings.value.autoCheckAppUpdates)
-        engine.start()
+        if (!Edition.STORE) {
+            downloads = DownloadManager(this, scope, engine, prefs)
+            updater = AppUpdater(this, prefs, scope)
+            Notifications.createChannels(this)
+            UpdateCheckJob.schedule(this, prefs.settings.value.autoCheckAppUpdates)
+            engine.start()
+        }
         // Android forgets the alarms of an app that was force-stopped.
         scope.launch(Dispatchers.IO) { refreshWarrantyReminders() }
         scope.launch(Dispatchers.IO) { CapsuleReminders.sync(this@App) }
