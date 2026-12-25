@@ -4951,3 +4951,170 @@ boutique magasin commerce restaurant affiche menu carte prix imprimer horaires c
 {0} à {1}¦{0} a {1}
  signé¦ firmado
 ×0,5 à ×2¦×0,5 a ×2
+Échecs¦Ajedrez
+Une pendule blitz pour deux, un mémo animé pour placer et bouger les pièces, et qui prend les blancs.¦Un reloj de blitz para dos, una guía animada para colocar y mover las piezas, y quién lleva las blancas.
+Pendule blitz¦Reloj de blitz
+Mémo¦Guía
+Tirage au sort¦Sorteo
+Fléchettes¦Dardos
+Compte les points d'une partie de 301, 501 ou 701 : touche la cible, Gulp fait la soustraction.¦Lleva la cuenta de una partida de 301, 501 o 701: toca la diana y Gulp hace la resta.
+1 à 6 joueurs¦1 a 6 jugadores
+Aide pour finir¦Ayuda para cerrar
+Jeux de lettres¦Juegos de letras
+Vérifie qu'un mot existe et trouve ceux que tes lettres peuvent faire, avec leurs points.¦Comprueba si una palabra existe y encuentra las que puedes formar con tus letras, con sus puntos.
+Vérifier un mot¦Comprobar una palabra
+Lettre blanche¦Comodín
+Scores et dés¦Marcador y dados
+Note les points de n'importe quel jeu, lance des dés et tire au sort celui qui commence.¦Apunta los puntos de cualquier juego, lanza dados y sortea quién empieza.
+2 à 8 joueurs¦2 a 8 jugadores
+6 dés¦6 dados
+Qui commence ?¦¿Quién empieza?
+Jeux¦Juegos
+echec echecs pendule blitz horloge roi dame tour fou cavalier pion plateau roque mat jeu 960¦ajedrez reloj blitz rey dama reina torre alfil caballo peon tablero enroque mate juego 960
+flechette flechettes cible compteur points 301 501 701 double triple bar jeu¦dardo dardos diana marcador puntos 301 501 701 doble triple bar juego
+scrabble mot mots lettres anagramme dictionnaire verifier valide existe orthographe joker jeu¦scrabble palabra palabras letras anagrama diccionario comprobar valida existe ortografia comodin juego
+score scores points compteur de des hasard belote tarot cartes societe jeu¦marcador puntos contador dado dados azar cartas mesa juego
+Touche la cible où la fléchette s'est plantée : Gulp compte, et te dit comment finir.¦Toca la diana donde se clavó el dardo: Gulp cuenta y te dice cómo cerrar.
+Joueurs¦Jugadores
+Partie en¦Partida a
+Pour finir¦Para cerrar
+Sur un double¦Con un doble
+N'importe où¦En cualquier sitio
+Commencer¦Empezar
+Chacun part de {0} et descend jusqu'à 0 pile, trois fléchettes par tour. Trop de points ? Le tour ne compte pas.¦Cada uno empieza en {0} y baja hasta 0 exacto, con tres dardos por turno. ¿Demasiados puntos? El turno no cuenta.
+{0} gagne !¦¡Gana {0}!
+Raté¦Fallado
+Changer les joueurs ou les règles¦Cambiar los jugadores o las reglas
+moy. {0}¦med. {0}
+Trop ! Rien ne compte¦¡Te pasas! No cuenta nada
+Partie finie en {0} fléchettes¦Partida terminada en {0} dardos
+{0}, pour finir : {1}¦{0}, para cerrar: {1}
+À {0} de lancer¦Le toca lanzar a {0}
+T20 = triple 20, D20 = double 20, 50 = le centre.¦T20 = triple 20, D20 = doble 20, 50 = el centro.
+Cible : touche l'endroit où la fléchette s'est plantée¦Diana: toca el punto donde se clavó el dardo
+Pour tous les autres jeux : les points de chacun, des dés, et qui commence.¦Para todos los demás juegos: los puntos de cada uno, dados y quién empieza.
+Chaque touche vaut¦Cada toque vale
+En tête¦En cabeza
+Retirer {0} points¦Quitar {0} puntos
+Ajouter {0} points¦Añadir {0} puntos
+Retirer le dernier joueur¦Quitar al último jugador
+{0} commence !¦¡Empieza {0}!
+Tirer au sort¦Sortear
+Les dés¦Los dados
+Total : {0}¦Total: {0}
+Lancer les dés¦Lanzar los dados
+La pendule blitz, un mémo pour placer et bouger les pièces, et de quoi lancer la partie.¦El reloj de blitz, una guía para colocar y mover las piezas, y lo necesario para empezar.
+Pendule¦Reloj
+Cadence¦Ritmo
+Perso¦A medida
+secondes par coup¦segundos por jugada
+{0} min chacun, sans ajout de temps.¦{0} min cada uno, sin tiempo añadido.
+{0} min chacun, et {1} s gagnées à chaque coup.¦{0} min cada uno, y {1} s ganados en cada jugada.
+Reprendre la partie¦Reanudar la partida
+Ouvrir la pendule¦Abrir el reloj
+Pose le téléphone entre vous deux. Le joueur qui a les noirs touche son côté : le temps des blancs part. Ensuite, chacun touche son côté après son coup.¦Pon el teléfono entre los dos. Quien lleva las negras toca su lado: empieza el tiempo de las blancas. Después, cada uno toca su lado tras su jugada.
+Placer les pièces¦Colocar las piezas
+Étape précédente¦Paso anterior
+Étape suivante¦Paso siguiente
+Revoir¦Ver otra vez
+Comment ça bouge¦Cómo se mueven
+vaut 1 point¦vale 1 punto
+vaut {0} points¦vale {0} puntos
+Les coups spéciaux¦Las jugadas especiales
+Qui a les blancs ?¦¿Quién lleva las blancas?
+Laisse Gulp choisir.¦Deja que Gulp elija.
+Tu as les blancs !¦¡Llevas las blancas!
+Tu as les noirs !¦¡Llevas las negras!
+Qui mène ?¦¿Quién va ganando?
+Les blancs mènent de {0}¦Las blancas ganan por {0}
+Les noirs mènent de {0}¦Las negras ganan por {0}
+Égalité¦Igualdad
+Pris par les blancs¦Capturadas por las blancas
+Pris par les noirs¦Capturadas por las negras
+Touche une pièce à chaque prise. Dame 9, tour 5, fou et cavalier 3, pion 1.¦Toca una pieza en cada captura. Dama 9, torre 5, alfil y caballo 3, peón 1.
+Échecs 960¦Ajedrez 960
+La rangée du fond est mélangée : fini les débuts appris par cœur. Les noirs se placent en face, à l'identique.¦La fila del fondo se mezcla: se acabaron las aperturas de memoria. Las negras se colocan enfrente, igual.
+Fermer la pendule¦Cerrar el reloj
+Nouvelle partie¦Nueva partida
+Temps écoulé !¦¡Se acabó el tiempo!
+Gagné au temps¦Victoria por tiempo
+Les noirs touchent ici pour lancer les blancs¦Las negras tocan aquí para poner en marcha a las blancas
+À toi, touche quand tu as joué¦Te toca: pulsa cuando hayas jugado
+L'autre réfléchit¦Tu rival está pensando
+Blancs¦Blancas
+Noirs¦Negras
+1 coup¦1 jugada
+{0} coups¦{0} jugadas
+Ce mot existe-t-il ? Et que faire avec tes lettres ? Sans internet.¦¿Existe esta palabra? ¿Y qué puedes formar con tus letras? Sin internet.
+Vérifier¦Comprobar
+Trouver¦Encontrar
+Cette liste libre n'est pas le dictionnaire officiel des tournois : pour un mot rare, mettez-vous d'accord avant.¦Esta lista libre no es el diccionario oficial de los torneos: si la palabra es rara, poneos de acuerdo antes.
+Le mot à vérifier¦La palabra que quieres comprobar
+Écris-le ici¦Escríbela aquí
+Ce mot existe¦Esta palabra existe
+Pas dans la liste¦No está en la lista
+{0} point{1}, sans les cases bonus¦{0} {1?puntos:punto}, sin las casillas especiales
+Vérifie l'orthographe, ou essaie une autre forme.¦Revisa la ortografía o prueba otra forma.
+Avec une lettre devant¦Con una letra delante
+Avec une lettre au bout¦Con una letra al final
+Tes lettres¦Tus letras
+Un ? pour une lettre blanche¦Un ? para el comodín
+Lettres déjà posées (facultatif)¦Letras ya puestas (opcional)
+Le mot les contiendra, dans cet ordre¦La palabra las tendrá, en este orden
+Aucun mot avec ces lettres¦Ninguna palabra con estas letras
+{0} mots, les {1} meilleurs¦{0} palabras, las {1} mejores
+{0} mot{1}¦{0} {1?palabras:palabra}
+Roi¦Rey
+Une case, dans toutes les directions.¦Una casilla, en cualquier dirección.
+S'il est attaqué et ne peut plus s'échapper, c'est échec et mat.¦Si lo atacan y no puede escapar, es jaque mate.
+Dame¦Dama
+Autant de cases qu'elle veut, en ligne droite ou en diagonale.¦Todas las casillas que quiera, en línea recta o en diagonal.
+La plus forte. Ne la sors pas trop tôt.¦La más fuerte. No la saques demasiado pronto.
+Autant de cases qu'elle veut, en ligne droite.¦Todas las casillas que quiera, en línea recta.
+Elle aime les colonnes sans pions.¦Le gustan las columnas sin peones.
+Fou¦Alfil
+Autant de cases qu'il veut, en diagonale.¦Todas las casillas que quiera, en diagonal.
+Il reste toute la partie sur la même couleur.¦Se queda toda la partida en el mismo color.
+Cavalier¦Caballo
+En L : deux cases tout droit, puis une sur le côté.¦En L: dos casillas rectas y luego una al lado.
+Le seul qui saute par-dessus les autres.¦El único que salta por encima de las demás.
+Pion¦Peón
+Une case tout droit, ou deux à son premier coup. Il prend en diagonale.¦Una casilla hacia delante, o dos en su primera jugada. Captura en diagonal.
+Il ne recule jamais.¦Nunca retrocede.
+Le plateau¦El tablero
+Chaque joueur doit avoir une case blanche en bas à droite.¦Cada jugador debe tener una casilla blanca abajo a la derecha.
+Les tours¦Las torres
+Une dans chaque coin.¦Una en cada esquina.
+Les cavaliers¦Los caballos
+Juste à côté des tours.¦Justo al lado de las torres.
+Les fous¦Los alfiles
+À côté des cavaliers.¦Al lado de los caballos.
+La dame¦La dama
+Sur sa couleur : dame blanche sur case blanche, dame noire sur case noire.¦En su color: dama blanca en casilla blanca, dama negra en casilla negra.
+Le roi¦El rey
+Sur la case qui reste, à côté de la dame.¦En la casilla que queda, al lado de la dama.
+Les pions¦Los peones
+Tous les huit, devant. Les blancs commencent.¦Los ocho, delante. Empiezan las blancas.
+Le roque¦El enroque
+Le roi avance de deux cases vers une tour, et la tour passe de l'autre côté. Possible si ni l'un ni l'autre n'a bougé, si rien n'est entre eux, et si le roi n'est pas en échec, ne traverse pas et n'arrive pas sur une case attaquée.¦El rey avanza dos casillas hacia una torre, y la torre pasa al otro lado. Se puede si ninguno de los dos se ha movido, no hay nada entre ellos, y el rey no está en jaque ni pasa ni acaba en una casilla atacada.
+La prise en passant¦La captura al paso
+Un pion avance de deux cases et arrive juste à côté du tien ? Prends-le comme s'il n'avait avancé que d'une. C'est tout de suite, ou jamais.¦¿Un peón avanza dos casillas y queda justo al lado del tuyo? Captúralo como si solo hubiera avanzado una. Ahora o nunca.
+La promotion¦La promoción
+Un pion qui arrive au bout devient une dame, une tour, un fou ou un cavalier, au choix. Presque toujours une dame.¦Un peón que llega al final se convierte en dama, torre, alfil o caballo, a elegir. Casi siempre en dama.
+Échec et mat¦Jaque mate
+Le roi est attaqué, il ne peut ni fuir, ni être protégé, et la pièce qui l'attaque ne peut pas être prise : c'est gagné.¦El rey está atacado, no puede huir ni protegerse, y la pieza que lo ataca no puede ser capturada: has ganado.
+Le pat¦El ahogado
+Le joueur qui doit jouer n'est pas en échec mais n'a plus aucun coup possible : partie nulle. À éviter quand tu gagnes !¦El jugador al que le toca no está en jaque, pero no tiene ninguna jugada posible: tablas. ¡Evítalo si vas ganando!
+Le mémo et la pendule sont là.¦Aquí están la guía y el reloj.
+echec blitz pendule cavalier¦ajedrez blitz caballo
+jouer joue pieces placer regles partie blitz pendule comment temps bouge¦jugar juego piezas colocar reglas partida blitz reloj como tiempo mueve
+Je compte les points.¦Yo llevo la cuenta.
+flechette¦dardo
+compter compte points score partie jouer¦contar cuenta puntos marcador partida jugar
+On regarde dans la liste.¦Miramos en la lista.
+scrabble anagramme mot= mots=¦scrabble anagrama palabra
+existe valide lettres verifier verifie trouver scrabble¦existe valida letras comprobar encontrar scrabble
+Je tiens les scores.¦Yo llevo el marcador.
+score scores des= de= points commence¦marcador dados dado puntos empieza
+lancer lance compter partie cartes belote tarot jeu qui=¦lanzar lanza contar partida cartas juego quien
+échecs|Tour¦Torre

@@ -46,6 +46,10 @@ import androidx.compose.material.icons.rounded.Quiz
 import androidx.compose.material.icons.rounded.Receipt
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Blender
+import androidx.compose.material.icons.rounded.Casino
+import androidx.compose.material.icons.rounded.Castle
+import androidx.compose.material.icons.rounded.Spellcheck
+import androidx.compose.material.icons.rounded.TrackChanges
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -57,12 +61,14 @@ import com.powermaxv2.ytdownloader.ui.tools.bill.BillTool
 import com.powermaxv2.ytdownloader.ui.tools.blur.BlurTool
 import com.powermaxv2.ytdownloader.ui.tools.capture.CaptureTool
 import com.powermaxv2.ytdownloader.ui.tools.chat.ChatStatsTool
+import com.powermaxv2.ytdownloader.ui.tools.chess.ChessTool
 import com.powermaxv2.ytdownloader.ui.tools.cleaner.CleanerTool
 import com.powermaxv2.ytdownloader.ui.tools.collage.CollageTool
 import com.powermaxv2.ytdownloader.ui.tools.colors.ColorPickerTool
 import com.powermaxv2.ytdownloader.ui.tools.compress.CompressorTool
 import com.powermaxv2.ytdownloader.ui.tools.convert.ConverterTool
 import com.powermaxv2.ytdownloader.ui.tools.course.CourseTool
+import com.powermaxv2.ytdownloader.ui.tools.darts.DartsTool
 import com.powermaxv2.ytdownloader.ui.tools.shop.ShopTool
 import com.powermaxv2.ytdownloader.ui.tools.direct.DirectTool
 import com.powermaxv2.ytdownloader.ui.tools.gif.GifTool
@@ -111,6 +117,8 @@ import com.powermaxv2.ytdownloader.ui.tools.quiz.QuizTool
 import com.powermaxv2.ytdownloader.ui.tools.warranty.WarrantyTool
 import com.powermaxv2.ytdownloader.ui.tools.history.HistoryTool
 import com.powermaxv2.ytdownloader.ui.tools.recipes.RecipeTool
+import com.powermaxv2.ytdownloader.ui.tools.scores.ScoresTool
+import com.powermaxv2.ytdownloader.ui.tools.words.WordsTool
 
 // Gulp is a hub: the home screen lists the tools, each tool is a full screen of its own.
 // Adding a tool = one entry in ToolRegistry.tools and one composable for its screen.
@@ -290,6 +298,18 @@ object ToolRegistry {
 
     /** Gulp Boutique: Affiche, menu, lien WhatsApp et réponses prêtes pour ta boutique, à ses couleurs. */
     const val SHOP = "shop"
+
+    /** Échecs: a blitz clock for two over the whole screen, a memo (setting up, moves, special moves), draws and helpers. */
+    const val CHESS = "chess"
+
+    /** Fléchettes: 301, 501 or 701 counted by touching the board, with the way to finish. */
+    const val DARTS = "darts"
+
+    /** Jeux de lettres: is this word in the list, and what can these letters make? Offline, in three languages. */
+    const val WORDS = "word-games"
+
+    /** Scores et dés: the points of any game, dice, and who starts. */
+    const val SCORES = "scores-dice"
 
     private fun comingSoon(slot: Int) = GulpTool(
         id = "soon-$slot",
@@ -722,7 +742,39 @@ object ToolRegistry {
             icon = Icons.Rounded.Storefront,
             screen = { vm -> ShopTool(vm) },
         ),
-        comingSoon(54),
+        GulpTool(
+            id = CHESS,
+            name = tr("Échecs"),
+            tagline = tr("Une pendule blitz pour deux, un mémo animé pour placer et bouger les pièces, et qui prend les blancs."),
+            tags = listOf(tr("Pendule blitz"), tr("Mémo"), tr("Tirage au sort")),
+            icon = Icons.Rounded.Castle,
+            screen = { vm -> ChessTool(vm) },
+        ),
+        GulpTool(
+            id = DARTS,
+            name = tr("Fléchettes"),
+            tagline = tr("Compte les points d'une partie de 301, 501 ou 701 : touche la cible, Gulp fait la soustraction."),
+            tags = listOf("301 · 501 · 701", tr("1 à 6 joueurs"), tr("Aide pour finir")),
+            icon = Icons.Rounded.TrackChanges,
+            screen = { vm -> DartsTool(vm) },
+        ),
+        GulpTool(
+            id = WORDS,
+            name = tr("Jeux de lettres"),
+            tagline = tr("Vérifie qu'un mot existe et trouve ceux que tes lettres peuvent faire, avec leurs points."),
+            tags = listOf(tr("Vérifier un mot"), tr("Lettre blanche"), tr("Hors ligne")),
+            icon = Icons.Rounded.Spellcheck,
+            screen = { vm -> WordsTool(vm) },
+        ),
+        GulpTool(
+            id = SCORES,
+            name = tr("Scores et dés"),
+            tagline = tr("Note les points de n'importe quel jeu, lance des dés et tire au sort celui qui commence."),
+            tags = listOf(tr("2 à 8 joueurs"), tr("6 dés"), tr("Qui commence ?")),
+            icon = Icons.Rounded.Casino,
+            screen = { vm -> ScoresTool(vm) },
+        ),
+        comingSoon(58),
     )
 
     val available: List<GulpTool> get() = tools.filter { it.available }

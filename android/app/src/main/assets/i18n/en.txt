@@ -4951,3 +4951,170 @@ boutique magasin commerce restaurant affiche menu carte prix imprimer horaires c
 {0} à {1}¦{0} to {1}
  signé¦ signed
 ×0,5 à ×2¦×0.5 to ×2
+Échecs¦Chess
+Une pendule blitz pour deux, un mémo animé pour placer et bouger les pièces, et qui prend les blancs.¦A blitz clock for two, an animated memo to set up and move the pieces, and a draw for who plays white.
+Pendule blitz¦Blitz clock
+Mémo¦Memo
+Tirage au sort¦Random draw
+Fléchettes¦Darts
+Compte les points d'une partie de 301, 501 ou 701 : touche la cible, Gulp fait la soustraction.¦Keeps score of a 301, 501 or 701 game: tap the board, Gulp does the subtraction.
+1 à 6 joueurs¦1 to 6 players
+Aide pour finir¦Checkout help
+Jeux de lettres¦Word games
+Vérifie qu'un mot existe et trouve ceux que tes lettres peuvent faire, avec leurs points.¦Checks that a word exists and finds the ones your letters can make, with their points.
+Vérifier un mot¦Check a word
+Lettre blanche¦Blank tile
+Scores et dés¦Scores and dice
+Note les points de n'importe quel jeu, lance des dés et tire au sort celui qui commence.¦Keeps the points of any game, rolls dice and draws who goes first.
+2 à 8 joueurs¦2 to 8 players
+6 dés¦6 dice
+Qui commence ?¦Who goes first?
+Jeux¦Games
+echec echecs pendule blitz horloge roi dame tour fou cavalier pion plateau roque mat jeu 960¦chess clock blitz king queen rook bishop knight pawn board castling mate game 960
+flechette flechettes cible compteur points 301 501 701 double triple bar jeu¦dart darts board score counter points 301 501 701 double triple pub game
+scrabble mot mots lettres anagramme dictionnaire verifier valide existe orthographe joker jeu¦scrabble word words letters anagram dictionary check valid exists spelling blank game
+score scores points compteur de des hasard belote tarot cartes societe jeu¦score scores points counter die dice random cards board game
+Touche la cible où la fléchette s'est plantée : Gulp compte, et te dit comment finir.¦Tap the board where the dart landed: Gulp counts, and tells you how to check out.
+Joueurs¦Players
+Partie en¦Game of
+Pour finir¦To finish
+Sur un double¦On a double
+N'importe où¦Anywhere
+Commencer¦Start
+Chacun part de {0} et descend jusqu'à 0 pile, trois fléchettes par tour. Trop de points ? Le tour ne compte pas.¦Everyone starts at {0} and goes down to exactly 0, three darts a turn. Too many points? The turn doesn't count.
+{0} gagne !¦{0} wins!
+Raté¦Missed
+Changer les joueurs ou les règles¦Change the players or the rules
+moy. {0}¦avg. {0}
+Trop ! Rien ne compte¦Bust! Nothing counts
+Partie finie en {0} fléchettes¦Game over in {0} darts
+{0}, pour finir : {1}¦{0}, to finish: {1}
+À {0} de lancer¦{0} to throw
+T20 = triple 20, D20 = double 20, 50 = le centre.¦T20 = triple 20, D20 = double 20, 50 = the bullseye.
+Cible : touche l'endroit où la fléchette s'est plantée¦Dartboard: tap the spot where the dart landed
+Pour tous les autres jeux : les points de chacun, des dés, et qui commence.¦For every other game: each player's points, dice, and who goes first.
+Chaque touche vaut¦Each tap is worth
+En tête¦In the lead
+Retirer {0} points¦Take off {0} points
+Ajouter {0} points¦Add {0} points
+Retirer le dernier joueur¦Remove the last player
+{0} commence !¦{0} goes first!
+Tirer au sort¦Draw
+Les dés¦The dice
+Total : {0}¦Total: {0}
+Lancer les dés¦Roll the dice
+La pendule blitz, un mémo pour placer et bouger les pièces, et de quoi lancer la partie.¦The blitz clock, a memo to set up and move the pieces, and what you need to get going.
+Pendule¦Clock
+Cadence¦Time control
+Perso¦Custom
+secondes par coup¦seconds per move
+{0} min chacun, sans ajout de temps.¦{0} min each, no added time.
+{0} min chacun, et {1} s gagnées à chaque coup.¦{0} min each, and {1} s gained with every move.
+Reprendre la partie¦Resume the game
+Ouvrir la pendule¦Open the clock
+Pose le téléphone entre vous deux. Le joueur qui a les noirs touche son côté : le temps des blancs part. Ensuite, chacun touche son côté après son coup.¦Put the phone between the two of you. Black taps their side: White's time starts. Then each player taps their own side after moving.
+Placer les pièces¦Setting up the pieces
+Étape précédente¦Previous step
+Étape suivante¦Next step
+Revoir¦Watch again
+Comment ça bouge¦How they move
+vaut 1 point¦worth 1 point
+vaut {0} points¦worth {0} points
+Les coups spéciaux¦Special moves
+Qui a les blancs ?¦Who plays white?
+Laisse Gulp choisir.¦Let Gulp choose.
+Tu as les blancs !¦You play white!
+Tu as les noirs !¦You play black!
+Qui mène ?¦Who's ahead?
+Les blancs mènent de {0}¦White is ahead by {0}
+Les noirs mènent de {0}¦Black is ahead by {0}
+Égalité¦Level
+Pris par les blancs¦Taken by White
+Pris par les noirs¦Taken by Black
+Touche une pièce à chaque prise. Dame 9, tour 5, fou et cavalier 3, pion 1.¦Tap a piece at each capture. Queen 9, rook 5, bishop and knight 3, pawn 1.
+Échecs 960¦Chess960
+La rangée du fond est mélangée : fini les débuts appris par cœur. Les noirs se placent en face, à l'identique.¦The back row is shuffled: no more openings learnt by heart. Black mirrors it on the other side.
+Fermer la pendule¦Close the clock
+Nouvelle partie¦New game
+Temps écoulé !¦Time's up!
+Gagné au temps¦Won on time
+Les noirs touchent ici pour lancer les blancs¦Black taps here to start White's time
+À toi, touche quand tu as joué¦Your turn, tap once you've moved
+L'autre réfléchit¦Your opponent is thinking
+Blancs¦White
+Noirs¦Black
+1 coup¦1 move
+{0} coups¦{0} moves
+Ce mot existe-t-il ? Et que faire avec tes lettres ? Sans internet.¦Does this word exist? And what can your letters make? No internet needed.
+Vérifier¦Check
+Trouver¦Find
+Cette liste libre n'est pas le dictionnaire officiel des tournois : pour un mot rare, mettez-vous d'accord avant.¦This free list isn't the official tournament dictionary: for a rare word, agree on it first.
+Le mot à vérifier¦The word to check
+Écris-le ici¦Type it here
+Ce mot existe¦This word exists
+Pas dans la liste¦Not in the list
+{0} point{1}, sans les cases bonus¦{0} {1?points:point}, without the bonus squares
+Vérifie l'orthographe, ou essaie une autre forme.¦Check the spelling, or try another form.
+Avec une lettre devant¦With one letter in front
+Avec une lettre au bout¦With one letter at the end
+Tes lettres¦Your letters
+Un ? pour une lettre blanche¦A ? for a blank tile
+Lettres déjà posées (facultatif)¦Letters already on the board (optional)
+Le mot les contiendra, dans cet ordre¦The word will hold them, in this order
+Aucun mot avec ces lettres¦No word with these letters
+{0} mots, les {1} meilleurs¦{0} words, the best {1}
+{0} mot{1}¦{0} {1?words:word}
+Roi¦King
+Une case, dans toutes les directions.¦One square, in any direction.
+S'il est attaqué et ne peut plus s'échapper, c'est échec et mat.¦If it's attacked and can't escape, it's checkmate.
+Dame¦Queen
+Autant de cases qu'elle veut, en ligne droite ou en diagonale.¦As many squares as it likes, in a straight line or diagonally.
+La plus forte. Ne la sors pas trop tôt.¦The strongest. Don't bring it out too early.
+Autant de cases qu'elle veut, en ligne droite.¦As many squares as it likes, in a straight line.
+Elle aime les colonnes sans pions.¦It loves files without pawns.
+Fou¦Bishop
+Autant de cases qu'il veut, en diagonale.¦As many squares as it likes, diagonally.
+Il reste toute la partie sur la même couleur.¦It stays on the same colour for the whole game.
+Cavalier¦Knight
+En L : deux cases tout droit, puis une sur le côté.¦In an L: two squares straight, then one to the side.
+Le seul qui saute par-dessus les autres.¦The only one that jumps over the others.
+Pion¦Pawn
+Une case tout droit, ou deux à son premier coup. Il prend en diagonale.¦One square straight ahead, or two on its first move. It captures diagonally.
+Il ne recule jamais.¦It never goes back.
+Le plateau¦The board
+Chaque joueur doit avoir une case blanche en bas à droite.¦Each player must have a light square at their bottom right.
+Les tours¦The rooks
+Une dans chaque coin.¦One in each corner.
+Les cavaliers¦The knights
+Juste à côté des tours.¦Right next to the rooks.
+Les fous¦The bishops
+À côté des cavaliers.¦Next to the knights.
+La dame¦The queen
+Sur sa couleur : dame blanche sur case blanche, dame noire sur case noire.¦On her own colour: white queen on a light square, black queen on a dark one.
+Le roi¦The king
+Sur la case qui reste, à côté de la dame.¦On the square that's left, next to the queen.
+Les pions¦The pawns
+Tous les huit, devant. Les blancs commencent.¦All eight, in front. White goes first.
+Le roque¦Castling
+Le roi avance de deux cases vers une tour, et la tour passe de l'autre côté. Possible si ni l'un ni l'autre n'a bougé, si rien n'est entre eux, et si le roi n'est pas en échec, ne traverse pas et n'arrive pas sur une case attaquée.¦The king moves two squares towards a rook, and the rook goes to its other side. Allowed if neither has moved, nothing stands between them, and the king is not in check and neither crosses nor lands on an attacked square.
+La prise en passant¦En passant
+Un pion avance de deux cases et arrive juste à côté du tien ? Prends-le comme s'il n'avait avancé que d'une. C'est tout de suite, ou jamais.¦A pawn moves two squares and lands right next to yours? Take it as if it had moved only one. It's now or never.
+La promotion¦Promotion
+Un pion qui arrive au bout devient une dame, une tour, un fou ou un cavalier, au choix. Presque toujours une dame.¦A pawn that reaches the far end becomes a queen, a rook, a bishop or a knight, your choice. Almost always a queen.
+Échec et mat¦Checkmate
+Le roi est attaqué, il ne peut ni fuir, ni être protégé, et la pièce qui l'attaque ne peut pas être prise : c'est gagné.¦The king is attacked, it can't run or be shielded, and the attacking piece can't be taken: you've won.
+Le pat¦Stalemate
+Le joueur qui doit jouer n'est pas en échec mais n'a plus aucun coup possible : partie nulle. À éviter quand tu gagnes !¦The player to move isn't in check but has no legal move left: it's a draw. Avoid it when you're winning!
+Le mémo et la pendule sont là.¦The memo and the clock are here.
+echec blitz pendule cavalier¦chess blitz knight
+jouer joue pieces placer regles partie blitz pendule comment temps bouge¦play pieces set rules game blitz clock how time move
+Je compte les points.¦I'll keep score.
+flechette¦dart
+compter compte points score partie jouer¦count keep points score game play
+On regarde dans la liste.¦Let's look in the list.
+scrabble anagramme mot= mots=¦scrabble anagram word= words=
+existe valide lettres verifier verifie trouver scrabble¦exist valid letters check find scrabble real
+Je tiens les scores.¦I'll keep the scores.
+score scores des= de= points commence¦score dice die= points first
+lancer lance compter partie cartes belote tarot jeu qui=¦roll throw keep count game cards who=
+échecs|Tour¦Rook

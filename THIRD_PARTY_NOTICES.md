@@ -18,6 +18,7 @@ auteurs et leurs licences, comme ces licences le demandent. Les textes complets 
 | Kotlin standard library, kotlinx.coroutines 1.9.0 | | Apache-2.0 | https://github.com/JetBrains/kotlin · https://github.com/Kotlin/kotlinx.coroutines |
 | Coil (`coil-compose`, `coil-video`) | 2.7.0 | Apache-2.0 | https://github.com/coil-kt/coil |
 | commonmark-java | 0.24.0 | BSD-2-Clause, texte : [`LICENSES/commonmark-java-BSD-2-Clause.txt`](LICENSES/commonmark-java-BSD-2-Clause.txt) | Copyright (c) 2015, Atlassian Pty Ltd · https://github.com/commonmark/commonmark-java |
+| Listes de mots `an-array-of-french-words`, `an-array-of-english-words`, `an-array-of-spanish-words` (accents retirés, liste française complétée, voir `android/scripts/build_words.py`) | 2.0.0 | MIT, texte : [`LICENSES/an-array-of-words-MIT.txt`](LICENSES/an-array-of-words-MIT.txt) | Copyright (c) 2014, 2016 Zeke Sikelianos · https://github.com/words · d'après https://github.com/lorenbrichter/Words |
 | ZXing (`core`) | 3.5.3 | Apache-2.0 | Copyright ZXing authors · https://github.com/zxing/zxing |
 | AndroidX CameraX (`camera-camera2`, `camera-lifecycle`, `camera-view`) | 1.4.1 | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/camera |
 | AndroidX Media3 (`media3-exoplayer`, `media3-exoplayer-hls`, `media3-ui`), Lecteur YouTube | 1.5.1 | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/media3 |

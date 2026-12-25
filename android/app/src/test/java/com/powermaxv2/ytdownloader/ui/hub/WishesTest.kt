@@ -32,6 +32,10 @@ class WishesTest {
             "couper une vidéo" to ToolRegistry.TRIMMER,
             "monter un dossier pour un appart" to ToolRegistry.DOSSIER,
             "ouvrir une photo heic" to ToolRegistry.CONVERTER,
+            "jouer aux échecs" to ToolRegistry.CHESS,
+            "compter les points aux fléchettes" to ToolRegistry.DARTS,
+            "est-ce que ce mot existe" to ToolRegistry.WORDS,
+            "lancer les dés" to ToolRegistry.SCORES,
         ).forEach { (text, tool) -> assertEquals(text, tool, first(text)) }
     }
 
