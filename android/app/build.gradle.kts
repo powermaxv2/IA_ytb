@@ -112,6 +112,8 @@ android {
             // Robolectric downloads its Android jars itself, outside Gradle's cache, and Maven Central sometimes
             // refuses the CI runners: take them from Google's mirror of Maven Central.
             all {
+                // The CI log is all that is left of a failed run: it must say why.
+                it.testLogging { exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
                 // EnginePackTest reads the libraries themselves.
                 it.jvmArgumentProviders += CommandLineArgumentProvider { listOf("-Dgulp.engines=${engineLibraries.asPath}", "-Dgulp.ffmpeg=${playFfmpegForTests.asPath}") }
                 // The tests read French texts; -PtestLang=ENGLISH or SPANISH shows the screens of another language.

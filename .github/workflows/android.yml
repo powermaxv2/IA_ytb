@@ -169,6 +169,11 @@ jobs:
         if: env.IS_RELEASE != 'true'
         run: ./gradlew --no-daemon --stacktrace testPlayUnitTest --tests '*StoreEditionTest'
 
+      # The Linux build of FFmpeg run by StoreFfmpegTest does not start without them. The Android one needs none.
+      - name: Install FFmpeg's libraries for the tests
+        if: env.IS_RELEASE != 'true'
+        run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends libpulse0 libasound2t64 libxcb1 libxcb-shm0
+
       # Screenshots of the three interfaces (JVM tests, Robolectric + Roborazzi), after the APKs so a failure
       # here never hides them.
       - name: Record screenshots
