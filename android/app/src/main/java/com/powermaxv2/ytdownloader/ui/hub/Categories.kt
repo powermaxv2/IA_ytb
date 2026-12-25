@@ -7,6 +7,7 @@ import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.PlayCircle
+import androidx.compose.material.icons.rounded.SportsEsports
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.powermaxv2.ytdownloader.core.i18n.tr
 import java.text.Normalizer
@@ -17,6 +18,7 @@ import java.text.Normalizer
 /** A group of tools on the home screen, in the order the chips show them. */
 enum class ToolCategory(val label: String, val icon: ImageVector) {
     MEDIA(tr("Médias"), Icons.Rounded.PlayCircle),
+    GAMES(tr("Jeux"), Icons.Rounded.SportsEsports),
     FILES(tr("Fichiers"), Icons.Rounded.Folder),
     WHATSAPP("WhatsApp", Icons.AutoMirrored.Rounded.Chat),
     HANDY(tr("Pratique"), Icons.Rounded.AutoAwesome),
@@ -85,6 +87,11 @@ object ToolCategories {
         ToolRegistry.RECIPES to ToolCategory.FILES,
         ToolRegistry.COURSE to ToolCategory.HANDY,
         ToolRegistry.SHOP to ToolCategory.WHATSAPP,
+        // The games.
+        ToolRegistry.CHESS to ToolCategory.GAMES,
+        ToolRegistry.DARTS to ToolCategory.GAMES,
+        ToolRegistry.WORDS to ToolCategory.GAMES,
+        ToolRegistry.SCORES to ToolCategory.GAMES,
     )
 
     /** Extra words people may type to find a tool (synonyms, formats, sites), on top of its name, tagline and tags. */
@@ -142,6 +149,10 @@ object ToolCategories {
         ToolRegistry.RECIPES to tr("recette enchainement automatique macro chaine lot plusieurs etapes photos vente"),
         ToolRegistry.COURSE to tr("cours amphi lecon enregistrer texte transcription ecole etudiant reunion resume moments pdf"),
         ToolRegistry.SHOP to tr("boutique magasin commerce restaurant affiche menu carte prix imprimer horaires clients commande vendre"),
+        ToolRegistry.CHESS to tr("echec echecs pendule blitz horloge roi dame tour fou cavalier pion plateau roque mat jeu 960"),
+        ToolRegistry.DARTS to tr("flechette flechettes cible compteur points 301 501 701 double triple bar jeu"),
+        ToolRegistry.WORDS to tr("scrabble mot mots lettres anagramme dictionnaire verifier valide existe orthographe joker jeu"),
+        ToolRegistry.SCORES to tr("score scores points compteur de des hasard belote tarot cartes societe jeu"),
     )
 
     internal fun hasCategory(id: String): Boolean = id in byId

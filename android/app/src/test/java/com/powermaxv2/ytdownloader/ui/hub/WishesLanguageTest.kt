@@ -26,6 +26,8 @@ class WishesLanguageTest {
         assertEquals(ToolRegistry.TRIMMER, tool("cut a video"))
         assertEquals(ToolRegistry.BILL_SPLIT, tool("split the bill with friends"))
         assertEquals(ToolRegistry.SCANNER, tool("scan a page"))
+        assertEquals(ToolRegistry.CHESS, tool("play chess"))
+        assertEquals(ToolRegistry.WORDS, tool("does this word exist"))
     }
 
     @Test fun spanish() {
@@ -35,5 +37,6 @@ class WishesLanguageTest {
         assertEquals(ToolRegistry.PHOTO_BLUR, tool("difuminar una matrícula"))
         assertEquals(ToolRegistry.TRIMMER, tool("cortar un vídeo"))
         assertEquals(ToolRegistry.BILL_SPLIT, tool("dividir la cuenta entre amigos"))
+        assertEquals(ToolRegistry.DARTS, tool("contar los puntos de los dardos"))
     }
 }

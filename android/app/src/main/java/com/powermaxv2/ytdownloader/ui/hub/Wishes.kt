@@ -93,6 +93,10 @@ object Wishes {
         Rule(ToolRegistry.MY_LINK, "On fait ton lien.", "lien", "whatsapp boutique clients ecrire"),
         Rule(ToolRegistry.RECIPES, "On enchaîne tout d'un coup.", "vente vendre vinted leboncoin annonce toujours_la_meme meme_chose enchainer plusieurs_choses", "photos fichiers faire etapes outils"),
         Rule(ToolRegistry.PREVIEW, "On regarde ce qu'il y a dedans.", "ouvrir ouvre voir dedans contient", "zip archive fichier"),
+        Rule(ToolRegistry.CHESS, "Le mémo et la pendule sont là.", "echec blitz pendule cavalier", "jouer joue pieces placer regles partie blitz pendule comment temps bouge"),
+        Rule(ToolRegistry.DARTS, "Je compte les points.", "flechette", "compter compte points score partie jouer"),
+        Rule(ToolRegistry.WORDS, "On regarde dans la liste.", "scrabble anagramme mot= mots=", "existe valide lettres verifier verifie trouver scrabble"),
+        Rule(ToolRegistry.SCORES, "Je tiens les scores.", "score scores des= de= points commence", "lancer lance compter partie cartes belote tarot jeu qui="),
     )
 
     internal val toolIds: Set<String> get() = rules.mapTo(HashSet()) { it.tool }

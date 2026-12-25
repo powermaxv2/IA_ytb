@@ -101,6 +101,7 @@ class SkinScreenshotTest {
     @Test fun classicHomeCategory() = homeFiltered(Skin.CLASSIC, "classic_home_category", category = ToolCategory.FILES)
     @Test fun paperHomeCategory() = homeFiltered(Skin.PAPER, "paper_home_category", category = ToolCategory.FILES)
     @Test fun terminalHomeCategory() = homeFiltered(Skin.TERMINAL, "terminal_home_category", category = ToolCategory.FILES)
+    @Test fun classicHomeGames() = homeFiltered(Skin.CLASSIC, "classic_home_games", category = ToolCategory.GAMES)
     @Test fun classicHomeWish() = homeFiltered(Skin.CLASSIC, "classic_home_wish", query = "ma vidéo est trop lourde pour Discord")
     @Test fun paperHomeWish() = homeFiltered(Skin.PAPER, "paper_home_wish", query = "sonne dans 10 minutes")
     @Test fun terminalHomeWish() = homeFiltered(Skin.TERMINAL, "terminal_home_wish", query = "accélère ma vidéo x4")
