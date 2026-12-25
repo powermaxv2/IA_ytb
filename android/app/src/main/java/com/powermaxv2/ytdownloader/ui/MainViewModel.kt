@@ -13,6 +13,7 @@ import com.powermaxv2.ytdownloader.core.AudioFormat
 import com.powermaxv2.ytdownloader.core.DirectItem
 import com.powermaxv2.ytdownloader.core.DownloadError
 import com.powermaxv2.ytdownloader.core.DownloadRequest
+import com.powermaxv2.ytdownloader.core.Edition
 import com.powermaxv2.ytdownloader.core.Errors
 import com.powermaxv2.ytdownloader.core.Instagram
 import com.powermaxv2.ytdownloader.core.InstagramPost
@@ -86,9 +87,11 @@ data class Toast(val message: String, val success: Boolean = true, val id: Long 
 class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val app = application as App
     val engine = app.engine
-    val downloads = app.downloads
+
+    /** Not in the Google Play edition ([Edition]), like [updater]. */
+    val downloads get() = app.downloads
     val prefs = app.prefs
-    val updater = app.updater
+    val updater get() = app.updater
 
     /** Result of "Rechercher une mise à jour" in the settings. */
     var appUpdateMessage by mutableStateOf<String?>(null)
@@ -144,7 +147,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val toasts: SharedFlow<Toast> = _toasts.asSharedFlow()
 
     init {
-        viewModelScope.launch {
+        if (!Edition.STORE) viewModelScope.launch {
             downloads.events.collect { event ->
                 when (event) {
                     is JobEvent.Finished -> toast(tr("Terminé : {0}", event.job.title))
@@ -409,7 +412,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun onSharedText(text: String) {
-        val link = Links.extract(text) ?: text.trim()
+        val found = Links.extract(text)
+        if (Edition.STORE) {
+            // No downloader there: a link becomes a QR code, any other text is counted.
+            if (found != null) openToolWithText(ToolRegistry.QR_CODE, found) else openToolWithText(ToolRegistry.TEXT_COUNTER, text)
+            return
+        }
+        val link = found ?: text.trim()
         val pane = Links.normalize(link)?.let(::paneFor) ?: youtube
         pane.urlText = link
         show(pane)
@@ -707,14 +716,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     companion object {
-        private val NO_MEDIA = tr("Aucune vidéo téléchargeable trouvée à ce lien (les directs en cours ne sont pas pris en charge).")
-        private val STORY_NO_ACCOUNT =
+        private val NO_MEDIA get() = tr("Aucune vidéo téléchargeable trouvée à ce lien (les directs en cours ne sont pas pris en charge).")
+        private val STORY_NO_ACCOUNT get() =
             tr("Les stories Instagram ne se voient qu'avec un compte connecté, et l'app ne se connecte plus à Instagram " +
                 "(pour protéger votre compte) : elles ne peuvent pas être téléchargées.")
-        private val BEREAL_NO_LINKS =
+        private val BEREAL_NO_LINKS get() =
             tr("BeReal ne donne aucun lien vers une publication : les BeReal ne se voient que dans l'application, " +
                 "et les liens bere.al ne mènent qu'à un profil. Il n'y a rien à télécharger depuis ce lien.")
-        private val UNREADABLE =
+        private val UNREADABLE get() =
             tr("yt-dlp n'a rien pu lire à ce lien. Vérifiez-le et réessayez ; si cela persiste, mettez yt-dlp à jour dans les réglages.")
     }
 }

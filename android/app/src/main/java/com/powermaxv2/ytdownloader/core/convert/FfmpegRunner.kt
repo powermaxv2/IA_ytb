@@ -2,6 +2,7 @@ package com.powermaxv2.ytdownloader.core.convert
 
 import android.content.Context
 import com.powermaxv2.ytdownloader.core.DownloadError
+import com.powermaxv2.ytdownloader.core.Edition
 import com.powermaxv2.ytdownloader.core.Engine
 import com.powermaxv2.ytdownloader.core.i18n.tr
 import kotlinx.coroutines.CancellationException
@@ -16,6 +17,7 @@ import kotlin.concurrent.thread
 /**
  * Runs youtubedl-android's FFmpeg (`<nativeLibraryDir>/libffmpeg.so`) as a separate process, with the same library
  * path youtubedl-android uses; its libraries are installed first if needed ([Engine.awaitReady]). Arguments go straight to the process (no shell).
+ * The Google Play edition has its own FFmpeg: see [StoreFfmpeg].
  */
 class FfmpegRunner(private val context: Context, private val engine: Engine) {
 
@@ -34,14 +36,19 @@ class FfmpegRunner(private val context: Context, private val engine: Engine) {
         } catch (e: Exception) {
             throw ConversionError(tr("Le moteur de conversion n'a pas pu démarrer. Redémarrez Gulp et réessayez."), e.message)
         }
-        val executable = File(context.applicationInfo.nativeLibraryDir, "libffmpeg.so")
+        val native = File(context.applicationInfo.nativeLibraryDir)
+        val executable = File(native, if (Edition.STORE) StoreFfmpeg.EXECUTABLE else "libffmpeg.so")
         if (!executable.exists()) throw ConversionError(tr("Le moteur de conversion est absent de cette installation de Gulp."))
-        val packages = File(context.noBackupFilesDir, "youtubedl-android/packages")
-        val libraryPath = listOf(File(packages, "python/usr/lib"), File(packages, "ffmpeg/usr/lib"))
-            .joinToString(":") { it.absolutePath }
+        val libraryPath = if (Edition.STORE) {
+            native.absolutePath
+        } else {
+            val packages = File(context.noBackupFilesDir, "youtubedl-android/packages")
+            listOf(File(packages, "python/usr/lib"), File(packages, "ffmpeg/usr/lib")).joinToString(":") { it.absolutePath }
+        }
+        val command = if (Edition.STORE) StoreFfmpeg.adapt(args) else args
 
         withContext(Dispatchers.IO) {
-            val builder = ProcessBuilder(listOf(executable.absolutePath) + args)
+            val builder = ProcessBuilder(listOf(executable.absolutePath) + command)
                 .directory(output.parentFile)
             builder.environment()["LD_LIBRARY_PATH"] = libraryPath
             val process = try {

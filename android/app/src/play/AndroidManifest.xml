@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Google Play edition: what src/main/AndroidManifest.xml asks for and Google Play refuses, or that only serves the tools
+     this edition goes without (core/Edition.kt). -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- Updates come from Google Play. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" tools:node="remove" />
+    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" tools:node="remove" />
+    <!-- The downloads' service. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" tools:node="remove" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" tools:node="remove" />
+    <!-- Doublons photos: the whole gallery, kept by Google Play for the apps that are about photos. -->
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" tools:node="remove" />
+    <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" tools:node="remove" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" tools:node="remove" />
+    <!-- Kept by Google Play for alarm clocks and calendars. The Minuteur asks for SCHEDULE_EXACT_ALARM instead, which the
+         person allows (core/timer/TimerAlarms.kt, exactAllowed). -->
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" tools:node="remove" />
+    <uses-permission
+        android:name="android.permission.SCHEDULE_EXACT_ALARM"
+        tools:remove="android:maxSdkVersion" />
+
+    <!-- Google Play would hide Gulp from the devices without a camera, or without autofocus. -->
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
+
+    <application>
+        <activity-alias android:name=".UpdateEntry" android:targetActivity=".GulpActivity" tools:node="remove" />
+        <service android:name=".core.DownloadService" tools:node="remove" />
+        <service android:name=".core.UpdateCheckJob" tools:node="remove" />
+        <receiver android:name=".core.InstallStatusReceiver" tools:node="remove" />
+        <receiver android:name=".core.AppReplacedReceiver" tools:node="remove" />
+    </application>
+</manifest>

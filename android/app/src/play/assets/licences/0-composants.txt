@@ -1,0 +1,39 @@
+Gulp est fait avec les logiciels libres ci-dessous. Merci à leurs auteurs. Les textes complets des licences suivent cette liste.
+
+FFmpeg 8.0.1 (LGPL-3.0). Les outils vidéo et son de Gulp lancent FFmpeg, un programme à part, sous la licence GNU LGPL version 3 ou ultérieure. Il est livré sans modification, tel que publié par le projet Bytedeco (org.bytedeco:ffmpeg:8.0.1-1.5.13), sans aucune option GPL.
+Code source : https://ffmpeg.org/releases/ffmpeg-8.0.1.tar.xz
+Recette de compilation : https://github.com/bytedeco/javacpp-presets/tree/1.5.13/ffmpeg
+
+Bibliothèques contenues dans ce FFmpeg :
+OpenH264 (BSD-2-Clause), Copyright (c) 2013, Cisco Systems. https://github.com/cisco/openh264
+LAME (LGPL-2.0). https://lame.sourceforge.io
+Opus (BSD-3-Clause), Copyright Xiph.Org, Skype Limited, Octasic, Jean-Marc Valin, Timothy B. Terriberry, CSIRO, Gregory Maxwell, Mark Borgerding, Erik de Castro Lopo. https://opus-codec.org
+libvpx (BSD-3-Clause), Copyright (c) 2010, The WebM Project authors. https://www.webmproject.org
+libwebp (BSD-3-Clause), Copyright (c) 2010, Google Inc. https://developers.google.com/speed/webp
+libaom (BSD-2-Clause) et SVT-AV1 (BSD-3-Clause-Clear), Copyright (c) Alliance for Open Media. https://aomedia.org
+Speex (BSD-3-Clause), Copyright Xiph.Org, Jean-Marc Valin et autres. https://www.speex.org
+opencore-amr et vo-amrwbenc (Apache-2.0). https://sourceforge.net/projects/opencore-amr
+OpenSSL (Apache-2.0). https://www.openssl.org
+SRT (MPL-2.0), code source : https://github.com/Haivision/srt
+FreeType (FreeType License), Copyright The FreeType Project. https://freetype.org
+HarfBuzz (MIT, ancienne forme), libxml2 (MIT), zimg (WTFPL), zlib (zlib).
+
+Jetpack Compose, AndroidX (Core, Activity, Lifecycle, CameraX, ProfileInstaller), Kotlin, kotlinx.coroutines, Coil 2.7.0, OkHttp et Okio (Apache-2.0).
+
+ZXing 3.5.3 (Apache-2.0), Copyright ZXing authors.
+
+commonmark-java 0.24.0 (BSD-2-Clause), Copyright (c) 2015, Atlassian Pty Ltd.
+
+PdfBox-Android 2.0.27.0 (Apache-2.0). Apache PDFBox, Copyright 2014 The Apache Software Foundation. This product includes software developed at The Apache Software Foundation (http://www.apache.org/). Il contient la police Liberation Sans (SIL OFL 1.1), les métriques AFM d'Adobe et les CMaps d'Adobe (BSD-3-Clause).
+
+Bouncy Castle 1.72 (MIT), Copyright (c) The Legion of the Bouncy Castle Inc.
+
+Vosk 0.3.75 (Apache-2.0), Copyright Alpha Cephei Inc., avec Kaldi et OpenFST (Apache-2.0). Le modèle vosk-model-small-fr-0.22 (Apache-2.0) se télécharge à la première transcription.
+
+JNA 5.18.1 (Apache-2.0).
+
+Tesseract 5.5.3 et son modèle français (Apache-2.0). Leptonica 1.87.0 (BSD-2-Clause), Copyright (C) 2001-2020 Leptonica.
+
+Polices (SIL OFL 1.1) : Bricolage Grotesque, JetBrains Mono, Archivo Black, Pixelify Sans, VT323, Patrick Hand, Righteous, Atkinson Hyperlegible, Copyright leurs auteurs respectifs.
+
+WhatsApp, TikTok, Instagram, Spotify, YouTube, Snapchat et Discord sont des marques de leurs propriétaires. Gulp n'est ni affilié à ces sociétés, ni approuvé par elles.

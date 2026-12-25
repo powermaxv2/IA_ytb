@@ -49,8 +49,10 @@ class Engine(
     private val context: Context,
     private val prefs: Prefs,
     private val scope: CoroutineScope,
-    val packs: EnginePacks = EnginePacks(context),
 ) {
+    /** Built when first asked for: never, in the Google Play edition ([Edition]). */
+    val packs: EnginePacks by lazy { if (Edition.STORE) error("Not in this edition") else EnginePacks(context) }
+
     private val _state = MutableStateFlow<EngineState>(EngineState.Starting)
     val state: StateFlow<EngineState> = _state.asStateFlow()
 
@@ -120,7 +122,9 @@ class Engine(
     }
 
     /** Waits until [needed] can be used, installing what is missing (the person is asked on the installation card). */
-    suspend fun awaitReady(needed: List<EnginePack> = EnginePack.MEDIA) {
+    suspend fun awaitReady(needed: List<EnginePack> = if (Edition.STORE) emptyList() else EnginePack.MEDIA) {
+        // FFmpeg is part of the Google Play edition (StoreFfmpeg): nothing to install.
+        if (Edition.STORE) return
         try {
             packs.ensure(needed)
         } catch (e: EngineMissing) {
@@ -252,7 +256,7 @@ class Engine(
 
     companion object {
         /** Enough for what does not touch the media themselves (searching, resolving a stream). */
-        val PYTHON = listOf(EnginePack.PYTHON)
+        val PYTHON get() = listOf(EnginePack.PYTHON)
 
         private const val RELEASE_API = "https://api.github.com/repos/yt-dlp/yt-dlp/releases/latest"
         private const val DOWNLOAD_PREFIX = "https://github.com/yt-dlp/yt-dlp/releases/download/"

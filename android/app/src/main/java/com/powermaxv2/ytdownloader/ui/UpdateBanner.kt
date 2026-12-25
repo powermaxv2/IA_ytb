@@ -39,12 +39,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.powermaxv2.ytdownloader.core.AppUpdateState
+import com.powermaxv2.ytdownloader.core.Edition
 import com.powermaxv2.ytdownloader.core.UpdateNotes
 import com.powermaxv2.ytdownloader.core.i18n.tr
 
 /** "Mise à jour disponible" card at the top of the screens, from the announcement to the installation. */
 @Composable
 fun UpdateBanner(vm: MainViewModel, modifier: Modifier = Modifier) {
+    if (Edition.STORE) return
     val state by vm.updater.state.collectAsStateWithLifecycle()
     val visible = when (val s = state) {
         AppUpdateState.None -> false

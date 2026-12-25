@@ -26,6 +26,9 @@ enum class QuickTool(val id: String, @StringRes val label: Int, @DrawableRes val
     ;
 
     companion object {
+        /** Those of this edition of Gulp ([ToolRegistry] has them all but the downloader on Google Play). */
+        val offered: List<QuickTool> get() = entries.filter { ToolRegistry.find(it.id) != null }
+
         /** The tool [id] names, or null: unknown, not on the white list, or gone from [ToolRegistry]. */
         fun find(id: String?): QuickTool? = entries.firstOrNull { it.id == id }?.takeIf { ToolRegistry.find(it.id) != null }
     }

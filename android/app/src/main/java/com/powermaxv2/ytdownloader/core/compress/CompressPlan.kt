@@ -1,5 +1,6 @@
 package com.powermaxv2.ytdownloader.core.compress
 
+import com.powermaxv2.ytdownloader.core.Edition
 import com.powermaxv2.ytdownloader.core.convert.FfmpegArgs
 import com.powermaxv2.ytdownloader.core.files.FileKind
 import com.powermaxv2.ytdownloader.core.files.SafeNames
@@ -112,7 +113,11 @@ object CompressPlan {
     /** PDF settings tried in turn to reach a size goal, from the best looking to the lightest. */
     val pdfLadder = listOf(PdfPlan(150, 75), PdfPlan(110, 62), PdfPlan(85, 50), PdfPlan(72, 38), PdfPlan(60, 30))
 
-    fun video(info: MediaInfo, settings: CompressSettings): VideoPlan {
+    /**
+     * How to compress a video of [size] bytes. [byRate]: the Google Play edition's H.264 encoder makes heavy files at a
+     * constant quality, so a level is a bitrate there: what x264 gives at that quality, and always less than the video has.
+     */
+    fun video(info: MediaInfo, settings: CompressSettings, size: Long? = null, byRate: Boolean = Edition.STORE): VideoPlan {
         val short = shortSide(info)
         val goal = settings.goal
         val duration = info.durationSec
@@ -134,7 +139,12 @@ object CompressPlan {
             Level.BALANCED -> Triple(28, 96, 1080)
             Level.STRONG -> Triple(32, 64, 720)
         }
-        return VideoPlan(crf = crf, videoKbps = null, maxHeight = if (settings.downscale) capHeight(short, cap) else null, audioKbps = audio)
+        val height = if (settings.downscale) capHeight(short, cap) else null
+        val rate = if (!byRate) null else {
+            val source = if (size != null && duration != null && duration > 0) size * 8 / 1000.0 / duration * levelRatio(settings.level) else Double.MAX_VALUE
+            minOf(crfKbps(crf, height ?: short ?: 1080), source).toInt().coerceAtLeast(MIN_VIDEO_KBPS)
+        }
+        return VideoPlan(crf = crf.takeIf { rate == null }, videoKbps = rate, maxHeight = height, audioKbps = audio)
     }
 
     fun audio(info: MediaInfo, name: String, settings: CompressSettings): AudioPlan {
@@ -179,7 +189,7 @@ object CompressPlan {
         val guess: Long? = when (media) {
             Media.VIDEO -> {
                 val d = info.durationSec
-                val plan = video(info, settings)
+                val plan = video(info, settings, size)
                 when {
                     d == null -> size?.let { (it * levelRatio(settings.level)).roundToLong() }
                     plan.videoKbps != null -> ((plan.videoKbps + plan.audioKbps) * 1000.0 / 8 * d).roundToLong()

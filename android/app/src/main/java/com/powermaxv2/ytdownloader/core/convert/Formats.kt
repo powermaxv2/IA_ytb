@@ -1,5 +1,6 @@
 package com.powermaxv2.ytdownloader.core.convert
 
+import com.powermaxv2.ytdownloader.core.Edition
 import com.powermaxv2.ytdownloader.core.files.FileKind
 import com.powermaxv2.ytdownloader.core.files.SafeNames
 import com.powermaxv2.ytdownloader.core.i18n.tr
@@ -44,7 +45,7 @@ enum class Family(val label: String) {
 /** An output format. [ext] is the saved file's extension. */
 enum class Target(val ext: String, val label: String, val family: Family, val detail: String) {
     MP4("mp4", "MP4", Family.VIDEO, "H.264 · AAC"),
-    MKV("mkv", "MKV", Family.VIDEO, "H.265 · AAC"),
+    MKV("mkv", "MKV", Family.VIDEO, if (Edition.STORE) "H.264 · AAC" else "H.265 · AAC"),
     WEBM("webm", "WebM", Family.VIDEO, "VP9 · Opus"),
     MOV("mov", "MOV", Family.VIDEO, "H.264 · AAC"),
     AVI("avi", "AVI", Family.VIDEO, "MPEG-4 · MP3"),
@@ -52,7 +53,7 @@ enum class Target(val ext: String, val label: String, val family: Family, val de
     MP3("mp3", "MP3", Family.AUDIO, tr("Lu partout")),
     M4A("m4a", "M4A", Family.AUDIO, "AAC"),
     OPUS("opus", "Opus", Family.AUDIO, tr("Très léger")),
-    OGG("ogg", "OGG", Family.AUDIO, "Vorbis"),
+    OGG("ogg", "OGG", Family.AUDIO, if (Edition.STORE) "Opus" else "Vorbis"),
     FLAC("flac", "FLAC", Family.AUDIO, tr("Sans perte")),
     WAV("wav", "WAV", Family.AUDIO, tr("Non compressé")),
     JPG("jpg", "JPG", Family.IMAGE, tr("Photo")),

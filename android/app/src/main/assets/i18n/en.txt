@@ -721,6 +721,14 @@ Vibrations¦Vibrations
 Petit retour quand vous touchez un bouton¦A small nudge when you tap a button
 Animation au lancement¦Launch animation
 Logo Gulp à l'ouverture (touchez l'écran pour la passer)¦Gulp logo on opening (tap the screen to skip it)
+Réencoder en H.264¦Re-encode in H.264
+Vie privée¦Privacy
+Tes fichiers sont traités sur ton téléphone : ils ne sont envoyés nulle part.¦Your files are processed on your phone: they aren't sent anywhere.
+Pas de compte, pas de publicité, pas de mesure d'audience.¦No account, no ads, no analytics.
+Une seule chose se télécharge, si tu la demandes : le modèle qui écrit les vocaux et les cours.¦Only one thing is downloaded, if you ask for it: the model that writes down voice notes and lessons.
+Cacher les licences¦Hide licences
+Licences des composants¦Component licences
+Gulp utilise des logiciels libres, dont FFmpeg sous licence LGPL.¦Gulp uses free software, including FFmpeg under the LGPL.
 Moteur yt-dlp¦yt-dlp engine
 Version installée¦Installed version
 Mise à jour automatique¦Automatic update

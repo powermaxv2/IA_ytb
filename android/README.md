@@ -175,12 +175,15 @@ git tag android-v1.5.2 && git push origin android-v1.5.2
 Le workflow vérifie que le tag correspond à `android/VERSION`, compile avec la clé de release, contrôle la
 signature et publie la release `android-vX.Y.Z` avec les APK `YT-Downloader-X.Y.Z-<abi>.apk` que l'app reconnaît.
 
+La release part aussi dans le dépôt public `gulp-releases`, où l'app cherche d'abord ses mises à jour (secret `RELEASES_TOKEN`).
+L'édition Google Play, sans YouTube ni téléchargeur : voir [PLAY_STORE.md](PLAY_STORE.md).
+
 Sans GitHub Actions, `./scripts/publish-release.sh notes.md` fait la même chose depuis une machine qui a le SDK
 Android, `gh` et la clé des APK déjà installés.
 
 ## Compiler soi-même
 
-JDK 17 et SDK Android (API 35) requis :
+JDK 17 et SDK Android (API 36) requis :
 
 ```bash
 cd android

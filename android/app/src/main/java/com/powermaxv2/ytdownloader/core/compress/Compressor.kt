@@ -179,7 +179,7 @@ class Compressor(
         val ext = if (video) "mp4" else CompressPlan.audio(info, item.file.name, settings).ext
         val work = File(dir, "output.$ext").also { it.delete() }
         val args = if (video) {
-            CompressPlan.videoArgs(root, source.absolutePath, work.absolutePath, CompressPlan.video(info, settings))
+            CompressPlan.videoArgs(root, source.absolutePath, work.absolutePath, CompressPlan.video(info, settings, source.length()))
         } else {
             CompressPlan.audioArgs(root, source.absolutePath, work.absolutePath, CompressPlan.audio(info, item.file.name, settings))
         }

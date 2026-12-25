@@ -721,6 +721,14 @@ Vibrations¦Vibraciones
 Petit retour quand vous touchez un bouton¦Una pequeña respuesta al tocar un botón
 Animation au lancement¦Animación de inicio
 Logo Gulp à l'ouverture (touchez l'écran pour la passer)¦Logo de Gulp al abrir (toca la pantalla para saltarla)
+Réencoder en H.264¦Recodificar en H.264
+Vie privée¦Privacidad
+Tes fichiers sont traités sur ton téléphone : ils ne sont envoyés nulle part.¦Tus archivos se procesan en tu teléfono: no se envían a ningún sitio.
+Pas de compte, pas de publicité, pas de mesure d'audience.¦Sin cuenta, sin publicidad y sin medición de audiencia.
+Une seule chose se télécharge, si tu la demandes : le modèle qui écrit les vocaux et les cours.¦Solo se descarga una cosa, si la pides: el modelo que escribe los audios y las clases.
+Cacher les licences¦Ocultar las licencias
+Licences des composants¦Licencias de los componentes
+Gulp utilise des logiciels libres, dont FFmpeg sous licence LGPL.¦Gulp usa software libre, entre otros FFmpeg con licencia LGPL.
 Moteur yt-dlp¦Motor yt-dlp
 Version installée¦Versión instalada
 Mise à jour automatique¦Actualización automática
